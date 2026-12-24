@@ -1,0 +1,70 @@
+# Tasks
+
+Claude Code works from the top. A task is ticked only after its **Proof** ran and passed in that session.
+Size: S is under an hour of Claude's time, M is one sitting, L is several. Sizes are guesses until M1 is done.
+
+## M1. Fly the Camel in Unreal (MacBook)
+
+- [ ] **1.1 You: tools and engine.** `START_HERE.md` steps 1 and 2.
+  Proof: `xcodebuild -version` shows 26.0 to 26.3; `/Users/Shared/Epic Games/UE_5.8` exists.
+- [ ] **1.2 Project shell (S).** Create `Game/AboveTheLines.uproject`: C++, blank, UE 5.8, modules `AboveTheLines` and
+  `AboveTheLinesTests`. Fixed physics-independent step; no starter content.
+  Proof: `Build.sh AboveTheLinesEditor Mac Development` exits 0 and the editor opens the project.
+- [ ] **1.3 JSBSim plugin (M).** Don't write a bridge: JSBSim ships one, made by Epic, for UE 5.5 to 5.8 on Mac and Windows.
+  Clone `JSBSim-Team/jsbsim` at tag `v1.3.3` outside the repo, run `./JSBSimForUnrealMac.sh`, copy
+  `UnrealEngine/Plugins/JSBSimFlightDynamicsModel` to `Game/Plugins/`. If the v1.3.3 plugin won't compile on 5.8, take only
+  the plugin's `Source` from master (`eee3eb0`, 24 Dec 2026) and keep the 1.3.3 library.
+  Delete every aircraft and engine it copies into `Resources/JSBSim`: they state no licence. Copy ours in from `Data/aircraft`
+  with a build step, so there is one source of truth. Keep the LGPL notice and the library as a separate dylib.
+  Proof: project builds; `Resources/JSBSim/aircraft` holds only `sopwith_camel`.
+- [ ] **1.4 Same aircraft, same numbers (M).** Automation test `ATL.Flight.CamelMatchesHeadless`: fly the sea-level speed run,
+  the 3048 m speed run and the climb in Unreal, using the autopilot in `Tools/fm_validate/validate.py`.
+  Also `ATL.Flight.GyroSign`: nose drops turning right, rises turning left.
+  Proof: within 1 % of `validate.py`, run from the command line with `-nullrhi`.
+- [ ] **1.5 Placeholder aircraft (S).** Export the Camel and Albatros from `Prototype/game/models.js` to GLB with three.js
+  `GLTFExporter` in Node or a headless browser; import with moving parts separate (propeller, each lower wing).
+  Proof: screenshot of both in the editor, 8.5 m and 9.05 m span measured.
+- [ ] **1.6 Pawn, controls, cameras (M).** `AAircraftPawn` on `JSBSimMovementComponent`. Enhanced Input for mouse, keys, gamepad and
+  flight stick. Port the assisted-flying layer from `sim.js` `controls()`; `G` toggles full control. Cockpit, chase and
+  padlock cameras, as in `game.js` `camera()`.
+  Proof: automation test flies 20 min on scripted input with no crash, no NaN, and no altitude jump over 5 m.
+- [ ] **1.7 Somewhere to fly (S).** 14 km test map: the prototype's height function as a Landscape, sun, volumetric cloud, fog.
+  Placeholder only. Real terrain is M4.
+  Proof: 60 fps at 1440p equivalent on the MacBook, from `stat unit`, in a saved capture.
+- [ ] **1.8 You: fly it.** 20 minutes. Fill in `docs/feel-log.md`. **M1 is done when you want to keep flying.**
+
+## M2. Fight one Albatros
+
+- [ ] **2.1 Albatros flight model (M).** `Data/aircraft/albatros_dva`, original XML, sourced targets from task R2, passing `validate.py`.
+- [ ] **2.2 Guns and hits (M).** Port `Guns` from `sim.js`: ballistics, jams, bullets passing through fabric to pilot, tank, engine,
+  spar. Parts and chances in a data file, not in C++.
+  Proof: a port of the JS tests gives the same hit rate within 10 % over 200 seeded bursts.
+- [ ] **2.3 The pilot (L).** Port `Pilot` from `sim.js`. Same rule: it may touch only stick, rudder, throttle and trigger.
+  Proof: headless Unreal tests matching `sim.test.mjs`: on a novice's tail in 10 of 12 fights; each skill level beats the one
+  below by at least 1.4 to 1 over 40 seeded fights; at most 1 unforced crash in 60.
+- [ ] **2.4 Duel map and debrief (M).** Start, win, loss, restart, and the prototype's debrief figures.
+- [ ] **2.5 Sound (M).** Two engine families, guns, wind, strain creaks, wing failure, in MetaSounds.
+- [ ] **2.6 You: go or no-go.** Ten fights. If you don't want an eleventh, we fix the fight before anything else gets built.
+
+## M3. Tear the wings off
+
+- [ ] **3.1 Loads (M).** Move `strain()` into Unreal, limits from `Data/aircraft/aircraft_structural.csv` once R1 has sourced them.
+  Battle damage lowers the limit. JSBSim keeps flying the broken aircraft with changed coefficients.
+- [ ] **3.2 Breaking parts (M).** Lower wing, upper wing, fabric. Each with its own warning sound at least 1 s before failure.
+  Proof: dive test fails each type at its sourced speed, within 5 %; level flight and a 3 g turn never fail one.
+
+## M4 to M6. Outline only; detail them when M2 passes
+
+- [ ] **M4 Ypres, 1917.** 30 x 30 km. Copernicus DEM, trench maps to land use, PCG. Cesium for Unreal 2.32 supports 5.8 if needed.
+- [ ] **M5 One hero Camel.** Kronos, NvRTX 5.8. Fable directs, you judge a 60 s capture.
+- [ ] **M6 One month.** April 1917, one squadron, 10 to 15 missions. Needs R3.
+
+## Research (any machine, any time, no engine needed)
+
+Run with the `historian` agent. No figure goes in a data file without a page someone can open.
+
+- [ ] **R1 Structural limits.** Static load tests and known failures: Albatros D.III and D.V lower wing, Fokker Dr.I, Nieuport 17, Camel.
+- [ ] **R2 Performance.** Albatros D.V/D.Va, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
+- [ ] **R3 April 1917.** One British squadron and one Jasta: who, what they flew, from where, day by day. **You pick the squadron.**
+- [ ] **R4 Camel handling.** Pilot reports and any modern replica data on stability, spin entry and stall speed, to replace the `EST` values.
+- [ ] **R5 The name.** Trademark and Steam search for "Above the Lines" and "Above the Clouds". **You choose.**

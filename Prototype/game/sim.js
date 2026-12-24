@@ -1,0 +1,244 @@
+// Flight, guns, damage and pilot AI. No graphics here, so Node can test it.
+// SI units. Body axes: x forward, y right, z down. World axes: north, east, down.
+// Camel numbers mirror Data/aircraft/sopwith_camel. Albatros and every structural limit are ESTIMATES.
+
+export const G = 9.80665;
+const LIFT = [[-1.57,0],[-.4,-.75],[-.24,-.85],[-.2,-.6],[0,.25],[.2,1.07],[.25,1.24],[.28,1.28],[.33,1.08],[.5,.85],[1.57,0]];
+const DRAG = [[-1.57,1.2],[-.4,.3],[-.2,.036],[-.06,0],[0,.005],[.05,.018],[.1,.037],[.15,.064],[.2,.1],[.25,.145],[.28,.2],[.33,.29],[.5,.48],[1.57,1.2]];
+const CT = [[0,.129],[.2,.124],[.4,.114],[.6,.099],[.8,.079],[.97,.0605],[1.2,.028],[1.35,0],[1.6,-.05],[2.5,-.2]];
+const CP = [[0,.09],[.4,.089],[.6,.0865],[.8,.0815],[.97,.0751],[1.2,.046],[1.4,.005],[1.6,-.03],[2.5,-.15]];
+
+export const TYPES = {
+  camel: {
+    name: 'Sopwith Camel', S: 21.46, b: 8.534, c: 1.372, m: 659, I: [705, 569, 1085],
+    cd0: .035, cma: -.12, cmq: -9, cmde: -.7, cnb: .025, clda: .13, clp: -.42,
+    D: 2.59, rotor: 17.6, spins: true, hpPerRpm: .1053, idle: .18,
+    gUlt: 6.5, gNeg: -3, vne: 290, rounds: 500, qMax: 1.15, pMax: 1.9,
+  },
+  albatros: {
+    name: 'Albatros D.V', S: 21.2, b: 9.05, c: 1.5, m: 937, I: [1150, 1350, 2250],
+    cd0: .0458, cma: -.3, cmq: -11, cmde: -.85, cnb: .045, clda: .12, clp: -.44,
+    D: 2.62, rotor: 9, spins: false, hpPerRpm: .1285, idle: .25,
+    gUlt: 6, gNeg: -2.5, vne: 260, rounds: 1000, qMax: .95, pMax: 1.45,
+  },
+};
+
+export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;
+function look(t, x) {
+  if (x <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (x <= t[i][0]) {
+    const [a, p] = t[i - 1], [b, q] = t[i];
+    return p + (q - p) * (x - a) / (b - a);
+  }
+  return t[t.length - 1][1];
+}
+export const density = h => 1.225 * Math.pow(Math.max(.1, 1 - 2.25577e-5 * h), 4.2559);
+
+// quaternion [w,x,y,z], body to world
+export function toWorld(q, v) {
+  const [w, x, y, z] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+}
+export const toBody = (q, v) => toWorld([q[0], -q[1], -q[2], -q[3]], v);
+export function euler(phi, th, psi) {
+  const a = Math.cos(phi / 2), b = Math.sin(phi / 2), c = Math.cos(th / 2), d = Math.sin(th / 2), e = Math.cos(psi / 2), f = Math.sin(psi / 2);
+  return [a * c * e + b * d * f, b * c * e - a * d * f, a * d * e + b * c * f, a * c * f - b * d * e];
+}
+export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export class Aircraft {
+  constructor(type, pos, heading = 0, kmh = 150) {
+    this.type = type; this.t = TYPES[type]; this.m = this.t.m;
+    this.pos = [...pos]; this.q = euler(0, .03, heading);
+    this.v = toWorld(this.q, [kmh / 3.6, 0, 0]); this.w = [0, 0, 0];
+    this.rpm = 1180; this.throttle = 1; this.stick = { pitch: 0, roll: 0, yaw: 0 };
+    this.surf = { e: 0, a: 0, r: 0 }; this.trim = 0; this.assist = true; this.trigger = false;
+    this.rounds = this.t.rounds; this.jam = 0; this.cool = 0; this.heat = 0;
+    this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
+    this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
+    this.nz = 1; this.alpha = 0; this.beta = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
+    this.attitude();
+  }
+  get alt() { return -this.pos[2]; }
+  get out() { return this.dead || this.crashed || this.broken !== 0; }
+  attitude() {
+    const [w, x, y, z] = this.q;
+    this.phi = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+    this.th = Math.asin(clamp(2 * (w * y - z * x)));
+    this.psi = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+  }
+  // Assisted flying: the stick asks for rates and the pilot's feet handle the rudder. Raw: stick moves the surfaces.
+  controls(dt) {
+    const t = this.t, s = this.stick, f = this.surf;
+    if (this.dead) { f.e = .15; f.a = .12; f.r = .1; return; }
+    if (!this.assist) {
+      f.e = -s.pitch; f.a = s.roll; f.r = -s.yaw;
+    } else {
+      const soft = clamp((.27 - this.alpha) / .06, -.4, 1), bank = Math.min(Math.abs(this.phi), 1.15);
+      let q = s.pitch * t.qMax * (s.pitch > 0 ? soft : .7);
+      if (Math.abs(this.phi) < 1.5) q += G / Math.max(this.speed, 25) * Math.tan(bank) * Math.sin(bank) * Math.cos(this.th) * Math.max(0, soft) * (1 - Math.abs(s.pitch));
+      const gGuard = this.gLimit ? clamp((this.gLimit - this.nz) / 1.2, 0, 1) : 1;
+      if (q > 0) q *= gGuard;
+      const e = q - this.w[1];
+      this.trim = clamp(this.trim + e * 2.5 * dt, -.9, .9);
+      f.e = clamp(-(1.6 * e + this.trim));
+      f.a = clamp(1.1 * (s.roll * t.pMax - this.w[0]) + s.roll * .25);
+      f.r = clamp(-5 * this.beta - s.yaw * .9);
+    }
+    const c = this.hp.controls; f.e *= .4 + .6 * c; f.a *= .25 + .75 * c; f.r *= .4 + .6 * c;
+  }
+  step(dt) {
+    if (this.crashed) return;
+    this.controls(dt);
+    const t = this.t, rho = density(this.alt), vb = toBody(this.q, this.v), V = Math.max(1, Math.hypot(...vb));
+    this.speed = V;
+    const al = Math.atan2(vb[2], vb[0]), be = Math.asin(clamp(vb[1] / V)), qS = .5 * rho * V * V * t.S;
+    this.alpha = al; this.beta = be;
+    const { e, a, r } = this.surf, de = e * .44, da = a * .35, dr = r * .44, bi = t.b / (2 * V), ci = t.c / (2 * V), [p, q, y] = this.w;
+    const wing = this.broken ? .42 : 1;
+    let CL = look(LIFT, clamp(al, -1.57, 1.57)) * wing + 3 * ci * q + .25 * de;
+    const CD = t.cd0 + look(DRAG, clamp(al, -1.57, 1.57)) + (this.broken ? .12 : 0), CY = -.45 * be;
+    // propeller and engine
+    const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
+    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
+    const om = n * 2 * Math.PI, Qe = power * 745.7 / om, Qp = look(CP, J) * rD * t.D / (2 * Math.PI);
+    this.rpm = Math.max(0, this.rpm + (Qe - Qp) / t.rotor * dt * 9.549);
+    this.m = Math.max(this.t.m * .85, this.m - power * 7.06e-5 * dt);   // fuel, 0.56 lb/hp/h
+    // forces
+    const L = CL * qS, D = CD * qS, ca = Math.cos(al), sa = Math.sin(al);
+    const F = [T - D * ca + L * sa, CY * qS, -D * sa - L * ca];
+    this.nz += (-F[2] / (this.m * G) - this.nz) * Math.min(1, dt * 12);
+    const H = t.spins ? t.rotor * om : t.rotor * om * .9;    // spinning mass, clockwise from the cockpit
+    const stall = al > .28 ? (al - .28) * (p + y * .6) * 1.2 : 0;  // autorotation past the stall
+    const M = [
+      qS * t.b * (-.05 * be + t.clp * bi * p + .1 * bi * y + t.clda * da * (al > .3 ? .4 : 1)) - Qe + qS * t.b * .12 * stall + this.broken * qS * t.b * .035,
+      qS * t.c * (t.cma * al + t.cmq * ci * q + t.cmde * de) - y * H,   // nose drops turning right
+      qS * t.b * (t.cnb * be - .06 * bi * y - .012 * da - .045 * dr) + q * H,
+    ];
+    const I = t.I;
+    this.w[0] += (M[0] - (I[2] - I[1]) * q * y) / I[0] * dt;
+    this.w[1] += (M[1] - (I[0] - I[2]) * p * y) / I[1] * dt;
+    this.w[2] += (M[2] - (I[1] - I[0]) * p * q) / I[2] * dt;
+    for (let i = 0; i < 3; i++) this.w[i] = clamp(this.w[i], -6, 6);
+    const acc = toWorld(this.q, F);
+    for (let i = 0; i < 3; i++) { this.v[i] += (acc[i] / this.m + (i === 2 ? G : 0)) * dt; this.pos[i] += this.v[i] * dt; }
+    const [qw, qx, qy, qz] = this.q, [wx, wy, wz] = this.w, h = dt / 2;
+    const Q = [qw - h * (qx * wx + qy * wy + qz * wz), qx + h * (qw * wx + qy * wz - qz * wy), qy + h * (qw * wy - qx * wz + qz * wx), qz + h * (qw * wz + qx * wy - qy * wx)];
+    const len = Math.hypot(...Q); this.q = Q.map(k => k / len);
+    this.attitude(); this.strain(dt); this.body(dt);
+  }
+  // The airframe. Stress of 1 is failure; the player hears it coming from about 0.75.
+  strain(dt) {
+    const t = this.t, lim = t.gUlt * (.45 + .55 * this.hp.spar), over = this.nz >= 0 ? this.nz / lim : this.nz / t.gNeg;
+    const roll = 1 + .12 * Math.abs(this.w[0]) / t.pMax, fast = this.speed * 3.6 / t.vne;
+    this.stress = Math.max(over * roll, fast * fast * .98 * (1 + .1 * Math.max(0, this.nz - 1)));
+    if (!this.broken && this.stress > 1) this.snap(this.w[0] > 0 ? 1 : -1, fast > over ? 'The lower wing tore off in the dive' : 'The wings folded under the load');
+  }
+  snap(side, why) { this.broken = side; this.cause ||= why; }
+  body(dt) {
+    if (this.nz > 4) this.black = Math.min(1, this.black + (this.nz - 4) * .16 * dt); else this.black = Math.max(0, this.black - .35 * dt);
+    if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
+    this.cool -= dt; this.heat = Math.max(0, this.heat - .12 * dt);
+  }
+  kill(why) { if (!this.dead) { this.dead = true; this.cause ||= why; } }
+  ground(h) {
+    if (this.alt > h + 1.4) return false;
+    this.crashed = true; this.cause ||= this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
+  }
+  local(p) { return toBody(this.q, [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]]); }
+}
+
+// Two synchronised guns, about 500 rounds a minute each.
+export class Guns {
+  constructor(rand = Math.random) { this.list = []; this.rand = rand; }
+  fire(ac) {
+    if (!ac.trigger || ac.dead || ac.jam || ac.cool > 0 || ac.rounds <= 0) return false;
+    ac.cool = .06; ac.rounds--; ac.heat += .02;
+    if (this.rand() < .0012 + Math.max(0, ac.heat - .7) * .02) { ac.jam = 1; return false; }
+    const s = ac.rounds % 2 ? .18 : -.18, j = () => (this.rand() - .5) * .007;
+    const m = toWorld(ac.q, [1.6, s, -.55]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 - 5]);
+    this.list.push({ p: m.map((k, i) => k + ac.pos[i]), v: d.map((k, i) => k + ac.v[i]), life: 1.1, by: ac, tracer: ac.rounds % 3 === 0 });
+    return true;
+  }
+  step(dt, planes, hit) {
+    for (const b of this.list) {
+      const a = b.p; b.v[2] += G * dt; b.v = b.v.map(k => k * (1 - .55 * dt)); b.p = a.map((k, i) => k + b.v[i] * dt); b.life -= dt;
+      for (const ac of planes) {
+        if (ac === b.by || ac.crashed || dist(a, ac.pos) > 30) continue;
+        const u = ac.local(a), w = ac.local(b.p);
+        const inside = []; let wing = false;                       // linen does not stop a bullet: it may reach anything on its path
+        for (let k = 0; k <= 18; k++) {
+          const f = k / 12, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f;
+          if (x > -4.2 && x < 1.7 && Math.abs(y) < .5 && z > -.75 && z < .5) inside.push(x);
+          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 && z > -1.7 && z < .5) wing = true;
+        }
+        if (inside.length || (wing && this.rand() < .6)) {
+          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, x, b.by); hit?.(ac, b.p, inside.length > 0);
+        }
+        if (b.life <= 0) break;
+      }
+    }
+    this.list = this.list.filter(b => b.life > 0);
+  }
+  damage(ac, body, x, by) {
+    const h = ac.hp, r = this.rand(), was = ac.out;
+    if (!body) h.spar = Math.max(0, h.spar - .045);
+    else if (x > .7) h.engine = Math.max(0, h.engine - .09 - r * .1);
+    else if (x > -.1) { h.fuel = Math.max(0, h.fuel - .08); if (!ac.fire && r < .06 + (1 - h.fuel) * .08) { ac.fire = .01; ac.cause ||= 'Fuel tank set alight'; } }
+    else if (x > -1.1) { if (r < .5) { h.pilot -= .34; if (h.pilot <= 0) ac.kill('Pilot shot'); } }
+    else h.controls = Math.max(0, h.controls - .05);
+    ac.lastHit = by; if (!was && ac.out) by.kills++;
+  }
+}
+
+// The opponent. It flies through the same controls and physics as you: no cheats.
+export class Pilot {
+  constructor(ac, skill = .6, rand = Math.random) { this.ac = ac; this.skill = skill; this.rand = rand; this.mode = 'attack'; this.clock = 0; this.jink = 1; this.aim = [0, 0]; ac.gLimit = ac.t.gUlt * (.5 + .26 * skill); }
+  think(foe, dt, floor = 0) {
+    const a = this.ac, s = a.stick; a.throttle = 1; a.trigger = false; this.clock -= dt;
+    if (a.dead) return;
+    const R = dist(a.pos, foe.pos), rel = a.local(foe.pos), onMe = foe.local(a.pos);
+    const chased = !foe.out && onMe[0] > 0 && Math.hypot(onMe[1], onMe[2]) < onMe[0] * .35 && rel[0] < 0 && R < 350;
+    if (this.clock <= 0) {
+      this.clock = .5 + this.rand() * (1.6 - this.skill); this.jink = this.rand() < .34 - .28 * this.skill ? -this.jink : this.jink;
+      const e = (1 - this.skill) * .085; this.aim = [(this.rand() - .5) * e, (this.rand() - .5) * e];
+      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 && rel[0] > 0 ? 'break' : 'attack';
+    }
+    this.turn = foe.v.map((k, i) => clamp((k - (this.was?.[i] ?? k)) / dt, -40, 40)); this.was = [...foe.v];
+    let roll, pull;
+    const g = a.alt - floor, sink = a.v[2], pullout = sink * sink / (2 * 14) + 90;
+    if (g < pullout || g < 110) {          // stay out of the ground, and in one piece
+      roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0;
+      if (g < 110 && sink > 5) pull = Math.max(pull, .8);
+      if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05);
+    } else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * .85) {                               // too fast for the wings: ease out, throttle back
+      roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? .75 : 0; a.throttle = 0;
+    } else if (this.mode === 'home' || this.mode === 'extend') {
+      roll = -a.phi * 1.2; pull = clamp((this.mode === 'home' ? .06 : -.12) - a.th, -.4, .4);
+    } else if (this.mode === 'defend') {
+      const want = this.jink * 1.25; roll = (want - a.phi) * 1.5; pull = .55 + .4 * this.skill;
+    } else if (this.mode === 'break') { roll = this.jink * .8; pull = .2; }
+    else {
+      const tof = R / 720, lead = foe.pos.map((k, i) => k + (foe.v[i] - a.v[i]) * tof - (i === 2 ? 4.9 * tof * tof : 0) + this.skill * .5 * this.turn[i] * tof * tof);
+      // from far off, cut the corner; close in, point the guns
+      const t2 = clamp((R - 200) / 60, 0, 6), goal = R > 260 ? foe.pos.map((k, i) => k + foe.v[i] * t2 * .7) : lead, d = a.local(goal), m = Math.hypot(...d);
+      const yb = d[1] / m + this.aim[0], zb = -d[2] / m + this.aim[1] + .007, off = Math.acos(clamp(d[0] / m));
+      if (off > .14) {
+        const err = Math.atan2(yb, zb); roll = clamp(err * 1.7);
+        pull = Math.abs(err) < 1.2 ? clamp(off * 1.7 * Math.cos(err), 0, .5 + .5 * this.skill) : 0;
+      } else { const f = .65 + Math.min(this.skill, .75) * .7, turn = clamp(foe.nz - 1, 0, 2.5) * .16 * this.skill; roll = clamp(yb * 9 * f - (a.phi - foe.phi * this.skill) * .5, -.8, .8); pull = clamp(zb * 9 * f + turn, -.5, .9); s.yaw = clamp(yb * 6 * f); }
+      if (a.speed < 32 && pull > .35) pull = .35;
+      const range = 140 + 160 * this.skill, g2 = a.local(lead);
+      a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - .5) < 2.6 + (1 - this.skill) * 2 + R * .006;
+      if (off > .14) s.yaw = 0;
+      if (R < 60 + 90 * this.skill && a.speed > foe.speed + 2) a.throttle = .25;
+    }
+    // a good pilot spends speed only when it buys a shot
+    if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, .65));
+    if (a.stress > .72) pull = Math.min(pull, clamp((.95 - a.stress) * 2, 0, 1));
+    if (a.speed * 3.6 > a.t.vne * .72) a.throttle = Math.min(a.throttle, .4);
+    if (a.jam && this.rand() < dt * .12) a.jam = 0;
+    const k = Math.min(1, dt * (5 + 6 * this.skill)); s.roll += (clamp(roll) - s.roll) * k; s.pitch += (clamp(pull) - s.pitch) * k;
+  }
+}
+export function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

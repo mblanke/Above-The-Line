@@ -1,0 +1,74 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Aircraft, Guns, Pilot, rng, clamp, dist } from '../game/sim.js';
+const DT = 1 / 120, D = Math.PI / 180;
+
+function level(type, alt, secs = 120) {
+  const a = new Aircraft(type, [0, 0, -alt], 0, 165); let ig = 0;
+  for (let i = 0; i < secs / DT; i++) {
+    const e = alt - a.alt; ig = clamp(ig + e * DT * .0004, -.2, .2);
+    const th = clamp(.006 * e + .02 * a.v[2] + ig, -.25, .25);
+    a.stick.pitch = clamp(3 * (th - a.th)); a.stick.roll = clamp(-2 * a.phi); a.step(DT);
+  }
+  assert.ok(Math.abs(a.alt - alt) < 15, 'held altitude'); return a;
+}
+function climb(type, top) {
+  let best = Infinity;
+  for (const kmh of [100, 105, 110, 115]) {
+    const a = new Aircraft(type, [0, 0, -20], 0, kmh); let ig = .08, t = 0;
+    while (a.alt < top && t < 2000) {
+      const ias = a.speed * 3.6 * Math.sqrt((1 - 2.25577e-5 * a.alt) ** 4.2559), e = ias - kmh; ig = clamp(ig + e * DT * .0008, -.35, .35);
+      a.stick.pitch = clamp(3 * (clamp(.008 * e + ig, -.4, .4) - a.th)); a.stick.roll = clamp(-2 * a.phi); a.step(DT); t += DT;
+    }
+    best = Math.min(best, t);
+  }
+  return best;
+}
+export function duel(seed, sA, sB, secs, tA = 'albatros', tB = 'camel', stop = true) {
+  const r = rng(seed), a = new Aircraft(tA, [0, 0, -1200], r() * 6, 150), b = new Aircraft(tB, [900, 300, -1200], r() * 6, 150);
+  const g = new Guns(r), pa = sA === null ? null : new Pilot(a, sA, r), pb = sB === null ? null : new Pilot(b, sB, r);
+  let tail = 0, t = 0;
+  for (; t < secs; t += DT) {
+    pa?.think(b, DT); if (pb) pb.think(a, DT); else { b.stick.roll = clamp((35 * D * Math.sign(Math.sin(t / 12)) - b.phi) * 1.5); b.stick.pitch = clamp((.03 - b.th) * 2, -.3, .3); }
+    for (const p of [a, b]) { p.step(DT); g.fire(p); p.ground(0); }
+    g.step(DT, [a, b]);
+    const x = b.local(a.pos), y = a.local(b.pos);
+    if (x[0] < 0 && y[0] > 0 && Math.hypot(y[1], y[2]) < y[0] * .35 && dist(a.pos, b.pos) < 250) tail += DT;
+    if (stop && (a.out || b.out)) break;
+  }
+  return { a, b, tail, t };
+}
+const near = (x, y, p, n) => assert.ok(Math.abs(x / y - 1) < p, `${n}: ${x.toFixed(1)} vs ${y}`);
+
+test('Camel matches the JSBSim model within 2%', () => {
+  const s = level('camel', 50), h = level('camel', 3048);
+  console.log('camel', (s.speed * 3.6).toFixed(1), s.power.toFixed(1), (h.speed * 3.6).toFixed(1), climb('camel', 3048).toFixed(0));
+  near(s.speed * 3.6, 193, .02, 'sea-level speed'); near(s.power, 132.5, .02, 'power'); near(h.speed * 3.6, 179.5, .02, 'speed at 3048 m'); near(climb('camel', 3048), 658.7, .02, 'climb');
+});
+test('Albatros is plausible', () => { const s = level('albatros', 1000); console.log('albatros', (s.speed * 3.6).toFixed(1), s.power.toFixed(0), climb('albatros', 1000).toFixed(0)); near(s.speed * 3.6, 186, .05, 'speed'); });
+test('nose drops turning right, rises turning left', () => {
+  const f = y => { const a = new Aircraft('camel', [0, 0, -1000]); a.assist = false; a.w[2] = y; a.step(DT); return a.w[1]; };
+  assert.ok(f(.5) < f(0) && f(-.5) > f(0));
+});
+test('a diving Albatros loses its wing, and level flight never breaks one', () => {
+  const a = new Aircraft('albatros', [0, 0, -2500]); let warned = 0;
+  for (let i = 0; i < 40 / DT && !a.broken; i++) { a.stick.pitch = clamp((-1.2 - a.th) * 2); a.stick.roll = clamp(-2 * a.phi); a.step(DT); if (a.stress > .75) warned += DT; }
+  console.log('broke at', (a.speed * 3.6).toFixed(0), 'warning s', warned.toFixed(1)); assert.ok(a.broken && warned > 1);
+  assert.equal(level('albatros', 1000).broken, 0);
+});
+test('Albatros gets on a novice tail unaided', () => { let ok = 0, k = 0; for (let s = 1; s <= 12; s++) { const d = duel(s, .6, null, 180); if (d.tail > 3) ok++; if (d.b.out) k++; } console.log('on tail', ok, 'kills', k, 'of 12'); assert.ok(ok >= 10); });
+test('skill decides duels, and nobody flies into the ground', () => {
+  let hi = 0, lo = 0, crash = 0, none = 0; const why = {};
+  for (let s = 1; s <= 30; s++) { const d = duel(100 + s, .3, .95, 300); if (d.a.out) hi++; if (d.b.out) lo++; if (!d.a.out && !d.b.out) none++; for (const p of [d.a, d.b]) { if (p.cause) why[p.cause] = (why[p.cause] || 0) + 1; if (p.crashed && !p.lastHit) crash++; } }
+  console.log('good Camel wins', hi, 'poor Albatros wins', lo, 'undecided', none, 'unforced crashes', crash, why); assert.ok(hi > lo * 1.5 && crash <= 1);
+});
+test('each enemy level beats the one below it', () => {
+  for (const [x, y] of [[.97, .6], [.6, .25]]) {
+    let up = 0, down = 0;
+    for (let s = 1; s <= 40; s++) {
+      const r = rng(s * 13), a = new Aircraft('albatros', [1600, 900, -1380], 3.7), b = new Aircraft('albatros', [0, 0, -1380], .55), g = new Guns(r), p = new Pilot(a, x, r), q = new Pilot(b, y, r);
+      for (let t = 0; t < 300 && !a.out && !b.out; t += DT) { p.think(b, DT); q.think(a, DT); for (const k of [a, b]) { k.step(DT); g.fire(k); k.ground(0); } g.step(DT, [a, b]); }
+      if (b.out && !a.out) up++; else if (a.out && !b.out) down++;
+    }
+    console.log(x, 'beats', y, up, '-', down); assert.ok(up > down * 1.4);
+  }
+});

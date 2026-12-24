@@ -1,12 +1,13 @@
 # ABOVE THE LINES
 
-WW1 air-combat sim. UE5 (NvRTX on Windows, vanilla Epic UE5 on macOS), JSBSim flight
+WW1 air-combat sim. UE 5.8 (launcher build on macOS, NvRTX on Windows from M5), JSBSim flight
 dynamics, real-elevation terrain re-dressed to 1917 landcover, data-driven career.
-Full plan: `docs/build-plan.md`. Read it before any non-trivial task.
+Work from `docs/tasks.md` (`/next-task`). Order and reasons: `docs/restart-plan.md`. Long-term design: `docs/build-plan.md`.
+`Prototype/game/sim.js` is the tested reference for flight assists, guns, damage and enemy AI: port it, don't reinvent it.
 
 ## Machines
-- **Mac** (Apple Silicon): Python tooling, GIS pipeline, campaign data, docs, JSBSim
-  library work, gameplay/campaign C++ that compiles on vanilla UE5. No DLSS/RTX here.
+- **MacBook** (M4 Pro, 48 GB): main machine for M1 to M4. UE 5.8 launcher build, C++, tests, data, GIS.
+  Xcode 26.0 to 26.3 only. No DLSS or NvRTX here.
 - **Kronos** (Windows 11, Ryzen 9 5950X, 128 GB, RTX 4090): NvRTX engine build, rendering, PCG, packaging,
   performance testing. The only machine that can produce a shippable build.
 - Everything RTX-specific is gated: plugins use `PlatformAllowList: ["Win64"]` in
@@ -21,7 +22,9 @@ Full plan: `docs/build-plan.md`. Read it before any non-trivial task.
 - Order of battle: `python Tools/campaign_gen/gen_oob.py Data/campaign/oob_source.csv`
 - Terrain: see `Tools/terrain_pipeline/README.md` (GDAL; run on Mac)
 - Reference harvest: `python Tools/reference/ww1_aircraft_image_harvest.py --dry-run`
-- Engine build (Kronos only): `scripts/build_kronos.ps1 -Target Editor|Game`
+- Prototype tests: `cd Prototype && npm test`
+- Engine build, Mac: `"/Users/Shared/Epic Games/UE_5.8/Engine/Build/BatchFiles/Mac/Build.sh" AboveTheLinesEditor Mac Development -Project="$PWD/Game/AboveTheLines.uproject"`
+- Engine build, Kronos: `scripts/build_kronos.ps1 -Target Editor|Game`
 
 ## Conventions
 - Metric everywhere. Altitudes m, speeds km/h in data, m/s internally. Dates ISO 8601.
@@ -55,5 +58,5 @@ Full plan: `docs/build-plan.md`. Read it before any non-trivial task.
 - Don't copy the Camel or Dr.I bundled with JSBSim into the game: they state no licence.
 - Don't invent historical facts, serials, pilots, or dates. Say "unsourced" instead.
 - Don't add streamed Google/Bing tiles to shipped content; prototype only.
-- Don't run engine builds or packaging on the Mac.
+- Don't package release builds on the Mac; Kronos does that from M5.
 - Don't edit `Engine/` (pinned submodule) without a plan-mode discussion first.

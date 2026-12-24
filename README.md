@@ -1,5 +1,7 @@
 # ABOVE THE LINES
 
+**New here? Open `START_HERE.md`.**
+
 WW1 air-combat simulation. Plan: `docs/build-plan.md`. Claude Code config: `CLAUDE.md`, `.claude/`.
 
 ## First run

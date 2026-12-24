@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Above the Lines prototype</title>
+<meta name="claude:search" content="A playable 3D browser flight game set over the Western Front in 1917. Fly a Sopwith Camel or an Albatros D.V against a computer pilot, with guns that jam, fuel fires and wings that break off if overstressed. Dogfight simulator with cockpit, chase and fly-by views; mouse, keyboard, touch or flight stick. A prototype in the spirit of 1990s air combat games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=League+Gothic&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fff6e2;--dark:#17242c;--red:#c4281d;--sand:#efd9a7}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:#6d8ea3;color:var(--ink);font:500 17px/1.45 Barlow,"Gill Sans",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;outline:0;touch-action:none;opacity:0;transition:opacity .8s}.ready #view{opacity:1}
+h1,h2{font-family:"League Gothic",Impact,sans-serif;font-weight:400;line-height:.95;margin:0;text-wrap:balance}
+button{font:600 18px Barlow,sans-serif;min-height:48px;padding:0 22px;border:0;border-radius:3px;background:var(--ink);color:var(--dark);cursor:pointer}button.go{background:var(--red);color:#fff}button:hover{filter:brightness(1.1)}:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+#menu{position:fixed;inset:0 auto 0 0;width:min(430px,100%);padding:clamp(18px,4vh,44px) 32px;background:var(--dark);display:flex;flex-direction:column;gap:clamp(10px,2vh,20px);overflow-y:auto}[data-mode=fly] #menu{display:none}
+#menu h1{font-size:clamp(52px,9vh,84px)}#menu p{margin:0}.row{display:flex;gap:10px;flex-wrap:wrap}.row .go{flex:1}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0 0 5px;color:var(--sand);font-weight:600;font-size:15px}
+fieldset label{flex:1 1 auto;position:relative}fieldset input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}fieldset span{display:block;text-align:center;padding:9px 12px;border-radius:3px;background:#2b3d48;font-weight:600;font-size:16px}fieldset input:checked+span{background:var(--sand);color:var(--dark)}fieldset input:focus-visible+span{outline:3px solid #fff}
+#stickset{font-size:15px}#stickset button{min-height:44px;font-size:15px;padding:0 14px}
+details{font-size:15px}summary{cursor:pointer;color:var(--sand);font-weight:600;padding:6px 0}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0}dt{font-weight:700}
+.note{font-size:14px;color:#c4cfd3}
+#hud{position:fixed;inset:0;pointer-events:none}[data-mode=menu] #hud{display:none}
+#read{position:absolute;left:16px;top:12px;white-space:nowrap;display:flex;gap:20px;text-shadow:0 1px 4px #000a;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}#read small{display:block;font-weight:600;font-size:13px;opacity:.85}.bad{color:#ffb09a}#read i{display:block;width:90px;height:7px;margin-top:12px;background:#0006;border-radius:2px;overflow:hidden}#strain{display:block;height:100%;background:var(--ink)}#strain.bad{background:#ff4a30}
+#say{position:absolute;top:13%;left:50%;transform:translateX(-50%);width:max-content;max-width:88vw;text-align:center;font-weight:600;font-size:20px;background:#17242cd9;padding:9px 18px;border-radius:3px;opacity:0;transition:opacity .25s}#say.on{opacity:1}
+#mark{position:absolute;left:0;top:0;width:0;height:0}#mark b{position:absolute;left:-9px;top:-34px;width:0;height:0;border:9px solid transparent;border-top:12px solid var(--red);filter:drop-shadow(0 0 2px #fff)}#mark.off b{left:-9px;top:-9px;border-top-color:transparent;border-bottom:16px solid var(--red)}#rng{position:absolute;top:-56px;left:-40px;width:80px;text-align:center;font-weight:700;font-size:15px;text-shadow:0 1px 3px #000}
+#black{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,#0000 0,#000 75%)}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 32px));background:var(--dark);padding:28px;border-radius:4px;display:grid;gap:16px}.card h2{font-size:52px}.card p{margin:0}.card dd{text-align:right;font-weight:700}
+#touch{display:none}#touch button{pointer-events:auto;position:absolute;touch-action:none;background:#17242cb8;color:var(--ink);font-size:15px;padding:0 12px;min-height:44px}
+@media(pointer:coarse){#touch{display:block}#read{left:10px;gap:11px;font-size:14px}#read i{width:48px}#say{top:66px;transform:translateX(-50%)}#stickpad{pointer-events:auto;touch-action:none;position:absolute;left:0;bottom:0;width:50%;height:60%}#ringt{position:absolute;left:28px;bottom:36px;width:124px;height:124px;border:2px solid #fff8;border-radius:50%}#nub{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#fff9}#touch #tfire{right:24px;bottom:44px;width:92px;height:92px;border-radius:50%;background:var(--red);font-size:18px}#tthr{pointer-events:auto;position:absolute;right:-34px;bottom:250px;width:150px;height:44px;transform:rotate(-90deg);accent-color:var(--sand)}#tlook{right:130px;bottom:44px}#tview{right:130px;bottom:98px}#tjam{right:130px;bottom:152px}#tpause{right:12px;top:132px}}
+@media(max-width:760px){#menu{inset:auto 0 0 0;width:100%;max-height:68%;padding:18px 16px}#menu h1{font-size:46px}#say{font-size:17px}}
+</style></head><body data-mode="menu">
+<canvas id="view" tabindex="0" aria-label="Flight view"></canvas>
+<div id="hud"><div id="black"></div><div id="mark"><b></b><span id="rng"></span></div><div id="say" role="status"></div>
+<div id="read"><div><small>Speed</small><span id="spd"></span></div><div><small>Height</small><span id="alt"></span></div><div><small>Load</small><span id="gee"></span></div><div><small>Throttle</small><span id="thr"></span></div><div><small>Rounds</small><span id="amm"></span></div><div><small>Strain</small><i><b id="strain"></b></i></div></div>
+<div id="touch"><div id="stickpad"><div id="ringt"><div id="nub"></div></div></div><input id="tthr" type="range" min="0" max="1" step=".02" aria-label="Throttle"><button id="tfire">Fire</button><button id="tlook">Look</button><button id="tview">View</button><button id="tjam">Clear</button><button id="tpause">Pause</button></div></div>
+<main id="menu"><h1>Above the Lines</h1><p>Flanders, 1917. One of you goes home.</p>
+<div class="row"><button class="go" id="duel">Fight the <span id="foeis">Albatros</span></button><button id="free">Just fly</button></div>
+<fieldset id="side"><legend>Your machine</legend><label><input type="radio" name="side" value="camel"><span>Sopwith Camel</span></label><label><input type="radio" name="side" value="albatros"><span>Albatros D.V</span></label></fieldset>
+<fieldset id="skill"><legend>Enemy pilot</legend><label><input type="radio" name="skill" value=".25"><span>Green</span></label><label><input type="radio" name="skill" value=".6"><span>Veteran</span></label><label><input type="radio" name="skill" value=".97"><span>Ace</span></label></fieldset>
+<fieldset id="control"><legend>Fly with</legend><label><input type="radio" name="control" value="mouse"><span>Mouse</span></label><label><input type="radio" name="control" value="keys"><span>Keys</span></label><label><input type="radio" name="control" value="stick"><span>Stick</span></label><label><input type="radio" name="control" value="touch"><span>Touch</span></label></fieldset>
+<div id="stickset" hidden><div class="row"><button id="learn">Set up my stick</button><button id="skip">Skip</button></div><p id="learnsay" role="status">Without setup, a standard gamepad works.</p></div>
+<fieldset id="assist"><legend>Handling</legend><label><input type="radio" name="assist" value="yes"><span>Assisted</span></label><label><input type="radio" name="assist" value="no"><span>Full control</span></label></fieldset>
+<details><summary>Controls</summary><dl><dt>Mouse</dt><dd>Steer from the screen centre, click to fire, wheel for throttle, right button to watch the enemy</dd><dt>Arrows / WASD</dt><dd>Stick (down pulls back)</dd><dt>Q E</dt><dd>Rudder</dd><dt>R F</dt><dd>Throttle</dd><dt>Space</dt><dd>Fire</dd><dt>T</dt><dd>Hold to watch the enemy</dd><dt>C</dt><dd>Change view</dd><dt>J</dt><dd>Clear a gun jam</dd><dt>G</dt><dd>Assisted or full control</dd><dt>P</dt><dd>Pause</dd></dl></details>
+<p class="note">Camel speed, climb and power match published figures. Its handling, the Albatros and all breaking loads are estimates.</p></main>
+<section class="card" id="end" hidden><h2 id="endt"></h2><p id="endc"></p><dl id="endr"></dl><div class="row"><button class="go" id="again">Fly again</button><button class="home">Menu</button></div></section>
+<section class="card" id="pause" hidden><h2>Paused</h2><div class="row"><button class="go" id="resume">Resume</button><button class="home">Menu</button></div></section>
+<noscript>This game needs JavaScript.</noscript><script type="module" src="game.js"></script></body></html>

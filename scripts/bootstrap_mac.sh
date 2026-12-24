@@ -12,8 +12,6 @@ pip install -r Tools/requirements.txt
 npm install -g @anthropic-ai/claude-code
 cp -n .claude/settings.local.json.mac.example .claude/settings.local.json || true
 [ -n "${GITHUB_PAT:-}" ] || echo "WARN: export GITHUB_PAT=<token> in your shell for the GitHub MCP server"
-cat >> ~/.zshrc <<'ZRC'
-ZRC
 echo "Optional: install Epic Games Launcher and UE 5.8 (macOS) for vanilla-engine editor work."
 echo "Validate: source .venv/bin/activate && pytest Tools -q && claude --version"
 echo "Rollback: rm -rf .venv; brew uninstall gdal (others are generic dev tools)"
