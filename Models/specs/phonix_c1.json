@@ -1,0 +1,52 @@
+{
+ "slug":"phonix_c1",
+ "name":"Phonix C.I (series 121)",
+ "nation":"Austria-Hungary",
+ "side":"central",
+ "kind":"aeroplane",
+ "role":"two-seater",
+ "service_from":"1918-04",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Hiero inline six, 230 hp",
+ "armament":"1 x fixed and 1 x flexible Schwarzlose 8 mm",
+ "dims":{"span":11.0,"length":7.53,"height":2.95,"wing_area":29.0},
+ "sources":[
+  {"for":"span, length, height, wing area, both spans, engine, shape, dates","url":"https://flyingmachines.ru/Site2/Crafts/Craft25602.htm"}],
+ "confidence":"fair",
+ "notes":"No fixed fin, and diagonal struts to the upper wing overhang, as the page describes. Length also given as 7.52 and 7.60. Chords and fuselage profile estimated.",
+ "livery":{"upper":"#b5a06c","lower":"#cfc09a","fuselage":"#b0854a","tail":"#b5a06c","marking":"cross_balken","mark_upper":["upper"],"mark_lower":["lower"],"camo":{"style":"patches","colors":["#b5a06c","#8a7647","#73704a","#a18a58"]},"fuselage_mark":{"x":5.0,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.3,0.28,-0.42,3.4],[0.4,0.38,0.36,-0.52,3.6],[1.6,0.44,0.5,-0.62,3.6],[2.2,0.46,0.74,-0.64,3.2],[3.9,0.44,0.82,-0.58,3],[5.0,0.3,0.7,-0.36,3],[6.4,0.12,0.54,-0.05,3.4],[7.0,0.03,0.48,0.1,4]],"finish":"ply","main":true}],
+ "wings":[
+  {"name":"upper","span":11.0,"chord":1.66,"x":1.2,"z":1.12,"tip":"raked","tip_len":0.7,"cutout":{"half_width":0.45,"depth":0.3}},
+  {"name":"lower","span":8.6,"chord":1.52,"x":1.75,"z":-0.55,"root_y":0.42,"dihedral":2,"tip":"raked","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.62,"y":3.1}],
+ "rods":[
+  {"pts":[[1.399,4.55,1.17],[1.932,3.15,-0.409]],"mirror":true,"r":0.026},
+  {"pts":[[2.229,4.55,1.187],[2.692,3.15,-0.393]],"mirror":true,"r":0.026},
+  {"pts":[[1.399,0.55,1.17],[1.499,0.36,0.388]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.196,0.55,1.19],[2.246,0.36,0.642]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.5,0.348,-0.552],[1.75,0.8,-1.3]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.35,0.367,-0.575],[1.75,0.8,-1.3]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.75,-0.9,-1.3],[1.75,0.9,-1.3]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[6.0,0,-0.099],[6.45,0,-0.459]],"node":"gear","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.5,"pts":[[5.75,0.049],[6.2,0.66],[6.575,1.287],[6.77,1.6],[6.98,1.65],[7.25,1.485],[7.25,0.825],[7.19,0.099]]},
+  {"plane":"v","pts":[[6.86,0.0],[6.86,0.48],[6.873,1.02],[7.061,1.2],[7.342,1.116],[7.53,0.72],[7.483,0.24],[7.229,0.0]],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.25}],
+ "props":[
+  {"x":0.03,"d":2.8}],
+ "wheels":[
+  {"x":1.75,"y":0.9,"z":-1.3,"d":0.8,"mirror":true}],
+ "guns":[
+  {"x":1.75,"y":-0.3,"z":0.6},
+  {"x":4.1,"z":1.0,"aft":true}],
+ "cockpits":[
+  {"x":2.6,"z":0.759,"r":0.32,"screen":true},
+  {"x":3.7,"z":0.811,"r":0.36,"faces":"aft"}],
+ "boxes":[
+  {"x":0.1,"y":0,"z":-0.06,"size":[0.12,0.56,0.62],"color":"#6b6a62"}]
+}

@@ -1,0 +1,306 @@
+{
+ "slug": "salmson_2",
+ "name": "Salmson 2 A.2",
+ "nation": "France",
+ "side": "entente",
+ "kind": "aeroplane",
+ "role": "reconnaissance",
+ "service_from": "1917-10",
+ "service_to": "1918-11",
+ "crew": 2,
+ "engine": "Salmson 9Za water-cooled radial, 230 hp",
+ "armament": "1 x Vickers .303, 2 x Lewis .303",
+ "dims": {
+  "span": 11.75,
+  "length": 8.5,
+  "height": 2.9,
+  "wing_area": 37.27
+ },
+ "sources": [
+  {
+   "for": "span, length, height, wing area, engine, dates",
+   "url": "https://en.wikipedia.org/wiki/Salmson_2"
+  }
+ ],
+ "confidence": "fair",
+ "notes": "Round radiator nose, two equal bays, no fixed fin or tailplane. Chord, gap and tail outline estimated. Camouflage layout generic.",
+ "livery": {
+  "upper": "#4d5a35",
+  "lower": "#d6c89f",
+  "fuselage": "#4d5a35",
+  "belly": "#d6c89f",
+  "tail": "#5b5436",
+  "camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "fuselage_camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "marking": "roundel_fr",
+  "mark_upper": ["upper"],
+  "mark_lower": ["lower"]
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "doped",
+   "sections": [
+    [1.1, 0.53, 0.53, -0.55, 2],
+    [1.7, 0.5, 0.52, -0.56, 2.4],
+    [2.6, 0.44, 0.5, -0.55, 3],
+    [4.4, 0.4, 0.48, -0.48, 3],
+    [6.2, 0.24, 0.34, -0.26, 3],
+    [8.05, 0.05, 0.16, -0.04, 3]
+   ]
+  },
+  {
+   "name": "cowl",
+   "finish": "metal",
+   "sections": [
+    [0.2, 0.4, 0.4, -0.42, 2],
+    [0.24, 0.5, 0.5, -0.52, 2],
+    [0.42, 0.555, 0.555, -0.575, 2],
+    [1.12, 0.55, 0.55, -0.57, 2]
+   ]
+  },
+  {
+   "name": "radiator",
+   "finish": "dark",
+   "sections": [
+    [0.17, 0.36, 0.36, -0.38, 2],
+    [0.21, 0.37, 0.37, -0.39, 2]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "upper",
+   "span": 11.75,
+   "chord": 1.68,
+   "x": 1.35,
+   "z": 1.12,
+   "tip": "raked",
+   "tip_len": 0.45,
+   "cutout": {
+    "half_width": 0.45,
+    "depth": 0.2
+   }
+  },
+  {
+   "name": "lower",
+   "span": 11.75,
+   "chord": 1.68,
+   "x": 1.35,
+   "z": -0.6,
+   "root_y": 0.3,
+   "dihedral": 1,
+   "tip": "raked",
+   "tip_len": 0.45
+  }
+ ],
+ "bays": [
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 2.1,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 0.45
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 4.35,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 2.1
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [1.6, 0.6, 1.14],
+    [1.6, 0.42, 0.38]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [2.55, 0.6, 1.16],
+    [2.55, 0.38, 0.38]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [7.4, 0, -0.05],
+    [7.9, 0, -0.45]
+   ],
+   "r": 0.028,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.35, 0.38, -0.52],
+    [1.65, 0.75, -1.3]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [2.35, 0.38, -0.52],
+    [1.65, 0.75, -1.3]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.65, -0.85, -1.3],
+    [1.65, 0.85, -1.3]
+   ],
+   "r": 0.03,
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [4.85, 0, 0.55],
+    [4.83, 0.124, 0.55],
+    [4.774, 0.235, 0.55],
+    [4.685, 0.324, 0.55],
+    [4.574, 0.38, 0.55],
+    [4.45, 0.4, 0.55],
+    [4.326, 0.38, 0.55],
+    [4.215, 0.324, 0.55],
+    [4.126, 0.235, 0.55],
+    [4.07, 0.124, 0.55],
+    [4.05, 0, 0.55],
+    [4.07, -0.124, 0.55],
+    [4.126, -0.235, 0.55],
+    [4.215, -0.324, 0.55],
+    [4.326, -0.38, 0.55],
+    [4.45, -0.4, 0.55],
+    [4.574, -0.38, 0.55],
+    [4.685, -0.324, 0.55],
+    [4.774, -0.235, 0.55],
+    [4.83, -0.124, 0.55],
+    [4.85, 0, 0.55]
+   ],
+   "r": 0.025,
+   "finish": "steel"
+  }
+ ],
+ "boxes": [
+  {
+   "x": 0.75,
+   "y": 0.54,
+   "z": 0.05,
+   "size": [0.5, 0.05, 0.12],
+   "finish": "dark",
+   "mirror": true
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "z": 0.12,
+   "pts": [
+    [7, 0],
+    [7.05, 0.9],
+    [7.2, 1.55],
+    [7.5, 1.7],
+    [7.95, 1.55],
+    [8.1, 0.8],
+    [7.95, 0.15]
+   ]
+  },
+  {
+   "plane": "v",
+   "pts": [
+    [7.1, 0.18],
+    [7.2, 0.75],
+    [7.55, 1.12],
+    [8.05, 1.1],
+    [8.4, 0.7],
+    [8.48, 0.25],
+    [8.35, -0.18],
+    [8.05, -0.28],
+    [8.02, 0.12]
+   ],
+   "role": "rudder",
+   "stripes": ["#3f6ea8", "#ece6d6", "#b3262a"]
+  }
+ ],
+ "engines": [
+  {
+   "type": "radial",
+   "cyl": 9,
+   "x": 0.7,
+   "r": 0.48
+  }
+ ],
+ "props": [
+  {
+   "x": 0.08,
+   "d": 2.65
+  }
+ ],
+ "guns": [
+  {
+   "x": 1.75,
+   "y": 0.15,
+   "z": 0.65
+  },
+  {
+   "x": 4.8,
+   "y": 0.1,
+   "z": 0.86,
+   "kind": "lewis",
+   "aft": true,
+   "elev": -8
+  },
+  {
+   "x": 4.8,
+   "y": -0.1,
+   "z": 0.86,
+   "kind": "lewis",
+   "aft": true,
+   "elev": -8
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 2.35,
+   "z": 0.5,
+   "r": 0.3
+  },
+  {
+   "x": 4.45,
+   "z": 0.48,
+   "r": 0.35,
+   "faces": "aft"
+  }
+ ],
+ "wheels": [
+  {
+   "x": 1.65,
+   "y": 0.85,
+   "z": -1.3,
+   "d": 0.72,
+   "mirror": true
+  }
+ ]
+}

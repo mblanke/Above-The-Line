@@ -1,0 +1,49 @@
+{
+ "slug":"oeffag_d3",
+ "name":"Oeffag-built Albatros D.III(Oef) series 153",
+ "nation":"Austria-Hungary",
+ "side":"central",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1917-05",
+ "service_to":"1918-11",
+ "crew":1,
+ "engine":"Austro-Daimler inline six, 200 hp",
+ "armament":"2 x Schwarzlose 8 mm",
+ "dims":{"span":9.0,"length":7.35,"height":2.8,"wing_area":20.56},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, dates","url":"https://flyingmachines.ru/Site2/Arts/Art29083.htm"}],
+ "confidence":"good",
+ "notes":"Late series 153 with the spinner deleted and a rounded nose. Also covers series 53.2 (185 hp, with spinner) and 253 (225 hp, length 7.43, height 2.64). Service start is the type (series 53). Chords, gap and stagger from the source; strut positions and tail outline from general knowledge.",
+ "livery":{"upper":"#c2b17e","lower":"#cfc09a","fuselage":"#b88a4c","tail":"#c2b17e","marking":"cross_pattee","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.15,"r":0.27}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.1,0.08,0.08,-0.1,2],[0.16,0.22,0.22,-0.26,2],[0.36,0.33,0.33,-0.4,2],[0.8,0.4,0.42,-0.5,2.2],[1.9,0.43,0.46,-0.55,2.3],[2.75,0.42,0.5,-0.55,2.2],[3.1,0.4,0.5,-0.53,2.1],[4.4,0.29,0.38,-0.4,2],[5.8,0.15,0.25,-0.2,2],[6.75,0.04,0.16,-0.05,2]],"finish":"ply","main":true}],
+ "wings":[
+  {"name":"upper","span":9.0,"chord":1.5,"x":1.3,"z":0.98,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.4,"depth":0.2}},
+  {"name":"lower","span":8.73,"chord":1.0,"x":1.55,"z":-0.48,"root_y":0.36,"dihedral":1,"tip":"raked","tip_len":0.35}],
+ "bays":[
+  {"upper":"upper","lower":"lower","style":"V","front":0.1,"rear":0.66,"front_lower":0.25,"rear_lower":0.4,"inner":0.42,"y_upper":3.05,"y_lower":3.0}],
+ "rods":[
+  {"pts":[[1.45,0.62,1.02],[1.57,0.33,0.348]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.23,0.62,1.041],[2.13,0.33,0.371]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.23,0.62,1.041],[1.57,0.33,0.348]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.3,0.331,-0.463],[1.55,0.8,-1.24]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.15,0.342,-0.49],[1.55,0.8,-1.24]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.55,-0.9,-1.24],[1.55,0.9,-1.24]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[6.0,0,-0.128],[6.45,0,-0.488]],"node":"gear","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.12,"pts":[[5.75,0.0],[5.85,0.75],[6.1,1.32],[6.438,1.5],[6.812,1.38],[7.0,0.9],[6.938,0.15]]},
+  {"plane":"v","pts":[[5.45,0.2],[5.582,0.497],[5.912,0.761],[6.385,0.86],[6.55,0.847],[6.55,0.53],[6.55,0.2]]},
+  {"plane":"v","pts":[[5.9,-0.1],[6.225,-0.292],[6.452,-0.432],[6.55,-0.45],[6.55,-0.275],[6.55,-0.1]]},
+  {"plane":"v","pts":[[6.56,-0.3],[6.56,0.188],[6.576,0.737],[6.797,0.92],[7.129,0.835],[7.35,0.432],[7.295,-0.056],[6.994,-0.3]],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.22,"pitch":0.18}],
+ "props":[
+  {"x":0.04,"z":0,"d":2.75}],
+ "wheels":[
+  {"x":1.55,"y":0.9,"z":-1.24,"d":0.76,"mirror":true}],
+ "guns":[
+  {"x":2.1,"y":0.16,"z":0.5,"mirror":true}],
+ "cockpits":[
+  {"x":2.95,"z":0.5,"r":0.31,"screen":true}]
+}

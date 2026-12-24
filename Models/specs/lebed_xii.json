@@ -1,0 +1,53 @@
+{
+ "slug":"lebed_xii",
+ "name":"Lebed XII",
+ "nation":"Russia",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"two-seater",
+ "service_from":"1916-08",
+ "service_to":"1918",
+ "crew":2,
+ "engine":"Salmson water-cooled radial, 150 hp",
+ "armament":"1 x flexible machine gun",
+ "dims":{"span":13.15,"length":7.96,"height":3.25,"wing_area":42.0},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, armament, ply box fuselage, dates","url":"https://en.wikipedia.org/wiki/Lebed_12"},
+  {"for":"first production batch 4 August 1916","url":"https://flyingmachines.ru/Site2/Arts/Art33387.htm"}],
+ "confidence":"fair",
+ "notes":"Lower span, bay count, nose and tail outline from general knowledge.",
+ "livery":{"upper":"#cdc09a","lower":"#d4c9a6","fuselage":"#b0854a","tail":"#cdc09a","marking":"roundel_ru","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.0,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.7,0.48,0.44,-0.54,2.8],[1.4,0.48,0.46,-0.58,4.4],[2.4,0.47,0.52,-0.58,5],[3.9,0.44,0.54,-0.52,5],[5.2,0.3,0.42,-0.34,5],[6.6,0.13,0.3,-0.12,5],[7.25,0.035,0.25,0,5]],"finish":"ply","main":true},
+  {"name":"nose cap","sections":[[0.1,0.16,0.12,-0.18,2],[0.3,0.36,0.32,-0.4,2],[0.42,0.42,0.38,-0.46,2]],"finish":"metal"}],
+ "wings":[
+  {"name":"upper","span":13.15,"chord":1.85,"x":1.2,"z":1.24,"tip":"raked_neg","tip_len":0.45,"cutout":{"half_width":0.45,"depth":0.25}},
+  {"name":"lower","span":11.2,"chord":1.8,"x":1.35,"z":-0.54,"root_y":0.45,"dihedral":1.5,"tip":"raked_neg","tip_len":0.45}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"y":2.1},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"inner":2.1,"y":4.7}],
+ "rods":[
+  {"pts":[[1.422,0.55,1.295],[1.522,0.4,0.367]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.347,0.55,1.315],[2.397,0.4,0.42]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.2,0.384,-0.509],[1.45,0.85,-1.49]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.05,0.379,-0.52],[1.45,0.85,-1.49]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.45,-0.95,-1.49],[1.45,0.95,-1.49]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[6.1,0,-0.159],[6.55,0,-0.519]],"node":"gear","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.28,"pts":[[5.95,0.051],[6.445,0.68],[6.857,1.326],[7.072,1.649],[7.303,1.7],[7.6,1.53],[7.6,0.85],[7.534,0.102]]},
+  {"plane":"v","pts":[[6.1,0.28],[6.43,0.516],[6.815,0.776],[7.145,0.9],[7.2,0.881],[7.2,0.59],[7.2,0.28]]},
+  {"plane":"v","pts":[[7.21,-0.05],[7.21,0.39],[7.225,0.885],[7.435,1.05],[7.75,0.973],[7.96,0.61],[7.907,0.17],[7.622,-0.05]],"role":"rudder"}],
+ "engines":[
+  {"type":"radial","cyl":9,"x":0.56,"z":-0.04,"r":0.56}],
+ "props":[
+  {"x":0.04,"z":-0.04,"d":2.6}],
+ "wheels":[
+  {"x":1.45,"y":0.95,"z":-1.49,"d":0.78,"mirror":true}],
+ "guns":[
+  {"x":4.1,"z":0.78,"aft":true,"ring":0.42}],
+ "cockpits":[
+  {"x":2.75,"z":0.525,"r":0.32,"screen":true},
+  {"x":3.7,"z":0.537,"r":0.35,"faces":"aft"}],
+ "boxes":[
+  {"x":1.7,"y":0.55,"z":0.0,"size":[0.4,0.14,0.75],"mirror":true,"color":"#6b6a62"}]
+}

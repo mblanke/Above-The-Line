@@ -1,0 +1,53 @@
+{
+ "slug":"sopwith_1_5_strutter",
+ "name":"Sopwith 1 1/2 Strutter",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"two-seat fighter / bomber",
+ "service_from":"1916-02",
+ "service_to":"1917-10",
+ "crew":2,
+ "engine":"Clerget 9B rotary, 130 hp",
+ "armament":"1 x Vickers .303, 1 x Lewis .303 on a ring",
+ "dims":{"span":10.21,"length":7.69,"height":3.12,"wing_area":32.14},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, first deliveries","url":"https://all-aero.com/2025/04/13/sopwith-1%c2%bd-strutter-type-9700"}],
+ "confidence":"fair",
+ "notes":"The source block may describe a replica. service_to (Western Front replacement by the Camel) is UNSOURCED. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.35,"r":0.27}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.65,0.45,0.45,-0.47,2.2],[1.1,0.42,0.52,-0.47,3],[1.9,0.4,0.54,-0.47,3.4],[3.6,0.37,0.48,-0.44,3.4],[3.95,0.34,0.4,-0.42,3.6],[5.5,0.19,0.25,-0.25,4],[7.0,0.03,0.12,-0.08,4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.11,0.291,0.291,-0.291,2],[0.06,0.404,0.404,-0.404,2],[0.14,0.47,0.47,-0.47,2],[0.72,0.475,0.475,-0.475,2],[0.82,0.461,0.461,-0.461,2]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":10.21,"chord":1.68,"x":1.05,"z":1.2,"dihedral":2.3,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.35,"depth":0.2}},
+  {"name":"lower","span":10.21,"chord":1.68,"x":1.66,"z":-0.4,"root_y":0.4,"dihedral":2.3,"tip":"raked","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":3.3}],
+ "rods":[
+  {"pts":[[1.5,0.38,0.44],[1.268,1.35,1.307]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.5,0.38,0.44],[1.268,0.35,1.267]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.4,0.38,0.44],[2.192,1.35,1.314]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.4,0.38,0.44],[2.192,0.35,1.274]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.2,0.334,-0.42],[1.55,0.7,-1.273]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.4,0.313,-0.411],[1.55,0.7,-1.273]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.55,-0.8,-1.273],[1.55,0.8,-1.273]],"finish":"steel","node":"gear"},
+  {"pts":[[6.4,0,-0.118],[6.8,0,-0.488]],"node":"gear"},
+  {"pts":[[3.95,0,0.58],[3.95,0,0.84]],"r":0.02,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.13,"pts":[[5.8,0.0],[5.93,1.2],[6.06,1.64],[6.58,1.9],[6.97,2.0],[7.1,1.84],[7.1,0.24]]},
+  {"plane":"v","pts":[[5.9,0.15],[6.25,0.55],[6.8,0.72],[6.8,0.08]]},
+  {"plane":"v","role":"rudder","pts":[[6.81,0.78],[7.05,0.95],[7.4,0.85],[7.68,0.42],[7.6,-0.02],[7.25,-0.25],[6.81,-0.16]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","cyl":9,"x":0.4,"z":0,"r":0.44}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.7}],
+ "wheels":[
+  {"x":1.55,"y":0.8,"z":-1.273,"d":0.7,"mirror":true}],
+ "guns":[
+  {"x":1.75,"z":0.63},
+  {"x":3.95,"z":0.88,"kind":"lewis","aft":true,"elev":12,"ring":0.4,"ring_x":3.6,"ring_z":0.58}],
+ "cockpits":[
+  {"x":2.3,"z":0.526,"r":0.3},
+  {"x":3.6,"z":0.48,"r":0.33,"faces":"aft"}]
+}

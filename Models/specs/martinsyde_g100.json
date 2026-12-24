@@ -1,0 +1,55 @@
+{
+ "slug":"martinsyde_g100",
+ "name":"Martinsyde G.100 'Elephant'",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter / bomber",
+ "service_from":"1916",
+ "service_to":"1917",
+ "crew":1,
+ "engine":"Beardmore 6-cylinder, 120 hp",
+ "armament":"1 x Lewis .303 above the centre section, 1 x Lewis on the port side behind the cockpit; bombs",
+ "dims":{"span":11.58,"length":8.08,"height":2.95,"wing_area":38.09},
+ "sources":[
+  {"for":"span, length, height, armament, service","url":"https://en.wikipedia.org/wiki/Martinsyde_G.100"},
+  {"for":"span, height, wing area","url":"https://aviadejavu.ru/Site/Crafts/Craft31467.htm"}],
+ "confidence":"fair",
+ "notes":"Also stands for the G.102 (160 hp). Sources disagree: length 8.08 against 8.23 m, wing area 42.4 m2 (Wikipedia) against 38.09 m2 (Russian table, used here). Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.0,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.1,0.3,0.33,-0.42,4],[0.2,0.33,0.36,-0.46,4],[0.8,0.38,0.42,-0.5,3.8],[1.7,0.4,0.5,-0.52,3.4],[2.9,0.4,0.52,-0.5,3.4],[3.5,0.37,0.5,-0.46,3.2],[5.3,0.22,0.3,-0.28,3.6],[7.4,0.03,0.14,-0.06,4]],"main":true,"finish":"doped"}],
+ "wings":[
+  {"name":"upper","span":11.58,"chord":1.75,"x":1.05,"z":1.26,"dihedral":2.5,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.45,"depth":0.35}},
+  {"name":"lower","span":11.58,"chord":1.75,"x":1.5,"z":-0.42,"root_y":0.4,"dihedral":2.5,"tip":"raked","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.65},
+  {"upper":"upper","lower":"lower","y":4.6,"inner":2.7}],
+ "rods":[
+  {"pts":[[1.278,0.45,1.335],[1.35,0.365,0.389]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.24,0.45,1.342],[2.3,0.372,0.43]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.1,0.309,-0.457],[1.5,0.775,-0.974]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.3,0.32,-0.46],[1.5,0.775,-0.974]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.5,-0.875,-0.974],[1.5,0.875,-0.974]],"finish":"steel","node":"gear"},
+  {"pts":[[6.6,0,-0.114],[7.05,0,-0.564]],"node":"gear"},
+  {"pts":[[0.6,0.18,0.52],[1.7,0.2,0.55],[1.8,0.35,1.0]],"r":0.05,"finish":"steel","node":"airframe"},
+  {"pts":[[1.9,0,1.33],[2.0,0,1.5]],"r":0.02,"finish":"steel"},
+  {"pts":[[3.55,-0.36,0.35],[3.55,-0.48,0.66]],"r":0.02,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.14,"pts":[[5.75,0.0],[5.9,1.17],[6.05,1.599],[6.65,1.852],[7.1,1.95],[7.25,1.794],[7.25,0.234]]},
+  {"plane":"v","pts":[[5.9,0.16],[6.6,0.55],[7.15,0.68],[7.15,0.1]]},
+  {"plane":"v","role":"rudder","pts":[[7.16,0.75],[7.4,0.95],[7.8,0.85],[8.07,0.45],[8.0,0],[7.7,-0.25],[7.16,-0.18]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"inline6","x":0.45,"z":0.22}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.85}],
+ "wheels":[
+  {"x":1.5,"y":0.875,"z":-0.974,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":2.0,"z":1.55,"kind":"lewis","elev":5},
+  {"x":3.55,"y":-0.48,"z":0.7,"kind":"lewis","aft":true}],
+ "cockpits":[
+  {"x":3.05,"z":0.515,"r":0.31}],
+ "boxes":[
+  {"x":0.09,"z":-0.05,"size":[0.06,0.56,0.66]}]
+}

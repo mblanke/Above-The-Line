@@ -1,0 +1,56 @@
+{
+ "slug":"macchi_l3",
+ "name":"Macchi L.3 (M.3)",
+ "nation":"Italy",
+ "side":"entente",
+ "kind":"flying_boat",
+ "role":"flying boat reconnaissance",
+ "service_from":"1916",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Isotta-Fraschini V.4B inline six, 160 hp",
+ "armament":"1 x Revelli flexible; light bombs",
+ "dims":{"span":15.95,"length":10.2,"height":3.33,"wing_area":45.0},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, strut arrangement, sweep, floats, tailplane on struts","url":"https://flyingmachines.ru/Site2/Crafts/Craft25713.htm"}],
+ "confidence":"good",
+ "notes":"Length also given as 10.25 and 9.97. Two pairs of upright struts and a diagonal pair to the overhang, as described. Lower span, chords and sweep angle estimated. Main service was from 1917.",
+ "livery":{"upper":"#c8bb93","lower":"#cfc39c","fuselage":"#a9824a","tail":"#c8bb93","marking":"roundel_it","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":6.4,"r":0.22}},
+ "bodies":[
+  {"name":"hull","sections":[[0.03,0.1,-1.05,-1.3,2.4],[0.4,0.4,-0.85,-1.72,3],[1.4,0.55,-0.75,-1.98,3.6],[2.6,0.56,-0.78,-2.08,3.8],[3.4,0.52,-1.0,-2.08,3.8],[4.4,0.48,-1.15,-2.0,3.8],[4.43,0.47,-1.15,-1.82,3.8],[6.0,0.3,-1.15,-1.62,3.4],[8.0,0.16,-1.0,-1.28,3],[9.4,0.06,-0.85,-1.02,3]],"finish":"ply","main":true},
+  {"name":"engine cowl","sections":[[2.95,0.216,0.318,-0.132,3.4],[3.07,0.27,0.372,-0.24,3.6],[4.35,0.243,0.336,-0.204,3.4],[4.6,0.122,0.3,-0.08,2.4]],"finish":"metal","color":"#8d8f8a"},
+  {"name":"tip float","sections":[[3.0,0.03,-0.8,-0.92,3],[3.25,0.17,-0.78,-1.137,3.4],[3.825,0.17,-0.78,-1.2,3.4],[4.5,0.04,-0.8,-0.94,3]],"y":5.2,"mirror":true,"finish":"ply","color":"#a98a55"}],
+ "wings":[
+  {"name":"upper","span":15.95,"chord":1.9,"x":2.55,"z":1.12,"sweep":4,"tip_chord":1.95,"tip":"raked","tip_len":0.6},
+  {"name":"lower","span":11.6,"chord":1.55,"x":2.75,"z":-0.88,"root_y":0.3,"sweep":4,"dihedral":1.5,"tip":"raked","tip_len":0.45}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"inner":0.6,"y":2.3},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"inner":2.3,"y":4.9}],
+ "rods":[
+  {"pts":[[3.244,6.6,1.178],[3.261,4.95,-0.712]],"mirror":true,"r":0.026},
+  {"pts":[[4.293,6.6,1.192],[4.098,4.95,-0.7]],"mirror":true,"r":0.026},
+  {"pts":[[3.2,0.35,-1.005],[3.2,0.23,-0.078]],"mirror":true,"r":0.028,"flat":0.6},
+  {"pts":[[3.2,0.23,0.012],[3.2,0.42,1.191]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[3.2,0.35,-1.005],[3.2,0.75,1.191]],"mirror":true,"r":0.026,"flat":0.6},
+  {"pts":[[4.1,0.35,-1.165],[4.1,0.23,-0.078]],"mirror":true,"r":0.028,"flat":0.6},
+  {"pts":[[4.1,0.23,0.012],[4.1,0.42,1.191]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[4.1,0.35,-1.165],[4.1,0.75,1.191]],"mirror":true,"r":0.026,"flat":0.6},
+  {"pts":[[8.6,0.9,0.05],[8.6,0.08,-0.95]],"mirror":true,"r":0.02},
+  {"pts":[[9.2,0.9,0.05],[9.2,0.08,-0.95]],"mirror":true,"r":0.02},
+  {"pts":[[1.25,0,-0.8],[1.25,0,-0.5]],"finish":"steel","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.05,"pts":[[8.1,0.088],[8.76,0.875],[9.123,1.662],[9.288,1.75],[9.668,1.662],[9.75,1.312],[9.7,0.525],[9.552,0.088]]},
+  {"plane":"v","pts":[[7.7,-1.05],[8.165,-0.632],[8.707,-0.17],[9.172,0.05],[9.25,0.017],[9.25,-0.5],[9.25,-1.05]]},
+  {"plane":"v","pts":[[9.26,-0.95],[9.26,-0.33],[9.279,0.367],[9.542,0.6],[9.937,0.492],[10.2,-0.02],[10.134,-0.64],[9.777,-0.95]],"stripes":["#3f7a4a","#ece6d6","#b3262a"],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":3.2,"z":0.24,"pitch":0.18}],
+ "props":[
+  {"x":4.72,"z":0.12,"d":2.2,"pusher":true}],
+ "guns":[
+  {"x":1.2,"z":-0.5}],
+ "cockpits":[
+  {"x":1.9,"z":-0.762,"r":0.3,"y":0.26},
+  {"x":1.9,"z":-0.762,"r":0.3,"y":-0.26}],
+ "boxes":[
+  {"x":2.93,"y":0,"z":0.1,"size":[0.1,0.5,0.62],"color":"#6b6a62"}]
+}

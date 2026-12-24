@@ -1,0 +1,72 @@
+{
+ "slug":"handley_page_o400",
+ "name":"Handley Page O/400",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"heavy bomber",
+ "service_from":"1918-04",
+ "service_to":"1922",
+ "crew":4,
+ "engine":"2 x Rolls-Royce Eagle VIII V12, 360 hp",
+ "armament":"4-5 x Lewis .303, up to 2,000 lb bombs",
+ "dims":{"span":30.48,"length":19.16,"height":6.71,"wing_area":153.1},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25515.htm"}],
+ "confidence":"fair",
+ "notes":"Upper span 30.48 m, lower 21.34 m. Short nacelles with the fuel moved to the fuselage. Published dihedral is 4 degrees; the model uses 2.4 so kingposts, wings and wheels stay within the published height. Finish is a night scheme of dark dope all over. Outline from general knowledge.",
+ "livery":{"upper":"#5b5132","lower":"#5b5132","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#5b5132","fuselage_mark":{"x":12.6,"r":0.6}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0,0.32,0.42,-0.75,2.6],[0.35,0.58,0.55,-1.05,3],[1.4,0.72,0.62,-1.25,4],[3,0.76,0.7,-1.35,4.5],[9,0.76,0.7,-1.35,4.5],[13,0.55,0.66,-0.75,4.5],[18.2,0.14,0.6,0.1,4.5]],"main":true},
+  {"name":"nacelle","sections":[[2.55,0.42,0.52,-0.5,3],[3,0.46,0.54,-0.55,3],[4.8,0.42,0.42,-0.48,3],[6.6,0.24,0.25,-0.28,2.6],[7.9,0.03,0.03,-0.05,2]],"y":2.75,"z":0.25,"mirror":true,"finish":"paint","color":"#5b5132"},
+  {"name":"nacelle_radiator","sections":[[2.44,0.4,0.5,-0.5,3],[2.55,0.43,0.53,-0.52,3]],"y":2.75,"z":0.25,"mirror":true,"finish":"dark"}],
+ "wings":[
+  {"name":"centre","span":6.0,"chord":3.05,"x":4.6,"z":2.0,"tip":"square","tip_len":0.02},
+  {"name":"upper","span":30.48,"chord":3.05,"x":4.6,"z":2.0,"root_y":3.0,"dihedral":2.4,"tip":"raked","tip_len":0.8,"mark_y":12.6,"mark_r":1.05},
+  {"name":"lower_centre","span":6.0,"chord":3.05,"x":4.6,"z":-1.35,"root_y":0.72,"tip":"square","tip_len":0.02},
+  {"name":"lower","span":21.34,"chord":3.05,"x":4.6,"z":-1.35,"root_y":3.0,"dihedral":2.4,"tip":"square","tip_len":0.25,"mark_y":8.9,"mark_r":1.05},
+  {"name":"tail_upper","span":5.07,"chord":1.75,"x":16.95,"z":2.25,"tip":"square","tip_len":0.2,"tailplane":true,"color":"#5b5132"},
+  {"name":"tail_lower","span":5.07,"chord":1.75,"x":16.95,"z":0.6,"tip":"square","tip_len":0.2,"tailplane":true,"color":"#5b5132"}],
+ "bays":[
+  {"upper":"centre","lower":"lower_centre","front":0.12,"rear":0.68,"y":2.75,"r":0.05,"inner":0.75},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":6.1,"r":0.05,"inner":2.75},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":9.5,"r":0.05,"inner":6.1},
+  {"upper":"tail_upper","lower":"tail_lower","front":0.12,"rear":0.68,"y":2.2,"r":0.03,"wires":false},
+  {"upper":"tail_upper","lower":"tail_lower","front":0.12,"rear":0.68,"y":0.5,"r":0.03,"wires":false}],
+ "rods":[
+  {"pts":[[5.0,0.7,0.68],[4.966,0.7,2.091]],"mirror":true,"r":0.05,"flat":0.5},
+  {"pts":[[6.7,0.7,0.68],[6.674,0.7,2.108]],"mirror":true,"r":0.05,"flat":0.5},
+  {"pts":[[4.966,9.5,2.364],[4.966,9.5,3.364]],"mirror":true,"r":0.04},
+  {"pts":[[6.674,9.5,2.381],[6.674,9.5,3.381]],"mirror":true,"r":0.04},
+  {"pts":[[5.05,2.33,-1.23],[5.05,2.4,-0.15]],"mirror":true,"r":0.04},
+  {"pts":[[5.05,3.17,-1.23],[5.05,3.1,-0.15]],"mirror":true,"r":0.04},
+  {"pts":[[6.7,2.33,-1.23],[6.7,2.4,-0.15]],"mirror":true,"r":0.04},
+  {"pts":[[6.7,3.17,-1.23],[6.7,3.1,-0.15]],"mirror":true,"r":0.04},
+  {"pts":[[4.95,0.95,-1.35],[5.6,1.4,-3.05]],"mirror":true,"r":0.05,"flat":0.6,"node":"gear"},
+  {"pts":[[6.6,0.95,-1.35],[5.6,1.4,-3.05]],"mirror":true,"r":0.05,"flat":0.6,"node":"gear"},
+  {"pts":[[4.95,2.45,-1.35],[5.6,2.77,-3.05]],"mirror":true,"r":0.05,"flat":0.6,"node":"gear"},
+  {"pts":[[6.6,2.45,-1.35],[5.6,2.77,-3.05]],"mirror":true,"r":0.05,"flat":0.6,"node":"gear"},
+  {"pts":[[5.6,1.25,-3.05],[5.6,2.95,-3.05]],"mirror":true,"finish":"steel","node":"gear","r":0.05},
+  {"pts":[[17.0,0,0.1],[17.7,0,-0.55]],"node":"gear","r":0.05}],
+ "cables":[
+  {"pts":[[4.966,14.0,2.552],[4.966,9.5,3.364],[4.966,6.1,2.221]],"mirror":true},
+  {"pts":[[6.674,14.0,2.569],[6.674,9.5,3.381],[6.674,6.1,2.238]],"mirror":true}],
+ "surfaces":[
+  {"plane":"v","pts":[[17.1,0.62],[17.1,2.25],[18.1,2.25],[18.1,0.62]],"smooth":false},
+  {"plane":"v","pts":[[17.75,0.72],[17.75,2.2],[18.2,2.24],[18.9,2.15],[19.14,1.75],[19.14,1.15],[18.9,0.75],[18.2,0.66]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"],"y":1.45,"mirror":true}],
+ "engines":[
+  {"type":"v12","x":2.9,"z":0.35,"y":2.75,"mirror":true,"scale":1.0}],
+ "props":[
+  {"x":2.36,"z":0.25,"d":3.35,"y":2.75,"mirror":true,"blades":4}],
+ "wheels":[
+  {"x":5.6,"y":1.28,"z":-3.05,"d":1.1,"mirror":true},
+  {"x":5.6,"y":2.9,"z":-3.05,"d":1.1,"mirror":true}],
+ "guns":[
+  {"x":0.75,"y":0,"z":0.86,"kind":"lewis","ring":0.48,"ring_x":1.05,"ring_z":0.68,"len":0.7},
+  {"x":9.8,"y":0.0,"z":0.9,"kind":"lewis","aft":true,"ring":0.46,"ring_x":9.4,"ring_z":0.74}],
+ "cockpits":[
+  {"x":1.05,"z":0.6,"r":0.45},
+  {"x":2.5,"z":0.68,"r":0.32,"y":0.34},
+  {"x":2.5,"z":0.68,"r":0.32,"y":-0.34},
+  {"x":9.4,"z":0.7,"r":0.45,"faces":"aft"}]
+}

@@ -46,6 +46,8 @@ Switch at M5, when the picture matters.
   Both were read through flyingmachines.ru, not the books.
 - Structural limits and squadron dates are all UNSOURCED. The tools reject the squadron rows.
 - The prototype's Albatros, breaking loads and bullet damage are estimates, and its countryside is invented.
+- `Models/` holds 182 aircraft at game-placeholder quality: true to published size, but outlines, tails and paint are largely
+  from general knowledge, not checked against photos. Hero versions (M5) start again from drawings and photographs.
 - The Mac and Unreal steps were written from Epic's and JSBSim's documents. They have not been run on your MacBook.
 - The name is "Above the Lines", decided 24 December. It has not had a trademark or Steam search (task R5).
 

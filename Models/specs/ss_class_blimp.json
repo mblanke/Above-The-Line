@@ -1,0 +1,32 @@
+{"slug":"ss_class_blimp","name":"SS class airship (B.E.2c car)","nation":"Britain","side":"entente","kind":"airship","role":"anti-submarine patrol","service_from":"1915-03","service_to":"1918-11","crew":2,"engine":"Renault V-8, 75 hp","armament":"1 x Lewis .303, bombs",
+ "dims":{"length":43.74,"height":13.3},
+ "sources":[{"for":"envelope length and diameter, fins, engine, propeller blades, suspension, dates (Whale, British Airships)","url":"https://gutenberg.org/files/762/762-h/762-h.htm"},{"for":"height, propeller diameter, skids, armament","url":"https://en.wikipedia.org/wiki/SS_class_airship"}],"confidence":"good","notes":"Overall width over the fins not found, so span is left out; the envelope is modelled at its published 8.46 m (27 ft 9 in) diameter. Height given as 43 ft 9 in and 43 ft 5 in on the same page. Four radial fins; some ships had a single lower fin. Car taken as a wingless B.E.2c fuselage. Covers the first SS ships; the Maurice Farman car and the SSZ, SSP and SS Twin differ.","wire_r":0.03,
+ "livery":{"fuselage":"#cfc7a8","tail":"#c4bc9c","marking":"roundel_gb","fuselage_mark":{"x":17,"r":1.3}},
+ "bodies":[
+  {"name":"envelope","finish":"linen","sections":[[0.0,0.085,0.085,-0.085],[0.437,0.846,0.846,-0.846],[1.531,1.904,1.904,-1.904],[3.499,2.876,2.876,-2.876],[6.561,3.68,3.68,-3.68],[10.498,4.145,4.145,-4.145],[14.434,4.23,4.23,-4.23],[19.683,4.145,4.145,-4.145],[25.369,3.807,3.807,-3.807],[30.618,3.215,3.215,-3.215],[35.867,2.327,2.327,-2.327],[39.803,1.438,1.438,-1.438],[42.428,0.677,0.677,-0.677],[43.74,0.085,0.085,-0.085]],"main":true,"smooth":true,"sides":28},
+  {"name":"car","finish":"doped","sections":[[13.2,0.2,0.1,-0.2,2.4],[13.35,0.32,0.3,-0.4,3],[14.2,0.36,0.42,-0.45,3.6],[16.5,0.37,0.42,-0.45,4],[18.2,0.26,0.32,-0.33,4],[20.6,0.05,0.18,-0.02,4]],"color":"#8a8058","z":-7.7}],
+ "rods":[
+  {"pts":[[14.2,0.3,-8.1],[14.3,0.55,-8.75]],"r":0.04,"mirror":true,"node":"gear"},
+  {"pts":[[16.4,0.3,-8.1],[16.3,0.55,-8.75]],"r":0.04,"mirror":true,"node":"gear"},
+  {"pts":[[13.2,0.55,-8.6],[13.7,0.55,-8.78],[17.2,0.55,-8.78]],"r":0.05,"mirror":true,"node":"gear"},
+  {"pts":[[14.9,0,-8.75],[14.9,0.55,-8.75]],"r":0.03,"mirror":true,"node":"gear"}],
+ "cables":[
+  {"pts":[[13.8,0.3,-7.35],[10.32,2.557,-3.136]],"mirror":true},
+  {"pts":[[14.96,0.3,-7.35],[12.872,2.602,-3.193]],"mirror":true},
+  {"pts":[[16.12,0.3,-7.35],[15.424,2.613,-3.206]],"mirror":true},
+  {"pts":[[17.28,0.3,-7.35],[17.976,2.587,-3.174]],"mirror":true},
+  {"pts":[[18.44,0.3,-7.35],[20.528,2.539,-3.113]],"mirror":true},
+  {"pts":[[19.6,0.3,-7.35],[23.08,2.445,-2.994]],"mirror":true},
+  {"pts":[[13.6,0,-7.4],[3.5,0,-2.35]]},
+  {"pts":[[37.2,1.0,1.35],[37.2,4.9,0.0]],"mirror":true},
+  {"pts":[[37.2,1.0,-1.35],[37.2,4.9,0.0]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0,"thickness":0.12,"smooth":false,"pts":[[33.6,0],[33.6,2.4],[34.6,4.9],[38.3,4.9],[38.3,0]]},
+  {"plane":"h","role":"elevator","z":0,"thickness":0.1,"smooth":false,"color":"#b3ab8a","pts":[[38.35,0],[38.35,4.9],[39.25,4.7],[39.25,0]]},
+  {"plane":"v","y":1.2,"mirror":true,"cant":-38,"pivot_z":-1.4,"thickness":0.12,"smooth":false,"pts":[[33.6,-1.3],[34.4,-4.2],[38.3,-4.2],[38.3,-0.8]]},
+  {"plane":"v","role":"rudder","y":1.2,"mirror":true,"cant":-38,"pivot_z":-1.4,"thickness":0.1,"smooth":false,"stripes":["#22365f","#ece6d6","#b3262a"],"pts":[[38.35,-1.2],[38.35,-4.2],[39.3,-4.1],[39.3,-1.3]]}],
+ "engines":[{"type":"v8","x":13.45,"z":-7.3500000000000005,"scale":0.85}],
+ "props":[{"x":13.1,"z":-7.7,"d":2.74,"blades":4}],
+ "guns":[{"x":16.4,"y":0.4,"z":-6.8500000000000005,"kind":"lewis"}],
+ "cockpits":[{"x":15.2,"z":-7.28,"r":0.28},{"x":16.6,"z":-7.29,"r":0.28,"screen":true}],
+ "boxes":[{"x":15.6,"y":0.42,"z":-8.3,"size":[0.8,0.18,0.18],"finish":"dark","mirror":true}]}

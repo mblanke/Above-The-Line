@@ -1,0 +1,63 @@
+{
+ "slug":"fairey_campania",
+ "name":"Fairey F.17 Campania",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"seaplane",
+ "role":"carrier reconnaissance seaplane",
+ "service_from":"1917",
+ "service_to":"1919",
+ "crew":2,
+ "engine":"Rolls-Royce Eagle V V12, 275 hp",
+ "armament":"1 x Lewis .303, bombs under the fuselage",
+ "dims":{"span":18.78,"length":13.12,"height":4.6,"wing_area":58.32},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25634.htm"}],
+ "confidence":"fair",
+ "notes":"F.17 with nose radiator; also covers the F.22 (Maori engine). Lower span is not published on the page read: 13.1 m is worked back from the wing area and chord. Wing area is 58.3 m2 in Bruce and Jane's, 62.7 m2 in Taylor. Tail outline from general knowledge.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":7.8,"r":0.42}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.25,0.38,0.4,-0.5,3.6],[0.9,0.42,0.46,-0.62,3.8],[2.5,0.48,0.5,-0.72,4],[5.5,0.47,0.52,-0.66,3.8],[8.5,0.32,0.45,-0.38,3.8],[12.2,0.05,0.34,-0.02,4]],"main":true},
+  {"name":"radiator","sections":[[0.12,0.38,0.42,-0.52,3.6],[0.25,0.4,0.44,-0.54,3.6]],"finish":"dark"},
+  {"name":"float","sections":[[0.55,0.338,-2.02,-2.34,4],[1.08,0.45,-2.0,-2.49,5],[2.034,0.45,-2.0,-2.68,5],[3.836,0.45,-2.0,-2.68,5],[5.85,0.36,-2.02,-2.16,4]],"y":1.3,"mirror":true,"finish":"ply","color":"#8c8f86"},
+  {"name":"tail_float","sections":[[8.9,0.18,-0.89,-1.05,3.5],[9.45,0.3,-0.85,-1.4,4],[10.44,0.3,-0.85,-1.37,4],[11.1,0.12,-0.87,-0.99,3.5]],"finish":"ply","color":"#8c8f86"},
+  {"name":"tip_float","sections":[[2.2,0.08,0.05,-0.1,3],[2.5,0.22,0.16,-0.2,3],[3.4,0.22,0.16,-0.18,3],[3.9,0.06,0.08,-0.04,3]],"y":5.9,"z":-0.905,"mirror":true,"finish":"ply","color":"#8c8f86"}],
+ "wings":[
+  {"name":"upper","span":18.78,"chord":1.93,"x":2.2,"z":1.26,"dihedral":1.5,"tip":"round","tip_len":0.8,"mark_r":0.7,"cutout":{"half_width":0.45,"depth":0.4}},
+  {"name":"lower","span":13.1,"chord":1.93,"x":2.2,"z":-0.72,"root_y":0.46,"dihedral":1.5,"tip":"round","tip_len":0.8,"mark_r":0.66}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.9,"inner":0.5,"r":0.035},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.7,"inner":2.9,"r":0.035}],
+ "rods":[
+  {"pts":[[2.432,5.7,1.467],[2.432,5.7,1.967]],"mirror":true,"r":0.025},
+  {"pts":[[3.512,5.7,1.478],[3.512,5.7,1.978]],"mirror":true,"r":0.025},
+  {"pts":[[2.45,0.45,0.44],[2.432,0.55,1.332]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[3.5,0.45,0.46],[3.512,0.55,1.343]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[0.9,0.4,0.42],[1.5,0.44,0.75],[1.75,0.44,1.75]],"r":0.05,"finish":"steel"},
+  {"pts":[[0.9,-0.4,0.42],[1.5,-0.44,0.75],[1.75,-0.44,1.75]],"r":0.05,"finish":"steel"},
+  {"pts":[[1.5,1.2,-2.0],[1.5,0.44,-0.62]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[3.0,1.2,-2.0],[2.9,0.44,-0.62]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[4.4,1.2,-2.0],[4.0,0.44,-0.62]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[1.5,-1.2,-1.96],[1.5,1.2,-1.96]],"r":0.04,"node":"gear","finish":"steel"},
+  {"pts":[[4.4,-1.2,-1.96],[4.4,1.2,-1.96]],"r":0.04,"node":"gear","finish":"steel"},
+  {"pts":[[9.4,0.18,-0.86],[9.4,0.16,-0.15]],"mirror":true,"node":"gear"},
+  {"pts":[[10.5,0.18,-0.86],[10.5,0.16,-0.15]],"mirror":true,"node":"gear"},
+  {"pts":[[2.6,5.9,-0.785],[2.6,5.9,-0.485]],"mirror":true},
+  {"pts":[[3.4,5.9,-0.785],[3.4,5.9,-0.485]],"mirror":true}],
+ "cables":[
+  {"pts":[[2.432,8.6,1.543],[2.432,5.7,1.967],[2.432,2.9,1.394]],"mirror":true},
+  {"pts":[[3.512,8.6,1.554],[3.512,5.7,1.978],[3.512,2.9,1.404]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.36,"pts":[[10.2,0],[10.25,0.8],[10.5,1.7],[10.85,1.98],[11.9,1.98],[12.2,1.7],[12.2,0.5],[12.0,0.1]]},
+  {"plane":"v","pts":[[9.4,0.4],[10.3,0.8],[11.4,1.25],[12.0,1.35],[12.02,0.1]]},
+  {"plane":"v","pts":[[12.04,-0.2],[12.04,1.38],[12.4,1.42],[12.85,1.15],[13.1,0.6],[13.02,0.05],[12.6,-0.25]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.5,"z":0.28,"scale":0.95}],
+ "props":[
+  {"x":0.05,"z":0,"d":3.1,"blades":4}],
+ "guns":[
+  {"x":6.47,"y":0,"z":0.76,"kind":"lewis","aft":true,"ring":0.45,"ring_x":6.1,"ring_z":0.6}],
+ "cockpits":[
+  {"x":4.25,"z":0.53,"r":0.33},
+  {"x":6.1,"z":0.52,"r":0.42,"faces":"aft"}]
+}

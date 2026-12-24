@@ -1,0 +1,57 @@
+{
+ "slug":"brandenburg_d1",
+ "name":"Hansa-Brandenburg D.I (Phonix series 28)",
+ "nation":"Austria-Hungary",
+ "side":"central",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1916-11",
+ "service_to":"1918-01",
+ "crew":1,
+ "engine":"Austro-Daimler inline six, 185 hp",
+ "armament":"1 x Schwarzlose 8 mm in an overwing canister",
+ "dims":{"span":8.5,"length":6.3,"height":2.79,"wing_area":24.0},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, star bracing, dates","url":"https://flyingmachines.ru/Site2/Crafts/Craft25509.htm"}],
+ "confidence":"fair",
+ "notes":"The Starstrutter: four Vees per side meet at a star in mid bay. Covers series 65 (length 6.35 to 6.63, 160 hp, no fin on early aircraft). One book prints area 18.0; the rest 23.95 to 24.0. Star position and fuselage profile from general knowledge.",
+ "livery":{"upper":"#c9b98c","lower":"#cfc09a","fuselage":"#b98a4a","tail":"#c9b98c","marking":"cross_pattee","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":4.35,"r":0.26}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.25,0.24,-0.35,3],[0.3,0.36,0.34,-0.48,3.2],[1.2,0.42,0.46,-0.6,3.6],[2.1,0.44,0.72,-0.62,3.4],[2.75,0.43,0.78,-0.6,3],[3.1,0.4,0.78,-0.57,2.8],[4.2,0.28,0.64,-0.42,3],[5.3,0.13,0.48,-0.22,3.4],[5.85,0.035,0.4,-0.1,4]],"finish":"ply","main":true},
+  {"name":"gun canister","sections":[[1.15,0.03,0.12,0.04,2],[1.4,0.13,0.2,-0.02,2],[2.1,0.13,0.2,-0.02,2],[2.55,0.03,0.13,0.06,2]],"z":1.06,"finish":"ply"}],
+ "wings":[
+  {"name":"upper","span":8.5,"chord":1.52,"x":1.05,"z":0.98,"tip":"round","tip_len":0.35,"cutout":{"half_width":0.4,"depth":0.25}},
+  {"name":"lower","span":8.5,"chord":1.52,"x":1.05,"z":-0.6,"root_y":0.38,"tip":"round","tip_len":0.35}],
+ "rods":[
+  {"pts":[[1.232,1.25,1.025],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[2.053,1.25,1.037],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[1.232,3.4,1.025],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[2.053,3.4,1.037],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[1.232,1.25,-0.555],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[2.053,1.25,-0.543],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[1.232,3.4,-0.555],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[2.053,3.4,-0.543],[1.65,2.35,0.2]],"mirror":true,"finish":"steel","r":0.024},
+  {"pts":[[1.59,2.35,0.2],[1.71,2.35,0.2]],"mirror":true,"finish":"steel","r":0.055},
+  {"pts":[[1.232,0.42,1.025],[1.332,0.3,0.378]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.962,0.42,1.044],[1.912,0.3,0.546]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.1,0.331,-0.527],[1.35,0.775,-1.24]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.95,0.349,-0.557],[1.35,0.775,-1.24]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.35,-0.875,-1.24],[1.35,0.875,-1.24]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[5.0,0,-0.235],[5.45,0,-0.595]],"node":"gear","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.42,"pts":[[4.75,0.043],[5.17,0.58],[5.52,1.131],[5.702,1.406],[5.898,1.45],[6.15,1.305],[6.15,0.725],[6.094,0.087]]},
+  {"plane":"v","pts":[[4.8,0.45],[4.906,0.635],[5.17,0.798],[5.548,0.86],[5.68,0.852],[5.68,0.655],[5.68,0.45]]},
+  {"plane":"v","pts":[[5.69,-0.05],[5.69,0.362],[5.702,0.825],[5.873,0.98],[6.129,0.908],[6.3,0.568],[6.257,0.156],[6.026,-0.05]],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.45,"z":0.2}],
+ "props":[
+  {"x":0.05,"z":-0.04,"d":2.7}],
+ "wheels":[
+  {"x":1.35,"y":0.875,"z":-1.24,"d":0.76,"mirror":true}],
+ "guns":[
+  {"x":1.35,"z":1.16,"kind":"fixed","len":0.45}],
+ "cockpits":[
+  {"x":2.95,"z":0.78,"r":0.31,"screen":true}],
+ "boxes":[
+  {"x":1.2,"y":0.75,"z":1.0,"size":[0.4,0.5,0.14],"color":"#6b6a62"}]
+}

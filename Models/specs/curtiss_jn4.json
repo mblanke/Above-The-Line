@@ -1,0 +1,54 @@
+{
+ "slug":"curtiss_jn4",
+ "name":"Curtiss JN-4D Jenny",
+ "nation":"United States",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"trainer",
+ "service_from":"1917-06",
+ "service_to":"1927-09",
+ "crew":2,
+ "engine":"Curtiss OX-5 V8, 90 hp",
+ "armament":"none",
+ "dims":{"span":13.29,"length":8.33,"height":3.01,"wing_area":32.7},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25879.htm"}],
+ "confidence":"fair",
+ "notes":"Upper span 13.29 m, lower 10.34 m. Shown as delivered in late 1917: clear-doped finish, star insignia. From about January 1918 US aircraft changed to the red, blue and white roundel. Rudder stripe order and outline details from general knowledge.",
+ "livery":{"upper":"#d6c79c","lower":"#d6c79c","fuselage":"#d6c79c","tail":"#d6c79c","marking":"star_us","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.2,0.3,0.36,-0.38,4],[0.6,0.36,0.22,-0.46,4],[1.5,0.4,0.26,-0.5,4],[1.75,0.4,0.42,-0.5,3.6],[4.4,0.38,0.42,-0.44,3.8],[6.2,0.23,0.32,-0.24,3.8],[7.75,0.04,0.22,-0.02,4]],"main":true},
+  {"name":"radiator","sections":[[0.1,0.3,0.42,-0.38,4],[0.2,0.32,0.44,-0.4,4]],"finish":"metal"}],
+ "wings":[
+  {"name":"upper","span":13.29,"chord":1.511,"x":1.35,"z":1.056,"dihedral":1,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.6,"depth":0.3},"mark_r":0.56},
+  {"name":"lower","span":10.34,"chord":1.511,"x":1.756,"z":-0.5,"root_y":0.4,"dihedral":1,"tip":"raked","tip_len":0.5,"mark_r":0.56}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.2,"inner":0.45},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":4.5,"inner":2.2}],
+ "rods":[
+  {"pts":[[1.531,4.5,1.18],[1.531,4.5,1.68]],"mirror":true,"r":0.025},
+  {"pts":[[2.377,4.5,1.188],[2.377,4.5,1.688]],"mirror":true,"r":0.025},
+  {"pts":[[1.85,0.39,0.4],[1.531,0.42,1.108]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[2.7,0.39,0.4],[2.377,0.42,1.117]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[0.6,0.3,0.42],[1.3,0.38,0.5],[2.0,0.45,0.75]],"r":0.035,"finish":"steel","mirror":true},
+  {"pts":[[1.45,0.36,-0.48],[1.6,0.68,-1.16]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[2.55,0.36,-0.48],[1.6,0.68,-1.16]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.6,-0.78,-1.16],[1.6,0.78,-1.16]],"finish":"steel","node":"gear"},
+  {"pts":[[6.9,0,-0.1],[7.4,0,-0.5]],"node":"gear"}],
+ "cables":[
+  {"pts":[[1.531,6.0,1.206],[1.531,4.5,1.68],[1.531,2.2,1.14]],"mirror":true},
+  {"pts":[[2.377,6.0,1.214],[2.377,4.5,1.688],[2.377,2.2,1.148]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.22,"pts":[[5.7,0],[5.95,0.6],[6.35,1.3],[6.7,1.55],[7.4,1.55],[7.7,1.2],[7.6,0.45],[7.45,0.12]]},
+  {"plane":"v","pts":[[6.1,0.25],[6.6,0.62],[7.1,0.86],[7.43,0.9],[7.45,0.0]]},
+  {"plane":"v","pts":[[7.47,-0.15],[7.47,0.92],[7.7,1.06],[8.1,0.95],[8.31,0.5],[8.25,0.05],[7.9,-0.2]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v8","x":0.4,"z":0.18,"scale":0.85}],
+ "props":[
+  {"x":0.03,"z":0,"d":2.5}],
+ "wheels":[
+  {"x":1.6,"y":0.78,"z":-1.16,"d":0.66,"mirror":true}],
+ "cockpits":[
+  {"x":3.05,"z":0.43,"r":0.3,"screen":true},
+  {"x":4.2,"z":0.43,"r":0.3,"screen":true}]
+}

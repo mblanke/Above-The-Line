@@ -1,0 +1,386 @@
+{
+ "slug": "breguet_14",
+ "name": "Breguet 14 A.2",
+ "nation": "France",
+ "side": "entente",
+ "kind": "aeroplane",
+ "role": "reconnaissance and day bomber",
+ "service_from": "1917-05",
+ "service_to": "1918-11",
+ "crew": 2,
+ "engine": "Renault 12Fcx water-cooled V-12, 300 hp",
+ "armament": "1 x Vickers 7.7 mm, 2 x Lewis 7.7 mm; B.2 bomber up to 355 kg of bombs",
+ "dims": {
+  "span": 14.364,
+  "length": 8.87,
+  "height": 3.33,
+  "wing_area": 50.2
+ },
+ "sources": [
+  {
+   "for": "upper and lower span, length, height, wing area, backward stagger, dates",
+   "url": "https://en.wikipedia.org/wiki/Breguet_14"
+  }
+ ],
+ "confidence": "fair",
+ "notes": "Early wing with unbalanced ailerons (upper 14.364, lower 13.664 m); the balanced-aileron wing is 14.86 / 13.284 m and 48.5 m2. Also stands in for the B.2. Chord, gap, tail outline and camouflage layout are estimates.",
+ "livery": {
+  "upper": "#4d5a35",
+  "lower": "#d6c89f",
+  "fuselage": "#4d5a35",
+  "belly": "#d6c89f",
+  "tail": "#5b5436",
+  "camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "fuselage_camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "marking": "roundel_fr",
+  "mark_upper": ["upper"],
+  "mark_lower": ["lower"]
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "doped",
+   "sections": [
+    [1.75, 0.44, 0.5, -0.62, 6],
+    [2.6, 0.46, 0.56, -0.64, 5],
+    [3.3, 0.46, 0.6, -0.64, 5],
+    [4.6, 0.43, 0.58, -0.6, 5],
+    [6.2, 0.28, 0.42, -0.36, 5],
+    [8.1, 0.06, 0.24, -0.04, 5]
+   ]
+  },
+  {
+   "name": "cowl",
+   "finish": "paint",
+   "color": "#8b8f88",
+   "sections": [
+    [0.16, 0.4, 0.44, -0.6, 8],
+    [0.22, 0.44, 0.48, -0.64, 8],
+    [1, 0.45, 0.5, -0.65, 7],
+    [1.78, 0.45, 0.51, -0.64, 6]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "upper",
+   "span": 14.364,
+   "chord": 1.88,
+   "x": 1.95,
+   "z": 1.33,
+   "tip": "raked",
+   "tip_len": 0.45,
+   "cutout": {
+    "half_width": 0.5,
+    "depth": 0.2
+   }
+  },
+  {
+   "name": "lower",
+   "span": 13.664,
+   "chord": 1.8,
+   "x": 1.55,
+   "z": -0.67,
+   "root_y": 0.3,
+   "dihedral": 1,
+   "tip": "raked",
+   "tip_len": 0.45
+  }
+ ],
+ "bays": [
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 2.35,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 0.45
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 5.05,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 2.35
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [2.2, 0.6, 1.35],
+    [2.05, 0.44, 0.45]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [3.25, 0.6, 1.38],
+    [3.2, 0.44, 0.5]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [0.95, 0.16, 0.45],
+    [1.35, 0.12, 1.55]
+   ],
+   "r": 0.06,
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "pts": [
+    [7.75, 0, -0.02],
+    [8.2, 0, -0.42]
+   ],
+   "r": 0.03,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [2.3, 0.42, -0.62],
+    [1.55, 0.8, -1.42]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.05, 0.4, -0.62],
+    [1.55, 0.8, -1.42]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.75, 0.4, -0.62],
+    [1.55, 0.8, -1.42]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.55, -0.9, -1.42],
+    [1.55, 0.9, -1.42]
+   ],
+   "r": 0.03,
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [4.97, 0, 0.68],
+    [4.949, 0.13, 0.68],
+    [4.89, 0.247, 0.68],
+    [4.797, 0.34, 0.68],
+    [4.68, 0.399, 0.68],
+    [4.55, 0.42, 0.68],
+    [4.42, 0.399, 0.68],
+    [4.303, 0.34, 0.68],
+    [4.21, 0.247, 0.68],
+    [4.151, 0.13, 0.68],
+    [4.13, 0, 0.68],
+    [4.151, -0.13, 0.68],
+    [4.21, -0.247, 0.68],
+    [4.303, -0.34, 0.68],
+    [4.42, -0.399, 0.68],
+    [4.55, -0.42, 0.68],
+    [4.68, -0.399, 0.68],
+    [4.797, -0.34, 0.68],
+    [4.89, -0.247, 0.68],
+    [4.949, -0.13, 0.68],
+    [4.97, 0, 0.68]
+   ],
+   "r": 0.025,
+   "finish": "steel"
+  }
+ ],
+ "boxes": [
+  {
+   "x": 0.145,
+   "y": 0,
+   "z": -0.08,
+   "size": [0.04, 0.76, 0.94],
+   "finish": "dark"
+  },
+  {
+   "x": 0.5,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 0.65,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 0.8,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 0.95,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 1.1,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 1.25,
+   "y": 0.445,
+   "z": -0.05,
+   "size": [0.05, 0.03, 0.5],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 4.35,
+   "y": 0.44,
+   "z": -0.05,
+   "size": [0.45, 0.03, 0.35],
+   "finish": "glass",
+   "mirror": true
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "z": 0.2,
+   "pts": [
+    [6.75, 0],
+    [7, 0.9],
+    [7.25, 1.75],
+    [7.3, 2.15],
+    [7.75, 2.2],
+    [8.2, 1.95],
+    [8.3, 1],
+    [8.25, 0.15]
+   ]
+  },
+  {
+   "plane": "v",
+   "pts": [
+    [6.55, 0.36],
+    [7.2, 0.95],
+    [7.72, 1.12],
+    [7.74, 0.2]
+   ]
+  },
+  {
+   "plane": "v",
+   "pts": [
+    [7.76, 0.1],
+    [7.76, 1.14],
+    [7.6, 1.2],
+    [7.75, 1.42],
+    [8.3, 1.4],
+    [8.72, 1.05],
+    [8.85, 0.5],
+    [8.6, -0.02],
+    [8.2, -0.1]
+   ],
+   "role": "rudder",
+   "stripes": ["#3f6ea8", "#ece6d6", "#b3262a"]
+  }
+ ],
+ "engines": [
+  {
+   "type": "v12",
+   "x": 0.35,
+   "z": -0.1,
+   "scale": 0.75,
+   "pitch": 0.2
+  }
+ ],
+ "props": [
+  {
+   "x": 0.06,
+   "z": -0.05,
+   "d": 2.8
+  }
+ ],
+ "guns": [
+  {
+   "x": 2.6,
+   "y": -0.32,
+   "z": 0.68
+  },
+  {
+   "x": 4.9,
+   "y": 0.1,
+   "z": 0.98,
+   "kind": "lewis",
+   "aft": true,
+   "elev": -8
+  },
+  {
+   "x": 4.9,
+   "y": -0.1,
+   "z": 0.98,
+   "kind": "lewis",
+   "aft": true,
+   "elev": -8
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 3.65,
+   "z": 0.6,
+   "r": 0.31,
+   "screen": true
+  },
+  {
+   "x": 4.55,
+   "z": 0.59,
+   "r": 0.36,
+   "faces": "aft"
+  }
+ ],
+ "wheels": [
+  {
+   "x": 1.55,
+   "y": 0.9,
+   "z": -1.42,
+   "d": 0.75,
+   "mirror": true
+  }
+ ]
+}

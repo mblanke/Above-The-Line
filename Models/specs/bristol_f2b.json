@@ -1,0 +1,58 @@
+{
+ "slug":"bristol_f2b",
+ "name":"Bristol F.2B Fighter",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"two-seat fighter",
+ "service_from":"1917-03",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Rolls-Royce Falcon III V12, 275 hp",
+ "armament":"1 x Vickers .303, 1 or 2 x Lewis .303",
+ "dims":{"span":11.96,"length":7.87,"height":2.97,"wing_area":37.6},
+ "sources":[
+  {"for":"span, length, height, wing area, engine","url":"https://migflug.com/aircraft/bristol-f2-fighter/"},
+  {"for":"span, length, service entry (March 1917)","url":"https://www.shuttleworth.org/discover/collection/aircraft/bristol-f2b-fighter"}],
+ "confidence":"fair",
+ "notes":"Fuselage hangs between the wings, clear of the lower one. Served well after 1918; service_to is the Armistice. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.3,"r":0.27}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.1,0.32,0.4,-0.4,2.4],[0.25,0.38,0.44,-0.46,2.6],[0.8,0.4,0.48,-0.5,3.2],[1.6,0.41,0.52,-0.5,3.4],[2.5,0.4,0.54,-0.48,3.4],[3.75,0.37,0.52,-0.4,3.4],[4.1,0.34,0.46,-0.36,3.4],[5.8,0.2,0.33,-0.14,3.6],[7.25,0.04,0.22,0.04,4]],"main":true,"finish":"doped"}],
+ "wings":[
+  {"name":"upper","span":11.96,"chord":1.68,"x":1.25,"z":0.83,"dihedral":3.5,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.45,"depth":0.35}},
+  {"name":"lower","span":11.96,"chord":1.68,"x":1.68,"z":-0.82,"root_y":0,"dihedral":3.5,"tip":"raked","tip_len":0.5,"cutout":{"half_width":0.4,"depth":0.3}}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.65,"inner":0.6},
+  {"upper":"upper","lower":"lower","y":4.8,"inner":2.7}],
+ "rods":[
+  {"pts":[[1.468,0.5,0.913],[1.6,0.381,0.44]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.392,0.5,0.92],[2.55,0.371,0.459]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.75,0.36,-0.42],[1.898,0.42,-0.741]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.7,0.36,-0.42],[2.822,0.42,-0.735]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.2,0.324,-0.45],[1.55,0.775,-1.339]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.3,0.322,-0.434],[1.55,0.775,-1.339]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.55,-0.875,-1.339],[1.55,0.875,-1.339]],"finish":"steel","node":"gear"},
+  {"pts":[[6.9,0,-0.2],[7.2,0,-0.5]],"node":"gear"},
+  {"pts":[[0.55,0.42,0.22],[2.6,0.45,0.2]],"mirror":true,"r":0.045,"finish":"steel","node":"airframe"},
+  {"pts":[[4,0,0.62],[4,0,0.88]],"r":0.02,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.24,"pts":[[5.95,0.0],[6.085,1.17],[6.22,1.599],[6.76,1.852],[7.165,1.95],[7.3,1.794],[7.3,0.234]]},
+  {"plane":"v","pts":[[5.75,0.36],[6.4,0.72],[7.0,0.92],[7.0,0.2]]},
+  {"plane":"v","pts":[[6.3,0],[6.7,-0.22],[7.0,-0.25],[7.0,0.08]]},
+  {"plane":"v","role":"rudder","pts":[[7.01,0.96],[7.25,1.12],[7.6,0.98],[7.86,0.5],[7.8,0.05],[7.45,-0.25],[7.01,-0.25]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.45,"z":0.1,"scale":0.95}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.95,"blades":2,"spinner":{"r":0.17,"len":0.16}}],
+ "wheels":[
+  {"x":1.55,"y":0.875,"z":-1.339,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":1.6,"z":0.6},
+  {"x":4.0,"z":0.92,"kind":"lewis","aft":true,"elev":12,"ring":0.42,"ring_x":3.65,"ring_z":0.62}],
+ "cockpits":[
+  {"x":2.75,"z":0.536,"r":0.3,"screen":true},
+  {"x":3.65,"z":0.522,"r":0.33,"faces":"aft"}],
+ "boxes":[
+  {"x":0.09,"z":0,"size":[0.05,0.5,0.6],"finish":"metal","color":"#6b6d68"}]
+}

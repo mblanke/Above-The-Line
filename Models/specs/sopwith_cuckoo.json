@@ -1,0 +1,52 @@
+{
+ "slug":"sopwith_cuckoo",
+ "name":"Sopwith T.1 Cuckoo",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"carrier torpedo bomber",
+ "service_from":"1918-10",
+ "service_to":"1923-04",
+ "crew":1,
+ "engine":"Sunbeam Arab V8, 200 hp",
+ "armament":"1 x 18 in Mk IX torpedo",
+ "dims":{"span":14.25,"length":8.69,"height":3.25,"wing_area":52.58},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25673.htm"}],
+ "confidence":"fair",
+ "notes":"Mk I with the Arab engine. Some sources give 13.94 m span for the Mk I; height ranges from 3.25 to 3.43 m. Torpedo shown between the split undercarriage. Tail outline from general knowledge.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":5.6,"r":0.38}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.2,0.32,0.42,-0.48,3],[0.7,0.38,0.46,-0.54,3.6],[2,0.42,0.5,-0.56,4],[3.6,0.42,0.56,-0.54,3.4],[4.6,0.38,0.5,-0.48,3.4],[6.4,0.24,0.36,-0.26,3.8],[7.95,0.04,0.24,-0.02,4]],"main":true},
+  {"name":"radiator","sections":[[0.08,0.32,0.44,-0.48,3],[0.2,0.34,0.46,-0.5,3]],"finish":"dark"},
+  {"name":"torpedo","sections":[[0.75,0.08,0.08,-0.08],[1.0,0.225,0.225,-0.225],[4.4,0.225,0.225,-0.225],[5.3,0.04,0.04,-0.04]],"z":-0.82,"finish":"steel"}],
+ "wings":[
+  {"name":"upper","span":14.25,"chord":1.905,"x":1.35,"z":1.31,"dihedral":2.5,"tip":"round","tip_len":0.75},
+  {"name":"lower","span":14.25,"chord":1.905,"x":1.35,"z":-0.52,"root_y":0.41,"dihedral":2.5,"tip":"round","tip_len":0.75}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":1.75,"inner":0.45},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":3.85,"inner":1.75},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.9,"inner":3.85}],
+ "rods":[
+  {"pts":[[1.58,0.4,0.44],[1.579,0.5,1.389]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[2.65,0.4,0.48],[2.645,0.5,1.399]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[0.5,0.38,0.3],[2.0,0.48,0.25],[3.0,0.5,0.2]],"r":0.045,"finish":"steel","mirror":true},
+  {"pts":[[1.45,1.0,-0.5],[1.55,0.95,-1.27]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[2.65,1.0,-0.5],[1.55,0.95,-1.27]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.6,0.4,-0.5],[1.55,0.95,-1.27]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.55,0.85,-1.27],[1.55,1.07,-1.27]],"mirror":true,"finish":"steel","node":"gear"},
+  {"pts":[[7.3,0,0.0],[7.55,0,-0.85]],"node":"gear","r":0.035},
+  {"pts":[[6.9,0,-0.1],[7.52,0,-0.75]],"node":"gear","r":0.025}],
+ "surfaces":[
+  {"plane":"h","z":0.2,"pts":[[6.2,0],[6.25,0.7],[6.5,1.55],[6.8,1.79],[7.6,1.79],[7.95,1.4],[7.9,0.5],[7.75,0.12]]},
+  {"plane":"v","pts":[[6.7,0.25],[7.0,0.62],[7.45,0.82],[7.75,0.85],[7.77,0.05]]},
+  {"plane":"v","pts":[[7.79,-0.2],[7.79,0.88],[8.05,1.12],[8.45,1.02],[8.68,0.6],[8.62,0.05],[8.3,-0.25]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v8","x":0.35,"z":0.22,"scale":0.9}],
+ "props":[
+  {"x":0.03,"z":0,"d":2.8}],
+ "wheels":[
+  {"x":1.55,"y":1.03,"z":-1.27,"d":0.76,"mirror":true}],
+ "cockpits":[
+  {"x":3.7,"z":0.57,"r":0.32,"screen":true}]
+}

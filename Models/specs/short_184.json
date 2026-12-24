@@ -1,0 +1,60 @@
+{
+ "slug":"short_184",
+ "name":"Short Type 184",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"seaplane",
+ "role":"torpedo and reconnaissance seaplane",
+ "service_from":"1915-06",
+ "service_to":"1921-05",
+ "crew":2,
+ "engine":"Sunbeam Maori III V12, 260 hp",
+ "armament":"1 x Lewis .303, 1 x 14 in torpedo or 520 lb bombs",
+ "dims":{"span":19.36,"length":12.38,"height":4.11,"wing_area":63.9},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25657.htm"}],
+ "confidence":"fair",
+ "notes":"Three-bay, equal span, no stagger. Upper chord published 1.98 m and lower 1.52 m; the inverse taper of the upper wing is approximated along the whole span. Radiator block stands above the engine. Tail outline from general knowledge. Gun and bomb fit from general knowledge, not checked on a page.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":7.6,"r":0.42}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.15,0.2,0.12,-0.3,3],[0.5,0.34,0.24,-0.5,3.6],[1.6,0.42,0.32,-0.6,4],[3,0.45,0.42,-0.62,4],[5.6,0.42,0.42,-0.55,3.8],[8.5,0.28,0.36,-0.32,3.8],[11.4,0.05,0.26,-0.05,4]],"main":true},
+  {"name":"float","sections":[[0.75,0.323,-2.14,-2.435,4],[1.238,0.43,-2.12,-2.574,5],[2.116,0.43,-2.12,-2.75,5],[3.776,0.43,-2.12,-2.75,5],[5.63,0.344,-2.14,-2.28,4]],"y":1.15,"mirror":true,"finish":"ply","color":"#8c8f86"},
+  {"name":"tail_float","sections":[[8.3,0.18,-0.89,-1.05,3.5],[8.825,0.3,-0.85,-1.4,4],[9.77,0.3,-0.85,-1.37,4],[10.4,0.12,-0.87,-0.99,3.5]],"finish":"ply","color":"#8c8f86"},
+  {"name":"tip_bag","sections":[[2.45,0.1,0.1,-0.1],[2.65,0.2,0.2,-0.2],[3.65,0.2,0.2,-0.2],[3.85,0.1,0.1,-0.1]],"y":9.0,"z":-0.606,"mirror":true,"finish":"dark","color":"#6a6250"}],
+ "wings":[
+  {"name":"upper","span":19.36,"chord":1.68,"x":2.3,"z":1.056,"tip_chord":2.02,"dihedral":1.75,"tip":"round","tip_len":0.8,"mark_r":0.68},
+  {"name":"lower","span":19.36,"chord":1.52,"x":2.35,"z":-0.62,"root_y":0.44,"dihedral":1.75,"tip":"round","tip_len":0.7,"mark_r":0.58}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.9,"inner":0.5,"r":0.033},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.6,"inner":2.9,"r":0.033},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":8.2,"inner":5.6,"r":0.033}],
+ "rods":[
+  {"pts":[[2.55,0.42,0.34],[2.504,0.55,1.124]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[3.45,0.42,0.4],[3.456,0.55,1.133]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[1.35,0.25,0.35],[1.6,0.4,0.9],[1.75,0.42,1.5]],"r":0.05,"finish":"steel"},
+  {"pts":[[1.7,1.0,-2.12],[1.6,0.4,-0.55]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[1.7,-1.2,-2.05],[1.7,1.2,-2.05]],"r":0.04,"node":"gear","finish":"steel"},
+  {"pts":[[4.0,1.0,-2.12],[3.9,0.4,-0.55]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[4.0,1.3,-2.12],[4.0,1.75,-0.57]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[4.0,-1.2,-2.05],[4.0,1.2,-2.05]],"r":0.04,"node":"gear","finish":"steel"},
+  {"pts":[[1.7,1.0,-2.12],[3.6,0.4,-0.55]],"mirror":true,"r":0.03,"node":"gear"},
+  {"pts":[[8.8,0.18,-0.86],[8.8,0.18,-0.2]],"mirror":true,"node":"gear"},
+  {"pts":[[9.8,0.18,-0.86],[9.8,0.18,-0.2]],"mirror":true,"node":"gear"},
+  {"pts":[[2.75,9.0,-0.486],[2.75,9.0,-0.286]],"mirror":true},
+  {"pts":[[3.45,9.0,-0.486],[3.45,9.0,-0.286]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.28,"pts":[[9.3,0],[9.35,0.8],[9.65,1.9],[10.0,2.2],[11.2,2.2],[11.55,1.8],[11.5,0.5],[11.3,0.1]]},
+  {"plane":"v","pts":[[9.2,0.3],[9.9,0.85],[10.7,1.1],[11.3,1.15],[11.32,0.1]]},
+  {"plane":"v","pts":[[11.34,-0.25],[11.34,1.18],[11.7,1.3],[12.15,1.1],[12.36,0.55],[12.3,0],[11.9,-0.3]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.55,"z":0.18,"scale":0.85}],
+ "props":[
+  {"x":0.05,"z":-0.08,"d":3.0}],
+ "guns":[
+  {"x":5.4,"y":0,"z":0.68,"kind":"lewis","aft":true,"ring":0.43,"ring_x":5.05,"ring_z":0.5}],
+ "cockpits":[
+  {"x":3.95,"z":0.44,"r":0.33},
+  {"x":5.05,"z":0.44,"r":0.4,"faces":"aft"}],
+ "boxes":[
+  {"x":1.75,"y":0,"z":0.61,"size":[0.22,0.62,0.62],"finish":"dark"}]
+}

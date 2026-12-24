@@ -1,0 +1,32 @@
+{"slug":"friedrichshafen_ff49","name":"Friedrichshafen FF.49C","nation":"Germany","side":"central","kind":"seaplane","role":"reconnaissance seaplane","service_from":"1917-09","service_to":"1918-11","crew":2,"engine":"Benz Bz.IV, 200 hp","armament":"1 x LMG 08/15, 1 x Parabellum MG 14",
+ "dims":{"span":17.15,"length":11.65,"height":4.45,"wing_area":71.16},
+ "sources":[{"for":"span, length, height, wing area, floats, armament","url":"https://flyingmachines.ru/Site2/Crafts/Craft187648.htm"},{"for":"service date, crew, bombs","url":"https://en.wikipedia.org/wiki/Friedrichshafen_FF.49"}],"confidence":"good","notes":"Height also given as 4.5 m, and 4.05 m for Swedish aircraft. Stroud describes three bays, Herris two and a half; three are drawn. Introduction dated May, September or November 1917. Chord, tail and float outlines estimated.",
+ "livery":{"upper":"#6c7385","lower":"#c9cbc4","fuselage":"#737a86","belly":"#aeb4b6","tail":"#737a86","camo":{"style":"lozenge","colors":["#6c7385","#7d8391","#5c6478"]},"marking":"cross_pattee","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":7.69,"r":0.33}},
+ "bodies":[
+  {"name":"fuselage","main":true,"finish":"doped","sections":[[0.18,0.364,0.348,-0.33,3],[0.3,0.468,0.452,-0.528,3.4],[1.2,0.52,0.551,-0.66,4],[5.243,0.51,0.58,-0.66,4.5],[8.155,0.286,0.493,-0.363,4.5],[10.835,0.052,0.36,-0.013,4]]},
+  {"name":"float","mirror":true,"y":1.3,"finish":"paint","color":"#5c625f","sections":[[0.1,0.36,-1.81,-1.93,4],[0.64,0.427,-1.75,-2.11,4],[1.788,0.45,-1.72,-2.302,5],[3.813,0.45,-1.72,-2.35,5],[3.833,0.45,-1.72,-2.26,5],[5.5,0.338,-1.75,-2.122,5],[6.85,0.054,-1.822,-1.96,4]]}],
+ "wings":[
+  {"name":"upper","span":17.15,"chord":2.2,"x":1.6,"z":1.62,"dihedral":2,"sweep":2.5,"tip":"round","tip_len":0.7},
+  {"name":"lower","span":16.7,"chord":2.2,"x":1.75,"z":-0.6,"root_y":0.5,"dihedral":2,"sweep":2.5,"tip":"round","tip_len":0.7}],
+ "bays":[{"upper":"upper","lower":"lower","y":2.3},{"upper":"upper","lower":"lower","y":4.7,"inner":2.3},{"upper":"upper","lower":"lower","y":7.0,"inner":4.7}],
+ "rods":[
+  {"pts":[[1.8,0.442,0.522],[1.914,0.65,1.712]],"r":0.032,"mirror":true,"flat":0.55},
+  {"pts":[[2.8,0.442,0.551],[3.124,0.65,1.721]],"r":0.032,"mirror":true,"flat":0.55},
+  {"pts":[[1.0,0.442,-0.607],[1.99,1.3,-1.75]],"r":0.04,"mirror":true,"flat":0.6},
+  {"pts":[[4.66,0.442,-0.627],[4.825,1.3,-1.75]],"r":0.04,"mirror":true,"flat":0.6},
+  {"pts":[[3.029,0.442,-0.627],[3.407,1.3,-1.75]],"r":0.036,"mirror":true,"flat":0.6},
+  {"pts":[[1.99,1.3,-1.75],[2.115,2.3,-0.468]],"r":0.036,"mirror":true,"flat":0.6},
+  {"pts":[[4.825,1.3,-1.75],[3.325,2.3,-0.459]],"r":0.036,"mirror":true,"flat":0.6},
+  {"pts":[[1.99,-1.3,-1.75],[1.99,1.3,-1.75]],"r":0.032,"finish":"steel"},
+  {"pts":[[4.825,-1.3,-1.75],[4.825,1.3,-1.75]],"r":0.032,"finish":"steel"},
+  {"pts":[[9.786,0.1,-0.066],[10.019,1.1,0.394]],"r":0.02,"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.394,"pts":[[8.854000000000001,0],[9.02875,0.5],[9.552999999999999,1.75],[10.019,2.05],[10.8345,1.95],[11.067499999999999,1.2],[10.951,0.12]]},
+  {"plane":"v","pts":[[8.854000000000001,0.39440000000000003],[9.9025,0.9444000000000001],[10.766250000000001,1.2444],[10.766250000000001,0.2944]]},
+  {"plane":"v","role":"rudder","pts":[[10.78625,1.2744],[11.026250000000001,1.3944],[11.55,1.1444],[11.64,0.5944],[11.55,-0.15],[10.97625,-0.495],[10.78625,-0.33]]},
+  {"plane":"v","pts":[[7.223,-0.44880000000000003],[9.32,-0.6930000000000001],[10.756250000000001,-0.66],[10.756250000000001,-0.013200000000000002],[9.32,-0.198]]}],
+ "engines":[{"type":"inline6","x":0.6,"z":0.319,"pitch":0.24200000000000002,"scale":1.1}],
+ "props":[{"x":0.05,"z":0,"d":3.0,"spinner":{"r":0.17,"len":0.3,"color":"#8b8f90"}}],
+ "guns":[{"x":3.4999999999999996,"y":0.2,"z":0.63},{"x":5.699999999999999,"z":0.98,"aft":true,"ring":0.42,"ring_x":5.38,"ring_z":0.6699999999999999}],
+ "cockpits":[{"x":4.1,"z":0.5626,"r":0.32,"screen":true},{"x":5.35,"z":0.5741999999999999,"r":0.34,"faces":"aft"}],
+ "boxes":[{"x":1.2999999999999998,"y":0.22,"z":0.701,"size":[1.0,0.1,0.1],"finish":"steel"},{"x":1.7000000000000002,"y":0,"z":1.4200000000000002,"size":[0.14,0.6,0.42],"finish":"dark"}]}

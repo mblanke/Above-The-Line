@@ -1,0 +1,54 @@
+{
+ "slug":"pomilio_pe",
+ "name":"Pomilio PE",
+ "nation":"Italy",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"two-seater",
+ "service_from":"1918-02",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Fiat A.12bis inline six, 260 to 300 hp",
+ "armament":"1 x fixed, 1 to 2 x Lewis or Revelli flexible",
+ "dims":{"span":11.28,"length":8.95,"height":3.35,"wing_area":44.0},
+ "sources":[
+  {"for":"span, length, height, wing area (Davilla) and rival figures, tail and radiator description","url":"https://flyingmachines.ru/Site2/Crafts/Craft25548.htm"},
+  {"for":"nose radiator, armament","url":"https://en.wikipedia.org/wiki/Pomilio_PE"}],
+ "confidence":"fair",
+ "notes":"Sources disagree: Kondratyev gives span 11.89, height 3.23 and area 34.5; another page gives span 11.80. Also covers the PD (span 11.64, area 46). Service start is approximate and not stated on either page. Two bays from general knowledge. Large fin above and below the fuselage.",
+ "livery":{"upper":"#7b7a4c","lower":"#cfc39c","fuselage":"#b08a50","tail":"#c8bb93","marking":"roundel_it","mark_upper":["upper"],"mark_lower":["lower"],"camo":{"style":"patches","colors":["#7b7a4c","#8d7a4b","#5f6a42","#a08c5c"]},"fuselage_mark":{"x":5.6,"r":0.3}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.36,0.38,-0.5,4],[0.4,0.42,0.46,-0.58,4.4],[2.2,0.47,0.52,-0.64,4.4],[2.7,0.48,0.62,-0.64,4],[4.4,0.46,0.62,-0.6,4],[5.8,0.32,0.48,-0.42,4],[7.4,0.13,0.32,-0.16,4],[8.2,0.04,0.26,-0.04,4]],"finish":"ply","main":true}],
+ "wings":[
+  {"name":"upper","span":11.28,"chord":2.05,"x":1.45,"z":1.22,"tip":"raked_neg","tip_len":0.35,"cutout":{"half_width":0.45,"depth":0.35}},
+  {"name":"lower","span":11.28,"chord":2.05,"x":1.55,"z":-0.62,"root_y":0.45,"sweep":1.5,"dihedral":1.5,"tip":"raked_neg","tip_len":0.35}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.6,"y":2.1},
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.6,"inner":2.1,"y":4.4}],
+ "rods":[
+  {"pts":[[1.655,0.55,1.274],[1.755,0.4,0.405]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.639,0.55,1.309],[2.689,0.4,0.518]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.6,0.363,-0.56],[1.85,0.85,-1.53]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.45,0.38,-0.58],[1.85,0.85,-1.53]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.85,-0.95,-1.53],[1.85,0.95,-1.53]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[7.0,0,-0.185],[7.35,0,-0.845]],"node":"gear","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.3,"pts":[[7.05,0.0],[7.224,0.875],[7.456,1.662],[7.572,1.75],[8.355,1.75],[8.5,1.628],[8.5,0.875],[8.428,0.105]]},
+  {"plane":"v","pts":[[6.6,0.3],[6.78,0.682],[7.23,1.022],[7.875,1.15],[8.1,1.133],[8.1,0.725],[8.1,0.3]]},
+  {"plane":"v","pts":[[6.8,-0.05],[7.45,-0.363],[7.905,-0.592],[8.1,-0.62],[8.1,-0.335],[8.1,-0.05]]},
+  {"plane":"v","pts":[[8.11,-0.45],[8.11,0.21],[8.127,0.952],[8.362,1.2],[8.715,1.085],[8.95,0.54],[8.891,-0.12],[8.572,-0.45]],"stripes":["#3f7a4a","#ece6d6","#b3262a"],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.2,"pitch":0.2}],
+ "props":[
+  {"x":0.03,"d":2.9}],
+ "wheels":[
+  {"x":1.85,"y":0.95,"z":-1.53,"d":0.8,"mirror":true}],
+ "guns":[
+  {"x":2.1,"y":0.2,"z":0.7},
+  {"x":4.55,"z":0.88,"aft":true,"ring":0.42,"kind":"lewis"}],
+ "cockpits":[
+  {"x":3.05,"z":0.62,"r":0.32,"screen":true},
+  {"x":4.1,"z":0.62,"r":0.36,"faces":"aft"}],
+ "boxes":[
+  {"x":0.1,"y":0,"z":-0.05,"size":[0.12,0.74,0.86],"color":"#6b6a62"}]
+}

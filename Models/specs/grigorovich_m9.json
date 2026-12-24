@@ -1,0 +1,56 @@
+{
+ "slug":"grigorovich_m9",
+ "name":"Grigorovich M-9",
+ "nation":"Russia",
+ "side":"entente",
+ "kind":"flying_boat",
+ "role":"flying boat reconnaissance bomber",
+ "service_from":"1916-04",
+ "service_to":"1918",
+ "crew":3,
+ "engine":"Salmson (Canton-Unne) water-cooled radial, 150 hp",
+ "armament":"1 x machine gun or 20 mm cannon; bombs",
+ "dims":{"span":16.0,"length":9.0,"height":3.3,"wing_area":54.8},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, dates","url":"https://all-aero.com/2025/01/10/grigorovich-m-9-grigorovic-m-9-shchetinin-m-9-gaz-m-9bis"},
+  {"for":"armament","url":"https://en.wikipedia.org/wiki/Grigorovich_M-9"}],
+ "confidence":"fair",
+ "notes":"Service start is the start of series production; end of service is nominal, since the type flew on after the war. Lower span, chords and three-bay layout from general knowledge. One page lists a crew of two.",
+ "livery":{"upper":"#cdc09a","lower":"#d4c9a6","fuselage":"#8f9088","tail":"#cdc09a","marking":"roundel_ru","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.3,"r":0.22}},
+ "bodies":[
+  {"name":"hull","sections":[[0.03,0.4,-0.85,-1.05,3.6],[0.45,0.62,-0.7,-1.5,4],[1.4,0.72,-0.52,-1.74,4],[2.7,0.72,-0.6,-1.8,4],[4.1,0.62,-0.9,-1.8,4],[4.13,0.6,-0.9,-1.56,4],[5.5,0.34,-1.0,-1.42,4],[7.2,0.16,-0.95,-1.2,4],[8.3,0.06,-0.88,-1.05,4]],"finish":"ply","main":true},
+  {"name":"engine bearer","sections":[[2.4,0.16,0.3,-0.06,3],[3.6,0.18,0.34,-0.1,3]],"finish":"metal"},
+  {"name":"tip float","sections":[[2.6,0.03,-0.6,-0.72,3],[2.85,0.18,-0.58,-0.962,3.4],[3.343,0.18,-0.58,-1.03,3.4],[3.95,0.04,-0.6,-0.74,3]],"y":6.1,"mirror":true,"finish":"ply","color":"#a98a55"}],
+ "wings":[
+  {"name":"upper","span":16.0,"chord":1.95,"x":2.15,"z":1.38,"tip":"round","tip_len":0.5},
+  {"name":"lower","span":13.8,"chord":1.9,"x":2.15,"z":-0.62,"root_y":0.55,"dihedral":0.5,"tip":"round","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"inner":0.7,"y":2.2},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"inner":2.2,"y":4.3},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"inner":4.3,"y":6.3}],
+ "rods":[
+  {"pts":[[2.55,0.5,-0.651],[2.55,0.18,0.1]],"mirror":true,"r":0.026},
+  {"pts":[[2.55,0.18,0.1],[2.55,0.6,1.44]],"mirror":true,"r":0.026},
+  {"pts":[[3.45,0.5,-0.821],[3.45,0.18,0.1]],"mirror":true,"r":0.026},
+  {"pts":[[3.45,0.18,0.1],[3.45,0.6,1.44]],"mirror":true,"r":0.026},
+  {"pts":[[3.75,0,0.12],[4.2,0,0.12]],"finish":"steel","r":0.05},
+  {"pts":[[7.3,0.95,0.28],[7.3,0.08,-0.95]],"mirror":true,"r":0.02},
+  {"pts":[[7.9,0.95,0.28],[7.9,0.08,-0.95]],"mirror":true,"r":0.02},
+  {"pts":[[0.5,0,-0.75],[0.5,0,-0.3]],"finish":"steel","r":0.026}],
+ "surfaces":[
+  {"plane":"v","pts":[[6.9,-0.95],[7.038,-0.32],[7.383,0.24],[7.878,0.45],[8.05,0.422],[8.05,-0.25],[8.05,-0.95]]},
+  {"plane":"v","pts":[[8.06,-0.95],[8.06,-0.35],[8.079,0.325],[8.342,0.55],[8.737,0.445],[9.0,-0.05],[8.934,-0.65],[8.577,-0.95]],"role":"rudder"},
+  {"plane":"h","z":0.28,"pts":[[6.9,0.0],[7.092,0.95],[7.348,1.805],[7.476,1.9],[8.34,1.9],[8.5,1.767],[8.5,0.95],[8.42,0.114]]}],
+ "engines":[
+  {"type":"radial","cyl":9,"x":3.75,"z":0.12,"r":0.5}],
+ "props":[
+  {"x":4.2,"z":0.12,"d":2.45,"pusher":true}],
+ "guns":[
+  {"x":0.75,"z":-0.3,"kind":"fixed","len":0.6}],
+ "cockpits":[
+  {"x":0.95,"z":-0.6,"r":0.32},
+  {"x":1.95,"z":-0.554,"r":0.3,"y":0.32},
+  {"x":1.95,"z":-0.554,"r":0.3,"y":-0.32}],
+ "boxes":[
+  {"x":3.1,"y":0.42,"z":0.25,"size":[0.55,0.12,0.8],"mirror":true,"color":"#6b6a62"}]
+}

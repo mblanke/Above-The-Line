@@ -1,0 +1,53 @@
+{
+ "slug":"airco_dh9",
+ "name":"Airco D.H.9",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"day bomber",
+ "service_from":"1918-04",
+ "service_to":"1920-09",
+ "crew":2,
+ "engine":"Siddeley Puma (B.H.P.) inline six, 230 hp",
+ "armament":"1 x Vickers .303, 1-2 x Lewis .303, 460 lb bombs",
+ "dims":{"span":12.93,"length":9.3,"height":3.4,"wing_area":40.32},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25542.htm"}],
+ "confidence":"fair",
+ "notes":"D.H.4 wings and tail with the pilot moved aft of the wing, next to the observer. Retractable radiator shown lowered under the nose. Outline details from general knowledge. Gun and bomb fit from general knowledge, not checked on a page.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":6.4,"r":0.36}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.1,0.1,-0.16,2.2],[0.3,0.2,0.16,-0.3,2.6],[0.9,0.33,0.24,-0.5,3.2],[1.9,0.43,0.4,-0.6,3.8],[3,0.46,0.5,-0.6,4],[5.6,0.44,0.5,-0.52,3.8],[7.3,0.27,0.42,-0.25,3.8],[8.95,0.04,0.3,0.02,4]],"main":true}],
+ "wings":[
+  {"name":"upper","span":12.93,"chord":1.676,"x":1.6,"z":1.156,"dihedral":3,"tip":"round","tip_len":0.75,"cutout":{"half_width":0.45,"depth":0.2}},
+  {"name":"lower","span":12.93,"chord":1.676,"x":1.905,"z":-0.52,"root_y":0.45,"dihedral":3,"tip":"round","tip_len":0.75}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.35},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":4.95}],
+ "rods":[
+  {"pts":[[2.105,0.42,0.42],[1.801,0.5,1.232]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[3.011,0.42,0.42],[2.74,0.5,1.242]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[1.65,0.4,-0.55],[1.72,0.75,-1.45]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[2.65,0.4,-0.55],[1.72,0.75,-1.45]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.72,-0.85,-1.45],[1.72,0.85,-1.45]],"finish":"steel","node":"gear"},
+  {"pts":[[7.75,0,0],[8.25,0,-0.5]],"node":"gear"},
+  {"pts":[[0.7,0.22,0.42],[1.7,0.34,0.5],[2.6,0.5,0.55]],"r":0.05,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.25,"pts":[[7.25,0],[7.32,0.5],[7.68,1.885],[7.95,2.135],[8.55,2.135],[8.8,1.835],[8.75,0.6],[8.55,0.12]]},
+  {"plane":"v","pts":[[7.3,0.25],[7.6,0.67],[8.15,1.03],[8.42,1.05],[8.44,0.2]]},
+  {"plane":"v","pts":[[8.44,-0.05],[8.44,1.05],[8.18,1.1],[8.2,1.37],[8.55,1.55],[8.95,1.4],[9.26,0.9],[9.28,0.35],[9.05,-0.05],[8.7,-0.15]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.08,"scale":0.95}],
+ "props":[
+  {"x":0.04,"z":-0.02,"d":2.9,"spinner":{"r":0.15,"len":0.18,"color":"#5f5536"}}],
+ "wheels":[
+  {"x":1.72,"y":0.85,"z":-1.45,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":3.05,"y":-0.22,"z":0.66},
+  {"x":5.4,"y":0,"z":0.75,"kind":"lewis","aft":true,"ring":0.45,"ring_x":5.05,"ring_z":0.56,"elev":5}],
+ "cockpits":[
+  {"x":3.95,"z":0.5,"r":0.33},
+  {"x":5.05,"z":0.48,"r":0.42,"faces":"aft"}],
+ "boxes":[
+  {"x":1.9,"y":0,"z":-0.82,"size":[0.12,0.55,0.42],"finish":"dark"}]
+}

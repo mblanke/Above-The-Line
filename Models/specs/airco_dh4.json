@@ -1,0 +1,52 @@
+{
+ "slug":"airco_dh4",
+ "name":"Airco D.H.4",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"day bomber",
+ "service_from":"1917-03",
+ "service_to":"1920-01",
+ "crew":2,
+ "engine":"Rolls-Royce Eagle VIII V12, 375 hp",
+ "armament":"1 x Vickers .303, 1-2 x Lewis .303, 460 lb bombs",
+ "dims":{"span":12.93,"length":9.35,"height":3.35,"wing_area":40.32},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25541.htm"}],
+ "confidence":"fair",
+ "notes":"Eagle VIII aircraft with the tall undercarriage. Published length and height vary with engine (R.A.F. 3a: 9.04 m, 3.18 m). Bay positions and outline details from general knowledge. The US-built Liberty DH-4 differs slightly in size. Gun and bomb fit from general knowledge, not checked on a page.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":6.2,"r":0.36}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.22,0.34,0.42,-0.5,3.2],[0.8,0.42,0.48,-0.58,3.6],[2.3,0.46,0.5,-0.6,4],[3.2,0.47,0.52,-0.6,4],[5.6,0.44,0.5,-0.52,3.8],[7.3,0.27,0.42,-0.25,3.8],[9.0,0.04,0.3,0.02,4]],"main":true},
+  {"name":"radiator","sections":[[0.1,0.33,0.42,-0.5,3.2],[0.22,0.36,0.45,-0.53,3.2]],"finish":"dark"}],
+ "wings":[
+  {"name":"upper","span":12.93,"chord":1.676,"x":1.75,"z":1.156,"dihedral":3,"tip":"round","tip_len":0.75,"cutout":{"half_width":0.45,"depth":0.2}},
+  {"name":"lower","span":12.93,"chord":1.676,"x":2.055,"z":-0.52,"root_y":0.45,"dihedral":3,"tip":"round","tip_len":0.75}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.35},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":4.95}],
+ "rods":[
+  {"pts":[[2.255,0.42,0.42],[1.951,0.5,1.232]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[3.161,0.42,0.42],[2.89,0.5,1.242]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[1.8,0.4,-0.55],[1.87,0.75,-1.42]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[2.8,0.4,-0.55],[1.87,0.75,-1.42]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.87,-0.85,-1.42],[1.87,0.85,-1.42]],"finish":"steel","node":"gear"},
+  {"pts":[[7.8,0,0],[8.3,0,-0.5]],"node":"gear"},
+  {"pts":[[0.7,0.42,0.35],[1.9,0.5,0.35],[2.3,0.52,0.35]],"r":0.05,"finish":"steel","mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.25,"pts":[[7.3,0],[7.37,0.5],[7.73,1.885],[8.0,2.135],[8.6,2.135],[8.85,1.835],[8.8,0.6],[8.6,0.12]]},
+  {"plane":"v","pts":[[7.35,0.25],[7.65,0.67],[8.2,1.03],[8.47,1.05],[8.49,0.2]]},
+  {"plane":"v","pts":[[8.49,-0.05],[8.49,1.05],[8.23,1.1],[8.25,1.37],[8.6,1.55],[9.0,1.4],[9.31,0.9],[9.33,0.35],[9.1,-0.05],[8.75,-0.15]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.35,"z":0.12,"scale":0.85}],
+ "props":[
+  {"x":0.03,"z":0,"d":3.1,"blades":4}],
+ "wheels":[
+  {"x":1.87,"y":0.85,"z":-1.42,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":2.55,"y":-0.22,"z":0.66},
+  {"x":5.4,"y":0,"z":0.75,"kind":"lewis","aft":true,"ring":0.45,"ring_x":5.05,"ring_z":0.56,"elev":5}],
+ "cockpits":[
+  {"x":3.45,"z":0.5,"r":0.33},
+  {"x":5.05,"z":0.48,"r":0.42,"faces":"aft"}]
+}

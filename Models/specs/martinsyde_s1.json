@@ -1,0 +1,49 @@
+{
+ "slug":"martinsyde_s1",
+ "name":"Martinsyde S.1",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"scout",
+ "service_from":"1914",
+ "service_to":"1915",
+ "crew":1,
+ "engine":"Gnome rotary, 80 hp",
+ "armament":"one Lewis .303 above the upper wing on some",
+ "dims":{"span":8.43,"length":6.4,"height":2.49,"wing_area":26.0},
+ "sources":[
+  {"for":"span, length, height, wing area, chord, gap, stagger, dihedral, service","url":"https://flyingmachines.ru/Site2/Crafts/Craft25642.htm"}],
+ "confidence":"fair",
+ "notes":"Later form with plain V undercarriage (early machines had four wheels and skids). Page quotes 280 sq ft (Goodall/Tagg, Bruce) and 208 sq ft (Mason); 280 used. Published chord 1.45 m gives slightly under 280 sq ft, so the chord is drawn at 1.57 m. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#d6c89f","lower":"#d9cda8","fuselage":"#d3c59c","tail":"#d6c89f","rudder":"#d6c89f","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":3.6,"r":0.24}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.6,0.42,0.42,-0.46,2.4],[1.1,0.41,0.5,-0.48,3.2],[1.8,0.4,0.52,-0.48,3.6],[2.4,0.38,0.46,-0.46,3.6],[4.2,0.21,0.28,-0.28,4],[5.9,0.03,0.14,-0.06,4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.08,0.3,0.24,-0.25,2],[0.05,0.4,0.4,-0.36,2],[0.14,0.45,0.46,-0.4,2],[0.6,0.46,0.48,-0.42,2.2],[0.85,0.44,0.48,-0.42,2.4]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":8.43,"chord":1.57,"x":0.82,"z":0.98,"dihedral":2.5,"tip":"raked","tip_len":0.4},
+  {"name":"lower","span":8.43,"chord":1.57,"x":1.07,"z":-0.39,"root_y":0.4,"dihedral":2.5,"tip":"raked","tip_len":0.4}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.8}],
+ "rods":[
+  {"pts":[[1.018,0.42,1.046],[1.05,0.382,0.412]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.854,0.42,1.052],[1.85,0.37,0.435]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.0,0.33,-0.426],[1.3,0.65,-1.042]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.9,0.317,-0.427],[1.3,0.65,-1.042]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.3,-0.75,-1.042],[1.3,0.75,-1.042]],"finish":"steel","node":"gear"},
+  {"pts":[[5.4,0,-0.095],[5.8,0,-0.465]],"node":"gear"},
+  {"pts":[[1.5,0,1.15],[1.5,0,1.02]],"r":0.02,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.14,"pts":[[4.8,0.0],[5.317,1.125],[5.444,1.425],[5.628,1.5],[5.893,1.425],[5.95,1.2],[5.95,0.18]]},
+  {"plane":"v","pts":[[4.95,0.16],[5.6,0.5],[5.6,0.1]]},
+  {"plane":"v","role":"rudder","pts":[[5.61,0.55],[5.8,0.72],[6.15,0.68],[6.38,0.4],[6.36,0.02],[6.1,-0.2],[5.61,-0.12]]}],
+ "engines":[
+  {"type":"rotary","cyl":7,"x":0.38,"z":0,"r":0.41}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.5}],
+ "wheels":[
+  {"x":1.3,"y":0.75,"z":-1.042,"d":0.65,"mirror":true}],
+ "guns":[
+  {"x":1.5,"z":1.2,"kind":"lewis","elev":5}],
+ "cockpits":[
+  {"x":2.2,"z":0.48,"r":0.31}]
+}

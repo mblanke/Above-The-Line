@@ -7,6 +7,8 @@ Read `specs/sopwith_camel.json` (aeroplane) and `examples/airship_layout_example
 node Models/make.cjs sopwith_camel          # PASS/FAIL, and a four-view drawing in Models/out/sheets/<slug>.jpg
 ```
 
+Guns and the propeller disc are left out when the check measures an aircraft.
+
 **Frame, metres:** `x` aft from the nose, `y` to the pilot's right, `z` up. Put `z` = 0 near the thrust line. `mirror: true` copies a part to -y.
 
 ## Fields

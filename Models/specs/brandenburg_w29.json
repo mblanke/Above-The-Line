@@ -1,0 +1,28 @@
+{"slug":"brandenburg_w29","name":"Hansa-Brandenburg W.29","nation":"Germany","side":"central","kind":"seaplane","role":"seaplane fighter","service_from":"1918-04","service_to":"1918-11","crew":2,"engine":"Benz Bz.III, 150 hp","armament":"1 or 2 x LMG 08/15, 1 x Parabellum MG 14",
+ "dims":{"span":13.5,"length":9.36,"height":3.0,"wing_area":32.2},
+ "sources":[{"for":"span, length, height, wing area, chord, dihedral, engine, arms, dates","url":"https://flyingmachines.ru/Site2/Crafts/Craft25844.htm"}],"confidence":"good","notes":"Sources agree within 1%; Owers also lists 31.6 m2 and height 3.1 m. Float and tail outlines estimated from descriptions. Naval hexagon fabric colours approximated. Later aircraft had other engines of 175 to 185 hp.",
+ "livery":{"upper":"#6c7385","lower":"#c9cbc4","fuselage":"#737a86","belly":"#aeb4b6","tail":"#737a86","camo":{"style":"lozenge","colors":["#6c7385","#7d8391","#5c6478"]},"marking":"cross_balken","mark_upper":["main"],"mark_lower":["main"],"fuselage_mark":{"x":6.36,"r":0.3}},
+ "bodies":[
+  {"name":"fuselage","main":true,"finish":"paint","sections":[[0.12,0.36,0.396,-0.341,3],[0.2,0.43,0.451,-0.44,3.2],[1.0,0.485,0.522,-0.528,4],[2.0,0.5,0.55,-0.55,4.5],[4.212,0.49,0.55,-0.55,4.5],[5.803,0.36,0.55,-0.396,4.5],[7.488,0.18,0.638,-0.083,4.5],[8.705,0.045,0.737,0.275,4]]},
+  {"name":"float","mirror":true,"y":1.15,"finish":"paint","color":"#5c625f","sections":[[0.15,0.304,-1.455,-1.565,4],[0.634,0.361,-1.4,-1.73,4],[1.662,0.38,-1.37,-1.906,5],[3.478,0.38,-1.37,-1.95,5],[3.498,0.38,-1.37,-1.867,5],[4.99,0.285,-1.4,-1.741,5],[6.2,0.046,-1.466,-1.592,4]]}],
+ "wings":[
+  {"name":"main","span":13.5,"chord":2.72,"tip_chord":2.4,"x":1.75,"z":-0.38,"root_y":0.45,"dihedral":3.33,"tip":"round","tip_len":0.7,"thickness":0.1,"camber":0.05}],
+ "rods":[
+  {"pts":[[1.1,0.425,-0.512],[1.965,1.15,-1.4]],"r":0.04,"mirror":true,"flat":0.6},
+  {"pts":[[1.1,0.425,-0.512],[1.965,0.04,-1.35]],"r":0.03,"mirror":true,"flat":0.6},
+  {"pts":[[3.744,0.425,-0.512],[4.264,1.15,-1.4]],"r":0.04,"mirror":true,"flat":0.6},
+  {"pts":[[3.744,0.425,-0.512],[2.065,1.15,-1.4]],"r":0.03,"mirror":true,"flat":0.6},
+  {"pts":[[1.965,-1.15,-1.4],[1.965,1.15,-1.4]],"r":0.03,"finish":"steel"},
+  {"pts":[[4.264,-1.15,-1.4],[4.264,1.15,-1.4]],"r":0.03,"finish":"steel"},
+  {"pts":[[1.965,1.15,-1.4],[2.087,3.0,-0.15]],"r":0.045,"mirror":true,"flat":0.55},
+  {"pts":[[4.264,1.15,-1.4],[3.356,3.0,-0.127]],"r":0.045,"mirror":true,"flat":0.55},
+  {"pts":[[1.965,1.15,-1.4],[3.356,3.0,-0.127]],"r":0.03,"mirror":true,"flat":0.55}],
+ "surfaces":[
+  {"plane":"h","z":0.732,"pts":[[7.1136,0],[7.254,0.45],[7.768799999999999,1.512],[8.236799999999999,1.8],[8.845199999999998,1.692],[9.032399999999999,0.9],[8.938799999999999,0.12]]},
+  {"plane":"v","role":"rudder","pts":[[8.7248,0.7015000000000001],[9.004800000000001,0.6515000000000002],[9.299999999999999,0.30250000000000005],[9.34,-0.05],[9.219999999999999,-0.4675],[8.959999999999999,-0.66],[8.7248,-0.6325],[8.7248,0]]},
+  {"plane":"v","pts":[[7.3008,-0.0825],[8.0496,0.275],[8.764800000000001,0.33],[8.7748,-0.02],[8.764800000000001,-0.41250000000000003],[8.236799999999999,-0.33]]}],
+ "engines":[{"type":"inline6","x":0.65,"z":0.30250000000000005,"pitch":0.2,"scale":1}],
+ "props":[{"x":0,"z":0,"d":2.8}],
+ "guns":[{"x":3.0,"y":0.2,"z":0.65,"mirror":true},{"x":5.05,"z":0.97,"aft":true,"ring":0.42,"ring_x":4.73,"ring_z":0.65}],
+ "cockpits":[{"x":3.55,"z":0.55,"r":0.31,"screen":true},{"x":4.7,"z":0.5700000000000001,"r":0.34,"faces":"aft"}],
+ "boxes":[{"x":0.13,"z":0.027499999999999997,"size":[0.08,0.625,0.6050000000000001],"finish":"dark"},{"x":1.3,"y":0.2,"z":0.67,"size":[1.0,0.09,0.09],"finish":"steel"}]}

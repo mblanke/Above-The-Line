@@ -1,0 +1,32 @@
+{"slug":"coastal_class_blimp","name":"Coastal class airship","nation":"Britain","side":"entente","kind":"airship","role":"anti-submarine patrol","service_from":"1916","service_to":"1918","crew":5,"engine":"2 x Sunbeam, 150 hp","armament":"2 to 6 x Lewis .303, bombs or depth charges",
+ "dims":{"span":12.04,"length":59.74,"height":15.85},
+ "sources":[{"for":"length, width, height, engines, crew, armament, dates","url":"https://en.wikipedia.org/wiki/Coastal_class_airship"},{"for":"trilobe envelope, car, fins, gun position, suspension (Whale, British Airships)","url":"https://gutenberg.org/files/762/762-h/762-h.htm"}],"confidence":"good","notes":"The Wikipedia text also gives a length of 196 ft against 218 ft in its table; the table is used. Trilobe envelope made of three bodies; no roundel on the hull because the kit marks only the main body and the lower lobes would cut it. Car drawn as two aeroplane fuselages joined tail to tail, tractor in front and pusher behind; car length and fin outlines estimated. Later ships had a Renault aft and a Berliet forward.","wire_r":0.035,
+ "livery":{"fuselage":"#cbc3a4","tail":"#cbc3a4","marking":"roundel_gb"},
+ "bodies":[
+  {"name":"envelope","finish":"linen","sections":[[0.0,0.079,0.079,-0.079,2,0,0.047],[0.717,0.948,0.948,-0.948,2,0,0.564],[2.39,1.975,1.975,-1.975,2,0,1.175],[5.377,2.923,2.923,-2.923,2,0,1.739],[9.558,3.595,3.595,-3.595,2,0,2.139],[14.935,3.911,3.911,-3.911,2,0,2.327],[21.506,3.95,3.95,-3.95,2,0,2.35],[29.87,3.832,3.832,-3.832,2,0,2.28],[37.039,3.516,3.516,-3.516,2,0,2.091],[43.61,3.002,3.002,-3.002,2,0,1.786],[49.584,2.291,2.291,-2.291,2,0,1.363],[54.363,1.501,1.501,-1.501,2,0,0.893],[57.649,0.79,0.79,-0.79,2,0,0.47],[59.74,0.118,0.118,-0.118,2,0,0.07]],"main":true,"smooth":true,"sides":26},
+  {"name":"lower_lobe","finish":"linen","sections":[[0.0,0.079,0.079,-0.079,2,0.041,-0.024],[0.717,0.948,0.948,-0.948,2,0.488,-0.282],[2.39,1.975,1.975,-1.975,2,1.018,-0.588],[5.377,2.923,2.923,-2.923,2,1.506,-0.87],[9.558,3.595,3.595,-3.595,2,1.852,-1.069],[14.935,3.911,3.911,-3.911,2,2.015,-1.163],[21.506,3.95,3.95,-3.95,2,2.035,-1.175],[29.87,3.832,3.832,-3.832,2,1.974,-1.14],[37.039,3.516,3.516,-3.516,2,1.811,-1.046],[43.61,3.002,3.002,-3.002,2,1.547,-0.893],[49.584,2.291,2.291,-2.291,2,1.18,-0.681],[54.363,1.501,1.501,-1.501,2,0.773,-0.447],[57.649,0.79,0.79,-0.79,2,0.407,-0.235],[59.74,0.118,0.118,-0.118,2,0.061,-0.035]],"smooth":true,"sides":26,"color":"#cbc3a4","mirror":true},
+  {"name":"car","finish":"doped","sections":[[20,0.25,0.2,-0.3,2.6],[20.2,0.42,0.42,-0.55,3.2],[21.2,0.48,0.55,-0.6,4],[29.3,0.48,0.55,-0.6,4],[30.3,0.42,0.42,-0.55,3.2],[30.5,0.25,0.2,-0.3,2.6]],"color":"#8a8058","z":-8.6}],
+ "rods":[
+  {"pts":[[22,0.3,-9.1],[22,0.45,-9.52]],"r":0.05,"mirror":true,"node":"gear"},
+  {"pts":[[25.2,0.3,-9.1],[25.2,0.45,-9.52]],"r":0.05,"mirror":true,"node":"gear"},
+  {"pts":[[28.5,0.3,-9.1],[28.5,0.45,-9.52]],"r":0.05,"mirror":true,"node":"gear"},
+  {"pts":[[21.2,0.45,-9.52],[29.3,0.45,-9.52]],"r":0.06,"mirror":true,"node":"gear"}],
+ "cables":[
+  {"pts":[[20.8,0.4,-8.1],[18.13,2.025,-4.999]],"mirror":true},
+  {"pts":[[22.283,0.4,-8.1],[20.503,2.032,-5.017]],"mirror":true},
+  {"pts":[[23.767,0.4,-8.1],[22.877,2.025,-5.0]],"mirror":true},
+  {"pts":[[25.25,0.4,-8.1],[25.25,2.008,-4.956]],"mirror":true},
+  {"pts":[[26.733,0.4,-8.1],[27.623,1.99,-4.913]],"mirror":true},
+  {"pts":[[28.217,0.4,-8.1],[29.997,1.971,-4.864]],"mirror":true},
+  {"pts":[[29.7,0.4,-8.1],[32.37,1.917,-4.728]],"mirror":true},
+  {"pts":[[25,0.3,-8.1],[25,0.3,-2.3]],"r":0.05,"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.45,"thickness":0.2,"smooth":false,"color":"#c0b898","pts":[[46.5,0],[46.83,2.79],[49.1,5.98],[53,5.98],[53,0]]},
+  {"plane":"h","role":"elevator","z":0.45,"thickness":0.16,"smooth":false,"color":"#b0a888","pts":[[53.05,0],[53.05,5.98],[54.82,5.68],[54.82,0]]},
+  {"plane":"v","thickness":0.2,"smooth":false,"color":"#c0b898","pts":[[46.5,-0.93],[49.1,-6.6],[53,-6.6],[53,0]]},
+  {"plane":"v","role":"rudder","thickness":0.16,"smooth":false,"stripes":["#22365f","#ece6d6","#b3262a"],"pts":[[53.05,-1.4],[53.05,-6.6],[54.95,-6.27],[54.95,-1.4]]}],
+ "engines":[{"type":"v8","x":20.3,"z":-8.25},{"type":"v8","x":29.2,"z":-8.25}],
+ "props":[{"x":19.85,"z":-8.6,"d":2.9,"blades":4},{"x":30.65,"z":-8.6,"d":2.9,"blades":4,"pusher":true}],
+ "guns":[{"x":23,"y":0.55,"z":-7.75,"kind":"lewis"},{"x":18.8,"z":6.550000000000001,"kind":"lewis"}],
+ "cockpits":[{"x":22.6,"z":-8.049999999999999,"r":0.3},{"x":24.1,"z":-8.049999999999999,"r":0.3},{"x":25.8,"z":-8.049999999999999,"r":0.3},{"x":27.4,"z":-8.049999999999999,"r":0.3},{"x":19.6,"z":6.250000000000001,"r":0.4}],
+ "boxes":[{"x":23.5,"y":0.62,"z":-9.049999999999999,"size":[1.1,0.25,0.25],"finish":"dark","mirror":true},{"x":26.2,"y":0.62,"z":-9.049999999999999,"size":[1.1,0.25,0.25],"finish":"dark","mirror":true}]}

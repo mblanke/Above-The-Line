@@ -1,0 +1,328 @@
+{
+ "slug": "pfalz_d3a",
+ "name": "Pfalz D.IIIa",
+ "nation": "Germany",
+ "side": "central",
+ "kind": "aeroplane",
+ "role": "fighter",
+ "crew": 1,
+ "service_from": "1917-12",
+ "service_to": "1918-11",
+ "engine": "Mercedes D.IIIa inline-six, 180 hp",
+ "armament": "2 x LMG 08/15 7.92 mm, synchronised",
+ "dims": {
+  "span": 9.4,
+  "length": 6.95,
+  "height": 2.67,
+  "wing_area": 22.17
+ },
+ "sources": [
+  {
+   "for": "span, length, height, wing area, engine, service dates",
+   "url": "https://flyingmachines.ru/Site2/Crafts/Craft25481.htm"
+  }
+ ],
+ "confidence": "good",
+ "notes": "Also stands for the D.III (from August 1917), which had raked tips, a smaller tailplane and guns buried in the nose. Lower span 7.80, chords 1.65 and 1.20, gap 1.40 from Herris, whose D.IIIa area is 22.76. Silver-grey factory finish. The short bar joining the feet of the vee struts is not drawn. Stagger, sections and tail outline estimated.",
+ "strut_color": "#b4b8b6",
+ "livery": {
+  "upper": "#b4b8b6",
+  "lower": "#b4b8b6",
+  "fuselage": "#b4b8b6",
+  "tail": "#b4b8b6",
+  "rudder": "#c3c5bf",
+  "marking": "cross_pattee",
+  "mark_upper": ["upper"],
+  "mark_lower": ["lower"],
+  "fuselage_mark": {
+   "x": 4.5,
+   "r": 0.3
+  }
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "paint",
+   "smooth": true,
+   "sections": [
+    [0.36,0.29,0.28,-0.3,2],
+    [0.6,0.34,0.35,-0.42,2],
+    [1.1,0.39,0.42,-0.58,2.1],
+    [1.9,0.41,0.5,-0.68,2.2],
+    [2.7,0.39,0.54,-0.66,2.2],
+    [3.6,0.32,0.48,-0.54,2.1],
+    [4.8,0.2,0.38,-0.36,2],
+    [5.8,0.09,0.32,-0.2,2],
+    [6.35,0.025,0.3,-0.1,2]
+   ]
+  },
+  {
+   "name": "wingroot",
+   "mirror": true,
+   "color": "#b4b8b6",
+   "finish": "paint",
+   "y": 0.36,
+   "sections": [
+    [1.28,0.02,-0.5,-0.58,2],
+    [1.55,0.14,-0.36,-0.64,2],
+    [2,0.13,-0.38,-0.63,2],
+    [2.55,0.02,-0.52,-0.58,2]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "upper",
+   "span": 9.4,
+   "chord": 1.65,
+   "x": 0.95,
+   "z": 0.82,
+   "tip": "round",
+   "tip_len": 0.5,
+   "cutout": {
+    "half_width": 0.5,
+    "depth": 0.28
+   }
+  },
+  {
+   "name": "lower",
+   "span": 7.8,
+   "chord": 1.2,
+   "x": 1.3,
+   "z": -0.58,
+   "root_y": 0.4,
+   "dihedral": 1,
+   "tip": "round",
+   "tip_len": 0.4
+  }
+ ],
+ "bays": [
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y_upper": 2.85,
+   "y_lower": 2.75,
+   "front": 0.12,
+   "rear": 0.64,
+   "front_lower": 0.18,
+   "rear_lower": 0.5,
+   "style": "V",
+   "r": 0.036
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "z": 0.24,
+   "thickness": 0.06,
+   "pts": [
+    [5.05,0],
+    [5.12,0.4],
+    [5.35,0.9],
+    [5.7,1.25],
+    [6,1.32],
+    [6,0.7],
+    [6,0.05]
+   ]
+  },
+  {
+   "plane": "h",
+   "role": "elevator",
+   "z": 0.24,
+   "pts": [
+    [6.01,0],
+    [6.01,1.34],
+    [6.25,1.32],
+    [6.5,1.1],
+    [6.58,0.65],
+    [6.5,0.12]
+   ]
+  },
+  {
+   "plane": "v",
+   "thickness": 0.06,
+   "pts": [
+    [5.05,0.34],
+    [5.6,0.55],
+    [6,0.8],
+    [6.33,0.92],
+    [6.33,0.2],
+    [5.8,0.25]
+   ]
+  },
+  {
+   "plane": "v",
+   "thickness": 0.06,
+   "pts": [
+    [5.3,-0.28],
+    [5.9,-0.14],
+    [6.33,-0.06],
+    [6.33,-0.36],
+    [6,-0.42]
+   ]
+  },
+  {
+   "plane": "v",
+   "role": "rudder",
+   "pts": [
+    [6.35,0.93],
+    [6.55,0.99],
+    [6.78,0.88],
+    [6.93,0.6],
+    [6.95,0.28],
+    [6.82,0],
+    [6.6,-0.12],
+    [6.35,-0.12]
+   ],
+   "mark": {
+    "x": 6.63,
+    "z": 0.45,
+    "r": 0.24
+   }
+  }
+ ],
+ "engines": [
+  {
+   "type": "inline6",
+   "x": 0.74,
+   "z": 0.13
+  }
+ ],
+ "props": [
+  {
+   "x": 0.3,
+   "z": 0,
+   "d": 2.75,
+   "spinner": {
+    "r": 0.29,
+    "len": 0.36,
+    "color": "#b4b8b6"
+   }
+  }
+ ],
+ "guns": [
+  {
+   "x": 2,
+   "y": 0.16,
+   "z": 0.56,
+   "mirror": true
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 2.6,
+   "z": 0.53,
+   "r": 0.3,
+   "screen": true
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [1.2,0.33,0.36],
+    [1.164,0.62,0.872]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.5,
+   "color": "#b4b8b6"
+  },
+  {
+   "pts": [
+    [1.95,0.35,0.4],
+    [1.973,0.62,0.887]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.5,
+   "color": "#b4b8b6"
+  },
+  {
+   "pts": [
+    [1.164,0.62,0.872],
+    [1.973,0.62,0.887]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.5,
+   "color": "#b4b8b6"
+  },
+  {
+   "pts": [
+    [0.82,0.12,0.5],
+    [1.7,0.2,0.5],
+    [1.95,0.44,0.36],
+    [2.2,0.46,0.3]
+   ],
+   "mirror": false,
+   "r": 0.045,
+   "flat": 1,
+   "finish": "steel"
+  },
+  {
+   "pts": [
+    [0.95,0.3,-0.56],
+    [1.25,0.64,-1.36]
+   ],
+   "mirror": true,
+   "r": 0.03,
+   "flat": 0.5,
+   "node": "gear",
+   "color": "#b4b8b6"
+  },
+  {
+   "pts": [
+    [1.8,0.3,-0.56],
+    [1.25,0.64,-1.36]
+   ],
+   "mirror": true,
+   "r": 0.03,
+   "flat": 0.5,
+   "node": "gear",
+   "color": "#b4b8b6"
+  },
+  {
+   "pts": [
+    [1.25,-0.74,-1.36],
+    [1.25,0.74,-1.36]
+   ],
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [5.9,0,-0.36],
+    [6.45,0,-0.62]
+   ],
+   "node": "gear",
+   "r": 0.022
+  }
+ ],
+ "boxes": [
+  {
+   "x": 1.5,
+   "y": 0.6,
+   "z": 0.9,
+   "size": [0.55,0.6,0.11]
+  }
+ ],
+ "cables": [
+  {
+   "pts": [
+    [0.95,0.3,-0.56],
+    [1.25,-0.64,-1.36]
+   ],
+   "mirror": true
+  }
+ ],
+ "wheels": [
+  {
+   "x": 1.25,
+   "y": 0.76,
+   "z": -1.36,
+   "d": 0.76,
+   "mirror": true
+  }
+ ]
+}

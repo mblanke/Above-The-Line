@@ -1,0 +1,52 @@
+{
+ "slug":"airco_dh9a",
+ "name":"Airco D.H.9A",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"day bomber",
+ "service_from":"1918-08",
+ "service_to":"1931",
+ "crew":2,
+ "engine":"Liberty 12 V12, 400 hp",
+ "armament":"1 x Vickers .303, 1-2 x Lewis .303, 660 lb bombs",
+ "dims":{"span":14.0,"length":9.22,"height":3.45,"wing_area":45.22},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25543.htm"}],
+ "confidence":"fair",
+ "notes":"Service date is arrival in France (31 August 1918, No. 110 Squadron). Thetford gives height 3.28 m, Bruce 3.45 m. Starboard clear-view cut-out in the lower wing root is not modelled. Outline details from general knowledge.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":6.4,"r":0.36}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.22,0.4,0.52,-0.55,4],[0.9,0.43,0.5,-0.6,4],[2.4,0.46,0.5,-0.6,4],[5.6,0.44,0.5,-0.52,3.8],[7.3,0.27,0.42,-0.25,3.8],[8.9,0.04,0.3,0.02,4]],"main":true},
+  {"name":"radiator","sections":[[0.08,0.4,0.53,-0.56,4],[0.22,0.43,0.55,-0.58,4]],"finish":"dark"}],
+ "wings":[
+  {"name":"upper","span":14.0,"chord":1.753,"x":1.6,"z":1.156,"dihedral":3,"tip":"round","tip_len":0.75,"cutout":{"half_width":0.45,"depth":0.2}},
+  {"name":"lower","span":14.0,"chord":1.753,"x":2.006,"z":-0.52,"root_y":0.45,"dihedral":3,"tip":"round","tip_len":0.75}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.35},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.3}],
+ "rods":[
+  {"pts":[[2.206,0.42,0.42],[1.81,0.5,1.235]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[3.163,0.42,0.42],[2.792,0.5,1.244]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[1.65,0.4,-0.55],[1.72,0.75,-1.45]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[2.65,0.4,-0.55],[1.72,0.75,-1.45]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.72,-0.85,-1.45],[1.72,0.85,-1.45]],"finish":"steel","node":"gear"},
+  {"pts":[[7.67,0,0],[8.17,0,-0.5]],"node":"gear"},
+  {"pts":[[0.6,0.42,0.42],[2.6,0.52,0.42]],"r":0.05,"finish":"steel","mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.25,"pts":[[7.17,0],[7.24,0.5],[7.6,1.86],[7.87,2.11],[8.47,2.11],[8.72,1.81],[8.67,0.6],[8.47,0.12]]},
+  {"plane":"v","pts":[[7.22,0.25],[7.52,0.67],[8.07,1.03],[8.34,1.05],[8.36,0.2]]},
+  {"plane":"v","pts":[[8.36,-0.05],[8.36,1.05],[8.1,1.1],[8.12,1.37],[8.47,1.55],[8.87,1.4],[9.18,0.9],[9.2,0.35],[8.97,-0.05],[8.62,-0.15]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.35,"z":0.25,"scale":0.9}],
+ "props":[
+  {"x":0.02,"z":0,"d":3.05}],
+ "wheels":[
+  {"x":1.72,"y":0.85,"z":-1.45,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":3.05,"y":-0.22,"z":0.66},
+  {"x":5.4,"y":0,"z":0.75,"kind":"lewis","aft":true,"ring":0.45,"ring_x":5.05,"ring_z":0.56,"elev":5}],
+ "cockpits":[
+  {"x":3.95,"z":0.5,"r":0.33},
+  {"x":5.05,"z":0.48,"r":0.42,"faces":"aft"}]
+}

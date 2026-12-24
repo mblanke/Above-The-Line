@@ -1,0 +1,66 @@
+{
+ "slug":"short_320",
+ "name":"Short Type 320",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"seaplane",
+ "role":"torpedo seaplane",
+ "service_from":"1917",
+ "service_to":"1919-10",
+ "crew":2,
+ "engine":"Sunbeam Cossack V12, 320 hp",
+ "armament":"1 x Lewis .303, 1 x 18 in Mk IX torpedo",
+ "dims":{"span":22.86,"length":13.94,"height":5.33,"wing_area":75.25},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft29864.htm"}],
+ "confidence":"fair",
+ "notes":"Upper span 22.86 m, lower 14.26 m. Mason gives length 15.16 m; most others 13.94 m. Pilot in the rear cockpit, observer in front. How the overhang was braced is guessed (kingposts and wires). Torpedo shown on its crutches.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":8.6,"r":0.45}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.15,0.22,0.15,-0.35,3],[0.5,0.36,0.28,-0.55,3.6],[1.6,0.45,0.4,-0.72,4],[3,0.48,0.5,-0.75,4],[5.8,0.46,0.5,-0.68,3.8],[9,0.3,0.42,-0.35,3.8],[12.7,0.05,0.3,0,4]],"main":true},
+  {"name":"float","sections":[[0.6,0.356,-2.44,-2.76,4],[1.14,0.475,-2.42,-2.91,5],[2.112,0.475,-2.42,-3.1,5],[3.948,0.475,-2.42,-3.1,5],[6.0,0.38,-2.44,-2.58,4]],"y":2.17,"mirror":true,"finish":"ply","color":"#8c8f86"},
+  {"name":"torpedo","sections":[[1.6,0.08,0.08,-0.08],[1.85,0.225,0.225,-0.225],[5.6,0.225,0.225,-0.225],[6.5,0.04,0.04,-0.04]],"z":-1.15,"finish":"steel"},
+  {"name":"tail_float","sections":[[9.4,0.198,-0.99,-1.15,3.5],[10.025,0.33,-0.95,-1.55,4],[11.15,0.33,-0.95,-1.52,4],[11.9,0.132,-0.97,-1.09,3.5]],"finish":"ply","color":"#8c8f86"},
+  {"name":"tip_float","sections":[[2.7,0.1,0.1,-0.1],[2.95,0.22,0.22,-0.22],[4.1,0.22,0.22,-0.22],[4.4,0.1,0.1,-0.1]],"y":6.5,"z":-0.837,"mirror":true,"finish":"ply","color":"#8c8f86"}],
+ "wings":[
+  {"name":"upper","span":22.86,"chord":2.13,"x":2.5,"z":1.43,"dihedral":2,"tip":"round","tip_len":0.9,"tip_chord":2.3,"mark_r":0.8},
+  {"name":"lower","span":14.26,"chord":2.13,"x":2.64,"z":-0.75,"root_y":0.46,"dihedral":2,"tip":"round","tip_len":0.9,"mark_r":0.72}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":3.1,"inner":0.5,"r":0.038},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":6.2,"inner":3.1,"r":0.038}],
+ "rods":[
+  {"pts":[[2.8,0.45,0.44],[2.757,0.6,1.515]],"mirror":true,"r":0.032,"flat":0.5},
+  {"pts":[[3.95,0.45,0.48],[3.954,0.6,1.527]],"mirror":true,"r":0.032,"flat":0.5},
+  {"pts":[[2.767,6.2,1.713],[2.767,6.2,2.263]],"mirror":true,"r":0.025},
+  {"pts":[[4.011,6.2,1.725],[4.011,6.2,2.275]],"mirror":true,"r":0.025},
+  {"pts":[[1.5,-0.28,0.4],[1.75,-0.5,1.1],[1.9,-0.55,1.9]],"r":0.06,"finish":"steel"},
+  {"pts":[[1.7,2.0,-2.42],[2.8,0.46,-0.65]],"mirror":true,"r":0.045,"flat":0.6,"node":"gear"},
+  {"pts":[[1.7,2.25,-2.42],[2.8,2.9,-0.63]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[4.0,2.0,-2.42],[4.1,0.46,-0.65]],"mirror":true,"r":0.045,"flat":0.6,"node":"gear"},
+  {"pts":[[4.0,2.25,-2.42],[4.1,2.9,-0.63]],"mirror":true,"r":0.04,"flat":0.6,"node":"gear"},
+  {"pts":[[1.7,-2.1,-2.38],[1.7,2.1,-2.38]],"r":0.045,"node":"gear","finish":"steel"},
+  {"pts":[[2.6,0.25,-0.72],[2.6,0.15,-1.0]],"mirror":true},
+  {"pts":[[4.4,0.25,-0.72],[4.4,0.15,-1.0]],"mirror":true},
+  {"pts":[[10,0.2,-0.96],[10,0.15,-0.1]],"mirror":true,"node":"gear"},
+  {"pts":[[11.2,0.2,-0.96],[11.2,0.15,-0.1]],"mirror":true,"node":"gear"},
+  {"pts":[[3.0,6.5,-0.687],[3.0,6.5,-0.437]],"mirror":true},
+  {"pts":[[4.0,6.5,-0.687],[4.0,6.5,-0.437]],"mirror":true}],
+ "cables":[
+  {"pts":[[2.774,10.3,1.858],[2.767,6.2,2.263],[2.761,3.1,1.603]],"mirror":true},
+  {"pts":[[4.053,10.3,1.871],[4.011,6.2,2.275],[3.98,3.1,1.615]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.32,"pts":[[10.4,0],[10.45,1.2],[10.75,2.9],[11.1,3.2],[12.3,3.2],[12.75,2.8],[12.75,0.6],[12.5,0.1]]},
+  {"plane":"v","pts":[[10.0,0.34],[10.9,1.05],[11.8,1.4],[12.6,1.5],[12.62,0.12]]},
+  {"plane":"v","pts":[[12.64,-0.3],[12.64,1.52],[13.1,1.62],[13.65,1.35],[13.92,0.7],[13.85,0.05],[13.4,-0.35]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v12","x":0.6,"z":0.25,"scale":1.0}],
+ "props":[
+  {"x":0.05,"z":-0.08,"d":3.2}],
+ "guns":[
+  {"x":5.05,"y":0.42,"z":0.77,"kind":"lewis","aft":true,"ring":0.45,"ring_x":4.7,"ring_z":0.6}],
+ "cockpits":[
+  {"x":4.7,"z":0.52,"r":0.42},
+  {"x":5.8,"z":0.52,"r":0.34}],
+ "boxes":[
+  {"x":1.95,"y":0,"z":0.8,"size":[0.25,0.75,0.78],"finish":"dark"}]
+}

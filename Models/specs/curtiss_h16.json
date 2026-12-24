@@ -1,0 +1,71 @@
+{
+ "slug":"curtiss_h16",
+ "name":"Curtiss H-16",
+ "nation":"United States",
+ "side":"entente",
+ "kind":"flying_boat",
+ "role":"maritime patrol",
+ "service_from":"1918-03",
+ "service_to":"1930-05",
+ "crew":4,
+ "engine":"2 x Liberty 12A V12, 400 hp",
+ "armament":"5-6 x Lewis .30, 4 x 230 lb bombs",
+ "dims":{"span":28.97,"length":14.05,"height":5.4,"wing_area":108.13},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft187693.htm"},
+  {"for":"roundel and rudder stripe order, 1918","url":"https://en.wikipedia.org/wiki/United_States_military_aircraft_national_insignia"}],
+ "confidence":"fair",
+ "notes":"Upper span 28.97 m (Bowers); lower 21.02 m (Jane's 1919, which gives 29.43 m for the upper). Thetford gives wing area 92.9 m2 for the British-engined version. Service start is the first Navy-built boat, 27 March 1918. Naval grey from general knowledge; rudder stripes red forward, the 1918 US regulation.",
+ "livery":{"upper":"#8b9294","lower":"#8b9294","fuselage":"#8b9294","tail":"#8b9294","marking":"roundel_us","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"hull","sections":[[0.02,0.16,-1.5,-2.07,2.4],[0.349,0.42,-1.3,-2.693,2.6],[1.196,0.58,-1.24,-3.143,3],[2.989,0.66,-1.22,-3.323,3.4],[5.58,0.66,-1.24,-3.323,3.4],[5.6,0.66,-1.24,-3.203,3.4],[7.374,0.55,-1.26,-2.943,3.2],[7.394,0.55,-1.26,-2.823,3.2],[9.965,0.34,-1.22,-2.04,3],[12.555,0.1,-1.16,-1.57,3]],"main":true,"finish":"paint","color":"#8b9294"},
+  {"name":"planing_bottom","sections":[[0.1,0.08,-2.093,-2.293,1.5],[0.448,0.38,-2.143,-2.723,1.5],[1.096,0.85,-2.293,-3.123,1.5],[2.391,1.398,-2.473,-3.383,1.45],[3.986,1.52,-2.593,-3.443,1.45],[5.58,1.414,-2.643,-3.443,1.45],[5.6,1.368,-2.643,-3.283,1.45],[7.374,0.72,-2.493,-3.063,1.6],[7.404,0.6,-2.493,-2.943,1.6]],"finish":"paint","color":"#8b9294"},
+  {"name":"cabin","sections":[[2.342,0.3,-1.17,-1.42,3],[2.74,0.5,-0.7,-1.42,3],[3.687,0.52,-0.66,-1.42,3],[4.484,0.35,-1.12,-1.42,3]],"finish":"paint","color":"#8b9294"},
+  {"name":"nacelle","sections":[[3.7,0.36,0.42,-0.4,3],[4.3,0.36,0.34,-0.42,3],[5.5,0.32,0.28,-0.4,3],[6.771,0.05,0.05,-0.12,2.4]],"y":2.55,"z":0.05,"mirror":true,"finish":"paint","color":"#8b9294"},
+  {"name":"radiator","sections":[[3.58,0.36,0.46,-0.42,3.4],[3.7,0.38,0.48,-0.44,3.4]],"y":2.55,"z":0.05,"mirror":true,"finish":"dark"},
+  {"name":"tip_float","sections":[[4.7,0.1,-0.05,-0.25,2.4],[5.1,0.24,0,-0.55,2.8],[6.0,0.24,0,-0.5,2.8],[6.7,0.05,-0.05,-0.2,2.4]],"y":9.3,"z":-1.269,"mirror":true,"finish":"paint","color":"#8b9294"}],
+ "wings":[
+  {"name":"centre","span":6.4,"chord":2.18,"x":4.7,"z":1.24,"tip":"square","tip_len":0.02},
+  {"name":"upper","span":28.97,"chord":2.18,"x":4.7,"z":1.24,"root_y":3.2,"dihedral":1.0,"mark_y":12.185,"mark_r":0.872,"tip":"raked","tip_len":1.0},
+  {"name":"lower_centre","span":6.4,"chord":2.18,"x":4.7,"z":-1.2,"tip":"square","tip_len":0.02},
+  {"name":"lower","span":21.02,"chord":2.18,"x":4.7,"z":-1.2,"root_y":3.2,"dihedral":1.0,"mark_y":8.81,"mark_r":0.872,"tip":"round","tip_len":0.6}],
+ "bays":[
+  {"upper":"centre","lower":"lower_centre","front":0.12,"rear":0.68,"y":0.62,"r":0.04,"wires":false},
+  {"upper":"centre","lower":"lower_centre","front":0.12,"rear":0.68,"y":2.55,"r":0.045,"inner":0.62},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.1,"r":0.04,"inner":2.55},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":7.5,"r":0.04,"inner":5.1},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":9.7,"r":0.04,"inner":7.5}],
+ "rods":[
+  {"pts":[[4.962,9.7,1.419],[4.962,9.7,1.919]],"mirror":true,"r":0.03},
+  {"pts":[[6.182,9.7,1.431],[6.182,9.7,1.931]],"mirror":true,"r":0.03},
+  {"pts":[[5.027,0.95,-2.693],[5.027,2.55,-1.125]],"mirror":true,"r":0.04,"flat":0.5},
+  {"pts":[[6.182,0.95,-2.693],[6.182,2.55,-1.123]],"mirror":true,"r":0.04,"flat":0.5},
+  {"pts":[[4.962,2.25,-0.25],[4.962,2.55,-1.1]],"mirror":true,"r":0.03},
+  {"pts":[[6.182,2.25,-0.25],[6.182,2.55,-1.1]],"mirror":true,"r":0.03},
+  {"pts":[[4.962,2.85,-0.25],[4.962,2.55,-1.1]],"mirror":true,"r":0.03},
+  {"pts":[[6.182,2.85,-0.25],[6.182,2.55,-1.1]],"mirror":true,"r":0.03},
+  {"pts":[[5.15,9.3,-1.309],[5.15,9.3,-0.969]],"mirror":true,"r":0.03},
+  {"pts":[[6.05,9.3,-1.309],[6.05,9.3,-0.969]],"mirror":true,"r":0.03},
+  {"pts":[[11.45,0.08,-1.42],[11.65,1.9,-0.32]],"mirror":true,"r":0.03,"flat":0.5},
+  {"pts":[[12.45,0.08,-1.42],[12.55,1.9,-0.32]],"mirror":true,"r":0.03,"flat":0.5}],
+ "cables":[
+  {"pts":[[4.962,13.385,1.483],[4.962,9.7,1.919],[4.962,7.5,1.38]],"mirror":true},
+  {"pts":[[6.182,13.385,1.495],[6.182,9.7,1.931],[6.182,7.5,1.392]],"mirror":true}],
+ "surfaces":[
+  {"plane":"v","pts":[[10.35,-1.22],[11.25,-0.57],[12.15,1.4],[12.7,1.6],[12.73,-1.52],[12.45,-1.47]]},
+  {"plane":"v","pts":[[12.75,-1.62],[12.75,1.63],[13.1,1.75],[13.65,1.55],[14.02,0.75],[14.02,-1.02],[13.7,-1.57],[13.25,-1.74]],"role":"rudder","stripes":["#b3262a","#ece6d6","#22365f"]},
+  {"plane":"h","z":-0.32,"pts":[[10.95,0],[11.05,1.0],[11.5,2.7],[11.95,3.25],[13.05,3.3],[13.35,2.8],[13.3,1.0],[12.9,0.2]]}],
+ "engines":[
+  {"type":"v12","x":3.8,"z":0.25,"y":2.55,"mirror":true,"scale":1.0}],
+ "props":[
+  {"x":3.48,"z":0.05,"d":3.05,"y":2.55,"mirror":true,"blades":2}],
+ "guns":[
+  {"x":0.776,"y":0,"z":-1.01,"kind":"lewis","ring":0.45,"ring_x":1.096,"ring_z":-1.18,"len":0.7},
+  {"x":8.611,"y":0,"z":-1.02,"kind":"lewis","aft":true,"ring":0.42,"ring_x":8.271,"ring_z":-1.19}],
+ "cockpits":[
+  {"x":1.096,"z":-1.25,"r":0.42},
+  {"x":8.271,"z":-1.24,"r":0.36,"faces":"aft"}],
+ "boxes":[
+  {"x":2.611,"y":0.24,"z":-0.9,"size":[0.05,0.36,0.26],"finish":"glass","mirror":true,"pitch":0},
+  {"x":3.189,"y":0.51,"z":-0.92,"size":[0.55,0.05,0.26],"finish":"glass","mirror":true}]
+}

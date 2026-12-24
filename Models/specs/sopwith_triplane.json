@@ -1,0 +1,54 @@
+{
+ "slug":"sopwith_triplane",
+ "name":"Sopwith Triplane",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1916-12",
+ "service_to":"1917-08",
+ "crew":1,
+ "engine":"Clerget 9B rotary, 130 hp",
+ "armament":"1 x Vickers .303",
+ "dims":{"span":8.08,"length":5.74,"height":3.2,"wing_area":21.5},
+ "sources":[
+  {"for":"span, length, height, wing area, tailplane span, service","url":"https://en.wikipedia.org/wiki/Sopwith_Triplane"},
+  {"for":"span, length, height, wing area (cross-check)","url":"https://www.thevintageaviator.co.nz/node/178"}],
+ "confidence":"fair",
+ "notes":"RNAS fighter with the 8 ft tailplane of February 1917. Single I struts run through all three wings. Short struts joining the fuselage longerons to the middle wing are omitted. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":3.5,"r":0.23}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.6,0.42,0.42,-0.44,2.2],[1.0,0.39,0.47,-0.43,3],[1.6,0.37,0.52,-0.42,3.2],[2.1,0.35,0.46,-0.4,3.4],[2.5,0.32,0.42,-0.38,3.4],[3.8,0.19,0.27,-0.25,4],[5.2,0.03,0.13,-0.08,4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.11,0.2759,0.2759,-0.2759,2],[0.06,0.3827,0.3827,-0.3827,2],[0.14,0.445,0.445,-0.445,2],[0.65,0.44945,0.44945,-0.44945,2],[0.75,0.4361,0.4361,-0.4361,2]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":8.08,"chord":0.99,"x":0.8,"z":1.42,"root_y":0,"dihedral":2.5,"tip":"raked","tip_len":0.35},
+  {"name":"middle","span":8.08,"chord":0.99,"x":1.25,"z":0.5,"root_y":0.38,"dihedral":2.5,"tip":"raked","tip_len":0.35},
+  {"name":"lower","span":8.08,"chord":0.99,"x":1.7,"z":-0.4,"root_y":0.36,"dihedral":2.5,"tip":"raked","tip_len":0.35}],
+ "bays":[
+  {"upper":"upper","lower":"middle","y":2.45,"style":"I","wires":false},
+  {"upper":"middle","lower":"lower","y":2.45,"style":"I","wires":false}],
+ "rods":[
+  {"pts":[[1.196,0.45,1.489],[1.6,0.38,0.3],[2.05,0.34,-0.36]],"mirror":true,"r":0.07,"flat":0.3},
+  {"pts":[[0.95,0.315,-0.381],[1.25,0.675,-1.114]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.9,0.286,-0.358],[1.25,0.675,-1.114]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.25,-0.775,-1.114],[1.25,0.775,-1.114]],"finish":"steel","node":"gear"},
+  {"pts":[[4.8,0,-0.099],[5.2,0,-0.469]],"node":"gear"}],
+ "cables":[
+  {"pts":[[1.898,0.4,-0.358],[1.196,2.45,1.576]],"mirror":true},
+  {"pts":[[2.294,0.4,-0.357],[1.196,2.45,1.576]],"mirror":true},
+  {"pts":[[1.196,0.5,1.491],[2.096,2.45,-0.259]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.12,"pts":[[4.3,0.0],[4.338,0.549],[4.509,1.049],[4.775,1.22],[5.107,1.135],[5.25,0.732],[5.155,0.122]]},
+  {"plane":"v","pts":[[4.3,0.14],[4.55,0.45],[4.95,0.6],[4.95,0.08]]},
+  {"plane":"v","role":"rudder","pts":[[4.96,0.64],[5.15,0.84],[5.5,0.78],[5.72,0.42],[5.65,0],[5.35,-0.22],[4.96,-0.14]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","cyl":9,"x":0.38,"z":0,"r":0.42}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.59}],
+ "wheels":[
+  {"x":1.25,"y":0.775,"z":-1.114,"d":0.7,"mirror":true}],
+ "guns":[
+  {"x":1.45,"z":0.6}],
+ "cockpits":[
+  {"x":2.1,"z":0.46,"r":0.29}]
+}

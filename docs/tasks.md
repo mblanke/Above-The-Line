@@ -21,9 +21,11 @@ Size: S is under an hour of Claude's time, M is one sitting, L is several. Sizes
   the 3048 m speed run and the climb in Unreal, using the autopilot in `Tools/fm_validate/validate.py`.
   Also `ATL.Flight.GyroSign`: nose drops turning right, rises turning left.
   Proof: within 1 % of `validate.py`, run from the command line with `-nullrhi`.
-- [ ] **1.5 Placeholder aircraft (S).** Export the Camel and Albatros from `Prototype/game/models.js` to GLB with three.js
-  `GLTFExporter` in Node or a headless browser; import with moving parts separate (propeller, each lower wing).
-  Proof: screenshot of both in the editor, 8.5 m and 9.05 m span measured.
+- [ ] **1.5 Import the aircraft (S).** The models exist: 182 specs in `Models/`. Run `cd Models && npm i && npm i --no-save playwright &&
+  npx playwright install chromium && npm run export`, then import `sopwith_camel`, `albatros_d5a`, `nieuport_17` and `albatros_d3` from
+  `Models/out/glb`. Noses point along glTF -Z: check they face Unreal +X. Parts are named nodes: `propeller_0`, `engine_0`, `rudder`,
+  `wing_lower_L` and so on. Keep them separate, with `propeller_0` turning about its own origin.
+  Proof: editor screenshot of all four on the ground, propellers turning, spans within 1 % of the specs.
 - [ ] **1.6 Pawn, controls, cameras (M).** `AAircraftPawn` on `JSBSimMovementComponent`. Enhanced Input for mouse, keys, gamepad and
   flight stick. Port the assisted-flying layer from `sim.js` `controls()`; `G` toggles full control. Cockpit, chase and
   padlock cameras, as in `game.js` `camera()`.
@@ -69,4 +71,7 @@ Run with the `historian` agent. No figure goes in a data file without a page som
 - [ ] **R3 April 1917.** 60 Squadron RFC (decided 24 Dec 2026) and Jasta 11: who, what they flew, from where, day by day.
   Check first, from sources: that both were on the Arras front that month, their airfields, and Bishop's dates and claims.
 - [ ] **R4 Camel handling.** Pilot reports and any modern replica data on stability, spin entry and stall speed, to replace the `EST` values.
+- [ ] **R6 Better model sources.** Four types are low confidence: Letord 1 and Breguet-Michelin BM.IV (few or no dimensions), Morane BB,
+  Schütte-Lanz. 11 rest on Wikipedia alone: breguet_14, breguet_michelin_bm4, farman_hf20, lohner_l, macchi_m7, paul_schmitt_7, salmson_2, schutte_lanz_e_class, sia_7b, zeppelin_p_class, zeppelin_r_class.
+  Also: 60 Squadron's unit markings, April 1917, for the Nieuport 17.
 - [ ] **R5 Name check.** The name is "Above the Lines" (decided 24 Dec 2026). Trademark and Steam search before anything goes public.

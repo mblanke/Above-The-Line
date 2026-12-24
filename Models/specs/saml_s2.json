@@ -1,0 +1,54 @@
+{
+ "slug":"saml_s2",
+ "name":"SAML S.2",
+ "nation":"Italy",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"two-seater",
+ "service_from":"1917-02",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Fiat A.12 inline six, 200 hp",
+ "armament":"1 x Revelli over the wing, 1 x Revelli flexible",
+ "dims":{"span":12.25,"length":8.5,"height":2.95,"wing_area":39.0},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, derivation from the Aviatik B","url":"https://flyingmachines.ru/Site2/Crafts/Craft25719.htm"},
+  {"for":"one bay fewer than the S.1; overwing gun","url":"https://linen.m.miraheze.org/wiki/S.A.M.L._S.2"}],
+ "confidence":"fair",
+ "notes":"Other figures for the span run from 12.1 to 12.5. Two bays (the S.1 had three). Lower span and tail outline estimated.",
+ "livery":{"upper":"#c8bb93","lower":"#cfc39c","fuselage":"#c0b086","tail":"#c8bb93","marking":"roundel_it","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.7,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.3,0.24,-0.42,4],[0.4,0.38,0.3,-0.54,4.4],[1.9,0.45,0.4,-0.6,4.4],[2.4,0.46,0.52,-0.6,4],[4.2,0.45,0.54,-0.56,4],[5.7,0.29,0.4,-0.35,4],[7.2,0.12,0.26,-0.1,4],[7.8,0.035,0.22,0,4]],"main":true}],
+ "wings":[
+  {"name":"upper","span":12.25,"chord":1.8,"x":1.2,"z":1.08,"dihedral":1,"tip":"raked_neg","tip_len":0.4,"cutout":{"half_width":0.45,"depth":0.25}},
+  {"name":"lower","span":11.2,"chord":1.8,"x":1.5,"z":-0.55,"root_y":0.44,"dihedral":1.5,"tip":"raked_neg","tip_len":0.4}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"y":2.1},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.66,"inner":2.1,"y":4.5}],
+ "rods":[
+  {"pts":[[1.416,0.55,1.143],[1.516,0.38,0.274]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.352,0.55,1.16],[2.402,0.38,0.42]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.5,0.345,-0.524],[1.75,0.85,-1.32]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.35,0.367,-0.54],[1.75,0.85,-1.32]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.75,-0.95,-1.32],[1.75,0.95,-1.32]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[6.8,0,-0.127],[7.25,0,-0.487]],"node":"gear","r":0.026},
+  {"pts":[[1.7,0,1.18],[1.7,0,1.3]],"finish":"steel","r":0.026}],
+ "surfaces":[
+  {"plane":"h","z":0.26,"pts":[[6.4,0.052],[6.91,0.7],[7.335,1.365],[7.556,1.698],[7.794,1.75],[8.1,1.575],[8.1,0.875],[8.032,0.105]]},
+  {"plane":"v","pts":[[6.7,0.26],[7.0,0.484],[7.35,0.732],[7.65,0.85],[7.7,0.832],[7.7,0.555],[7.7,0.26]]},
+  {"plane":"v","pts":[[7.71,0.0],[7.71,0.42],[7.726,0.892],[7.947,1.05],[8.279,0.977],[8.5,0.63],[8.445,0.21],[8.145,0.0]],"stripes":["#3f7a4a","#ece6d6","#b3262a"],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.22}],
+ "props":[
+  {"x":0.04,"z":-0.05,"d":2.8}],
+ "wheels":[
+  {"x":1.75,"y":0.95,"z":-1.32,"d":0.8,"mirror":true}],
+ "guns":[
+  {"x":1.75,"z":1.3},
+  {"x":4.25,"z":0.78,"aft":true,"ring":0.42}],
+ "cockpits":[
+  {"x":2.85,"z":0.525,"r":0.32,"screen":true},
+  {"x":3.8,"z":0.536,"r":0.36,"faces":"aft"}],
+ "boxes":[
+  {"x":1.75,"y":0.5,"z":0.0,"size":[0.5,0.14,0.6],"mirror":true,"color":"#6b6a62"}]
+}

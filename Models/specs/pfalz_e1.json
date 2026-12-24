@@ -1,0 +1,317 @@
+{
+ "slug": "pfalz_e1",
+ "name": "Pfalz E.I",
+ "nation": "Germany",
+ "side": "central",
+ "kind": "aeroplane",
+ "role": "fighter",
+ "crew": 1,
+ "service_from": "1915-10",
+ "service_to": "1916",
+ "engine": "Oberursel U.0 rotary, 80 hp",
+ "armament": "1 x LMG 08/15 7.92 mm, synchronised",
+ "dims": {
+  "span": 9.26,
+  "length": 6.3,
+  "height": 2.55,
+  "wing_area": 14
+ },
+ "sources": [
+  {
+   "for": "span, length, height, wing area, engine, service dates",
+   "url": "https://flyingmachines.ru/Site2/Crafts/Craft25480.htm"
+  }
+ ],
+ "confidence": "fair",
+ "notes": "Herris gives span 9.20. Also a fair stand-in for the E.II (span 10.20, length 6.45). The factory black outlining on white fabric is mostly not expressible: only black cowl, struts and wheel covers are shown. Chord estimated from the area; fuselage and tail outline from the written description.",
+ "livery": {
+  "upper": "#e6e2d4",
+  "lower": "#e6e2d4",
+  "fuselage": "#e6e2d4",
+  "tail": "#e6e2d4",
+  "rudder": "#e6e2d4",
+  "marking": "cross_pattee",
+  "mark_upper": ["wing"],
+  "mark_lower": ["wing"],
+  "fuselage_mark": {
+   "x": 4,
+   "r": 0.28
+  }
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "linen",
+   "sections": [
+    [0.62,0.4,0.42,-0.42,3],
+    [0.95,0.39,0.44,-0.44,4],
+    [1.7,0.37,0.45,-0.45,5],
+    [2.1,0.36,0.42,-0.44,6],
+    [2.7,0.34,0.34,-0.4,7],
+    [4.2,0.22,0.2,-0.25,7],
+    [5.75,0.04,0.07,-0.1,6]
+   ],
+   "paint": [
+    {
+     "from": 0.62,
+     "to": 0.72,
+     "color": "#1b1a18"
+    }
+   ]
+  },
+  {
+   "name": "cowl",
+   "finish": "paint",
+   "color": "#1b1a18",
+   "open": true,
+   "sections": [
+    [0.12,0.28,0.3,-0.12,2],
+    [0.06,0.39,0.41,-0.16,2.2],
+    [0.14,0.43,0.45,-0.2,2.2],
+    [0.64,0.43,0.45,-0.24,2.3]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "wing",
+   "span": 9.26,
+   "chord": 1.62,
+   "x": 0.95,
+   "z": 0.22,
+   "root_y": 0.38,
+   "tip": "raked",
+   "tip_len": 0.35,
+   "camber": 0.06,
+   "thickness": 0.045
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "role": "elevator",
+   "smooth": false,
+   "z": 0.02,
+   "pts": [
+    [5.3,0],
+    [5.3,0.25],
+    [5.12,1.2],
+    [5.2,1.32],
+    [5.85,1.25],
+    [5.88,0.3],
+    [5.75,0.15],
+    [5.75,0]
+   ],
+   "color": "#e6e2d4"
+  },
+  {
+   "plane": "v",
+   "role": "rudder",
+   "pts": [
+    [5.77,-0.15],
+    [5.77,0.1],
+    [5.52,0.16],
+    [5.5,0.5],
+    [5.72,0.72],
+    [6,0.72],
+    [6.24,0.5],
+    [6.3,0.18],
+    [6.2,-0.12],
+    [5.98,-0.24]
+   ],
+   "mark": {
+    "x": 5.93,
+    "z": 0.32,
+    "r": 0.22
+   }
+  }
+ ],
+ "engines": [
+  {
+   "type": "rotary",
+   "cyl": 7,
+   "x": 0.34,
+   "z": 0,
+   "r": 0.41
+  }
+ ],
+ "props": [
+  {
+   "x": 0.03,
+   "z": 0,
+   "d": 2.5
+  }
+ ],
+ "guns": [
+  {
+   "x": 1.6,
+   "y": 0.12,
+   "z": 0.56
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 2.15,
+   "z": 0.42,
+   "r": 0.3
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [1.2,0.28,0.42],
+    [1.5,0,1.15]
+   ],
+   "mirror": true,
+   "r": 0.018,
+   "flat": 1,
+   "finish": "dark"
+  },
+  {
+   "pts": [
+    [1.75,0.28,0.42],
+    [1.5,0,1.15]
+   ],
+   "mirror": true,
+   "r": 0.018,
+   "flat": 1,
+   "finish": "dark"
+  },
+  {
+   "pts": [
+    [0.75,0.3,-0.4],
+    [1.05,0,-0.95]
+   ],
+   "mirror": true,
+   "r": 0.016,
+   "flat": 1,
+   "finish": "dark",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.5,0.3,-0.42],
+    [1.05,0,-0.95]
+   ],
+   "mirror": true,
+   "r": 0.016,
+   "flat": 1,
+   "finish": "dark",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [0.75,0.36,-0.4],
+    [0.95,0.7000000000000001,-1.02]
+   ],
+   "mirror": true,
+   "r": 0.022,
+   "flat": 0.5,
+   "node": "gear",
+   "finish": "dark"
+  },
+  {
+   "pts": [
+    [1.5,0.36,-0.4],
+    [0.95,0.7000000000000001,-1.02]
+   ],
+   "mirror": true,
+   "r": 0.022,
+   "flat": 0.5,
+   "node": "gear",
+   "finish": "dark"
+  },
+  {
+   "pts": [
+    [0.95,-0.8,-1.02],
+    [0.95,0.8,-1.02]
+   ],
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [5.2,0,-0.12],
+    [5.6,0,-0.42]
+   ],
+   "node": "gear",
+   "r": 0.022
+  }
+ ],
+ "cables": [
+  {
+   "pts": [
+    [1.5,0,1.15],
+    [1.177,1.9,0.284]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.05,0,-0.95],
+    [1.177,1.9,0.284]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.5,0,1.15],
+    [2.052,1.9,0.289]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.05,0,-0.95],
+    [2.052,1.9,0.289]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.5,0,1.15],
+    [1.177,3.5,0.284]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.05,0,-0.95],
+    [1.177,3.5,0.284]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.5,0,1.15],
+    [2.052,3.5,0.289]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [1.05,0,-0.95],
+    [2.052,3.5,0.289]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [0.75,0.36,-0.4],
+    [0.95,-0.7000000000000001,-1.02]
+   ],
+   "mirror": true
+  }
+ ],
+ "wheels": [
+  {
+   "x": 0.95,
+   "y": 0.8200000000000001,
+   "z": -1.02,
+   "d": 0.7,
+   "mirror": true,
+   "color": "#1b1a18"
+  }
+ ]
+}

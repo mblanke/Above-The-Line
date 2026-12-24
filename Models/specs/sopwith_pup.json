@@ -1,0 +1,49 @@
+{
+ "slug":"sopwith_pup",
+ "name":"Sopwith Pup",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1916",
+ "service_to":"1917-12",
+ "crew":1,
+ "engine":"Le Rhone 9C rotary, 80 hp",
+ "armament":"1 x Vickers .303",
+ "dims":{"span":8.08,"length":5.89,"height":2.87,"wing_area":23.6},
+ "sources":[
+  {"for":"span, height, wing area","url":"https://www.flugzeuginfo.net/acdata_php/acdata_sopwithpup_en.php"},
+  {"for":"span, length (preserved aircraft), year","url":"https://www.shuttleworth.org/discover/collection/aircraft/sopwith-pup"}],
+ "confidence":"fair",
+ "notes":"Length: Shuttleworth 19 ft 4 in (5.89 m), flugzeuginfo 6.04 m; 5.89 used. service_to is approximate and UNSOURCED. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":3.55,"r":0.23}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.55,0.41,0.41,-0.43,2.2],[0.95,0.38,0.47,-0.43,3],[1.6,0.36,0.5,-0.42,3.4],[2.1,0.34,0.44,-0.4,3.4],[2.5,0.31,0.4,-0.38,3.4],[3.8,0.19,0.26,-0.25,4],[5.35,0.03,0.12,-0.08,4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.11,0.2666,0.2666,-0.2666,2],[0.06,0.36979999999999996,0.36979999999999996,-0.36979999999999996,2],[0.14,0.43,0.43,-0.43,2],[0.6,0.4343,0.4343,-0.4343,2],[0.7,0.4214,0.4214,-0.4214,2]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":8.08,"chord":1.56,"x":0.72,"z":0.98,"dihedral":3,"tip":"raked","tip_len":0.45,"cutout":{"half_width":0.3,"depth":0.25}},
+  {"name":"lower","span":8.08,"chord":1.56,"x":1.18,"z":-0.36,"root_y":0.36,"dihedral":3,"tip":"raked","tip_len":0.45}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.5}],
+ "rods":[
+  {"pts":[[0.923,0.55,1.058],[1.0,0.352,0.392]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.781,0.55,1.064],[1.7,0.331,0.408]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[0.9,0.307,-0.38],[1.1,0.65,-1.247]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.75,0.283,-0.364],[1.1,0.65,-1.247]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.1,-0.75,-1.247],[1.1,0.75,-1.247]],"finish":"steel","node":"gear"},
+  {"pts":[[4.9,0,-0.099],[5.3,0,-0.469]],"node":"gear"}],
+ "surfaces":[
+  {"plane":"h","z":0.12,"pts":[[4.35,0.0],[4.45,0.93],[4.55,1.271],[4.95,1.472],[5.25,1.55],[5.35,1.426],[5.35,0.186]]},
+  {"plane":"v","pts":[[4.5,0.14],[4.75,0.45],[5.15,0.62],[5.15,0.08]]},
+  {"plane":"v","role":"rudder","pts":[[5.16,0.66],[5.35,0.85],[5.65,0.78],[5.87,0.42],[5.8,0],[5.5,-0.2],[5.16,-0.14]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","cyl":9,"x":0.38,"z":0,"r":0.4}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.59}],
+ "wheels":[
+  {"x":1.1,"y":0.75,"z":-1.247,"d":0.7,"mirror":true}],
+ "guns":[
+  {"x":1.45,"z":0.58}],
+ "cockpits":[
+  {"x":2.05,"z":0.446,"r":0.29}]
+}

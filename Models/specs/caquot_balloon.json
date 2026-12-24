@@ -1,0 +1,25 @@
+{"slug":"caquot_balloon","name":"Caquot Type R kite balloon","nation":"France","side":"entente","kind":"balloon","role":"artillery observation","service_from":"1916","service_to":"1918-11","crew":2,"engine":"none (winch cable)","armament":"none",
+ "dims":{"span":9.78,"length":28.0},
+ "sources":[{"for":"length 28 m, diameter 9.8 m, variants, three tail lobes at 120 degrees, dates","url":"https://en.wikipedia.org/wiki/Caquot_kite_balloon"},{"for":"length 92 ft, diameter 32 ft, crew","url":"https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/197400/caquot-type-r-observation-balloon/"}],"confidence":"good","notes":"Volume 1,000 m3 or 32,200 cu ft (912 m3) depending on source. Also covers the smaller M and P types used by the British, French and Americans. Drawn nose-up at about 8 degrees. Overall height is rigging and cable, so none is given. Rigging, basket and lobe outlines from general knowledge; the tether is a short stub. First flown February 1915; service start is an estimate.","wire_r":0.03,
+ "livery":{"fuselage":"#b9b293","tail":"#aca587","marking":"roundel_fr","fuselage_mark":{"x":11,"r":1.3}},
+ "bodies":[
+  {"name":"envelope","main":true,"finish":"linen","smooth":true,"sides":32,"sections":[[0.0,0.147,0.147,-0.147,2,0,1.54],[0.336,1.076,1.076,-1.076,2,0,1.493],[1.26,2.249,2.249,-2.249,2,0,1.364],[2.8,3.374,3.374,-3.374,2,0,1.148],[4.76,4.254,4.254,-4.254,2,0,0.874],[7.28,4.792,4.792,-4.792,2,0,0.521],[9.52,4.89,4.89,-4.89,2,0,0.207],[12.32,4.743,4.743,-4.743,2,0,-0.185],[15.4,4.303,4.303,-4.303,2,0,-0.616],[18.76,3.521,3.521,-3.521,2,0,-1.086],[22.12,2.543,2.543,-2.543,2,0,-1.557],[24.92,1.565,1.565,-1.565,2,0,-1.949],[26.88,0.733,0.733,-0.733,2,0,-2.223],[28.0,0.147,0.147,-0.147,2,0,-2.38]]},
+  {"name":"lower_lobe","finish":"linen","color":"#a8a183","smooth":true,"sides":22,"sections":[[17.6,0.055,0.72,-0.72,2,0,-4.103],[18.4,0.55,1.488,-1.488,2,0,-4.561],[19.8,1.012,2.064,-2.064,2,0,-4.839],[21.8,1.265,2.4,-2.4,2,0,-4.91],[24.0,1.32,2.52,-2.52,2,0,-4.753],[25.8,1.1,2.28,-2.28,2,0,-4.355],[27.0,0.66,1.44,-1.44,2,0,-3.623],[27.6,0.11,0.36,-0.36,2,0,-2.806]]},
+  {"name":"side_lobe","mirror":true,"finish":"linen","color":"#a8a183","smooth":true,"sides":22,"sections":[[17.6,0.555,0.062,-0.062,2,2.43,0.622],[18.4,1.147,0.625,-0.625,2,2.696,0.551],[19.8,1.591,1.15,-1.15,2,2.759,0.292],[21.8,1.85,1.438,-1.438,2,2.6,-0.16],[24.0,1.943,1.5,-1.5,2,2.245,-0.736],[25.8,1.758,1.25,-1.25,2,1.748,-1.287],[27.0,1.11,0.75,-0.75,2,1.059,-1.775],[27.6,0.278,0.125,-0.125,2,0.368,-2.136]]}],
+ "rods":[
+  {"pts":[[3.4,3.066,-0.905],[5,3.623,-1.486],[7,3.982,-1.997],[9,4.096,-2.35],[11,4.05,-2.6],[13,3.91,-2.79],[15,3.669,-2.916],[17,3.308,-2.964]],"r":0.1,"mirror":true,"finish":"linen","color":"#77705a"}],
+ "cables":[
+  {"pts":[[9.95,0.48,-13.4],[10.5,0,-10.4]],"r":0.025,"mirror":true},
+  {"pts":[[11.05,0.48,-13.4],[10.5,0,-10.4]],"r":0.025,"mirror":true},
+  {"pts":[[10.5,0,-10.4],[8,4.059,-2.186]],"r":0.03,"mirror":true},
+  {"pts":[[10.5,0,-10.4],[10.5,4.072,-2.544]],"r":0.03,"mirror":true},
+  {"pts":[[10.5,0,-10.4],[13,3.91,-2.79]],"r":0.03,"mirror":true},
+  {"pts":[[10.5,0,-10.4],[15.5,3.601,-2.942]],"r":0.03,"mirror":true},
+  {"pts":[[4.2,3.368,-1.211],[8.6,0,-11.6]],"r":0.04,"mirror":true},
+  {"pts":[[7,3.982,-1.997],[8.6,0,-11.6]],"r":0.04,"mirror":true},
+  {"pts":[[17,3.308,-2.964],[8.6,0,-11.6]],"r":0.04,"mirror":true},
+  {"pts":[[8.6,0,-11.6],[8.2,0,-17.5],[7.4,0,-23.5]],"r":0.05},
+  {"pts":[[24,2.9,-0.92],[24,0.6,-6.42]],"r":0.03,"mirror":true},
+  {"pts":[[26.4,2.1,-1.456],[26.4,0.3,-5.356]],"r":0.03,"mirror":true}],
+ "cockpits":[{"x":10.2,"y":-0.2,"z":-13.35,"r":0.24},{"x":10.8,"y":0.2,"z":-13.35,"r":0.24,"faces":"aft"}],
+ "boxes":[{"x":10.5,"z":-13.950000000000001,"size":[1.25,1.05,1.1],"finish":"wood","color":"#a9803f"},{"x":10.5,"z":-13.4,"size":[1.36,1.16,0.1],"finish":"wood","color":"#6d4c22"},{"x":10.5,"z":-13.8,"size":[1.29,1.09,0.06],"finish":"wood","color":"#6d4c22"},{"x":10.5,"z":-14.48,"size":[1.33,1.13,0.1],"finish":"wood","color":"#6d4c22"},{"x":11.25,"y":0,"z":-13.85,"size":[0.22,0.6,0.5],"finish":"linen","color":"#d8c9a0"}]}

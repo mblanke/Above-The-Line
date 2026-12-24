@@ -1,0 +1,81 @@
+{
+ "slug":"raf_fe2b",
+ "name":"Royal Aircraft Factory F.E.2b",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter / night bomber",
+ "service_from":"1915-11",
+ "service_to":"1918-11",
+ "crew":2,
+ "engine":"Beardmore 6-cylinder, 160 hp (pusher)",
+ "armament":"2 x Lewis .303; bombs",
+ "dims":{"span":14.56,"length":9.83,"height":3.85,"wing_area":45.89},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, service","url":"https://all-aero.com/2025/03/28/royal-aircraft-factory-fe-2"}],
+ "confidence":"fair",
+ "notes":"Pusher; V undercarriage without the nose wheel. Height: the page gives both 12 ft 7.5 in (3.85 m, used here) and 13 ft 7 in. Service to 1919-03 with the occupation force. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"nacelle","sections":[[0,0.14,0,-0.4,2.4],[0.15,0.36,0.12,-0.55,2.6],[0.6,0.46,0.22,-0.62,2.8],[1.5,0.48,0.24,-0.62,3],[1.62,0.47,0.5,-0.62,3],[2.5,0.46,0.55,-0.6,3],[3.1,0.42,0.42,-0.56,3.2],[3.9,0.32,0.28,-0.48,3.4]],"main":true,"finish":"doped"}],
+ "wings":[
+  {"name":"upper","span":14.56,"chord":1.68,"x":2.0,"z":1.33,"dihedral":4,"root_y":1.75,"tip":"raked","tip_len":0.45},
+  {"name":"upper_centre","span":3.5,"chord":1.68,"x":2.0,"z":1.33,"tip":"square","tip_len":0.01,"cutout":{"half_width":1.45,"depth":0.3}},
+  {"name":"lower","span":14.56,"chord":1.68,"x":2.0,"z":-0.62,"dihedral":4,"root_y":1.75,"tip":"raked","tip_len":0.45},
+  {"name":"lower_centre","span":3.5,"chord":1.68,"x":2.0,"z":-0.62,"tip":"square","tip_len":0.01,"root_y":0.42}],
+ "bays":[
+  {"upper":"upper_centre","lower":"lower_centre","y":1.7,"inner":0.5},
+  {"upper":"upper","lower":"lower","y":3.9,"inner":1.8},
+  {"upper":"upper","lower":"lower","y":6.0,"inner":3.95}],
+ "rods":[
+  {"pts":[[2.218,0.5,1.383],[2.2,0.431,0.453]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[3.142,0.5,1.39],[3.1,0.391,0.34]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[3.1,1.7,1.33],[8.9,0.06,0.75]],"mirror":true,"r":0.032},
+  {"pts":[[3.1,1.7,-0.62],[8.95,0.06,0.05]],"mirror":true,"r":0.032},
+  {"pts":[[4.26,1.372,1.214],[4.27,1.372,-0.486]],"mirror":true,"r":0.0256,"flat":0.6},
+  {"pts":[[4.26,1.372,1.214],[4.26,-1.372,1.214]],"r":0.0224},
+  {"pts":[[4.27,1.372,-0.486],[4.27,-1.372,-0.486]],"r":0.0224},
+  {"pts":[[5.42,1.044,1.098],[5.44,1.044,-0.352]],"mirror":true,"r":0.0256,"flat":0.6},
+  {"pts":[[5.42,1.044,1.098],[5.42,-1.044,1.098]],"r":0.0224},
+  {"pts":[[5.44,1.044,-0.352],[5.44,-1.044,-0.352]],"r":0.0224},
+  {"pts":[[6.58,0.716,0.982],[6.61,0.716,-0.218]],"mirror":true,"r":0.0256,"flat":0.6},
+  {"pts":[[6.58,0.716,0.982],[6.58,-0.716,0.982]],"r":0.0224},
+  {"pts":[[6.61,0.716,-0.218],[6.61,-0.716,-0.218]],"r":0.0224},
+  {"pts":[[7.74,0.388,0.866],[7.78,0.388,-0.084]],"mirror":true,"r":0.0256,"flat":0.6},
+  {"pts":[[7.74,0.388,0.866],[7.74,-0.388,0.866]],"r":0.0224},
+  {"pts":[[7.78,0.388,-0.084],[7.78,-0.388,-0.084]],"r":0.0224},
+  {"pts":[[1.9,0.373,-0.564],[2.4,0.825,-1.727]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[3.2,0.326,-0.5],[2.4,0.825,-1.727]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.4,-0.925,-1.727],[2.4,0.925,-1.727]],"finish":"steel","node":"gear"},
+  {"pts":[[8.9,0,0.05],[9.1,0,-0.45]],"node":"gear"},
+  {"pts":[[3.0,0.16,0.75],[3.75,0.16,0.75]],"r":0.05,"finish":"steel","node":"airframe"},
+  {"pts":[[0.6,0,0.18],[0.6,0,0.58]],"r":0.022,"finish":"steel"},
+  {"pts":[[1.52,0,0.24],[1.52,0,0.95]],"r":0.022,"finish":"steel"}],
+ "cables":[
+  {"pts":[[3.1,1.7,1.33],[4.27,1.372,-0.486]],"mirror":true},
+  {"pts":[[3.1,1.7,-0.62],[4.26,1.372,1.214]],"mirror":true},
+  {"pts":[[4.26,1.372,1.214],[5.44,1.044,-0.352]],"mirror":true},
+  {"pts":[[4.27,1.372,-0.486],[5.42,1.044,1.098]],"mirror":true},
+  {"pts":[[5.42,1.044,1.098],[6.61,0.716,-0.218]],"mirror":true},
+  {"pts":[[5.44,1.044,-0.352],[6.58,0.716,0.982]],"mirror":true},
+  {"pts":[[6.58,0.716,0.982],[7.78,0.388,-0.084]],"mirror":true},
+  {"pts":[[6.61,0.716,-0.218],[7.74,0.388,0.866]],"mirror":true},
+  {"pts":[[7.74,0.388,0.866],[8.95,0.06,0.05]],"mirror":true},
+  {"pts":[[7.78,0.388,-0.084],[8.9,0.06,0.75]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.8,"pts":[[7.6,0.0],[8.387,1.875],[8.58,2.375],[8.86,2.5],[9.262,2.375],[9.35,2.0],[9.35,0.3]]},
+  {"plane":"v","pts":[[7.9,0.82],[8.8,1.35],[8.8,0.82]]},
+  {"plane":"v","role":"rudder","pts":[[8.81,1.4],[9.05,1.6],[9.5,1.45],[9.8,0.95],[9.75,0.4],[9.45,0.02],[8.81,-0.05]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"inline6","x":2.75,"z":0.42}],
+ "props":[
+  {"x":4.0,"z":0,"d":2.75,"pusher":true,"blades":4}],
+ "wheels":[
+  {"x":2.4,"y":0.925,"z":-1.727,"d":0.75,"mirror":true}],
+ "guns":[
+  {"x":0.6,"z":0.62,"kind":"lewis","len":0.55},
+  {"x":1.52,"z":1.0,"kind":"lewis","aft":true,"elev":20}],
+ "cockpits":[
+  {"x":0.95,"z":0.228,"r":0.36},
+  {"x":2.0,"z":0.522,"r":0.31}]
+}

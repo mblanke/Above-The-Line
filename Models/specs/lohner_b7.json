@@ -1,0 +1,58 @@
+{
+ "slug":"lohner_b7",
+ "name":"Lohner B.VII (series 17)",
+ "nation":"Austria-Hungary",
+ "side":"central",
+ "kind":"aeroplane",
+ "role":"reconnaissance",
+ "service_from":"1915-08",
+ "service_to":"1917",
+ "crew":2,
+ "engine":"Austro-Daimler inline six, 160 hp",
+ "armament":"usually 1 x flexible machine gun; 80 kg bombs",
+ "dims":{"span":15.4,"length":9.5,"height":3.75,"wing_area":44.0},
+ "sources":[
+  {"for":"span, length, height, wing area, both spans, 13 deg sweep, engine, dates","url":"https://flyingmachines.ru/Site2/Crafts/Craft224307.htm"},
+  {"for":"armament and end of service","url":"https://en.wikipedia.org/wiki/Lohner_B.VII"}],
+ "confidence":"fair",
+ "notes":"Pfeilflieger. Keimel gives span 15.50, length 9.30, height 3.25 and area 40.0. Chord, bay count and overhang struts estimated. Red-white-red tip bands are extra wing panels.",
+ "livery":{"upper":"#cdbf95","lower":"#cfc09a","fuselage":"#c4b283","tail":"#cdbf95","marking":"cross_pattee","mark_upper":[],"mark_lower":[],"fuselage_mark":{"x":6.7,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.28,0.18,-0.42,3.6],[0.4,0.37,0.24,-0.56,4],[2.1,0.46,0.34,-0.68,4],[2.7,0.48,0.5,-0.7,4],[4.6,0.46,0.5,-0.64,4],[6.5,0.28,0.36,-0.34,4],[8.2,0.1,0.24,-0.04,4],[8.9,0.03,0.2,0.04,4]],"main":true}],
+ "wings":[
+  {"name":"upper","span":12.4,"chord":1.82,"x":0.95,"z":1.5,"sweep":13,"tip_chord":1.764,"tip":"square","tip_len":0.02,"cutout":{"half_width":0.45,"depth":0.3}},
+  {"name":"upper_band1","span":13.4,"root_y":6.2,"chord":1.764,"tip_chord":1.759,"x":2.381,"z":1.5,"color":"#a8322c","color_under":"#a8322c","tip":"square","tip_len":0.02,"ribs":4,"sweep":13},
+  {"name":"upper_band2","span":14.4,"root_y":6.7,"chord":1.759,"tip_chord":1.755,"x":2.497,"z":1.5,"color":"#e8e0cc","color_under":"#e8e0cc","tip":"square","tip_len":0.02,"ribs":4,"sweep":13},
+  {"name":"upper_band3","span":15.4,"root_y":7.2,"chord":1.755,"tip_chord":1.75,"x":2.612,"z":1.5,"color":"#a8322c","color_under":"#a8322c","tip":"raked_neg","tip_len":0.45,"ribs":4,"sweep":13},
+  {"name":"lower","span":11.2,"chord":1.72,"x":1.55,"z":-0.62,"root_y":0.46,"sweep":13,"dihedral":1.5,"tip":"raked_neg","tip_len":0.45}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.4},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"inner":2.4,"y":4.8}],
+ "rods":[
+  {"pts":[[2.685,6.6,1.553],[2.77,4.85,-0.454]],"mirror":true,"r":0.026},
+  {"pts":[[3.671,6.6,1.562],[3.733,4.85,-0.444]],"mirror":true,"r":0.026},
+  {"pts":[[1.283,0.5,1.554],[1.383,0.4,0.198]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[2.3,0.5,1.564],[2.35,0.4,0.307]],"mirror":true,"r":0.024,"flat":0.6},
+  {"pts":[[1.75,0.353,-0.595],[2.0,0.9,-1.695]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.6,0.381,-0.637],[2.0,0.9,-1.695]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.0,-1.0,-1.695],[2.0,1.0,-1.695]],"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[7.6,0,-0.106],[8.05,0,-0.466]],"node":"gear","r":0.026},
+  {"pts":[[1.1,-0.3,0.25],[1.2,-0.36,1.2]],"r":0.05,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.24,"pts":[[6.95,0.09],[7.81,0.9],[8.283,1.71],[8.498,1.8],[8.992,1.71],[9.1,1.35],[9.035,0.54],[8.842,0.09]]},
+  {"plane":"v","pts":[[7.4,0.24],[7.76,0.51],[8.18,0.808],[8.54,0.95],[8.6,0.929],[8.6,0.595],[8.6,0.24]]},
+  {"plane":"v","pts":[[8.61,0.02],[8.61,0.492],[8.628,1.023],[8.877,1.2],[9.251,1.117],[9.5,0.728],[9.438,0.256],[9.099,0.02]],"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":0.5,"z":0.2}],
+ "props":[
+  {"x":0.04,"z":-0.06,"d":2.8}],
+ "wheels":[
+  {"x":2.0,"y":1.0,"z":-1.695,"d":0.85,"mirror":true}],
+ "guns":[
+  {"x":4.5,"z":0.75,"aft":true}],
+ "cockpits":[
+  {"x":3.15,"z":0.5,"r":0.33},
+  {"x":4.1,"z":0.5,"r":0.35,"faces":"aft"}],
+ "boxes":[
+  {"x":1.7,"y":0.52,"z":-0.05,"size":[0.45,0.12,0.6],"mirror":true,"color":"#6b6a62"}]
+}

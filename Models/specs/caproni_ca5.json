@@ -1,0 +1,66 @@
+{
+ "slug":"caproni_ca5",
+ "name":"Caproni Ca.5 (Ca.44)",
+ "nation":"Italy",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"bomber",
+ "service_from":"1918-01",
+ "service_to":"1918-11",
+ "crew":4,
+ "engine":"3 x Fiat A.12bis inline six, 200 to 300 hp",
+ "armament":"2 x Revelli 6.5 mm; 540 kg bombs",
+ "dims":{"span":23.4,"length":12.61,"height":4.48,"wing_area":150.0},
+ "sources":[
+  {"for":"span, length, height, wing area, engines, variants, nacelle, no nose wheel","url":"https://flyingmachines.ru/Site2/Crafts/Craft25519.htm"},
+  {"for":"Ca.44 in service early 1918","url":"https://all-aero.com/2024/01/12/caproni-ca-5-ca-44-ca-45-ca-46-ca-47-ca-50"}],
+ "confidence":"fair",
+ "notes":"Kondratyev gives span 23.0, length 12.40 and area 150; the US-built type is quoted at 1,420 sq ft (132 m2); another page has a rival set, length 10.80 and height 3.80. Some books put service entry in 1917. Also covers Ca.45 and Ca.46. Boom spacing, bay count and gear from general knowledge.",
+ "livery":{"upper":"#7b7a4c","lower":"#cfc39c","fuselage":"#c0b086","tail":"#c0b086","marking":"roundel_it","mark_upper":["upper"],"mark_lower":["lower"],"camo":{"style":"patches","colors":["#7b7a4c","#8d7a4b","#5f6a42","#a08c5c"]}},
+ "bodies":[
+  {"name":"nacelle","sections":[[0,0.12,-0.1,-0.32,2],[0.3,0.42,0.2,-0.6,2],[1.0,0.62,0.42,-0.78,2.3],[2.2,0.68,0.52,-0.82,2.5],[4.0,0.6,0.46,-0.74,2.6],[5.6,0.4,0.3,-0.46,2.6]],"smooth":true,"main":true},
+  {"name":"boom","sections":[[1.75,0.36,0.4,-0.5,4],[2.0,0.42,0.46,-0.6,4],[4,0.42,0.48,-0.62,4],[6,0.32,0.46,-0.44,4],[9,0.2,0.44,-0.1,4],[12.0,0.08,0.42,0.14,4]],"y":2.55,"mirror":true,"finish":"doped","color":"#7d774d"}],
+ "wings":[
+  {"name":"upper","span":23.4,"chord":3.25,"x":2.35,"z":1.95,"tip":"round","tip_len":0.3,"mark_r":1.0},
+  {"name":"lower","span":23.4,"chord":3.25,"x":2.35,"z":-0.85,"tip":"round","tip_len":0.3,"mark_r":1.0}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.62,"inner":0.6,"r":0.04,"y":2.55},
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.62,"inner":2.55,"r":0.04,"y":5.4},
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.62,"inner":5.4,"r":0.04,"y":8.1},
+  {"upper":"upper","lower":"lower","front":0.1,"rear":0.62,"inner":8.1,"r":0.04,"y":10.5}],
+ "rods":[
+  {"pts":[[2.675,0.6,2.036],[2.675,0.6,-0.764]],"mirror":true,"r":0.026},
+  {"pts":[[4.365,0.6,2.082],[4.365,0.6,-0.718]],"mirror":true,"r":0.026},
+  {"pts":[[3.0,2.1,-1.98],[3.0,3.0,-1.98]],"mirror":true,"finish":"steel","node":"gear","r":0.026},
+  {"pts":[[2.45,2.355,-0.8],[3.0,2.42,-1.96]],"mirror":true,"r":0.04,"node":"gear"},
+  {"pts":[[2.45,2.745,-0.8],[3.0,2.68,-1.96]],"mirror":true,"r":0.04,"node":"gear"},
+  {"pts":[[3.9,2.355,-0.8],[3.0,2.42,-1.96]],"mirror":true,"r":0.04,"node":"gear"},
+  {"pts":[[3.9,2.745,-0.8],[3.0,2.68,-1.96]],"mirror":true,"r":0.04,"node":"gear"},
+  {"pts":[[10.8,2.55,0.05],[11.4,2.55,-0.55]],"mirror":true,"node":"gear","r":0.026},
+  {"pts":[[3.6,0.4,0.4],[3.6,0.4,1.2],[4.5,0.4,1.2],[4.5,0.4,0.35]],"mirror":true,"r":0.02,"finish":"steel"},
+  {"pts":[[3.6,-0.4,1.2],[3.6,0.4,1.2]],"r":0.02,"finish":"steel"},
+  {"pts":[[4.5,-0.4,1.2],[4.5,0.4,1.2]],"r":0.02,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.46,"pts":[[10.4,0.0],[10.45,1.85],[10.565,3.256],[10.895,3.7],[11.72,3.7],[12.05,3.256],[12.05,1.85],[11.968,0.222]]},
+  {"plane":"v","pts":[[11.35,0.48],[11.35,1.068],[11.375,1.73],[11.728,1.95],[12.257,1.847],[12.61,1.362],[12.522,0.774],[12.043,0.48]],"stripes":["#3f7a4a","#ece6d6","#b3262a"],"role":"rudder"},
+  {"plane":"v","pts":[[11.35,0.48],[11.35,1.068],[11.375,1.73],[11.728,1.95],[12.257,1.847],[12.61,1.362],[12.522,0.774],[12.043,0.48]],"stripes":["#3f7a4a","#ece6d6","#b3262a"],"y":2.55,"mirror":true,"role":"rudder"}],
+ "engines":[
+  {"type":"inline6","x":1.95,"y":2.55,"z":0.2,"mirror":true,"pitch":0.2},
+  {"type":"inline6","x":4.2,"z":0.15,"pitch":0.2}],
+ "props":[
+  {"x":1.68,"y":2.55,"z":0,"d":2.8,"mirror":true},
+  {"x":5.7,"z":-0.08,"d":2.8,"pusher":true}],
+ "wheels":[
+  {"x":3.0,"y":2.2,"z":-1.98,"d":0.95,"mirror":true},
+  {"x":3.0,"y":2.9,"z":-1.98,"d":0.95,"mirror":true}],
+ "guns":[
+  {"x":0.8,"z":0.72,"kind":"fixed","len":0.65},
+  {"x":4.5,"z":1.28,"aft":true}],
+ "cockpits":[
+  {"x":0.85,"z":0.373,"r":0.36},
+  {"x":2.1,"z":0.512,"r":0.3,"y":0.3},
+  {"x":2.1,"z":0.512,"r":0.3,"y":-0.3},
+  {"x":3.75,"z":0.468,"r":0.3,"faces":"aft"}],
+ "boxes":[
+  {"x":1.8,"y":2.55,"z":-0.02,"size":[0.12,0.76,0.86],"mirror":true,"color":"#6b6a62"}]
+}

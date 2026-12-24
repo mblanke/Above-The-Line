@@ -1,0 +1,48 @@
+{
+ "slug":"sopwith_tabloid",
+ "name":"Sopwith Tabloid",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"scout",
+ "service_from":"1914-10",
+ "service_to":"1915-06",
+ "crew":1,
+ "engine":"Gnome Lambda rotary, 80 hp",
+ "armament":"none standard; improvised rifle, pistol or Lewis",
+ "dims":{"span":7.77,"length":6.2,"height":2.57,"wing_area":22.3},
+ "sources":[
+  {"for":"span, length, height, wing area, service period","url":"https://all-aero.com/2025/04/13/sopwith-tabloid"}],
+ "confidence":"fair",
+ "notes":"Single-seat RFC/RNAS service form with twin-skid undercarriage. Source also gives 6.1 m length; 6.20 (20 ft 4 in) used. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#d6c89f","lower":"#d9cda8","fuselage":"#d3c59c","tail":"#d6c89f","rudder":"#d6c89f","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.66,0.44,0.44,-0.5,2.4],[1.1,0.43,0.5,-0.52,3.2],[1.75,0.42,0.52,-0.52,3.6],[2.3,0.4,0.5,-0.5,3.6],[2.6,0.36,0.42,-0.48,3.6],[4.2,0.2,0.27,-0.28,4],[5.7,0.03,0.14,-0.08,4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.07,0.3,0.1,-0.42,2],[0.05,0.4,0.32,-0.5,2],[0.16,0.46,0.45,-0.52,2.2],[0.7,0.47,0.47,-0.52,2.4],[0.9,0.45,0.48,-0.52,2.6]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":7.77,"chord":1.56,"x":0.85,"z":0.98,"dihedral":1.5,"tip":"raked","tip_len":0.45},
+  {"name":"lower","span":7.77,"chord":1.56,"x":1.15,"z":-0.42,"root_y":0.4,"dihedral":1.5,"tip":"raked","tip_len":0.45}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.65}],
+ "rods":[
+  {"pts":[[1.053,0.42,1.04],[1.1,0.4,0.42]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.911,0.42,1.046],[1.95,0.384,0.433]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[1.0,0.346,-0.465],[1.35,0.575,-1.075]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.0,0.329,-0.461],[1.35,0.575,-1.075]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.35,-0.675,-1.075],[1.35,0.675,-1.075]],"finish":"steel","node":"gear"},
+  {"pts":[[0.35,0.5,-0.995],[0.55,0.5,-1.195],[2.1,0.5,-1.175]],"mirror":true,"node":"gear"},
+  {"pts":[[1.0,0.34,-0.45],[0.7,0.5,-1.195]],"mirror":true,"node":"gear"},
+  {"pts":[[5.3,0,-0.103],[5.7,0,-0.473]],"node":"gear"}],
+ "surfaces":[
+  {"plane":"h","z":0.13,"pts":[[4.55,0.0],[4.596,0.652],[4.803,1.247],[5.125,1.45],[5.527,1.349],[5.7,0.87],[5.585,0.145]]},
+  {"plane":"v","pts":[[4.75,0.15],[5.45,0.55],[5.45,0.1]]},
+  {"plane":"v","role":"rudder","pts":[[5.46,0.6],[5.6,0.72],[5.95,0.66],[6.2,0.35],[6.16,0],[5.9,-0.22],[5.46,-0.18]]}],
+ "engines":[
+  {"type":"rotary","cyl":7,"x":0.4,"z":0,"r":0.42}],
+ "props":[
+  {"x":0.05,"z":0,"d":2.5}],
+ "wheels":[
+  {"x":1.35,"y":0.675,"z":-1.075,"d":0.62,"mirror":true}],
+ "cockpits":[
+  {"x":2.15,"z":0.505,"r":0.33}]
+}

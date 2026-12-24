@@ -1,0 +1,55 @@
+{
+ "slug":"bristol_m1c",
+ "name":"Bristol M.1C",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1917",
+ "service_to":"1918",
+ "crew":1,
+ "engine":"Le Rhone 9J rotary, 110 hp",
+ "armament":"1 x Vickers .303",
+ "dims":{"span":9.37,"length":6.23,"height":2.37,"wing_area":13.47},
+ "sources":[
+  {"for":"span, length, height, wing area, engine, service","url":"https://all-aero.com/2024/01/09/bristol-m1-monoplane-b-20"}],
+ "confidence":"fair",
+ "notes":"Shoulder-wing monoplane, flying wires to the lower fuselage and landing wires to the half-hoop pylon over the cockpit. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["wing"],"mark_lower":["wing"],"fuselage_mark":{"x":4.1,"r":0.24}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.62,0.45,0.45,-0.45,2],[1.1,0.45,0.48,-0.46,2],[1.6,0.44,0.5,-0.45,2],[2.1,0.41,0.46,-0.43,2],[2.5,0.38,0.44,-0.4,2],[4,0.23,0.28,-0.26,2],[5.75,0.04,0.12,-0.08,2.4]],"main":true,"finish":"doped"},
+  {"name":"cowl","sections":[[0.15,0.359,0.359,-0.359,2],[0.1,0.396,0.396,-0.396,2],[0.18,0.46,0.46,-0.46,2],[0.65,0.465,0.465,-0.465,2],[0.75,0.451,0.451,-0.451,2]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"wing","span":9.37,"chord":1.72,"x":1.05,"z":0.18,"root_y":0.4,"tip_chord":1.5,"dihedral":2,"tip":"ellipse","tip_len":1.7,"sweep":0,"mark_y":3.2,"mark_r":0.5}],
+ "rods":[
+  {"pts":[[1.72,0.42,0.3],[1.72,0.36,0.68],[1.72,0.2,0.88],[1.72,0,0.93]],"mirror":true,"r":0.022,"finish":"steel"},
+  {"pts":[[2.28,0.42,0.3],[2.28,0.36,0.68],[2.28,0.2,0.88],[2.28,0,0.93]],"mirror":true,"r":0.022,"finish":"steel"},
+  {"pts":[[1.72,0,0.93],[2.28,0,0.93]],"r":0.022,"finish":"steel"},
+  {"pts":[[1.0,0.36,-0.408],[1.2,0.65,-1.195]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.95,0.335,-0.386],[1.2,0.65,-1.195]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.2,-0.75,-1.195],[1.2,0.75,-1.195]],"finish":"steel","node":"gear"},
+  {"pts":[[5.2,0,-0.107],[5.6,0,-0.477]],"node":"gear"}],
+ "cables":[
+  {"pts":[[1.72,0.1,0.92],[1.264,1.9,0.284]],"mirror":true},
+  {"pts":[[2.28,0.1,0.92],[2.069,1.9,0.299]],"mirror":true},
+  {"pts":[[1.25,0.3,-0.42],[1.264,1.9,0.284]],"mirror":true},
+  {"pts":[[2.0,0.3,-0.42],[2.069,1.9,0.299]],"mirror":true},
+  {"pts":[[1.72,0.1,0.92],[1.254,3.3,0.331]],"mirror":true},
+  {"pts":[[2.28,0.1,0.92],[2.024,3.3,0.345]],"mirror":true},
+  {"pts":[[1.25,0.3,-0.42],[1.254,3.3,0.331]],"mirror":true},
+  {"pts":[[2.0,0.3,-0.42],[2.024,3.3,0.345]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.12,"pts":[[4.75,0.0],[4.792,0.675],[4.981,1.29],[5.275,1.5],[5.643,1.395],[5.8,0.9],[5.695,0.15]]},
+  {"plane":"v","pts":[[4.9,0.16],[5.25,0.5],[5.62,0.62],[5.62,0.06]]},
+  {"plane":"v","role":"rudder","pts":[[5.63,0.66],[5.8,0.8],[6.05,0.7],[6.22,0.35],[6.15,0],[5.9,-0.22],[5.63,-0.14]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","cyl":9,"x":0.42,"z":0,"r":0.42}],
+ "props":[
+  {"x":0.1,"z":0,"d":2.6,"spinner":{"r":0.33,"len":0.22,"color":"#5f5536"}}],
+ "wheels":[
+  {"x":1.2,"y":0.75,"z":-1.195,"d":0.68,"mirror":true}],
+ "guns":[
+  {"x":1.55,"y":-0.14,"z":0.58}],
+ "cockpits":[
+  {"x":2.0,"z":0.468,"r":0.29}]
+}

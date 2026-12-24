@@ -1,0 +1,74 @@
+{
+ "slug":"vickers_fb5",
+ "name":"Vickers F.B.5 'Gunbus'",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter / reconnaissance",
+ "service_from":"1915-02",
+ "service_to":"1916-09",
+ "crew":2,
+ "engine":"Gnome Monosoupape rotary, 100 hp (pusher)",
+ "armament":"1 x Lewis .303",
+ "dims":{"span":11.13,"length":8.28,"height":3.35,"wing_area":35.5},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://en.wikipedia.org/wiki/Vickers_F.B.5"},
+  {"for":"engine, dimensions, service","url":"https://all-aero.com/2025/04/29/vickers-efb-5-fb-5-gunbus-vintage-aircraft-flying-assoc-fb-5-gunbus"}],
+ "confidence":"fair",
+ "notes":"Two-seat pusher, gunner in front; gun barrel drawn short so the overall length stays honest. Wing area 382 sq ft used; the same all-aero page also prints 362. Withdrawn 'autumn 1916'; month approximate. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#d6c89f","lower":"#d9cda8","fuselage":"#d3c59c","tail":"#d6c89f","rudder":"#d6c89f","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"nacelle","sections":[[0,0.26,0.22,-0.36,3.2],[0.15,0.35,0.34,-0.44,3.4],[0.9,0.39,0.36,-0.47,3.6],[2.3,0.39,0.38,-0.47,3.6],[2.8,0.37,0.36,-0.45,3.4],[3.05,0.33,0.3,-0.4,3]],"main":true,"finish":"doped"}],
+ "wings":[
+  {"name":"upper","span":11.13,"chord":1.68,"x":1.55,"z":1.37,"dihedral":1.2,"tip":"square","tip_len":0.12,"cutout":{"half_width":1.3,"depth":0.3}},
+  {"name":"lower","span":11.13,"chord":1.68,"x":1.55,"z":-0.46,"root_y":0.38,"dihedral":1.2,"tip":"square","tip_len":0.12}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":1.35,"inner":0.45},
+  {"upper":"upper","lower":"lower","y":3.0,"inner":1.4},
+  {"upper":"upper","lower":"lower","y":4.7,"inner":3.05}],
+ "rods":[
+  {"pts":[[1.768,0.42,1.432],[1.75,0.363,0.292]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.692,0.42,1.438],[2.7,0.348,0.284]],"mirror":true,"r":0.026,"flat":0.5},
+  {"pts":[[2.7,1.35,1.37],[7.5,0.06,0.5]],"mirror":true,"r":0.028},
+  {"pts":[[2.7,1.35,-0.46],[7.55,0.06,0.1]],"mirror":true,"r":0.028},
+  {"pts":[[3.9,1.028,1.153],[3.913,1.028,-0.32]],"mirror":true,"r":0.022400000000000003,"flat":0.6},
+  {"pts":[[3.9,1.028,1.153],[3.9,-1.028,1.153]],"r":0.0196},
+  {"pts":[[3.913,1.028,-0.32],[3.913,-1.028,-0.32]],"r":0.0196},
+  {"pts":[[5.1,0.705,0.935],[5.125,0.705,-0.18]],"mirror":true,"r":0.022400000000000003,"flat":0.6},
+  {"pts":[[5.1,0.705,0.935],[5.1,-0.705,0.935]],"r":0.0196},
+  {"pts":[[5.125,0.705,-0.18],[5.125,-0.705,-0.18]],"r":0.0196},
+  {"pts":[[6.3,0.383,0.718],[6.338,0.383,-0.04]],"mirror":true,"r":0.022400000000000003,"flat":0.6},
+  {"pts":[[6.3,0.383,0.718],[6.3,-0.383,0.718]],"r":0.0196},
+  {"pts":[[6.338,0.383,-0.04],[6.338,-0.383,-0.04]],"r":0.0196},
+  {"pts":[[1.3,0.312,-0.42],[1.9,0.75,-1.403]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.6,0.302,-0.408],[1.9,0.75,-1.403]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.9,-0.85,-1.403],[1.9,0.85,-1.403]],"finish":"steel","node":"gear"},
+  {"pts":[[0.75,0.55,-1.353],[1.0,0.55,-1.523],[2.7,0.55,-1.503]],"mirror":true,"node":"gear"},
+  {"pts":[[1.3,0.33,-0.42],[1.05,0.55,-1.523]],"mirror":true,"node":"gear"},
+  {"pts":[[7.5,0,0.12],[7.7,0,-0.45]],"node":"gear"},
+  {"pts":[[0.55,0,0.33],[0.55,0,0.58]],"r":0.02,"finish":"steel"}],
+ "cables":[
+  {"pts":[[2.7,1.35,1.37],[3.913,1.028,-0.32]],"mirror":true},
+  {"pts":[[2.7,1.35,-0.46],[3.9,1.028,1.153]],"mirror":true},
+  {"pts":[[3.9,1.028,1.153],[5.125,0.705,-0.18]],"mirror":true},
+  {"pts":[[3.913,1.028,-0.32],[5.1,0.705,0.935]],"mirror":true},
+  {"pts":[[5.1,0.705,0.935],[6.338,0.383,-0.04]],"mirror":true},
+  {"pts":[[5.125,0.705,-0.18],[6.3,0.383,0.718]],"mirror":true},
+  {"pts":[[6.3,0.383,0.718],[7.55,0.06,0.1]],"mirror":true},
+  {"pts":[[6.338,0.383,-0.04],[7.5,0.06,0.5]],"mirror":true}],
+ "surfaces":[
+  {"plane":"h","z":0.52,"pts":[[6.25,0.0],[6.312,0.877],[6.591,1.677],[7.025,1.95],[7.567,1.814],[7.8,1.17],[7.645,0.195]]},
+  {"plane":"v","pts":[[6.8,0.54],[7.4,1.0],[7.4,0.54]]},
+  {"plane":"v","role":"rudder","pts":[[7.41,1.05],[7.65,1.28],[8.05,1.15],[8.27,0.7],[8.15,0.2],[7.8,-0.05],[7.41,0.05]]}],
+ "engines":[
+  {"type":"rotary","cyl":9,"x":3.15,"z":0,"r":0.42}],
+ "props":[
+  {"x":3.42,"z":0,"d":2.55,"pusher":true}],
+ "wheels":[
+  {"x":1.9,"y":0.85,"z":-1.403,"d":0.7,"mirror":true}],
+ "guns":[
+  {"x":0.55,"z":0.62,"kind":"lewis","len":0.5}],
+ "cockpits":[
+  {"x":0.8,"z":0.357,"r":0.32},
+  {"x":1.95,"z":0.375,"r":0.3}]
+}

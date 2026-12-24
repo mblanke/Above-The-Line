@@ -1,0 +1,342 @@
+{
+ "slug": "paul_schmitt_7",
+ "name": "Paul Schmitt P.S.7",
+ "nation": "France",
+ "side": "entente",
+ "kind": "aeroplane",
+ "role": "bomber",
+ "service_from": "1917-02",
+ "service_to": "1918-01",
+ "crew": 2,
+ "engine": "Renault 12F water-cooled V-12, 265 hp",
+ "armament": "2 x 7.7 mm machine guns, 150 kg of bombs",
+ "dims": {
+  "span": 17.65,
+  "length": 9.6,
+  "height": 3.58,
+  "wing_area": 48.4
+ },
+ "sources": [
+  {
+   "for": "span, length, height, wing area, engine, propeller, bay layout, dates",
+   "url": "https://en.wikipedia.org/wiki/Paul_Schmitt_P.S.7"
+  }
+ ],
+ "confidence": "fair",
+ "notes": "Three bays, each split by an extra pair of struts, so it reads as six. Four-wheel undercarriage fitted, as on the last batch. Equal spans, chord, gap, fuselage height between the wings and tail outline are estimates; no tail description found.",
+ "livery": {
+  "upper": "#4d5a35",
+  "lower": "#d6c89f",
+  "fuselage": "#4d5a35",
+  "belly": "#d6c89f",
+  "tail": "#5b5436",
+  "camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "fuselage_camo": {
+   "style": "patches",
+   "colors": ["#4d5a35", "#2f3a26", "#7a5434", "#a08a5c", "#2a2620"]
+  },
+  "marking": "roundel_fr",
+  "mark_upper": ["upper"],
+  "mark_lower": ["lower"]
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "doped",
+   "sections": [
+    [0.18, 0.36, 0.46, -0.5, 6],
+    [0.24, 0.4, 0.5, -0.54, 6],
+    [1.7, 0.42, 0.54, -0.56, 5],
+    [3.9, 0.42, 0.54, -0.52, 4],
+    [5.2, 0.36, 0.46, -0.42, 4],
+    [8.9, 0.05, 0.16, -0.04, 4]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "upper",
+   "span": 17.65,
+   "chord": 1.42,
+   "x": 1.7,
+   "z": 1.45,
+   "tip": "round",
+   "tip_len": 0.45,
+   "cutout": {
+    "half_width": 0.4,
+    "depth": 0.12
+   }
+  },
+  {
+   "name": "lower",
+   "span": 17.65,
+   "chord": 1.42,
+   "x": 1.7,
+   "z": -0.62,
+   "root_y": 0.3,
+   "tip": "round",
+   "tip_len": 0.45
+  }
+ ],
+ "bays": [
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 1.55,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 0.45,
+   "r": 0.026
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 2.9,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 1.55,
+   "r": 0.026
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 4.2,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 2.9,
+   "r": 0.026
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 5.5,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 4.2,
+   "r": 0.026
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 6.7,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 5.5,
+   "r": 0.026
+  },
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y": 7.9,
+   "front": 0.12,
+   "rear": 0.68,
+   "inner": 6.7,
+   "r": 0.026
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [1.88, 0.6, 1.48],
+    [1.88, 0.4, 0.4]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [2.7, 0.6, 1.48],
+    [2.7, 0.4, 0.45]
+   ],
+   "mirror": true,
+   "r": 0.026,
+   "flat": 0.6
+  },
+  {
+   "pts": [
+    [1, 0.25, 0.45],
+    [1.45, 0.3, 1.05]
+   ],
+   "r": 0.06,
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "pts": [
+    [8.1, 0, -0.1],
+    [8.65, 0, -0.55]
+   ],
+   "r": 0.03,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.7, 0.95, -0.6],
+    [1.75, 0.95, -1.6]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [2.7, 0.95, -0.6],
+    [1.75, 0.95, -1.6]
+   ],
+   "mirror": true,
+   "r": 0.034,
+   "flat": 0.6,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.75, 0.6799999999999999, -1.6],
+    [1.75, 1.22, -1.6]
+   ],
+   "mirror": true,
+   "r": 0.032,
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.75, -0.75, -1.6],
+    [1.75, 0.75, -1.6]
+   ],
+   "r": 0.03,
+   "finish": "steel",
+   "node": "gear"
+  }
+ ],
+ "boxes": [
+  {
+   "x": 0.165,
+   "y": 0,
+   "z": -0.02,
+   "size": [0.04, 0.68, 0.9],
+   "finish": "dark"
+  },
+  {
+   "x": 2.3,
+   "y": 2,
+   "z": -0.85,
+   "size": [0.9, 0.2, 0.2],
+   "finish": "dark",
+   "mirror": true
+  },
+  {
+   "x": 2.3,
+   "y": 2.6,
+   "z": -0.85,
+   "size": [0.9, 0.2, 0.2],
+   "finish": "dark",
+   "mirror": true
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "z": 0.12,
+   "pts": [
+    [7.3, 0],
+    [7.7, 1.3],
+    [8.1, 1.9],
+    [8.7, 1.9],
+    [8.95, 1.2],
+    [8.9, 0.12]
+   ]
+  },
+  {
+   "plane": "v",
+   "pts": [
+    [7.2, 0.26],
+    [8, 0.8],
+    [8.62, 1.05],
+    [8.62, 0.14]
+   ]
+  },
+  {
+   "plane": "v",
+   "pts": [
+    [8.64, 0.1],
+    [8.64, 1.08],
+    [8.9, 1.2],
+    [9.35, 1.05],
+    [9.58, 0.55],
+    [9.45, -0.05],
+    [9, -0.25],
+    [8.9, 0.05]
+   ],
+   "role": "rudder",
+   "stripes": ["#3f6ea8", "#ece6d6", "#b3262a"]
+  }
+ ],
+ "engines": [
+  {
+   "type": "v12",
+   "x": 0.4,
+   "z": -0.05,
+   "scale": 0.75
+  }
+ ],
+ "props": [
+  {
+   "x": 0.06,
+   "d": 3
+  }
+ ],
+ "guns": [
+  {
+   "x": 3,
+   "y": 0.25,
+   "z": 0.68
+  },
+  {
+   "x": 4.95,
+   "y": 0,
+   "z": 0.92,
+   "kind": "lewis",
+   "aft": true,
+   "ring": 0.36,
+   "ring_x": 4.6,
+   "ring_z": 0.58,
+   "elev": -8
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 3.7,
+   "z": 0.54,
+   "r": 0.3,
+   "screen": true
+  },
+  {
+   "x": 4.6,
+   "z": 0.5,
+   "r": 0.34,
+   "faces": "aft"
+  }
+ ],
+ "wheels": [
+  {
+   "x": 1.75,
+   "y": 0.73,
+   "z": -1.6,
+   "d": 0.72,
+   "mirror": true
+  },
+  {
+   "x": 1.75,
+   "y": 1.17,
+   "z": -1.6,
+   "d": 0.72,
+   "mirror": true
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "slug":"felixstowe_f5l",
+ "name":"Felixstowe F-5-L",
+ "nation":"United States",
+ "side":"entente",
+ "kind":"flying_boat",
+ "role":"maritime patrol",
+ "service_from":"1918-09",
+ "service_to":"1928",
+ "crew":4,
+ "engine":"2 x Liberty 12A V12, 400 hp",
+ "armament":"6-8 x Lewis .30, 4 x 230 lb bombs",
+ "dims":{"span":31.62,"length":15.03,"height":5.72,"wing_area":129.78},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft187693.htm"},
+  {"for":"roundel and rudder stripe order, 1918","url":"https://en.wikipedia.org/wiki/United_States_military_aircraft_national_insignia"}],
+ "confidence":"fair",
+ "notes":"Upper span 31.62 m, lower 22.66 m. Molson gives height 5.11 m against 5.72 m in Bowers and Flight. Service dates are approximate, from general knowledge. Horn balances on the ailerons shown only as extra chord at the tip. Overall naval grey from general knowledge; rudder stripes red forward, the 1918 US regulation.",
+ "livery":{"upper":"#8b9294","lower":"#8b9294","fuselage":"#8b9294","tail":"#8b9294","marking":"roundel_us","mark_upper":["upper"],"mark_lower":["lower"]},
+ "bodies":[
+  {"name":"hull","sections":[[0.02,0.16,-1.63,-2.2,2.4],[0.373,0.42,-1.43,-2.806,2.6],[1.279,0.58,-1.37,-3.256,3],[3.198,0.66,-1.35,-3.436,3.4],[5.969,0.66,-1.37,-3.436,3.4],[5.991,0.66,-1.37,-3.316,3.4],[7.888,0.55,-1.39,-3.056,3.2],[7.909,0.55,-1.39,-2.936,3.2],[10.66,0.34,-1.35,-2.17,3],[13.431,0.1,-1.29,-1.7,3]],"main":true,"finish":"paint","color":"#8b9294"},
+  {"name":"planing_bottom","sections":[[0.107,0.08,-2.206,-2.406,1.5],[0.48,0.38,-2.256,-2.836,1.5],[1.173,0.85,-2.406,-3.236,1.5],[2.558,1.398,-2.586,-3.496,1.45],[4.264,1.52,-2.706,-3.556,1.45],[5.969,1.414,-2.756,-3.556,1.45],[5.991,1.368,-2.756,-3.396,1.45],[7.888,0.72,-2.606,-3.176,1.6],[7.92,0.6,-2.606,-3.056,1.6]],"finish":"paint","color":"#8b9294"},
+  {"name":"nacelle","sections":[[3.9,0.36,0.42,-0.4,3],[4.5,0.36,0.34,-0.42,3],[5.7,0.32,0.28,-0.4,3],[7.199,0.05,0.05,-0.12,2.4]],"y":2.55,"z":0.05,"mirror":true,"finish":"paint","color":"#8b9294"},
+  {"name":"radiator","sections":[[3.78,0.36,0.46,-0.42,3.4],[3.9,0.38,0.48,-0.44,3.4]],"y":2.55,"z":0.05,"mirror":true,"finish":"dark"},
+  {"name":"tip_float","sections":[[4.9,0.1,-0.05,-0.25,2.4],[5.3,0.24,0,-0.55,2.8],[6.2,0.24,0,-0.5,2.8],[6.9,0.05,-0.05,-0.2,2.4]],"y":10.0,"z":-1.316,"mirror":true,"finish":"paint","color":"#8b9294"}],
+ "wings":[
+  {"name":"centre","span":6.4,"chord":2.42,"x":4.9,"z":1.37,"tip":"square","tip_len":0.02},
+  {"name":"upper","span":31.62,"chord":2.42,"x":4.9,"z":1.37,"root_y":3.2,"dihedral":1.5,"mark_y":13.51,"mark_r":0.968,"tip":"square","tip_len":1.0,"wash":0.35},
+  {"name":"lower_centre","span":6.4,"chord":2.42,"x":4.9,"z":-1.33,"tip":"square","tip_len":0.02},
+  {"name":"lower","span":22.66,"chord":2.42,"x":4.9,"z":-1.33,"root_y":3.2,"dihedral":1.5,"mark_y":9.63,"mark_r":0.968,"tip":"round","tip_len":0.6}],
+ "bays":[
+  {"upper":"centre","lower":"lower_centre","front":0.12,"rear":0.68,"y":0.62,"r":0.04,"wires":false},
+  {"upper":"centre","lower":"lower_centre","front":0.12,"rear":0.68,"y":2.55,"r":0.045,"inner":0.62},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":5.4,"r":0.04,"inner":2.55},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":8.0,"r":0.04,"inner":5.4},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":10.4,"r":0.04,"inner":8.0}],
+ "rods":[
+  {"pts":[[5.19,10.4,1.631],[5.19,10.4,2.131]],"mirror":true,"r":0.03},
+  {"pts":[[6.546,10.4,1.644],[6.546,10.4,2.144]],"mirror":true,"r":0.03},
+  {"pts":[[5.263,0.95,-2.806],[5.263,2.55,-1.247]],"mirror":true,"r":0.04,"flat":0.5},
+  {"pts":[[6.546,0.95,-2.806],[6.546,2.55,-1.244]],"mirror":true,"r":0.04,"flat":0.5},
+  {"pts":[[5.19,2.25,-0.25],[5.19,2.55,-1.23]],"mirror":true,"r":0.03},
+  {"pts":[[6.546,2.25,-0.25],[6.546,2.55,-1.23]],"mirror":true,"r":0.03},
+  {"pts":[[5.19,2.85,-0.25],[5.19,2.55,-1.23]],"mirror":true,"r":0.03},
+  {"pts":[[6.546,2.85,-0.25],[6.546,2.55,-1.23]],"mirror":true,"r":0.03},
+  {"pts":[[5.35,10.0,-1.356],[5.35,10.0,-1.016]],"mirror":true,"r":0.03},
+  {"pts":[[6.25,10.0,-1.356],[6.25,10.0,-1.016]],"mirror":true,"r":0.03},
+  {"pts":[[12.43,0.08,-1.55],[12.63,1.9,-0.45]],"mirror":true,"r":0.03,"flat":0.5},
+  {"pts":[[13.43,0.08,-1.55],[13.53,1.9,-0.45]],"mirror":true,"r":0.03,"flat":0.5}],
+ "cables":[
+  {"pts":[[5.19,14.71,1.744],[5.19,10.4,2.131],[5.19,8.0,1.568]],"mirror":true},
+  {"pts":[[6.546,14.71,1.757],[6.546,10.4,2.144],[6.546,8.0,1.582]],"mirror":true}],
+ "surfaces":[
+  {"plane":"v","pts":[[11.33,-1.35],[12.23,-0.7],[13.13,1.6],[13.68,1.8],[13.71,-1.65],[13.43,-1.6]]},
+  {"plane":"v","pts":[[13.73,-1.75],[13.73,1.83],[14.08,1.95],[14.63,1.75],[15.0,0.95],[15.0,-1.15],[14.68,-1.7],[14.23,-1.87]],"role":"rudder","stripes":["#b3262a","#ece6d6","#22365f"]},
+  {"plane":"h","z":-0.45,"pts":[[11.93,0],[12.03,1.0],[12.48,2.7],[12.93,3.25],[14.03,3.3],[14.33,2.8],[14.28,1.0],[13.88,0.2]]}],
+ "engines":[
+  {"type":"v12","x":4.0,"z":0.25,"y":2.55,"mirror":true,"scale":1.0}],
+ "props":[
+  {"x":3.68,"z":0.05,"d":3.05,"y":2.55,"mirror":true,"blades":2}],
+ "guns":[
+  {"x":0.853,"y":0,"z":-1.14,"kind":"lewis","ring":0.45,"ring_x":1.173,"ring_z":-1.31,"len":0.7},
+  {"x":9.187,"y":0,"z":-1.15,"kind":"lewis","aft":true,"ring":0.42,"ring_x":8.847,"ring_z":-1.32}],
+ "cockpits":[
+  {"x":3.198,"z":-1.34,"r":0.3,"y":0.3,"screen":true},
+  {"x":3.198,"z":-1.34,"r":0.3,"y":-0.3,"screen":true},
+  {"x":1.173,"z":-1.38,"r":0.42},
+  {"x":8.847,"z":-1.37,"r":0.36,"faces":"aft"}]
+}

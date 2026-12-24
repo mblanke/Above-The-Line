@@ -1,0 +1,52 @@
+{
+ "slug":"sopwith_baby",
+ "name":"Sopwith Baby",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"seaplane",
+ "role":"naval scout seaplane",
+ "service_from":"1915-09",
+ "service_to":"1919-04",
+ "crew":1,
+ "engine":"Clerget 9B rotary, 130 hp",
+ "armament":"1 x Vickers or Lewis .303, 2 x 65 lb bombs",
+ "dims":{"span":7.82,"length":7.01,"height":3.05,"wing_area":22.3},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25666.htm"}],
+ "confidence":"fair",
+ "notes":"130 hp Baby. Open horseshoe cowling, curved fin, ailerons. Wing area 22.3 m2 in most books, 21.9 m2 in King. The Vickers shown on the top deck is one of several gun fits. Float shape from general knowledge. Gun and bomb fit from general knowledge, not checked on a page.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":3.75,"r":0.28}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.72,0.42,0.42,-0.46,2.4],[1.1,0.4,0.47,-0.46,3],[2,0.38,0.46,-0.44,3.4],[2.75,0.36,0.46,-0.42,3.4],[4.2,0.24,0.32,-0.28,3.6],[6.0,0.04,0.16,-0.06,4]],"main":true},
+  {"name":"cowl","sections":[[0.16,0.36,0.37,-0.2,2.2],[0.2,0.45,0.46,-0.3,2.2],[0.72,0.46,0.46,-0.38,2.2],[1.0,0.41,0.46,-0.4,2.6]],"finish":"metal","open":true},
+  {"name":"float","sections":[[0.05,0.195,-1.42,-1.61,4],[0.38,0.26,-1.4,-1.702,5],[0.974,0.26,-1.4,-1.82,5],[2.096,0.26,-1.4,-1.82,5],[3.35,0.208,-1.42,-1.56,4]],"y":0.8,"mirror":true,"finish":"ply","color":"#8c8f86"},
+  {"name":"tail_float","sections":[[5.01,0.12,-0.54,-0.7,3.5],[5.372,0.2,-0.5,-0.85,4],[6.025,0.2,-0.5,-0.82,4],[6.46,0.08,-0.52,-0.64,3.5]],"finish":"ply","color":"#8c8f86"}],
+ "wings":[
+  {"name":"upper","span":7.82,"chord":1.575,"x":0.95,"z":0.95,"dihedral":2,"tip":"raked","tip_len":0.35,"cutout":{"half_width":0.35,"depth":0.25},"mark_r":0.5,"mark_y":3.0},
+  {"name":"lower","span":7.82,"chord":1.575,"x":1.153,"z":-0.42,"root_y":0.38,"dihedral":2,"tip":"raked","tip_len":0.35,"mark_r":0.5,"mark_y":3.0}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.55}],
+ "rods":[
+  {"pts":[[1.25,0.36,0.42],[1.139,0.38,1.01]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[2.15,0.34,0.42],[2.021,0.38,1.019]],"mirror":true,"r":0.028,"flat":0.5},
+  {"pts":[[0.85,0.75,-1.4],[1.0,0.34,-0.4]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[0.85,-0.8,-1.37],[0.85,0.8,-1.37]],"r":0.03,"node":"gear","finish":"steel"},
+  {"pts":[[2.3,0.75,-1.4],[2.35,0.34,-0.4]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.3,-0.8,-1.37],[2.3,0.8,-1.37]],"r":0.03,"node":"gear","finish":"steel"},
+  {"pts":[[0.85,0.75,-1.4],[2.35,0.34,-0.4]],"mirror":true,"r":0.025,"flat":0.6,"node":"gear"},
+  {"pts":[[5.31,0.1,-0.51],[5.31,0.06,-0.08]],"mirror":true,"node":"gear"},
+  {"pts":[[6.01,0.1,-0.51],[6.01,0.06,-0.08]],"mirror":true,"node":"gear"}],
+ "surfaces":[
+  {"plane":"v","pts":[[6.39,-0.5],[6.41,-0.95],[6.71,-0.95],[6.71,-0.5]],"smooth":false},
+  {"plane":"h","z":0.13,"pts":[[4.75,0],[4.8,0.6],[5.1,1.25],[5.4,1.43],[5.9,1.35],[6.15,0.95],[6.05,0.12]]},
+  {"plane":"v","pts":[[4.7,0.2],[5.1,0.55],[5.6,0.8],[6.02,0.85],[6.03,0.0]]},
+  {"plane":"v","pts":[[6.05,-0.12],[6.05,0.86],[6.35,1.02],[6.75,0.88],[7.0,0.45],[6.9,0.02],[6.5,-0.22]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","x":0.4,"z":-0.02,"cyl":9,"r":0.43}],
+ "props":[
+  {"x":0.04,"z":-0.02,"d":2.6}],
+ "guns":[
+  {"x":1.75,"y":0.0,"z":0.58}],
+ "cockpits":[
+  {"x":2.6,"z":0.47,"r":0.3}]
+}

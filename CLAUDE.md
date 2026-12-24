@@ -23,6 +23,7 @@ Work from `docs/tasks.md` (`/next-task`). Order and reasons: `docs/restart-plan.
 - Terrain: see `Tools/terrain_pipeline/README.md` (GDAL; run on Mac)
 - Reference harvest: `python Tools/reference/ww1_aircraft_image_harvest.py --dry-run`
 - Prototype tests: `cd Prototype && npm test`
+- Aircraft models: `node Models/make.cjs <slug|all> [--glb]`, then `python Models/fleet.py`. Read `Models/SPEC.md` first
 - Engine build, Mac: `"/Users/Shared/Epic Games/UE_5.8/Engine/Build/BatchFiles/Mac/Build.sh" AboveTheLinesEditor Mac Development -Project="$PWD/Game/AboveTheLines.uproject"`
 - Engine build, Kronos: `scripts/build_kronos.ps1 -Target Editor|Game`
 

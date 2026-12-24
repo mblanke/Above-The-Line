@@ -1,0 +1,55 @@
+{
+ "slug":"sopwith_dolphin",
+ "name":"Sopwith 5F.1 Dolphin",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"fighter",
+ "service_from":"1918-02",
+ "service_to":"1919",
+ "crew":1,
+ "engine":"Hispano-Suiza 8B V8, 200 hp",
+ "armament":"2 x Vickers .303, 1 or 2 x Lewis .303",
+ "dims":{"span":9.91,"length":6.78,"height":2.59,"wing_area":24.4},
+ "sources":[
+  {"for":"span, length, height, wing area, lower wing 0.33 m forward of upper","url":"https://en.wikipedia.org/wiki/Sopwith_Dolphin"},
+  {"for":"span, length, height, wing area, service","url":"https://all-aero.com/2025/04/13/sopwith-5f-1-dolphin"}],
+ "confidence":"good",
+ "notes":"Back-staggered; the upper wing has an open steel-tube centre section with the pilot's head through it. Drawn as two half wings joined by rods, so the wing starts 0.36 m from the centreline. One Lewis shown. Shape, stations and colours are from general knowledge, not measured.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","belly":"#cdbf98","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":4.55,"r":0.25}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.12,0.14,0.1,-0.2,2.2],[0.3,0.25,0.22,-0.34,2.6],[0.8,0.36,0.4,-0.48,3],[1.5,0.4,0.54,-0.52,3.2],[1.9,0.4,0.6,-0.52,3.2],[2.75,0.38,0.6,-0.5,3.2],[3.1,0.36,0.52,-0.47,3.4],[4.6,0.2,0.3,-0.28,4],[6.2,0.03,0.13,-0.08,4]],"main":true,"finish":"doped"}],
+ "wings":[
+  {"name":"upper","span":9.91,"chord":1.37,"x":1.62,"z":0.88,"root_y":0.36,"dihedral":2.5,"tip":"round","tip_len":0.5},
+  {"name":"lower","span":9.91,"chord":1.37,"x":1.29,"z":-0.44,"root_y":0.4,"dihedral":2.5,"tip":"round","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","y":2.0,"inner":0.5},
+  {"upper":"upper","lower":"lower","y":3.75,"inner":2.05}],
+ "rods":[
+  {"pts":[[1.798,-0.42,0.925],[1.798,0.42,0.925]],"r":0.03,"finish":"steel"},
+  {"pts":[[1.798,0.38,0.925],[1.798,0.36,0.5]],"mirror":true,"r":0.024,"finish":"steel"},
+  {"pts":[[2.552,-0.42,0.93],[2.552,0.42,0.93]],"r":0.03,"finish":"steel"},
+  {"pts":[[2.552,0.38,0.93],[2.552,0.36,0.5]],"mirror":true,"r":0.024,"finish":"steel"},
+  {"pts":[[1.0,0.297,-0.441],[1.25,0.65,-1.094]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[2.05,0.317,-0.466],[1.25,0.65,-1.094]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
+  {"pts":[[1.25,-0.75,-1.094],[1.25,0.75,-1.094]],"finish":"steel","node":"gear"},
+  {"pts":[[5.7,0,-0.113],[6.1,0,-0.483]],"node":"gear"},
+  {"pts":[[0.8,0.42,0.2],[2.2,0.46,0.16]],"mirror":true,"r":0.04,"finish":"steel","node":"airframe"}],
+ "surfaces":[
+  {"plane":"h","z":0.14,"pts":[[5.05,0.0],[5.094,0.675],[5.292,1.29],[5.6,1.5],[5.985,1.395],[6.15,0.9],[6.04,0.15]]},
+  {"plane":"v","pts":[[4.95,0.18],[5.4,0.6],[6.0,0.82],[6.0,0.08]]},
+  {"plane":"v","role":"rudder","pts":[[6.01,0.86],[6.2,1.0],[6.55,0.88],[6.77,0.42],[6.68,-0.02],[6.35,-0.25],[6.01,-0.16]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"v8","x":0.6,"z":0.08}],
+ "props":[
+  {"x":0.08,"z":-0.04,"d":2.55,"spinner":{"r":0.14,"len":0.14}}],
+ "wheels":[
+  {"x":1.25,"y":0.75,"z":-1.094,"d":0.7,"mirror":true}],
+ "guns":[
+  {"x":1.75,"y":0.14,"z":0.66,"mirror":true},
+  {"x":1.8,"y":-0.2,"z":1.0,"kind":"lewis","elev":14}],
+ "cockpits":[
+  {"x":2.32,"z":0.6,"r":0.3}],
+ "boxes":[
+  {"x":2.55,"y":0.42,"z":0.02,"size":[0.55,0.1,0.55],"mirror":true,"finish":"metal","color":"#7d7f7a"}]
+}

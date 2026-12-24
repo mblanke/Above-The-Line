@@ -1,0 +1,312 @@
+{
+ "slug": "siemens_schuckert_d3",
+ "name": "Siemens-Schuckert D.III",
+ "nation": "Germany",
+ "side": "central",
+ "kind": "aeroplane",
+ "role": "fighter",
+ "crew": 1,
+ "service_from": "1918-03",
+ "service_to": "1918-11",
+ "engine": "Siemens-Halske Sh.III geared counter-rotary, 160 hp",
+ "armament": "2 x LMG 08/15 7.92 mm, synchronised",
+ "dims": {
+  "span": 8.43,
+  "length": 5.7,
+  "height": 2.8,
+  "wing_area": 18.84
+ },
+ "sources": [
+  {
+   "for": "span, length, height, wing area, engine, service dates",
+   "url": "https://flyingmachines.ru/Site2/Crafts/Craft25487.htm"
+  }
+ ],
+ "confidence": "good",
+ "notes": "Chords 1.46 and 1.0 and span 8.40 from Herris, who gives length 5.85; area 18.82 in Thetford. Withdrawn in May 1918 for engine trouble, back from 22 July. Vee interplane struts as described by Flight, 1919. Lower part of the cowl cut away on service machines, not modelled. The asymmetric fin section is not modelled. Fuselage colour, sections and tail outline from general knowledge.",
+ "livery": {
+  "upper": "#625a36",
+  "lower": "#a39a6e",
+  "camo": {
+   "style": "lozenge",
+   "colors": ["#484a62","#625a36","#3c4c3e","#55404c","#2a3040"]
+  },
+  "camo_under": {
+   "style": "lozenge",
+   "colors": ["#8488a0","#a39a6e","#7d9484","#a18690","#6f7a94"]
+  },
+  "fuselage": "#6d7258",
+  "tail": "#6d7258",
+  "rudder": "#e4e0d2",
+  "marking": "cross_balken",
+  "mark_upper": ["upper"],
+  "mark_lower": ["lower"],
+  "fuselage_mark": {
+   "x": 3.7,
+   "r": 0.28
+  }
+ },
+ "bodies": [
+  {
+   "name": "fuselage",
+   "main": true,
+   "finish": "paint",
+   "smooth": true,
+   "sections": [
+    [0.9,0.53,0.53,-0.53,2],
+    [1.3,0.52,0.55,-0.55,2],
+    [1.9,0.48,0.57,-0.55,2],
+    [2.5,0.43,0.53,-0.52,2],
+    [3.4,0.31,0.42,-0.42,2],
+    [4.4,0.16,0.32,-0.28,2],
+    [5.1,0.03,0.26,-0.16,2]
+   ]
+  },
+  {
+   "name": "cowl",
+   "color": "#6d7258",
+   "finish": "paint",
+   "open": true,
+   "sections": [
+    [0.34,0.36,0.36,-0.36,2],
+    [0.3,0.43,0.43,-0.43,2],
+    [0.36,0.49,0.49,-0.49,2],
+    [0.5,0.535,0.535,-0.535,2],
+    [0.95,0.55,0.55,-0.55,2]
+   ]
+  }
+ ],
+ "wings": [
+  {
+   "name": "upper",
+   "span": 8.43,
+   "chord": 1.46,
+   "x": 0.74,
+   "z": 0.95,
+   "tip": "square",
+   "tip_len": 0.15,
+   "wash": 0.05,
+   "cutout": {
+    "half_width": 0.4,
+    "depth": 0.2
+   }
+  },
+  {
+   "name": "lower",
+   "span": 8.4,
+   "chord": 1,
+   "x": 1.02,
+   "z": -0.52,
+   "root_y": 0.5,
+   "tip": "square",
+   "tip_len": 0.15,
+   "wash": 0.05
+  }
+ ],
+ "bays": [
+  {
+   "upper": "upper",
+   "lower": "lower",
+   "y_upper": 2.75,
+   "y_lower": 2.65,
+   "front": 0.13,
+   "rear": 0.64,
+   "front_lower": 0.28,
+   "rear_lower": 0.46,
+   "style": "V",
+   "r": 0.034
+  }
+ ],
+ "surfaces": [
+  {
+   "plane": "h",
+   "smooth": false,
+   "z": 0.18,
+   "thickness": 0.05,
+   "pts": [
+    [4.3,0],
+    [4.4,0.5],
+    [4.72,1.15],
+    [4.85,1.2],
+    [4.85,0]
+   ]
+  },
+  {
+   "plane": "h",
+   "role": "elevator",
+   "smooth": false,
+   "z": 0.18,
+   "pts": [
+    [4.86,0],
+    [4.86,1.2],
+    [4.7,1.24],
+    [4.76,1.42],
+    [5.2,1.36],
+    [5.28,0.4],
+    [5.15,0.12],
+    [5.12,0]
+   ]
+  },
+  {
+   "plane": "v",
+   "smooth": true,
+   "thickness": 0.06,
+   "pts": [
+    [4.3,0.34],
+    [4.75,0.66],
+    [5.08,0.8],
+    [5.08,0.22],
+    [4.7,0.26]
+   ]
+  },
+  {
+   "plane": "v",
+   "role": "rudder",
+   "smooth": false,
+   "pts": [
+    [5.1,0.22],
+    [5.1,0.8],
+    [4.94,0.86],
+    [5,1.04],
+    [5.45,1],
+    [5.66,0.8],
+    [5.69,0.35],
+    [5.6,0.22]
+   ],
+   "mark": {
+    "x": 5.38,
+    "z": 0.6,
+    "r": 0.2
+   }
+  },
+  {
+   "plane": "v",
+   "thickness": 0.06,
+   "pts": [
+    [4.35,-0.28],
+    [5.05,-0.1],
+    [5.05,-0.34],
+    [4.8,-0.42]
+   ]
+  }
+ ],
+ "engines": [
+  {
+   "type": "rotary",
+   "cyl": 11,
+   "x": 0.62,
+   "z": 0,
+   "r": 0.48
+  }
+ ],
+ "props": [
+  {
+   "x": 0.28,
+   "z": 0,
+   "d": 2.75,
+   "blades": 4,
+   "spinner": {
+    "r": 0.34,
+    "len": 0.34,
+    "color": "#6d7258"
+   }
+  }
+ ],
+ "guns": [
+  {
+   "x": 1.85,
+   "y": 0.17,
+   "z": 0.6,
+   "mirror": true
+  }
+ ],
+ "cockpits": [
+  {
+   "x": 2.45,
+   "z": 0.54,
+   "r": 0.3,
+   "screen": true
+  }
+ ],
+ "rods": [
+  {
+   "pts": [
+    [1.12,0.46,0.3],
+    [0.944,0.62,0.998]
+   ],
+   "mirror": true,
+   "r": 0.024,
+   "flat": 0.5
+  },
+  {
+   "pts": [
+    [1.7,0.46,0.34],
+    [1.645,0.62,1.009]
+   ],
+   "mirror": true,
+   "r": 0.024,
+   "flat": 0.5
+  },
+  {
+   "pts": [
+    [0.98,0.36,-0.46],
+    [1.2,0.62,-1.37]
+   ],
+   "mirror": true,
+   "r": 0.03,
+   "flat": 0.5,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.75,0.36,-0.46],
+    [1.2,0.62,-1.37]
+   ],
+   "mirror": true,
+   "r": 0.03,
+   "flat": 0.5,
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [1.2,-0.72,-1.37],
+    [1.2,0.72,-1.37]
+   ],
+   "finish": "steel",
+   "node": "gear"
+  },
+  {
+   "pts": [
+    [4.7,0,-0.34],
+    [5.2,0,-0.6]
+   ],
+   "node": "gear",
+   "r": 0.022
+  }
+ ],
+ "cables": [
+  {
+   "pts": [
+    [0.55,0.4,0.3],
+    [0.93,2.75,0.996]
+   ],
+   "mirror": true
+  },
+  {
+   "pts": [
+    [0.98,0.36,-0.46],
+    [1.2,-0.62,-1.37]
+   ],
+   "mirror": true
+  }
+ ],
+ "wheels": [
+  {
+   "x": 1.2,
+   "y": 0.74,
+   "z": -1.37,
+   "d": 0.76,
+   "mirror": true
+  }
+ ]
+}

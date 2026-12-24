@@ -1,0 +1,51 @@
+{
+ "slug":"beardmore_wb3",
+ "name":"Beardmore W.B.III (S.B.3D)",
+ "nation":"Britain",
+ "side":"entente",
+ "kind":"aeroplane",
+ "role":"ship-board fighter",
+ "service_from":"1917",
+ "service_to":"1919",
+ "crew":1,
+ "engine":"Le Rhone 9C or Clerget rotary, 80 hp",
+ "armament":"1 x Lewis .303",
+ "dims":{"span":7.62,"length":6.16,"height":2.46,"wing_area":22.57},
+ "sources":[
+  {"for":"span, length, height, wing area","url":"https://flyingmachines.ru/Site2/Crafts/Craft25612.htm"}],
+ "confidence":"fair",
+ "notes":"Folding-wing Pup derivative: no stagger, inner struts beside the fuselage in place of the cabanes. Most tables give 7.62 m span; others 7.65 and 7.70 m, and area from 20.3 m2. S.B.3D undercarriage shown. Gun position on the centre section from general knowledge.",
+ "livery":{"upper":"#5b5132","lower":"#cdbf98","fuselage":"#5f5536","tail":"#5f5536","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"belly":"#cdbf98","fuselage_mark":{"x":4.0,"r":0.27}},
+ "bodies":[
+  {"name":"fuselage","sections":[[0.6,0.41,0.41,-0.42,2.2],[0.95,0.39,0.44,-0.43,3],[1.9,0.37,0.4,-0.42,3.4],[2.5,0.35,0.44,-0.41,3.2],[3.9,0.23,0.3,-0.3,3.6],[5.6,0.04,0.14,-0.1,4]],"main":true},
+  {"name":"cowl","sections":[[0.12,0.26,0.26,-0.26],[0.08,0.35,0.35,-0.35],[0.16,0.42,0.42,-0.42],[0.62,0.43,0.43,-0.44],[0.8,0.41,0.42,-0.43]],"finish":"metal","open":true}],
+ "wings":[
+  {"name":"upper","span":7.62,"chord":1.56,"x":0.95,"z":0.98,"dihedral":1.5,"tip":"round","tip_len":0.5,"cutout":{"half_width":0.35,"depth":0.3}},
+  {"name":"lower","span":7.62,"chord":1.56,"x":0.95,"z":-0.38,"root_y":0.38,"dihedral":1.5,"tip":"round","tip_len":0.5}],
+ "bays":[
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":0.62,"r":0.026,"wires":false},
+  {"upper":"upper","lower":"lower","front":0.12,"rear":0.68,"y":2.6,"inner":0.62,"r":0.028}],
+ "rods":[
+  {"pts":[[2.25,0.55,-0.33],[1.8,0.36,0.38]],"mirror":true,"r":0.02},
+  {"pts":[[1.2,0.37,0.1],[1.15,0.62,0.1]],"mirror":true,"r":0.02},
+  {"pts":[[2.0,0.36,0.1],[2.02,0.62,0.1]],"mirror":true,"r":0.02},
+  {"pts":[[1.05,0.3,-0.42],[1.15,0.5,-1.0]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.95,0.3,-0.42],[1.15,0.5,-1.0]],"mirror":true,"r":0.035,"flat":0.6,"node":"gear"},
+  {"pts":[[1.15,-0.6,-1.0],[1.15,0.6,-1.0]],"finish":"steel","node":"gear"},
+  {"pts":[[5.0,0,-0.12],[5.4,0,-0.5]],"node":"gear"},
+  {"pts":[[1.7,0,1.12],[1.75,0.15,0.42]],"mirror":true,"r":0.018,"finish":"steel"}],
+ "surfaces":[
+  {"plane":"h","z":0.12,"pts":[[4.4,0],[4.45,0.7],[4.65,1.35],[4.9,1.5],[5.45,1.5],[5.65,1.2],[5.6,0.4],[5.5,0.1]]},
+  {"plane":"v","pts":[[4.75,0.12],[5.0,0.42],[5.35,0.55],[5.5,0.56],[5.52,0.05]]},
+  {"plane":"v","pts":[[5.54,-0.2],[5.54,0.58],[5.7,0.75],[5.95,0.7],[6.14,0.4],[6.1,0],[5.9,-0.22]],"role":"rudder","stripes":["#22365f","#ece6d6","#b3262a"]}],
+ "engines":[
+  {"type":"rotary","x":0.4,"z":0,"cyl":9,"r":0.4}],
+ "props":[
+  {"x":0.04,"z":0,"d":2.49}],
+ "wheels":[
+  {"x":1.15,"y":0.6,"z":-1.0,"d":0.66,"mirror":true}],
+ "guns":[
+  {"x":1.75,"y":0,"z":1.15,"kind":"lewis","elev":5}],
+ "cockpits":[
+  {"x":2.45,"z":0.44,"r":0.3}]
+}
