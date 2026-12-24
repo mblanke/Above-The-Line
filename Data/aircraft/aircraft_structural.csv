@@ -1,0 +1,10 @@
+slug,g_pos_ult,g_neg_ult,vne_kmh,flutter_kmh,failure_mode,date_from,date_to,source_ref
+albatros_d3,6.0,2.0,250,235,lower_wing_shed,1917-01,1918-11,UNSOURCED
+albatros_dva,6.0,2.0,260,245,lower_wing_shed,1917-10,1918-11,UNSOURCED
+nieuport_17,5.5,2.0,230,215,lower_wing_shed,1916-05,1917-10,UNSOURCED
+fokker_dr1,6.5,2.5,240,,upper_wing_fail,1917-08,1917-11,UNSOURCED
+fokker_dr1,6.5,2.5,270,,fabric_strip,1917-12,1918-05,UNSOURCED
+se5a,7.5,3.0,320,,fabric_strip,1917-06,1918-11,UNSOURCED
+fokker_d7,7.5,3.0,320,,fabric_strip,1918-04,1918-11,UNSOURCED
+sopwith_camel,6.5,2.5,290,,fabric_strip,1917-06,1918-11,UNSOURCED
+spad_xiii,8.0,3.0,340,,fabric_strip,1917-08,1918-11,UNSOURCED

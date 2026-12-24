@@ -1,0 +1,4 @@
+{
+  "env": { "ATL_HOST_ROLE": "mac" },
+  "permissions": { "allow": ["Bash(brew *)", "Bash(xcodebuild *)"] }
+}

@@ -1,0 +1,11 @@
+{
+  "env": { "ATL_HOST_ROLE": "kronos", "UE_ROOT": "C:\\UE\\NvRTX" },
+  "permissions": {
+    "allow": [
+      "Bash(pwsh *)", "Bash(powershell *)",
+      "Bash(scripts/build_kronos.ps1 *)",
+      "Bash(C:\\UE\\NvRTX\\Engine\\Build\\BatchFiles\\*)",
+      "Bash(C:\\UE\\NvRTX\\Engine\\Binaries\\Win64\\UnrealEditor-Cmd.exe *)"
+    ]
+  }
+}

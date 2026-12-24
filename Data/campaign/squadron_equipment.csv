@@ -1,0 +1,9 @@
+squadron_id,aircraft_type,date_from,date_to,count_hint,fidelity,source_ref
+56sqn,se5,1917-04-07,1917-07-31,18,unverified,UNSOURCED
+56sqn,se5a,1917-07-01,1918-11-11,18,unverified,UNSOURCED
+60sqn,nieuport_17,1916-08-01,1917-07-31,18,unverified,UNSOURCED
+60sqn,se5a,1917-07-01,1918-11-11,18,unverified,UNSOURCED
+jasta11,albatros_d3,1917-01-01,1917-06-30,12,unverified,UNSOURCED
+jasta11,albatros_dva,1917-07-01,1918-04-30,12,unverified,UNSOURCED
+jasta11,fokker_dr1,1917-09-01,1918-05-31,8,unverified,UNSOURCED
+jasta11,fokker_d7,1918-05-01,1918-11-11,12,unverified,UNSOURCED

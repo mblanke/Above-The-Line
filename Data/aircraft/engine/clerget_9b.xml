@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Clerget 9B, 130 hp nine-cylinder rotary. Bore 120 mm, stroke 160 mm, 1250 rpm. -->
+<piston_engine name="clerget_9b">
+  <minmp unit="INHG"> 10.0 </minmp>            <!-- EST -->
+  <maxmp unit="INHG"> 28.5 </maxmp>            <!-- EST: unsupercharged -->
+  <displacement unit="IN3"> 993.8 </displacement>
+  <maxhp> 130.0 </maxhp>                       <!-- SRC: nominal rating -->
+  <cycles> 4 </cycles>
+  <idlerpm> 300 </idlerpm>                     <!-- EST -->
+  <maxrpm> 1250 </maxrpm>                      <!-- SRC: normal speed -->
+  <sparkfaildrop> 0.1 </sparkfaildrop>
+  <volumetric-efficiency> 0.83 </volumetric-efficiency> <!-- EST: tuned -->
+  <bsfc unit="LBS/HP*HR"> 0.56 </bsfc>         <!-- EST -->
+  <stroke unit="IN"> 6.2992 </stroke>
+  <bore unit="IN"> 4.7244 </bore>
+  <cylinders> 9 </cylinders>
+  <compression-ratio> 4.0 </compression-ratio>
+</piston_engine>

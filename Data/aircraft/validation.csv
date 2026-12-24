@@ -1,0 +1,5 @@
+slug,metric,target,tol_pct,source_ref
+sopwith_camel,power_0m_hp,130,5,"Clerget 9B nominal rating; stops the airframe being tuned with a fake engine"
+sopwith_camel,vmax_0m_kmh,188.3,5,"Mason, The British Fighter since 1912 (117 mph at sea level), via flyingmachines.ru"
+sopwith_camel,vmax_3048m_kmh,181.9,5,"Mason (113 mph at 10,000 ft), via flyingmachines.ru; King gives 104.5 mph"
+sopwith_camel,climb_3048m_s,635,5,"Mason (10 min 35 s to 10,000 ft), via flyingmachines.ru; King gives 11 min 45 s"

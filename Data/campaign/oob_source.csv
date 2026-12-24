@@ -1,0 +1,4 @@
+id,designation,nation,wing_id,airfield,aircraft_type,sector,date_from,date_to,fidelity,source_ref
+56sqn,No. 56 Squadron RFC,GB,13wing,Vert Galand,SE5,Arras,1917-04-07,1917-06-20,unverified,UNSOURCED
+jasta11,Jagdstaffel 11,DE,jg1,Roucourt,Albatros D.III,Douai,1917-04-01,1917-06-30,unverified,UNSOURCED
+spa3,Escadrille SPA 3,FR,gc12,Bonne-Maison,SPAD VII,Aisne,1917-04-10,1917-06-30,unverified,UNSOURCED

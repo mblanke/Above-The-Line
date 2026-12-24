@@ -1,0 +1,133 @@
+<?xml version="1.0"?>
+<!-- Sopwith F.1 Camel, 130 hp Clerget 9B. Original work for this project; not derived from the
+     Camel bundled with JSBSim. SRC = published figure, EST = estimate to be replaced. -->
+<fdm_config name="sopwith_camel" version="2.0" release="ALPHA">
+  <fileheader><author>Above the Lines project</author><filecreationdate>2026-12-24</filecreationdate>
+    <version>0.1</version><description>Sopwith F.1 Camel</description></fileheader>
+  <metrics>
+    <wingarea unit="FT2"> 231.0 </wingarea>    <!-- SRC: Green and Swanborough via flyingmachines.ru -->
+    <wingspan unit="FT"> 28.0 </wingspan>      <!-- SRC: same -->
+    <chord unit="FT"> 4.5 </chord>
+    <htailarea unit="FT2"> 24.5 </htailarea>   <!-- EST -->
+    <htailarm unit="FT"> 11.5 </htailarm>      <!-- EST -->
+    <vtailarea unit="FT2"> 7.9 </vtailarea>    <!-- EST: fin 3.0 + rudder 4.9 -->
+    <vtailarm unit="FT"> 12.5 </vtailarm>      <!-- EST -->
+    <location name="AERORP" unit="IN"><x> 44 </x><y> 0 </y><z> 0 </z></location>
+    <location name="EYEPOINT" unit="IN"><x> 80 </x><y> 0 </y><z> 30 </z></location>
+    <location name="VRP" unit="IN"><x> 0 </x><y> 0 </y><z> 0 </z></location>
+  </metrics>
+  <mass_balance>
+    <!-- EST: engine, guns, pilot and tanks sit in the front 2.1 m, hence the low pitch inertia -->
+    <ixx unit="SLUG*FT2"> 520 </ixx>
+    <iyy unit="SLUG*FT2"> 420 </iyy>
+    <izz unit="SLUG*FT2"> 800 </izz>
+    <emptywt unit="LBS"> 929 </emptywt>        <!-- SRC: Mason -->
+    <location name="CG" unit="IN"><x> 44 </x><y> 0 </y><z> 0 </z></location>
+    <!-- pilot, guns, ammunition, oil: brings gross to 1453 lb (Mason) with full fuel -->
+    <pointmass name="load"><weight unit="LBS"> 300 </weight>
+      <location unit="IN"><x> 44 </x><y> 0 </y><z> 0 </z></location></pointmass>
+  </mass_balance>
+  <ground_reactions>
+    <contact type="BOGEY" name="LEFT_MAIN"><location unit="IN"><x> 30 </x><y> -29 </y><z> -60 </z></location>
+      <static_friction> 0.8 </static_friction><dynamic_friction> 0.5 </dynamic_friction><rolling_friction> 0.04 </rolling_friction>
+      <spring_coeff unit="LBS/FT"> 1500 </spring_coeff><damping_coeff unit="LBS/FT/SEC"> 300 </damping_coeff></contact>
+    <contact type="BOGEY" name="RIGHT_MAIN"><location unit="IN"><x> 30 </x><y> 29 </y><z> -60 </z></location>
+      <static_friction> 0.8 </static_friction><dynamic_friction> 0.5 </dynamic_friction><rolling_friction> 0.04 </rolling_friction>
+      <spring_coeff unit="LBS/FT"> 1500 </spring_coeff><damping_coeff unit="LBS/FT/SEC"> 300 </damping_coeff></contact>
+    <contact type="BOGEY" name="TAIL_SKID"><location unit="IN"><x> 215 </x><y> 0 </y><z> -20 </z></location>
+      <static_friction> 0.8 </static_friction><dynamic_friction> 0.5 </dynamic_friction><rolling_friction> 0.2 </rolling_friction>
+      <spring_coeff unit="LBS/FT"> 400 </spring_coeff><damping_coeff unit="LBS/FT/SEC"> 100 </damping_coeff></contact>
+  </ground_reactions>
+  <propulsion>
+    <engine file="clerget_9b"><feed>0</feed>
+      <thruster file="camel_prop">
+        <location unit="IN"><x> 0 </x><y> 0 </y><z> 0 </z></location>
+        <sense> 1 </sense>                     <!-- clockwise seen from the cockpit -->
+      </thruster></engine>
+    <tank type="FUEL"><location unit="IN"><x> 44 </x><y> 0 </y><z> 0 </z></location>
+      <capacity unit="LBS"> 224 </capacity><contents unit="LBS"> 224 </contents></tank>
+  </propulsion>
+  <flight_control name="controls">
+    <channel name="surfaces">
+      <aerosurface_scale name="elev"><input>fcs/elevator-cmd-norm</input><range><min>-0.44</min><max>0.44</max></range><output>fcs/elevator-pos-rad</output></aerosurface_scale>
+      <aerosurface_scale name="ail"><input>fcs/aileron-cmd-norm</input><range><min>-0.35</min><max>0.35</max></range><output>fcs/left-aileron-pos-rad</output></aerosurface_scale>
+      <aerosurface_scale name="rud"><input>fcs/rudder-cmd-norm</input><range><min>-0.44</min><max>0.44</max></range><output>fcs/rudder-pos-rad</output></aerosurface_scale>
+    </channel>
+    <channel name="fine_adjustment">
+      <!-- a competent pilot leaning the mixture as air pressure falls -->
+      <fcs_function name="fcs/mix"><function><product><value> 0.85 </value>
+        <quotient><property>atmosphere/P-psf</property><value> 2116.2 </value></quotient></product></function>
+        <output>fcs/mixture-pos-norm</output></fcs_function>
+    </channel>
+  </flight_control>
+  <aerodynamics>
+    <axis name="LIFT">
+      <function name="aero/force/lift"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property>
+        <table name="aero/CL"><independentVar lookup="row">aero/alpha-rad</independentVar><tableData>
+          -1.57  0.00
+          -0.40 -0.75
+          -0.24 -0.85
+          -0.20 -0.60
+           0.00  0.25
+           0.20  1.07
+           0.25  1.24
+           0.28  1.28
+           0.33  1.08
+           0.50  0.85
+           1.57  0.00
+        </tableData></table></product></function>
+      <function name="aero/force/lift_q"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property>
+        <property>aero/ci2vel</property><property>velocities/q-aero-rad_sec</property><value> 3.0 </value></product></function>
+      <function name="aero/force/lift_de"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property>
+        <property>fcs/elevator-pos-rad</property><value> 0.25 </value></product></function>
+    </axis>
+    <axis name="DRAG">
+      <!-- EST: CD0 tuned jointly with engine volumetric efficiency against validation.csv -->
+      <function name="aero/force/drag0"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><value> 0.0350 </value></product></function>
+      <function name="aero/force/dragi"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property>
+        <table><independentVar lookup="row">aero/alpha-rad</independentVar><tableData>
+          -1.57  1.200
+          -0.40  0.300
+          -0.20  0.036
+          -0.06  0.000
+           0.00  0.005
+           0.05  0.018
+           0.10  0.037
+           0.15  0.064
+           0.20  0.100
+           0.25  0.145
+           0.28  0.200
+           0.33  0.290
+           0.50  0.480
+           1.57  1.200
+        </tableData></table></product></function>
+    </axis>
+    <axis name="SIDE">
+      <function name="aero/force/side_b"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>aero/beta-rad</property><value> -0.45 </value></product></function>
+    </axis>
+    <axis name="ROLL">
+      <function name="aero/moment/roll_b"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/beta-rad</property><value> -0.05 </value></product></function>
+      <function name="aero/moment/roll_p"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/p-aero-rad_sec</property><value> -0.42 </value></product></function>
+      <function name="aero/moment/roll_r"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/r-aero-rad_sec</property><value> 0.10 </value></product></function>
+      <function name="aero/moment/roll_da"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/left-aileron-pos-rad</property><value> 0.13 </value></product></function>
+    </axis>
+    <axis name="PITCH">
+      <!-- JSBSim 1.3.3 adds +(w x H) for the spinning mass; the reaction on the airframe is -(w x H).
+           These terms add twice the opposite. 2.7187 = 2 * 17.6 kg m2 (12.981 slug ft2) * 2pi/60.
+           If camel_prop.xml ixx changes, change this too. Guarded by test_camel.py. -->
+      <function name="aero/moment/gyro_fix_pitch"><product><value> -2.7187 </value><property>propulsion/engine/propeller-rpm</property><property>velocities/r-rad_sec</property></product></function>
+      <function name="aero/moment/pitch_0"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><value> 0.0 </value></product></function>
+      <!-- EST: nearly neutral pitch stability, which is what pilots described -->
+      <function name="aero/moment/pitch_a"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>aero/alpha-rad</property><value> -0.12 </value></product></function>
+      <function name="aero/moment/pitch_q"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>aero/ci2vel</property><property>velocities/q-aero-rad_sec</property><value> -9.0 </value></product></function>
+      <function name="aero/moment/pitch_de"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/cbarw-ft</property><property>fcs/elevator-pos-rad</property><value> -0.70 </value></product></function>
+    </axis>
+    <axis name="YAW">
+      <function name="aero/moment/gyro_fix_yaw"><product><value> 2.7187 </value><property>propulsion/engine/propeller-rpm</property><property>velocities/q-rad_sec</property></product></function>
+      <function name="aero/moment/yaw_b"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/beta-rad</property><value> 0.025 </value></product></function>
+      <function name="aero/moment/yaw_r"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>aero/bi2vel</property><property>velocities/r-aero-rad_sec</property><value> -0.06 </value></product></function>
+      <function name="aero/moment/yaw_da"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/left-aileron-pos-rad</property><value> -0.012 </value></product></function>
+      <function name="aero/moment/yaw_dr"><product><property>aero/qbar-psf</property><property>metrics/Sw-sqft</property><property>metrics/bw-ft</property><property>fcs/rudder-pos-rad</property><value> -0.045 </value></product></function>
+    </axis>
+  </aerodynamics>
+</fdm_config>
