@@ -115,7 +115,7 @@ export function build(spec) {
 
   for (const [name, b] of Object.entries(buckets)) { const g = new THREE.Group(); g.name = name; let i = 0; for (const [m, gs] of b) { const mesh = new THREE.Mesh(mergeGeometries(gs), m); mesh.name = `${name}_${i++}`; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); }
     const pr = /^propeller_(\d+)/.exec(name) || /^engine_(\d+)/.exec(name); if (pr) { const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()); g.children.forEach(m => m.geometry.translate(-c.x, -c.y, -c.z)); g.position.copy(c); } root.add(g); }
-  root.updateMatrixWorld(true); report.box = new THREE.Box3(); for (const c of root.children) { const q = new THREE.Box3().setFromObject(c); if (c.name.startsWith('propeller')) { q.min.x = q.max.x = c.position.x; q.min.y = q.max.y = c.position.y; } report.box.union(q); }   // published sizes ignore the propeller disc root.userData = { slug: spec.slug, name: spec.name }; return { root, report, wings: W };
+  root.updateMatrixWorld(true); report.box = new THREE.Box3(); for (const c of root.children) { const q = new THREE.Box3().setFromObject(c); if (c.name.startsWith('propeller')) { q.min.x = q.max.x = c.position.x; q.min.y = q.max.y = c.position.y; } report.box.union(q); } /* published sizes ignore the propeller disc */ root.userData = { slug: spec.slug, name: spec.name }; return { root, report, wings: W };
 }
 
 // ---------- the gate ----------
