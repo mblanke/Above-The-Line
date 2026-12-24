@@ -67,4 +67,4 @@ Run with the `historian` agent. No figure goes in a data file without a page som
 - [ ] **R2 Performance.** Albatros D.V/D.Va, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
 - [ ] **R3 April 1917.** One British squadron and one Jasta: who, what they flew, from where, day by day. **You pick the squadron.**
 - [ ] **R4 Camel handling.** Pilot reports and any modern replica data on stability, spin entry and stall speed, to replace the `EST` values.
-- [ ] **R5 The name.** Trademark and Steam search for "Above the Lines" and "Above the Clouds". **You choose.**
+- [ ] **R5 Name check.** The name is "Above the Lines" (decided 24 Dec 2026). Trademark and Steam search before anything goes public.

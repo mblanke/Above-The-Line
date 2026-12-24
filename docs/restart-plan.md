@@ -47,7 +47,7 @@ Switch at M5, when the picture matters.
 - Structural limits and squadron dates are all UNSOURCED. The tools reject the squadron rows.
 - The prototype's Albatros, breaking loads and bullet damage are estimates, and its countryside is invented.
 - The Mac and Unreal steps were written from Epic's and JSBSim's documents. They have not been run on your MacBook.
-- The name is still open; "Above the Lines" is a placeholder.
+- The name is "Above the Lines", decided 24 December. It has not had a trademark or Steam search (task R5).
 
 ## Kickoff
 Open Claude Code in the repo and type `/next-task`. See `START_HERE.md`.

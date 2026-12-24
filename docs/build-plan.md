@@ -1,7 +1,7 @@
 # ABOVE THE LINES
 ## WW1 Air Combat Simulation with Real-Terrain Rendering: Build Plan
 
-Working title: **ABOVE THE LINES** (neutral to both sides; every mission crosses the lines). *Above the Clouds* remains the alternative under consideration. Codename ATL.
+Title: **ABOVE THE LINES** (neutral to both sides; every mission crosses the lines). Decided 24 December 2026. Codename ATL.
 Repo: `above-the-lines`. Working title only; trademark search required before release.
 
 Document status: v0.5. Supersedes v0.4. **Order of work is now `docs/restart-plan.md`**; where the two disagree, that file wins. This document is the long-term design reference.
