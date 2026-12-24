@@ -57,14 +57,16 @@ Size: S is under an hour of Claude's time, M is one sitting, L is several. Sizes
 
 - [ ] **M4 Ypres, 1917.** 30 x 30 km. Copernicus DEM, trench maps to land use, PCG. Cesium for Unreal 2.32 supports 5.8 if needed.
 - [ ] **M5 One hero Camel.** Kronos, NvRTX 5.8. Fable directs, you judge a 60 s capture.
-- [ ] **M6 One month.** April 1917, one squadron, 10 to 15 missions. Needs R3.
+- [ ] **M6 One month.** April 1917 with 60 Squadron RFC, against Jasta 11. 10 to 15 missions. Needs R3, plus two new flight models:
+  Nieuport 17 (yours) and Albatros D.III (theirs). The Camel is not at the front yet in April, so it stays in duel mode.
 
 ## Research (any machine, any time, no engine needed)
 
 Run with the `historian` agent. No figure goes in a data file without a page someone can open.
 
 - [ ] **R1 Structural limits.** Static load tests and known failures: Albatros D.III and D.V lower wing, Fokker Dr.I, Nieuport 17, Camel.
-- [ ] **R2 Performance.** Albatros D.V/D.Va, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
-- [ ] **R3 April 1917.** One British squadron and one Jasta: who, what they flew, from where, day by day. **You pick the squadron.**
+- [ ] **R2 Performance.** Albatros D.V/D.Va, then **Nieuport 17 and Albatros D.III** for the campaign, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
+- [ ] **R3 April 1917.** 60 Squadron RFC (decided 24 Dec 2026) and Jasta 11: who, what they flew, from where, day by day.
+  Check first, from sources: that both were on the Arras front that month, their airfields, and Bishop's dates and claims.
 - [ ] **R4 Camel handling.** Pilot reports and any modern replica data on stability, spin entry and stall speed, to replace the `EST` values.
 - [ ] **R5 Name check.** The name is "Above the Lines" (decided 24 Dec 2026). Trademark and Steam search before anything goes public.

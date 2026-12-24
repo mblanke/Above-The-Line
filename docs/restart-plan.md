@@ -20,9 +20,9 @@ designed until the current one is done.
 | M3 | Tear the wings off | Over-g and over-speed break the right part, with warning sounds; limits are sourced | Kronos, Mac |
 | M4 | Do it over Ypres in 1917 | 30 x 30 km real terrain, no modern feature visible, 60 fps | Mac, Kronos |
 | M5 | See one aircraft look epic | One hero Camel: translucent linen, real rigging, spinning rotary. Judged from a 60 s capture | Kronos |
-| M6 | Live one month at the front | 10 to 15 missions in April 1917 with a squadron, losses, one medal and one promotion | both |
+| M6 | Live one month at the front | 10 to 15 missions in April 1917 with 60 Squadron, in Nieuports, losses, one medal and one promotion | both |
 
-M6 is the vertical slice. Bishop, Richthofen, wing command, other nations and 19 more aircraft wait
+M6 is the vertical slice. Playable Bishop and Richthofen careers, wing command, other nations and 19 more aircraft wait
 until it is good. **Go/no-go after M2**: if fighting one Albatros is not fun, more content won't fix it.
 
 ## Who does what
