@@ -17,3 +17,4 @@ Game/.vs/
 .pytest_cache/
 .ruff_cache/
 node_modules/
+Models/out/

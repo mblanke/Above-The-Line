@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><body style="margin:0"><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three'; import { build, check } from './kit.js'; import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const W = 1500, H = 1000, r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setScissorTest(true); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const o = document.createElement('canvas'); o.width = W; o.height = H;
+window.make = async (spec, glb) => {
+  const b = build(spec), res = check(spec, b), s = new THREE.Scene(); s.background = new THREE.Color(0xdfe5e4); s.add(b.root, new THREE.HemisphereLight(0xffffff, 0x9a927c, 2.1)); const k = new THREE.DirectionalLight(0xfff0d8, 2.8); s.add(k, k.target);
+  const x = b.report.box, m = x.getCenter(new THREE.Vector3()), z = x.getSize(new THREE.Vector3()), R = z.length() / 2; k.position.copy(m).add(new THREE.Vector3(.6, 1, -.7).multiplyScalar(R * 2)); k.target.position.copy(m); k.castShadow = true; k.shadow.mapSize.set(2048, 2048); Object.assign(k.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: .1, far: R * 5 }); k.shadow.normalBias = R * .004;
+  const view = (X, Y, w, h, cam) => { r.setViewport(X, Y, w, h); r.setScissor(X, Y, w, h); r.render(s, cam); };
+  const ortho = (dir, up, w, h, a, bb) => { const q = Math.max(a / w, bb / h) * .56, c = new THREE.OrthographicCamera(-w * q, w * q, h * q, -h * q, .01, R * 8); c.up.set(...up); c.position.copy(m).add(new THREE.Vector3(...dir).multiplyScalar(R * 3)); c.lookAt(m); return c; };
+  const p = new THREE.PerspectiveCamera(28, 900 / 560, R * .01, R * 40); p.position.copy(m).add(new THREE.Vector3(-.8, .42, -1).normalize().multiplyScalar(R * 3.5)); p.lookAt(m);
+  view(0, 440, 900, 560, p); view(900, 440, 600, 560, ortho([0, 1, 0], [0, 0, -1], 600, 560, z.x, z.z)); view(0, 0, 900, 440, ortho([-1, 0, 0], [0, 1, 0], 900, 440, z.z, z.y)); view(900, 0, 600, 440, ortho([0, 0, -1], [0, 1, 0], 600, 440, z.x, z.y));
+  const g = o.getContext('2d'); g.drawImage(r.domElement, 0, 0, W, H); g.fillStyle = '#17242c'; g.font = '600 24px sans-serif'; g.fillText(`${spec.name}   ${spec.nation}, ${spec.service_from}`, 18, 34); g.font = '16px sans-serif'; res.table.forEach((t, i) => { g.fillStyle = t.ok ? '#17242c' : '#c4281d'; g.fillText(`${t.k}: ${t.got} (published ${t.target}, ${t.pct}%)`, 18, 60 + i * 21); }); g.strokeStyle = '#17242c44'; g.strokeRect(900, 0, 1, H); g.strokeRect(0, 560, W, 1);
+  let data = null; if (glb) { const u = new Uint8Array(await new GLTFExporter().parseAsync(b.root, { binary: true, maxTextureSize: 1024 })); let q = ''; for (let i = 0; i < u.length; i += 32768) q += String.fromCharCode(...u.subarray(i, i + 32768)); data = btoa(q); }
+  s.remove(b.root); b.root.traverse(n => { if (n.isMesh) { n.geometry.dispose(); n.material.map?.dispose(); n.material.dispose(); } }); return { ...res, png: o.toDataURL('image/jpeg', .86), glb: data };
+}; window.ready = true;
+</script>

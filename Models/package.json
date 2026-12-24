@@ -1,0 +1,1 @@
+{ "name": "above-the-lines-models", "private": true, "scripts": { "check": "node make.cjs all", "export": "node make.cjs all --glb" }, "devDependencies": { "three": "0.170.0" } }

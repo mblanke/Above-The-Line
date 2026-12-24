@@ -1,0 +1,15 @@
+{
+ "slug":"zeppelin_r_class","name":"Zeppelin R-class (L 30 type)","nation":"Germany","side":"central","kind":"airship","role":"bomber and naval scout","service_from":"1916-05","service_to":"1918-11","crew":19,"engine":"6 x Maybach HSLu, 240 hp","armament":"up to 10 x MG 08",
+ "dims":{"span":27.0,"length":198.0,"height":28.0},
+ "sources":[{"for":"UNSOURCED placeholder, to be replaced","url":"https://example.invalid"}],"confidence":"low",
+ "livery":{"fuselage":"#b9b7a8","marking":"cross_pattee","fuselage_mark":{"x":60,"r":3.4}},
+ "wire_r":0.05,
+ "bodies":[
+  {"name":"envelope","main":true,"finish":"linen","smooth":true,"sides":26,"sections":[[0,0.4,0.4,-0.4],[6,6,6,-6],[18,10,10,-10],[36,11.7,11.7,-11.7],[70,11.95,11.95,-11.95],[125,11.9,11.9,-11.9],[155,9.8,9.8,-9.8],[180,5.6,5.6,-5.6],[194,1.8,1.8,-1.8],[198,0.2,0.2,-0.2]]},
+  {"name":"control_car","finish":"paint","color":"#8d8f86","z":-14.2,"sections":[[30,0.4,0.5,-0.4,3],[32,1.2,1.3,-1.0,3],[42,1.2,1.3,-1.0,3],[45,0.3,0.6,-0.3,3]]},
+  {"name":"side_car","finish":"paint","color":"#8d8f86","mirror":true,"y":7,"z":-12.6,"sections":[[88,0.2,0.3,-0.3],[90,0.9,1.1,-1.0],[95,0.7,0.8,-0.8],[97,0.1,0.2,-0.2]]},
+  {"name":"rear_car","finish":"paint","color":"#8d8f86","z":-13.8,"sections":[[132,0.3,0.5,-0.4,3],[134,1.1,1.3,-1.0,3],[142,1.0,1.2,-1.0,3],[145,0.2,0.5,-0.3,3]]}],
+ "rods":[{"pts":[[33,0.9,-13],[33,2,-10.8]],"mirror":true,"r":0.08},{"pts":[[42,0.9,-13],[42,2,-11]],"mirror":true,"r":0.08},{"pts":[[92,6.8,-11.6],[92,6.4,-9.6]],"mirror":true,"r":0.08},{"pts":[[135,0.9,-12.7],[135,2,-10.9]],"mirror":true,"r":0.08},{"pts":[[142,0.9,-12.7],[142,2,-10.4]],"mirror":true,"r":0.08}],
+ "surfaces":[{"plane":"h","z":0,"thickness":0.5,"pts":[[158,0],[168,11.5],[182,13.5],[188,12.5],[190,0]]},{"plane":"v","thickness":0.5,"pts":[[158,0],[168,11.5],[182,13.5],[188,12.5],[190,0],[188,-12.5],[182,-13.5],[168,-11.5]]}],
+ "props":[{"x":45.6,"z":-14,"d":5.2,"pusher":true},{"x":97.6,"y":7,"z":-12.6,"d":5.2,"pusher":true,"mirror":true},{"x":145.6,"z":-13.7,"d":5.2,"pusher":true}]
+}
