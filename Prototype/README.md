@@ -6,10 +6,17 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | File | Holds |
 |---|---|
 | `game/sim.js` | Flight, engine, guns, damage, structural failure, enemy pilot |
-| `game/models.js` | Aircraft, countryside and sky, all built in code |
+| `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
+| `game/campaign.js` | The ten missions of April 1917, their sources, and the running month |
+| `game/country.js` | The shape of the land and the front line |
+| `game/models.js` | Cockpits, countryside and sky |
+| `game/kit.js`, `game/planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
+| `game/sound.js` | All sound, synthesised |
 | `game/game.js` | Controls, cameras, sound, menus |
-| `test/sim.test.mjs` | `npm test`: matches JSBSim within 2 %, wing failure, enemy skill ladder |
+| `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
+| `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npm i -D playwright`) |
 
-Sourced: Camel weight, area, power, speeds and climb. **Estimated:** Camel handling, everything about the Albatros, all
+Sourced: weight, area, power, speed and climb of the Camel, Nieuport 17 and Albatros D.III; the people and losses in the
+campaign. **Estimated:** all handling, everything about the Albatros D.V, B.E.2c and DFW, all
 breaking loads, bullet damage, and the countryside, which is invented. Don't copy an estimate into `Data/` as fact.

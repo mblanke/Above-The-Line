@@ -41,7 +41,7 @@ Size: S is under an hour of Claude's time, M is one sitting, L is several. Sizes
 - [ ] **2.2 Guns and hits (M).** Port `Guns` from `sim.js`: ballistics, jams, bullets passing through fabric to pilot, tank, engine,
   spar. Parts and chances in a data file, not in C++.
   Proof: a port of the JS tests gives the same hit rate within 10 % over 200 seeded bursts.
-- [ ] **2.3 The pilot (L).** Port `Pilot` from `sim.js`. Same rule: it may touch only stick, rudder, throttle and trigger.
+- [ ] **2.3 The pilot (L).** Port `Pilot` from `sim.js`, then target choice, formation and breaking off from `battle.js`. Same rule: it may touch only stick, rudder, throttle and trigger.
   Proof: headless Unreal tests matching `sim.test.mjs`: on a novice's tail in 10 of 12 fights; each skill level beats the one
   below by at least 1.4 to 1 over 40 seeded fights; at most 1 unforced crash in 60.
 - [ ] **2.4 Duel map and debrief (M).** Start, win, loss, restart, and the prototype's debrief figures.
@@ -59,19 +59,24 @@ Size: S is under an hour of Claude's time, M is one sitting, L is several. Sizes
 
 - [ ] **M4 Ypres, 1917.** 30 x 30 km. Copernicus DEM, trench maps to land use, PCG. Cesium for Unreal 2.32 supports 5.8 if needed.
 - [ ] **M5 One hero Camel.** Kronos, NvRTX 5.8. Fable directs, you judge a 60 s capture.
-- [ ] **M6 One month.** April 1917 with 60 Squadron RFC, against Jasta 11. 10 to 15 missions. Needs R3, plus two new flight models:
-  Nieuport 17 (yours) and Albatros D.III (theirs). The Camel is not at the front yet in April, so it stays in duel mode.
+- [ ] **M6 One month.** April 1917 with 60 Squadron RFC, against Jasta 11. A playable version exists: ten missions in
+  `Prototype/game/campaign.js`, on the many-aircraft engine in `battle.js`. Port both once the prototype feels right.
+  The Nieuport 17 and Albatros D.III flight models are done and pass `validate.py`.
 
 ## Research (any machine, any time, no engine needed)
 
 Run with the `historian` agent. No figure goes in a data file without a page someone can open.
 
 - [ ] **R1 Structural limits.** Static load tests and known failures: Albatros D.III and D.V lower wing, Fokker Dr.I, Nieuport 17, Camel.
-- [ ] **R2 Performance.** Albatros D.V/D.Va, then **Nieuport 17 and Albatros D.III** for the campaign, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
+- [x] **R2a Nieuport 17 and Albatros D.III performance.** In `validation.csv`. The Albatros sources conflict on climb; the row says how.
+- [ ] **R2 Performance.** Albatros D.V/D.Va, B.E.2c, DFW C.V, then Dr.I, S.E.5a, D.VII, SPAD XIII: weights, speed at height, climb, power, with who tested it.
 - [ ] **R3 April 1917.** 60 Squadron RFC (decided 24 Dec 2026) and Jasta 11: who, what they flew, from where, day by day.
-  Check first, from sources: that both were on the Arras front that month, their airfields, and Bishop's dates and claims.
+  Started: `Data/campaign/april_1917_60sqn.csv` has 17 losses with sources, mostly from Scott's 1920 squadron history (public domain).
+  Still to do: Bishop's dates and claims, who flew on 15 April, exact dates for the balloon attacks and the Paris machines, and the
+  conflict over who came back on 16 April (Scott says Young; loss records say Pidcock and Leckie).
 - [ ] **R4 Camel handling.** Pilot reports and any modern replica data on stability, spin entry and stall speed, to replace the `EST` values.
 - [ ] **R6 Better model sources.** Four types are low confidence: Letord 1 and Breguet-Michelin BM.IV (few or no dimensions), Morane BB,
   Schütte-Lanz. 11 rest on Wikipedia alone: breguet_14, breguet_michelin_bm4, farman_hf20, lohner_l, macchi_m7, paul_schmitt_7, salmson_2, schutte_lanz_e_class, sia_7b, zeppelin_p_class, zeppelin_r_class.
   Also: 60 Squadron's unit markings, April 1917, for the Nieuport 17.
 - [ ] **R5 Name check.** The name is "Above the Lines" (decided 24 Dec 2026). Trademark and Steam search before anything goes public.
+  Known already: "Above the Lines" is also the title of a standard 1990s reference book on German aces by Franks, Bailey and Guest.

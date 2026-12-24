@@ -1,0 +1,107 @@
+// April 1917 with 60 Squadron. Every mission says how much of it is history.
+//   documented    the event is in the squadron's own history
+//   reconstructed people and losses from loss records; the flying is ours
+//   generated     typical work of that month, not a recorded flight
+import { Battle, Balloon, air, west, front, dist } from './battle.js';
+
+export const SOURCES = {
+  scott: ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'],
+  losses: ['Loss records, airwar19141918', 'https://airwar19141918.wordpress.com/tag/60-squadron-rfc/'],
+  mvr: ['Richthofen victory list', 'https://en.wikipedia.org/wiki/List_of_aerial_victories_of_Manfred_von_Richthofen'],
+  arras: ['Bloody April', 'https://en.wikipedia.org/wiki/Bloody_April'],
+};
+const A = 'A', C = 'C', N = 'nieuport', D3 = 'albatros_d3';
+const E = (n, off) => front(n) + off;                                    // a point so many metres east of the lines
+const VEE = [[0, 0, 0], [-45, -40, -8], [-45, 40, -8], [-90, -80, -16], [-90, 80, -16], [-135, 0, -24], [-135, 80, -24], [-135, -80, -24]];
+
+export const MISSIONS = [
+  { id: 'fires', date: '30 March 1917', title: 'Fires behind the line', tag: 'documented', job: 'look', wind: 5, sky: 'clear', flight: ['Binnie', 'Cock'], lead: 'Binnie', points: [[1200, 1900], [-1400, 2300]], foes: [['dfw', '', .3, 'recon'], [D3, '', .35]], foeAt: [-1200, 2600],
+    brief: 'First clear morning in days. Patrols report smoke all along the enemy side. Follow Binnie over the lines, pass close to both marked villages, and come home with what you saw. If you meet a two-seater, it is doing the same job as you: stop it.',
+    fact: 'The first patrol to land that day reported 30 to 40 fires east of the Arras to Albert sector, with villages 10 to 15 miles back burning. The enemy was falling back to the Hindenburg Line.', src: ['scott'] },
+  { id: 'bower', date: '2 April 1917', title: 'Six scouts, strong west wind', tag: 'reconstructed', job: 'patrol', wind: 14, sky: 'cloud', flight: ['Bower', 'Williams', 'Hall', 'Smart'], lead: 'Bower', points: [[300, 2300]], foes: [[D3, 'Bernert', .8], [D3, '', .5], [D3, '', .4], [D3, '', .4]], foeAt: [400, 2900],
+    brief: 'Offensive patrol, five machines, led by Bower. The wind is strong from the west: it will carry you deep and you will have to fight it all the way back. Drive off what you meet, and turn for home while you still have height.',
+    fact: 'Frank Bower chased six scouts east in a strong westerly wind and was shot through the stomach. He flew back, landed his machine and died the next day. Vaughan Williams was also killed that day; the loss records credit Bernert of Jasta 2.', src: ['scott', 'losses'] },
+  { id: 'corps', date: '5 April 1917', title: 'Look after the B.E.s', tag: 'generated', job: 'escort', wind: 6, sky: 'clear', flight: ['Knowles', 'Hervey', 'Townesend'], lead: 'Knowles', points: [[900, 700], [-1100, 800]], wards: 2, foes: [[D3, '', .6], [D3, '', .5], [D3, 'Festner', .75]], foeAt: [0, 2900],
+    brief: 'The air battle for Arras starts today. Two B.E.2s are photographing the trenches at walking pace, and every gunner on the ground depends on their pictures. Stay close. At least one must get home.',
+    fact: 'The British air offensive opened on 5 April, four days before the infantry went in. Townesend of 60 Squadron was lost that day. Escorting slow two-seaters was the squadron\'s bread and butter.', src: ['arras', 'scott'] },
+  { id: 'superior', date: '7 April 1917', title: 'A much superior force', tag: 'reconstructed', job: 'patrol', wind: 8, sky: 'cloud', flight: ['Knowles', 'Hall', 'Smart', 'Hervey'], lead: 'Knowles', points: [[-300, 1300]], foes: [[D3, 'Richthofen', .95], [D3, 'Wolff', .8], [D3, 'Schäfer', .7], [D3, '', .4]], foeAt: [-200, 2600], high: 250,
+    brief: 'Evening patrol. Red machines have been seen every day this week, always above and always together. If they come down on you, turn into them. You will not outrun an Albatros, but you can out-turn one.',
+    fact: 'Two flights were jumped by Jasta 11. Hall and Smart were killed, Knowles was taken prisoner, and Hervey got back with his machine shot to pieces. Smart is on Richthofen\'s list as number 37, though at least one historian thinks another pilot shot him down.', src: ['scott', 'losses', 'mvr'] },
+  { id: 'gasbag', date: '8 April 1917', title: 'Put out their eyes', tag: 'generated', job: 'balloon', wind: 6, sky: 'cloud', flight: ['Molesworth', 'Ross'], lead: 'Molesworth', points: [[500, 1500]], balloons: [[500, 1500, 900], [-900, 1700, 850]], foes: [[D3, '', .5], [D3, '', .45]], foeAt: [-700, 3000], late: true,
+    brief: 'The infantry attacks tomorrow, and two balloons are watching every move they make. Your drums are loaded with incendiary. Go in fast, hold your fire until it fills the ring, and do not follow it down: every gun for a mile is laid on that spot.',
+    fact: 'Bishop, Ross, Molesworth and Penny did much of the squadron\'s balloon work that spring. Molesworth wrote home about setting one on fire and damaging another, through gunfire that reached up to 5,000 feet.', src: ['scott'] },
+  { id: 'aflight', date: '14 April 1917', title: 'A Flight', tag: 'reconstructed', job: 'patrol', wind: 7, sky: 'clear', flight: ['Binnie', 'Cock', 'Chapman', 'Russell', 'Young'], lead: 'Binnie', points: [[600, 2100]], foes: [[D3, 'Richthofen', .97], [D3, 'Wolff', .92], [D3, 'Lothar v. Richthofen', .85], [D3, 'Festner', .82], [D3, '', .6]], foeAt: [500, 2700], high: 250,
+    brief: 'Six machines to the Douai side, Binnie leading. You have the sixth place. This is their front door, and they know our times as well as we do. Stay with the flight. A man on his own out there does not last.',
+    fact: 'Six went out and one came back. Cock was killed and Chapman died of his wounds. Russell and Binnie were taken prisoner; Binnie lost an arm. All four fell to Jasta 11, and Russell was Richthofen\'s 44th.', src: ['scott', 'losses', 'mvr'] },
+  { id: 'bflight', date: '15 April 1917', title: 'B Flight', tag: 'reconstructed', job: 'patrol', wind: 7, sky: 'cloud', flight: ['Milot', 'Hervey', 'Penny', 'Molesworth'], lead: 'Molesworth', points: [[-700, 1700]], foes: [[D3, '', .75], [D3, '', .6], [D3, '', .55], [D3, '', .5]], foeAt: [-800, 2700], archie: .45,
+    brief: 'Yesterday\'s empty chairs have not been filled. The job is the same. The anti-aircraft guns have been good this week, so change height and heading and never fly straight for long.',
+    fact: 'Milot, a French-Canadian major, was killed. Hervey was brought down by anti-aircraft fire and captured. We know B Flight sent five; the squadron history does not name the others, so Penny and Molesworth are our guess.', src: ['scott'] },
+  { id: 'cflight', date: '16 April 1917', title: 'C Flight', tag: 'reconstructed', job: 'escort', wind: 8, sky: 'cloud', flight: ['Pidcock', 'Leckie', 'Kimbell', 'Robertson', 'Langwill', 'Elliott'], lead: 'Pidcock', points: [[200, 1100]], wards: 1, foes: [[D3, 'Wolff', .93], [D3, 'Lothar v. Richthofen', .87], [D3, 'Festner', .82], [D3, '', .6], [D3, '', .55]], foeAt: [300, 2300], high: 300,
+    brief: 'A lone B.E.2 is in trouble over the lines and you are the nearest help. Pidcock is leading. Several of these men have been here a week. Get between them and it.',
+    fact: 'Jasta 11 caught C Flight as it went to help a B.E.2. Kimbell, Robertson, Langwill and Elliott were killed. That made ten of the squadron\'s eighteen pilots in three days. Accounts differ on who got back: Scott says only Young, the loss records say Pidcock and Leckie.', src: ['scott', 'losses'] },
+  { id: 'paris', date: 'Late April 1917', title: 'New machines from Paris', tag: 'reconstructed', job: 'intercept', wind: 5, sky: 'clear', flight: ['Penny', 'Ross'], lead: 'Penny', points: [[300, -300]], weak: true, foes: [['dfw', '', .5, 'recon'], ['dfw', '', .45, 'recon'], [D3, '', .5]], foeAt: [500, 1500],
+    brief: 'Replacement Nieuports have arrived, and so have replacement pilots. Two enemy two-seaters are over our own trenches. Go and get them, but fly this new machine gently. Caffyn\'s wings folded on the practice range. Nobody yet knows why.',
+    fact: 'The replacement machines had been built with badly seasoned wood, and screws had split the spars. Caffyn was killed, Ross was badly hurt, and Penny\'s lower wing came off in the air, though he landed. Headquarters was told and the fault was put right.', src: ['scott'] },
+  { id: 'clark', date: '30 April 1917', title: 'The last day of April', tag: 'documented', job: 'balloon', wind: 6, sky: 'clear', flight: ['Clark', 'Young'], lead: 'Clark', points: [[-500, 1600]], balloons: [[-500, 1600, 900]], foes: [[D3, '', .8], [D3, '', .7], [D3, '', .6]], foeAt: [-300, 3000], late: true,
+    brief: 'One more balloon. Clark goes with you. It is what comes afterwards that kills people: you will be low, alone and out of breath, and they will have seen the smoke.',
+    fact: 'R. B. Clark, an Australian, was caught by three scouts after attacking a balloon. His tank was hit and he crashed near Arras. Men pulled him from the wreck, but he died in hospital.', src: ['scott'] },
+];
+export const ROSTER = ['Scott', 'Binnie', 'Bishop', 'Molesworth', 'Knowles', 'Pidcock', 'Bower', 'Hall', 'Smart', 'Williams', 'Townesend', 'Hervey', 'Cock', 'Chapman', 'Russell', 'Young', 'Milot', 'Penny', 'Ross', 'Leckie', 'Kimbell', 'Robertson', 'Langwill', 'Elliott', 'Clark'];
+
+const SKILL = { Binnie: .7, Molesworth: .7, Knowles: .6, Pidcock: .65, Bower: .6, Hervey: .55, Young: .5, Penny: .55, Ross: .55 };
+export class Mission {
+  constructor(def, rand = Math.random, lost = {}, captain = false, ease = 1) {
+    this.def = def; this.ease = ease; const B = this.b = new Battle(rand), n0 = def.points[0][0]; air.wind = [0, def.wind || 0]; this.stage = 0; this.home = false; this.done = null; this.lostWards = 0; this.timer = 0; this.late = def.late ? 1e9 : 0; if (def.archie) B.wild = def.archie;
+    const start = [n0 - 500, E(n0, -1900), 1250], hd = Math.PI / 2 + .15, men = def.flight.filter(m => !lost[m]), route = def.points.map(p => [p[0], E(p[0], p[1]), def.job === 'balloon' ? 1150 : 1300]); this.men = men; this.gaps = def.flight.filter(m => lost[m]);
+    const slot = i => { const s = VEE[i]; return [start[0] - s[1], start[1] + s[0], start[2] - s[2]]; }; let lead = null;
+    const order = [def.lead, ...men.filter(m => m !== def.lead)].filter(m => men.includes(m)); this.leads = !order.length;
+    order.forEach((m, i) => { const a = B.add({ type: N, side: A, pilot: m, skill: SKILL[m] || .42, at: slot(i), heading: hd, lead, slot: VEE[i], route: i ? [] : route, weak: def.weak ? .5 + rand() * .4 : 0 }); if (!i) lead = a; });
+    this.lead = lead; this.me = B.add({ type: N, side: A, player: true, pilot: 'You', at: slot(order.length), heading: hd, weak: def.weak ? .55 + rand() * .2 : 0 });
+    if (captain) { this.lead = this.me; B.brains.forEach((b, i) => { b.lead = this.me; b.route = []; b.slot = VEE[i + 1]; }); }
+    if (def.wards) for (let i = 0; i < def.wards; i++) { const p = def.points[0]; B.add({ type: 'be2c', side: A, pilot: 'B.E.2c', job: 'ward', skill: .3, at: [p[0] + i * 160, E(p[0], p[1] - 500), 1050], heading: 1.6, kmh: 112, route: [...def.points.map(q => [q[0] + i * 160, E(q[0], q[1]), 1050]), ...def.points.slice().reverse().map(q => [q[0] + i * 160, E(q[0], q[1] - 400), 1050])] }); }
+    for (const [x, e, h] of def.balloons || []) B.balloons.push(new Balloon(x, E(x, e), h, C));
+    if (!this.late) this.enemies();
+    this.goals = def.job === 'look' ? route.map(p => ({ at: p, seen: false })) : [];
+  }
+  enemies() { const d = this.def, B = this.b; let lead = null; d.foes.forEach(([type, pilot, skill, job], i) => { const s = VEE[i], at = [d.foeAt[0] + s[1], E(d.foeAt[0], d.foeAt[1]) - s[0], (job ? 1250 : 1450) + (d.high || 0)]; const a = B.add({ type, side: C, pilot, skill: skill * this.ease, job: job || 'fight', at, heading: -Math.PI / 2, lead: job ? null : lead, slot: s, sees: 2600, route: [[d.points[0][0], E(d.points[0][0], job ? -900 : 500), at[2]], [d.foeAt[0], E(d.foeAt[0], d.foeAt[1]), at[2]]] }); if (!job && !lead) lead = a; }); }
+  get foesLeft() { return this.b.planes.filter(p => p.side === C && !p.out); }
+  get wards() { return this.b.planes.filter(p => p.job === 'ward'); }
+  // What the player should do now, in a few words
+  get order() {
+    if (this.home) return west(this.me.pos) ? 'Home: get clear of the enemy' : 'Go home: fly west, across the lines'; const j = this.def.job, n = this.goals.filter(g => !g.seen).length;
+    return j === 'look' ? `Fly close to the marked ${n > 1 ? 'villages' : 'village'}` : j === 'balloon' ? 'Burn the balloon' : j === 'escort' ? 'Keep the B.E.s alive' : j === 'intercept' ? 'Stop the two-seaters' : 'Patrol the far side of the lines';
+  }
+  get target() { const p = this.me.pos; if (this.home) return [p[0], front(p[0]) - 1300, p[2]]; const g = this.goals.find(g => !g.seen); if (g) return [g.at[0], g.at[1], -g.at[2]]; const q = this.b.balloons.find(q => !q.out); if (q) return q.pos; if (this.def.job === 'escort') return this.wards.find(w => !w.out)?.pos; if (this.def.job === 'intercept') { const f = this.b.planes.find(f => f.type === 'dfw' && !f.out); if (f) return f.pos; } const r = this.def.points[0]; return [r[0], E(r[0], r[1]), -1300]; }
+  step(dt) {
+    const { b, me, def } = this; b.step(dt); const T = b.t; if (this.done) return;
+    if (this.late && b.balloons.some(q => q.winch || q.burning) && this.late > 1e8) this.late = T + 14; if (this.late && T > this.late) { this.late = 0; this.enemies(); b.events.push({ kind: 'scouts' }); }
+    for (const g of this.goals) if (!g.seen && Math.hypot(me.pos[0] - g.at[0], me.pos[1] - g.at[1]) < 520) { g.seen = true; b.events.push({ kind: 'seen' }); }
+    const over = !west(me.pos); if (over) this.timer += dt; const j = def.job, fighters = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit);
+    if (!this.home) {
+      if (j === 'look') this.home = this.goals.every(g => g.seen); else if (j === 'balloon') { this.home = b.balloons.some(q => q.burning) && (b.balloons.every(q => q.burning) || T > 260); } else if (j === 'intercept') this.home = b.planes.filter(f => f.type === 'dfw').every(f => f.out || (f.pos[1] > E(f.pos[0], 2600) && T > 60)); else if (j === 'escort') this.home = (!fighters.length && T > 60) || T > 270; else this.home = (b.met && !fighters.length) || this.timer > 170 || T > 330;
+      if (this.home) { b.events.push({ kind: 'home' }); for (const x of b.brains) { if (x.ac.side === A) { x.route = [[x.ac.pos[0], front(x.ac.pos[0]) - 4000, 900]]; x.goHome = true; } } for (const w of this.wards) w.brain.route = [[w.pos[0], front(w.pos[0]) - 4500, 900]]; }
+    }
+    if (me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.finish(); }
+    else if (this.home && west(me.pos) && me.pos[1] < front(me.pos[0]) - 1000 && !me.out && !this.foesLeft.some(f => dist(f.pos, me.pos) < 900)) { this.wait = (this.wait || 0) + dt; if (this.wait > 1.5) this.finish(); }
+    else if (this.home && !me.out && me.pos[1] < front(me.pos[0]) - 2600) this.finish();                // well inside our side: they won't follow
+    else if (T > 900) this.finish();
+  }
+  finish() {
+    const { b, me, def } = this, wards = this.wards, safe = wards.filter(w => !w.out).length, mine = b.planes.filter(p => p.side === C && p.out && p.creditTo === me), fire = b.balloons.filter(q => q.by === me);
+    const fate = !me.crashed ? 'home' : me.landed || (!me.dead && !me.broken && me.hp.engine < .5 && me.hp.pilot > 0 && me.speed < 50) ? (west(me.pos) ? 'landed' : 'prisoner') : 'killed';
+    const ok = def.job === 'look' ? this.goals.every(g => g.seen) : def.job === 'balloon' ? b.balloons.some(q => q.burning) : def.job === 'escort' ? safe > 0 : def.job === 'intercept' ? b.planes.filter(f => f.type === 'dfw').some(f => f.out) : this.home;
+    this.done = { id: def.id, fate, ok: ok && fate !== 'killed' && fate !== 'prisoner', cause: me.cause, claims: [...mine.map(p => ({ what: p.t.name, who: p.pilot, ok: !!p.witness })), ...fire.map(() => ({ what: 'balloon', ok: true }))], lost: this.men.filter(m => b.planes.some(p => p.pilot === m && p.side === A && p.out && !(p.landed && west(p.pos)))), others: b.planes.filter(p => p.side === C && p.out && p.creditTo !== me).length, wards: def.wards ? [safe, wards.length] : null, time: b.t, fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds, hits: me.hitsMade };
+  }
+}
+
+// ---------- the month ----------
+export const fresh = (name = 'You') => ({ v: 1, name, rank: 0, day: 0, victories: 0, claims: 0, flights: 0, medals: [], lost: {}, past: [], log: [], rep: 0 });
+export const RANKS = ['Second Lieutenant', 'Lieutenant', 'Captain'];
+export function settle(s, r) {                                         // apply a mission's result; returns what changed
+  const news = [], good = r.claims.filter(c => c.ok).length, day = MISSIONS[s.day]; s.flights++; s.claims += r.claims.length; s.victories += good; s.rep += (r.ok ? 2 : 0) + good - r.lost.length;
+  for (const m of r.lost) s.lost[m] = day.id; s.log.push({ id: day.id, fate: r.fate, ok: r.ok, claims: r.claims, lost: r.lost, wards: r.wards }); s.day++;
+  if (r.fate === 'killed' || r.fate === 'prisoner') { s.past.push({ rank: s.rank, victories: s.victories, flights: s.flights, fate: r.fate, on: day.date, medals: s.medals }); Object.assign(s, { rank: 0, victories: 0, claims: 0, flights: 0, medals: [], rep: 0 }); news.push('another'); return news; }
+  if (s.rank === 0 && s.flights >= 3) { s.rank = 1; news.push('You are promoted to Lieutenant.'); } else if (s.rank === 1 && s.flights >= 6 && s.victories >= 3) { s.rank = 2; news.push('You are promoted to Captain. The flight is yours.'); }
+  if (!s.medals.includes('Military Cross') && (s.victories >= 4 || (r.claims.some(c => c.what === 'balloon') && s.victories >= 3))) { s.medals.push('Military Cross'); news.push('You are awarded the Military Cross.'); }
+  if (!s.medals.includes('Distinguished Service Order') && s.victories >= 8) { s.medals.push('Distinguished Service Order'); news.push('You are awarded the Distinguished Service Order.'); } return news;
+}

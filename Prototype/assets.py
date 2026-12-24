@@ -1,0 +1,32 @@
+"""Copies the model kit and the specs the game uses into Prototype/game. Run from anywhere after changing Models/."""
+
+import json
+import shutil
+from pathlib import Path
+
+HERE = Path(__file__).parent
+USED = {
+    "camel": "sopwith_camel",
+    "albatros": "albatros_d5a",
+    "nieuport": "nieuport_17",
+    "albatros_d3": "albatros_d3",
+    "be2c": "raf_be2c",
+    "dfw": "dfw_c5",
+    "balloon": "drachen_balloon",
+}
+models = HERE.parent / "Models"
+specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
+# From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.
+for spec in specs.values():
+    for seat in spec.get("cockpits", []):
+        seat.pop("screen", None)
+        spec["rods"] = [
+            r
+            for r in spec.get("rods", [])
+            if r.get("node") == "gear"
+            or not all(abs(p[1]) < 0.12 and p[2] > seat["z"] and seat["x"] - 1.7 < p[0] < seat["x"] + 0.4 for p in r["pts"])
+        ]
+rows = ",\n".join(f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in specs.items())
+(HERE / "game" / "planes.json").write_text(f"{{\n{rows}\n}}\n", encoding="utf-8")
+shutil.copy(models / "kit" / "kit.js", HERE / "game" / "kit.js")
+print("ok", ", ".join(specs))

@@ -6,7 +6,7 @@
 cd ~/dev/above-the-lines/Prototype/game && python3 -m http.server 8080    # then open http://localhost:8080
 ```
 
-Fly the duel three times, then `Just fly` with **Full control**. Write what felt wrong in `docs/feel-log.md`.
+Fly the April 1917 campaign as far as you can, then a quick fight with **Full control**. Write what felt wrong in `docs/feel-log.md`.
 That note is worth more than anything else you can do.
 
 ## 1. Put the repo in place (Terminal)
@@ -20,7 +20,7 @@ python Tools/fm_validate/validate.py all && pytest Tools -q
 (cd Prototype && npm test)
 ```
 
-Expected: four PASS lines for `sopwith_camel`, `4 passed`, then `# pass 7`. The last takes a few minutes.
+Expected: 13 PASS lines across three aircraft, `9 passed`, then `# pass 8`. The last takes a few minutes.
 Rollback: delete `~/dev/above-the-lines` and the two aliases the script added to `~/.zshrc`.
 
 ```bash

@@ -2,6 +2,6 @@
   "name": "above-the-lines-prototype",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test test/sim.test.mjs", "play": "python3 -m http.server 8080 -d game" },
+  "scripts": { "test": "node --test test/sim.test.mjs", "test:campaign": "node test/campaign.test.mjs", "play": "python3 -m http.server 8080 -d game" },
   "devDependencies": { "three": "0.170.0" }
 }

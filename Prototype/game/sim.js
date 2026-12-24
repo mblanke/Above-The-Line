@@ -4,6 +4,7 @@
 // structural limit are ESTIMATES.
 
 export const G = 9.80665;
+export const air = { wind: [0, 0] };   // metres a second, north and east; everything airborne drifts with it
 const LIFT = [[-1.57,0],[-.4,-.75],[-.24,-.85],[-.2,-.6],[0,.25],[.2,1.07],[.25,1.24],[.28,1.28],[.33,1.08],[.5,.85],[1.57,0]];
 const DRAG = [[-1.57,1.2],[-.4,.3],[-.2,.036],[-.06,0],[0,.005],[.05,.018],[.1,.037],[.15,.064],[.2,.1],[.25,.145],[.28,.2],[.33,.29],[.5,.48],[1.57,1.2]];
 const CT = [[0,.129],[.2,.124],[.4,.114],[.6,.099],[.8,.079],[.97,.0605],[1.2,.028],[1.35,0],[1.6,-.05],[2.5,-.2]];
@@ -26,13 +27,25 @@ export const TYPES = {
     name: 'Nieuport 17', S: 14.75, b: 8.16, c: 1.23, m: 560, I: [583, 447, 868],
     cd0: .0686, ki: .6012, cma: -.16, cmq: -9, cmde: -.7, cnb: .02, clda: .125, clp: -.44,
     D: 2.55, rotor: 14.5, spins: true, hpPerRpm: .0917, idle: .18,
-    gUlt: 5.8, gNeg: -2.5, vne: 250, rounds: 97, drums: 2, qMax: 1.15, pMax: 1.8,
+    gUlt: 5.8, gNeg: -2.5, vne: 250, rounds: 97, drums: 2, gun: { n: 1, y: 0, z: -1.13, x: 1, rate: .11, up: -4 }, qMax: 1.15, pMax: 1.8,
   },
   albatros_d3: {
     name: 'Albatros D.III', S: 20.9, b: 9.05, c: 1.5, m: 908, I: [1112, 1302, 2169],
     cd0: .06, ki: .8782, cma: -.3, cmq: -11, cmde: -.85, cnb: .045, clda: .115, clp: -.44,
     D: 2.588, rotor: 9, spins: false, hpPerRpm: .1274, idle: .25,
     gUlt: 5.8, gNeg: -2.5, vne: 255, rounds: 1000, qMax: .95, pMax: 1.4,
+  },
+  be2c: {
+    name: 'B.E.2c', S: 36.8, b: 11.23, c: 1.7, m: 970, I: [1900, 1800, 3300], big: 1.3,
+    cd0: .04, ki: .8, cma: -.5, cmq: -12, cmde: -.9, cnb: .05, clda: .09, clp: -.45,
+    D: 2.42, rotor: 9, spins: false, hpPerRpm: .076, idle: .25,
+    gUlt: 5, gNeg: -2, vne: 215, rounds: 0, qMax: .5, pMax: .7, gunner: { x: -.6, z: -1.1, arc: .3, spread: .03 },
+  },
+  dfw: {
+    name: 'DFW C.V', S: 41.52, b: 13.27, c: 1.75, m: 1430, I: [3200, 3000, 5600], big: 1.4,
+    cd0: .042, ki: .85, cma: -.45, cmq: -12, cmde: -.9, cnb: .05, clda: .1, clp: -.45,
+    D: 2.7, rotor: 11, spins: false, hpPerRpm: .148, idle: .25,
+    gUlt: 5, gNeg: -2, vne: 240, rounds: 0, qMax: .6, pMax: .85, gunner: { x: -2.2, z: -.9, arc: -.1, spread: .036 },
   },
 };
 
@@ -66,7 +79,7 @@ export class Aircraft {
     this.v = toWorld(this.q, [kmh / 3.6, 0, 0]); this.w = [0, 0, 0];
     this.rpm = 1180; this.throttle = 1; this.stick = { pitch: 0, roll: 0, yaw: 0 };
     this.surf = { e: 0, a: 0, r: 0 }; this.trim = 0; this.assist = true; this.trigger = false;
-    this.rounds = this.t.rounds; this.jam = 0; this.cool = 0; this.heat = 0;
+    this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
     this.nz = 1; this.alpha = 0; this.beta = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
@@ -90,7 +103,7 @@ export class Aircraft {
       const soft = clamp((.27 - this.alpha) / .06, -.4, 1), bank = Math.min(Math.abs(this.phi), 1.15);
       let q = s.pitch * t.qMax * (s.pitch > 0 ? soft : .7);
       if (Math.abs(this.phi) < 1.5) q += G / Math.max(this.speed, 25) * Math.tan(bank) * Math.sin(bank) * Math.cos(this.th) * Math.max(0, soft) * (1 - Math.abs(s.pitch));
-      const gGuard = this.gLimit ? clamp((this.gLimit - this.nz) / 1.2, 0, 1) : 1;
+      const gGuard = this.gLimit ? clamp((this.gLimit * (.45 + .55 * this.hp.spar) - this.nz) / 1.2, 0, 1) : 1;
       if (q > 0) q *= gGuard;
       const e = q - this.w[1];
       this.trim = clamp(this.trim + e * 2.5 * dt, -.9, .9);
@@ -134,7 +147,7 @@ export class Aircraft {
     this.w[2] += (M[2] - (I[1] - I[0]) * p * q) / I[2] * dt;
     for (let i = 0; i < 3; i++) this.w[i] = clamp(this.w[i], -6, 6);
     const acc = toWorld(this.q, F);
-    for (let i = 0; i < 3; i++) { this.v[i] += (acc[i] / this.m + (i === 2 ? G : 0)) * dt; this.pos[i] += this.v[i] * dt; }
+    for (let i = 0; i < 3; i++) { this.v[i] += (acc[i] / this.m + (i === 2 ? G : 0)) * dt; this.pos[i] += (this.v[i] + (air.wind[i] || 0)) * dt; }
     const [qw, qx, qy, qz] = this.q, [wx, wy, wz] = this.w, h = dt / 2;
     const Q = [qw - h * (qx * wx + qy * wy + qz * wz), qx + h * (qw * wx + qy * wz - qz * wy), qy + h * (qw * wy - qx * wz + qz * wx), qz + h * (qw * wz + qx * wy - qy * wx)];
     const len = Math.hypot(...Q); this.q = Q.map(k => k / len);
@@ -151,45 +164,54 @@ export class Aircraft {
   body(dt) {
     if (this.nz > 4) this.black = Math.min(1, this.black + (this.nz - 4) * .16 * dt); else this.black = Math.max(0, this.black - .35 * dt);
     if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
-    this.cool -= dt; this.heat = Math.max(0, this.heat - .12 * dt);
+    this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } this.heat = Math.max(0, this.heat - .12 * dt);
   }
   kill(why) { if (!this.dead) { this.dead = true; this.cause ||= why; } }
   ground(h) {
     if (this.alt > h + 1.4) return false;
+    // near the ground, slow, level and gently sinking: a landing of sorts
+    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 ? 'Engine gone, landed in a field' : 'Landed in a field'; }
     this.crashed = true; this.cause ||= this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
   }
   local(p) { return toBody(this.q, [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]]); }
 }
 
-// Two synchronised guns, about 500 rounds a minute each.
+const TWIN = { n: 2, y: .18, z: -.55, x: 1.6, rate: .06, up: -5 };
+// Slope, up from the nose, of the line from an eye this high to where the bullets are at 120 m. The sight is built on it.
+export function sightline(type, eye, R = 120) { const g = TYPES[type].gun || TWIN, t = (1 - Math.exp(-.55 * R / 745)) / .55 * 1.045; return (-g.z - g.up * t - G * t * t / 2 - eye) / R; }
+
+// Two synchronised guns, about 500 rounds a minute each, unless the type says otherwise.
 export class Guns {
   constructor(rand = Math.random) { this.list = []; this.rand = rand; }
   fire(ac) {
-    if (!ac.trigger || ac.dead || ac.jam || ac.cool > 0 || ac.rounds <= 0) return false;
-    ac.cool = .06; ac.rounds--; ac.heat += .02;
+    if (!ac.trigger || ac.dead || ac.jam || ac.cool > 0 || ac.reload || ac.landed) return false;
+    if (ac.rounds <= 0) { if (ac.drums > 0) ac.reload = 5; return false; }
+    const g = ac.t.gun || TWIN;
+    ac.cool = g.rate; ac.rounds--; ac.heat += g.rate / 3;
     if (this.rand() < .0012 + Math.max(0, ac.heat - .7) * .02) { ac.jam = 1; return false; }
-    const s = ac.rounds % 2 ? .18 : -.18, j = () => (this.rand() - .5) * .007;
-    const m = toWorld(ac.q, [1.6, s, -.55]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 - 5]);
-    this.list.push({ p: m.map((k, i) => k + ac.pos[i]), v: d.map((k, i) => k + ac.v[i]), life: 1.1, by: ac, tracer: ac.rounds % 3 === 0 });
-    return true;
+    const s = ac.rounds % 2 ? g.y : -g.y, j = () => (this.rand() - .5) * .007;
+    const m = toWorld(ac.q, [g.x, s, g.z]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 + g.up]);
+    this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, ac.rounds % 3 === 0); return true;
   }
-  step(dt, planes, hit) {
+  shoot(p, v, by, tracer) { this.list.push({ p, v, life: 1.1, by, tracer }); }
+  step(dt, planes, hit, balloons = []) {
     for (const b of this.list) {
-      const a = b.p; b.v[2] += G * dt; b.v = b.v.map(k => k * (1 - .55 * dt)); b.p = a.map((k, i) => k + b.v[i] * dt); b.life -= dt;
+      const a = b.p; b.v[2] += G * dt; b.v = b.v.map(k => k * (1 - .55 * dt)); b.p = a.map((k, i) => k + (b.v[i] + (air.wind[i] || 0)) * dt); b.life -= dt;
       for (const ac of planes) {
-        if (ac === b.by || ac.crashed || dist(a, ac.pos) > 30) continue;
-        const u = ac.local(a), w = ac.local(b.p);
+        if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
+        const u = ac.local(a), w = ac.local(b.p), B = ac.t.big || 1;
         const inside = []; let wing = false;                       // linen does not stop a bullet: it may reach anything on its path
         for (let k = 0; k <= 18; k++) {
           const f = k / 12, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f;
-          if (x > -4.2 && x < 1.7 && Math.abs(y) < .5 && z > -.75 && z < .5) inside.push(x);
-          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 && z > -1.7 && z < .5) wing = true;
+          if (x > -4.2 * B && x < 1.7 * B && Math.abs(y) < .5 && z > -.75 && z < .5) inside.push(x / B);
+          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing = true;
         }
         if (inside.length || (wing && this.rand() < .6)) {
           b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, x, b.by); hit?.(ac, b.p, inside.length > 0);
         }
         if (b.life <= 0) break;
       }
+      for (const q of balloons) if (b.life > 0 && q.side !== b.by.side && q.hit(b.p, this.rand)) { b.life = 0; b.by.hitsMade++; if (q.burning && !q.by) q.by = b.by; hit?.(q, b.p, true); }
     }
     this.list = this.list.filter(b => b.life > 0);
   }
@@ -200,13 +222,21 @@ export class Guns {
     else if (x > -.1) { h.fuel = Math.max(0, h.fuel - .08); if (!ac.fire && r < .06 + (1 - h.fuel) * .08) { ac.fire = .01; ac.cause ||= 'Fuel tank set alight'; } }
     else if (x > -1.1) { if (r < .5) { h.pilot -= .34; if (h.pilot <= 0) ac.kill('Pilot shot'); } }
     else h.controls = Math.max(0, h.controls - .05);
-    ac.lastHit = by; if (!was && ac.out) by.kills++;
+    ac.lastHit = by; if (!was && ac.out) { by.kills++; ac.downedBy = by; }
   }
 }
 
 // The opponent. It flies through the same controls and physics as you: no cheats.
 export class Pilot {
   constructor(ac, skill = .6, rand = Math.random) { this.ac = ac; this.skill = skill; this.rand = rand; this.mode = 'attack'; this.clock = 0; this.jink = 1; this.aim = [0, 0]; ac.gLimit = ac.t.gUlt * (.5 + .26 * skill); }
+  // Fly to a point in the air. Used for routes, formation and going home.
+  go(p, dt, floor = 0, keep = 0) {
+    const a = this.ac, s = a.stick; a.trigger = false; if (a.dead) return; const d = [p[0] - a.pos[0], p[1] - a.pos[1], p[2] - a.pos[2]], far = Math.hypot(d[0], d[1]);
+    let turn = Math.atan2(d[1], d[0]) - a.psi; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const bank = clamp(turn * 1.3, -.8, .8), climb = clamp(-d[2] / Math.max(120, far), -.25, a.speed < 32 ? .02 : .16);
+    const g = a.alt - floor, th = g < 90 ? .12 : climb - (a.speed < 29 ? .12 : 0);
+    a.throttle = keep ? clamp(.72 + (far * Math.cos(turn) - 4) * .02 + (keep - a.speed) * .05, .1, 1) : .95;
+    const k = Math.min(1, dt * 5); s.roll += (clamp((bank - a.phi) * 1.6) - s.roll) * k; s.pitch += (clamp((th - a.th) * 2.4, -.5, .5) - s.pitch) * k; s.yaw = 0;
+  }
   think(foe, dt, floor = 0) {
     const a = this.ac, s = a.stick; a.throttle = 1; a.trigger = false; this.clock -= dt;
     if (a.dead) return;
@@ -232,10 +262,10 @@ export class Pilot {
       const want = this.jink * 1.25; roll = (want - a.phi) * 1.5; pull = .55 + .4 * this.skill;
     } else if (this.mode === 'break') { roll = this.jink * .8; pull = .2; }
     else {
-      const tof = R / 720, lead = foe.pos.map((k, i) => k + (foe.v[i] - a.v[i]) * tof - (i === 2 ? 4.9 * tof * tof : 0) + this.skill * .5 * this.turn[i] * tof * tof);
+      const muzzle = a.t.gun ? .005 - .6 / Math.max(R, 40) : .007, tof = R / 720, lead = foe.pos.map((k, i) => k + (foe.v[i] - a.v[i]) * tof - (i === 2 ? 4.9 * tof * tof : 0) + this.skill * .5 * this.turn[i] * tof * tof);
       // from far off, cut the corner; close in, point the guns
       const t2 = clamp((R - 200) / 60, 0, 6), goal = R > 260 ? foe.pos.map((k, i) => k + foe.v[i] * t2 * .7) : lead, d = a.local(goal), m = Math.hypot(...d);
-      const yb = d[1] / m + this.aim[0], zb = -d[2] / m + this.aim[1] + .007, off = Math.acos(clamp(d[0] / m));
+      const yb = d[1] / m + this.aim[0], zb = -d[2] / m + this.aim[1] + muzzle, off = Math.acos(clamp(d[0] / m));
       if (off > .14) {
         const err = Math.atan2(yb, zb); roll = clamp(err * 1.7);
         pull = Math.abs(err) < 1.2 ? clamp(off * 1.7 * Math.cos(err), 0, .5 + .5 * this.skill) : 0;
