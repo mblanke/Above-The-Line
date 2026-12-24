@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- Two-blade fixed-pitch wooden propeller plus rotating engine mass. EST: prop 20 kg as a 2.8 m rod = 13 kg m2 is an upper bound; 9 used with the crankshaft. -->
+<propeller name="albatros_prop">
+  <ixx unit="KG*M2"> 9.0 </ixx>
+  <diameter unit="M"> 2.59 </diameter>         <!-- EST: sized so the engine reaches rated speed flat out -->
+  <numblades> 2 </numblades>
+  <gearratio> 1.0 </gearratio>
+  <p_factor> 5.0 </p_factor>                   <!-- EST -->
+  <!-- EST: same family of curves as the Camel propeller -->
+  <table name="C_THRUST" type="internal"><tableData>
+    0.00  0.129
+    0.20  0.124
+    0.40  0.114
+    0.60  0.099
+    0.80  0.0790
+    0.97  0.0605
+    1.20  0.0280
+    1.35  0.0000
+    1.60 -0.0500
+    2.50 -0.2000
+  </tableData></table>
+  <table name="C_POWER" type="internal"><tableData>
+    0.00  0.0900
+    0.40  0.0890
+    0.60  0.0865
+    0.80  0.0815
+    0.97  0.0751
+    1.20  0.0460
+    1.40  0.0050
+    1.60 -0.0300
+    2.50 -0.1500
+  </tableData></table>
+</propeller>

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Le Rhone 9Ja, 110 hp nine-cylinder rotary. Bore 112 mm, stroke 170 mm, 1200 rpm. -->
+<piston_engine name="le_rhone_9ja">
+  <minmp unit="INHG"> 10.0 </minmp>            <!-- EST -->
+  <maxmp unit="INHG"> 28.5 </maxmp>            <!-- EST: unsupercharged -->
+  <displacement unit="IN3"> 919.8 </displacement>
+  <maxhp> 110 </maxhp>
+  <cycles> 4 </cycles>
+  <idlerpm> 300 </idlerpm>                     <!-- EST -->
+  <maxrpm> 1200 </maxrpm>
+  <sparkfaildrop> 0.1 </sparkfaildrop>
+  <volumetric-efficiency> 0.802 </volumetric-efficiency> <!-- EST: tuned to rated power -->
+  <bsfc unit="LBS/HP*HR"> 0.56 </bsfc>         <!-- EST -->
+  <stroke unit="IN"> 6.693 </stroke>
+  <bore unit="IN"> 4.409 </bore>
+  <cylinders> 9 </cylinders>
+  <compression-ratio> 4.8 </compression-ratio> <!-- EST -->
+</piston_engine>

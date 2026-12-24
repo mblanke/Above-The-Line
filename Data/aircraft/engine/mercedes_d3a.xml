@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Mercedes D.III/D.IIIa, 160 to 175 hp water-cooled inline six. Bore 140 mm, stroke 160 mm, 1400 rpm. -->
+<piston_engine name="mercedes_d3a">
+  <minmp unit="INHG"> 10.0 </minmp>            <!-- EST -->
+  <maxmp unit="INHG"> 28.5 </maxmp>            <!-- EST: unsupercharged -->
+  <displacement unit="IN3"> 901.8 </displacement>
+  <maxhp> 170 </maxhp>
+  <cycles> 4 </cycles>
+  <idlerpm> 300 </idlerpm>                     <!-- EST -->
+  <maxrpm> 1400 </maxrpm>
+  <sparkfaildrop> 0.1 </sparkfaildrop>
+  <volumetric-efficiency> 0.989 </volumetric-efficiency> <!-- EST: tuned to rated power -->
+  <bsfc unit="LBS/HP*HR"> 0.53 </bsfc>         <!-- EST -->
+  <stroke unit="IN"> 6.299 </stroke>
+  <bore unit="IN"> 5.512 </bore>
+  <cylinders> 6 </cylinders>
+  <compression-ratio> 4.64 </compression-ratio> <!-- EST -->
+</piston_engine>

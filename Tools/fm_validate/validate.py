@@ -114,7 +114,7 @@ def climb(slug: str, top_m: float, ias_kmh: float) -> float:
 
 
 def best_climb(slug: str, top_m: float) -> float:
-    return min(climb(slug, top_m, v) for v in (95, 100, 105, 110, 115))
+    return min(climb(slug, top_m, v) for v in (95, 100, 105, 110, 115, 120, 125))
 
 
 def gyro_moment(slug: str, yaw_rate: float) -> float:
@@ -132,12 +132,13 @@ def gyro_moment(slug: str, yaw_rate: float) -> float:
     return out[0] - out[1]
 
 
-MEASURE = {
-    "power_0m_hp": lambda s: power(s, 0),
-    "vmax_0m_kmh": lambda s: vmax(s, 0),
-    "vmax_3048m_kmh": lambda s: vmax(s, 3048),
-    "climb_3048m_s": lambda s: best_climb(s, 3048),
-}
+MEASURE = {"power": power, "vmax": vmax, "climb": best_climb}
+
+
+def measure(slug: str, metric: str) -> float:
+    """metric is kind_heightm_unit, such as vmax_3000m_kmh."""
+    kind, height, _unit = metric.split("_")
+    return MEASURE[kind](slug, float(height.removesuffix("m")))
 
 
 def main(arg: str = "all") -> int:
@@ -158,7 +159,7 @@ def main(arg: str = "all") -> int:
             print(f"{head}{'':>17}  FAIL no flight model")
             failed += 1
             continue
-        got = MEASURE[metric](slug)
+        got = measure(slug, metric)
         delta = 100 * (got / float(r["target"]) - 1)
         ok = abs(delta) <= tol and r["source_ref"] != "UNSOURCED"
         failed += not ok

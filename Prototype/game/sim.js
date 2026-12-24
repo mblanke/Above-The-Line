@@ -1,6 +1,7 @@
 // Flight, guns, damage and pilot AI. No graphics here, so Node can test it.
 // SI units. Body axes: x forward, y right, z down. World axes: north, east, down.
-// Camel numbers mirror Data/aircraft/sopwith_camel. Albatros and every structural limit are ESTIMATES.
+// Camel, Nieuport 17 and Albatros D.III performance mirrors Data/aircraft. Albatros D.V, two-seaters, handling and every
+// structural limit are ESTIMATES.
 
 export const G = 9.80665;
 const LIFT = [[-1.57,0],[-.4,-.75],[-.24,-.85],[-.2,-.6],[0,.25],[.2,1.07],[.25,1.24],[.28,1.28],[.33,1.08],[.5,.85],[1.57,0]];
@@ -20,6 +21,18 @@ export const TYPES = {
     cd0: .0458, cma: -.3, cmq: -11, cmde: -.85, cnb: .045, clda: .12, clp: -.44,
     D: 2.62, rotor: 9, spins: false, hpPerRpm: .1285, idle: .25,
     gUlt: 6, gNeg: -2.5, vne: 260, rounds: 1000, qMax: .95, pMax: 1.45,
+  },
+  nieuport: {
+    name: 'Nieuport 17', S: 14.75, b: 8.16, c: 1.23, m: 560, I: [583, 447, 868],
+    cd0: .0686, ki: .6012, cma: -.16, cmq: -9, cmde: -.7, cnb: .02, clda: .125, clp: -.44,
+    D: 2.55, rotor: 14.5, spins: true, hpPerRpm: .0917, idle: .18,
+    gUlt: 5.8, gNeg: -2.5, vne: 250, rounds: 97, drums: 2, qMax: 1.15, pMax: 1.8,
+  },
+  albatros_d3: {
+    name: 'Albatros D.III', S: 20.9, b: 9.05, c: 1.5, m: 908, I: [1112, 1302, 2169],
+    cd0: .06, ki: .8782, cma: -.3, cmq: -11, cmde: -.85, cnb: .045, clda: .115, clp: -.44,
+    D: 2.588, rotor: 9, spins: false, hpPerRpm: .1274, idle: .25,
+    gUlt: 5.8, gNeg: -2.5, vne: 255, rounds: 1000, qMax: .95, pMax: 1.4,
   },
 };
 
@@ -97,7 +110,7 @@ export class Aircraft {
     const { e, a, r } = this.surf, de = e * .44, da = a * .35, dr = r * .44, bi = t.b / (2 * V), ci = t.c / (2 * V), [p, q, y] = this.w;
     const wing = this.broken ? .42 : 1;
     let CL = look(LIFT, clamp(al, -1.57, 1.57)) * wing + 3 * ci * q + .25 * de;
-    const CD = t.cd0 + look(DRAG, clamp(al, -1.57, 1.57)) + (this.broken ? .12 : 0), CY = -.45 * be;
+    const CD = t.cd0 + look(DRAG, clamp(al, -1.57, 1.57)) * (al > -.35 && al < .35 ? t.ki || 1 : 1) + (this.broken ? .12 : 0), CY = -.45 * be;
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
     const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
