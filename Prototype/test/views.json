@@ -204,5 +204,33 @@
    "hour": "early",
    "cover": 0.4
   }
+ },
+ "grandplace": {
+  "at": [
+   -3000,
+   -500,
+   330
+  ],
+  "bearing": 248,
+  "pitch": -17,
+  "weather": {
+   "cover": 0.3
+  }
+ },
+ "cathedral": {
+  "at": [
+   -2700,
+   -2300,
+   260
+  ],
+  "bearing": 140,
+  "pitch": -14,
+  "near": 20,
+  "livery": "baron",
+  "turn": 50,
+  "bank": 20,
+  "weather": {
+   "cover": 0.35
+  }
  }
 }

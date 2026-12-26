@@ -15,11 +15,12 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 ## Then
 - [x] **Engines in detail** (26 December). Real engine types with moving parts, exhaust smoke, and observers who turn with their guns: `Models/ENGINES.md`.
 - [ ] **5b. Guns and engines checked** against drawings or museum photographs (Spandau and Lewis first).
-- [ ] **6. The German side of April 1917.** Jasta 11, sourced like 60 Squadron's missions. Every mission marked documented, reconstructed or generated.
+- [x] **6. The German side of April 1917.** Jasta 11, sourced like 60 Squadron's missions. Every mission marked documented, reconstructed or generated.
 - [ ] **7. Aircraft outlines** checked against period or museum drawings from three sides. Order: Nieuport 17, Albatros D.III, B.E.2c, DFW C.V, Camel, Albatros D.V.
-- [ ] **8. Remove post-1917 ground** (motorways, high-speed line, quarries, later heaps): `Data/terrain/modern.csv`.
+- [x] **8. Remove post-1917 ground** (motorways, high-speed line, quarries, later heaps): `Data/terrain/modern.csv`.
 - [ ] **9. Real trenches**, traced from the 1917 maps (National Library of Scotland, CC-BY; want edition 6A of sheet 51B.NW).
-- [ ] **10. Streets that match the 1950s photos**, once those are downloaded.
+- [x] **10. Streets that match the 1950s photos**: `Prototype/game/houses.json`, 148,678 houses dated before 1932 in 255 places. It includes some rebuilding of the 1920s, so mining towns are larger than in 1917.
+- [x] **11. Mission recorder**, as in the 1990 game: `Prototype/game/recorder.js`, tested by `test/recorder.test.mjs` and `test/film.cjs`.
 
 ## Only Marc-Andre can answer
 - How does it fly? What felt wrong goes in `docs/feel-log.md`.
