@@ -2,6 +2,7 @@
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
 // Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights replace GRID.
 import { PLACES } from './places.js';
+import { MEASURED } from './heights.js';
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = 50000, CELL = 125, ORIGIN = [50.32, 2.8];
@@ -62,7 +63,7 @@ function rough(n, e) {
   return z;
 }
 const M = SIZE / CELL + 1; let GRID = null;
-export const grid = () => { if (GRID) return GRID; GRID = new Float32Array(M * M);  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) GRID[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return GRID; };       // rows run north to south, like the drawn mesh
+export const grid = () => { if (GRID) return GRID; GRID = new Float32Array(M * M); if (MEASURED) { const b = atob(MEASURED); for (let i = 0; i < M * M; i++) GRID[i] = ((b.charCodeAt(i * 2) | b.charCodeAt(i * 2 + 1) << 8) << 16 >> 16) / 10; return GRID; }  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) GRID[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return GRID; };       // rows run north to south, like the drawn mesh
 export const height = (n, e) => {                                                  // the same triangles the screen draws, so wheels meet the ground
   const g = grid(), u = Math.max(0, Math.min(M - 1.001, (e + SIZE / 2) / CELL)), v = Math.max(0, Math.min(M - 1.001, (SIZE / 2 - n) / CELL)), i = Math.floor(u), j = Math.floor(v), x = u - i, y = v - j, k = j * M + i, a = g[k], b = g[k + M], c = g[k + M + 1], d = g[k + 1];
   return x + y <= 1 ? a + x * (d - a) + y * (b - a) : c + (1 - x) * (b - c) + (1 - y) * (d - c);

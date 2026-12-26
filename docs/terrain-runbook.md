@@ -1,0 +1,48 @@
+# Real terrain: download and build
+
+Turns IGN survey data into the ground for the game. Run it on Kronos (Windows) or the MacBook. The cloud workspace can't reach the server.
+Tested only against a stand-in server so far. Step 2 is the first contact with the real one.
+
+**Needs:** Python 3.10 or later, 60 GB free, about 18 GB of download. Everything can be stopped and restarted.
+
+| Step | Kronos, PowerShell, in the `above-the-lines` folder | Expect |
+|---|---|---|
+| 1. Set up | `python -m pip install numpy` then `$env:ATL_TERRAIN = "D:\atl-terrain"` (any drive with room) | `Successfully installed` or `already satisfied` |
+| 2. Test the server | `python Tools\terrain\arras.py probe` | Four lines starting `OK`; the three height lines read about 145 m |
+| 3. Download | `python Tools\terrain\arras.py fetch` | A progress line every 20 tiles, ending `failed 0` |
+| 4. Check | `python Tools\terrain\arras.py check` | Four lines, each `0 missing, 0 damaged` |
+| 5. Build | `python Tools\terrain\arras.py build` | Three `.r16` files, then `OK: Hill 145 reads ...` |
+
+On the MacBook use `python3`, forward slashes, and `export ATL_TERRAIN=~/atl-terrain`.
+`ATL_TERRAIN` lasts only for that window: set it again in a new one.
+
+**If a step fails**
+- `probe` says FAIL for `strip`: the laser survey may not cover Arras yet. Run `fetch core far photo` and carry on; the 1 m ground still works.
+- `fetch` reports failures: run it again. It only asks for what is missing. If the server is slow, add `--jobs 2`.
+
+**Undo:** `git checkout Prototype/game/heights.js` puts the prototype back on modelled ground. Delete the `ATL_TERRAIN` folder to free the disk. Nothing else is changed.
+
+## What you get
+- `unreal/arras_core.r16`: 36.7 x 36.7 km, one height per metre, 36,721 points across.
+- `unreal/arras_strip.r16`: the battlefield, 15.8 km wide, one height per half metre. Surviving craters and trenches at Vimy may show.
+- `unreal/arras_far.r16`: 97 x 97 km at 10 m, for the horizon.
+- `unreal/arras.json`: sizes and position. Import with Z scale 100, X and Y scale 100 (core), 50 (strip), 1000 (far).
+- `Prototype/game/heights.js`: the browser game switches to measured ground.
+- `raw/photo`: air photos from 1950 to 1965, for tracing fields, lanes and woods.
+
+Watch for: a forum report says Unreal 5.7 and 5.8 can repeat one tile across a World Partition landscape on import. If the ground repeats, that is why. Import `arras_far` first as a small trial.
+
+## Still to do by hand
+- Take out post-1917 ground: motorways, the high-speed railway, quarries, later pit heaps. List circles in `Data/terrain/modern.csv` and rebuild. Long banks need a better tool than circles.
+- The 1950s photos are 33 years late. They are a guide for field shapes, not proof of 1917.
+- Trenches come from the 1917 trench maps, traced (see `map-sources.md` in the project).
+
+## Where 20 to 50 GB comes from (estimates, not measurements)
+| Part of the installed game | GB |
+|---|---|
+| Ground heights, 1 m plus 0.5 m on the battlefield | 5 to 8 |
+| Ground colour and material maps | 8 to 15 |
+| Aircraft, about 20 types at hero quality, 4K to 8K textures | 5 to 12 |
+| Towns, ruins, trees, trenches, vehicles | 3 to 8 |
+| Sound, sky, effects, engine | 2 to 4 |
+| **Total** | **23 to 47** |
