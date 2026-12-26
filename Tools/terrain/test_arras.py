@@ -34,7 +34,7 @@ class Server(BaseHTTPRequestHandler):
             return self.reply(200, b"<ServiceException>LayerNotDefined</ServiceException>")
         if busy and int(q["WIDTH"]) != 200:
             return self.reply(500, b"busy")
-        if q["FORMAT"] == "image/jpeg":
+        if q["FORMAT"] == "image/png":
             x0, y0, x1, y1 = (float(v) for v in q["BBOX"].split(","))
             c = (np.arange(int(q["WIDTH"])) + 0.5) / int(q["WIDTH"])
             X, Y = np.meshgrid(x0 + (x1 - x0) * c, y1 - (y1 - y0) * c)
