@@ -1,6 +1,10 @@
 // Where the streets, houses and churches of each town stand. Town positions are real (places.js); street plans are invented in the
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
-import { TOWNS, hash, front, torn } from './country.js';
+import { TOWNS, hash, front, torn, place } from './country.js';
+// Landmarks drawn one by one in landmarks.js. church: it stands in place of the town's church; clear: half length and half width kept free of houses.
+// The cathedral's place is structurae's, the Douai belfry's Wikipedia's; the town hall is read off the 1950s photo, and the abbey towers are placed to within about 100 m
+export const SIGHTS = [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3188, -1659], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.3508, 2.6942), turn: .1, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.3678, 3.0806), turn: .152, clear: [42, 12], color: 0xcfc3aa }];
+const covered = h => SIGHTS.some(q => { const n = h.n - q.at[0], e = h.e - q.at[1], c = Math.cos(q.turn), s = Math.sin(q.turn); return Math.abs(e * c + n * s) < q.clear[0] + 4 && Math.abs(n * c - e * s) < q.clear[1] + 4; });
 export const reach = t => 130 + t.size * 170, ruined = t => { if (t.name === 'Arras' || t.name === 'Lens') return .18; const x = Math.abs(t.at[1] - front(t.at[0])) / (900 + 2400 * torn(t.at[0])); return x < 1 ? 1 - .5 * x : 0; };
 const plans = new Map(); let real = {};
 // Houses where houses really stand (houses.json, from IGN BD TOPO; see docs/terrain-runbook.md). Without that file every town keeps its invented plan
@@ -12,7 +16,10 @@ function surveyed(t, d) {
   return { streets, homes: d.c ? homes.filter(h => Math.hypot(h.n - n0 - c[0], h.e - e0 - c[1]) > 15 * big) : homes, church: { at: [n0 + c[0], e0 + c[1]], turn: c[2], big }, hurt, R: reach(t), core: 0, real: true };
 }
 export function plan(t) {
-  if (plans.has(t)) return plans.get(t); const known = real[t.name]; if (known?.h?.length > 12 * 16) { const out = surveyed(t, known); plans.set(t, out); return out; } const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
+  if (!plans.has(t)) { const P = lay(t); if (SIGHTS.some(q => q.town === t.name)) P.homes = P.homes.filter(h => !covered(h)); if (SIGHTS.some(q => q.town === t.name && q.church)) P.church.hidden = true; } return plans.get(t);
+}
+function lay(t) {
+  const known = real[t.name]; if (known?.h?.length > 12 * 16) { const out = surveyed(t, known); plans.set(t, out); return out; } const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
   const near = TOWNS.filter(q => q !== t).sort((a, b) => Math.hypot(a.at[0] - t.at[0], a.at[1] - t.at[1]) - Math.hypot(b.at[0] - t.at[0], b.at[1] - t.at[1])), arms = []; for (const q of near) { const a = Math.atan2(q.at[0] - t.at[0], q.at[1] - t.at[1]); if (arms.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > .62)) arms.push(a); if (arms.length >= (t.size > 2 ? 8 : t.size > 1.2 ? 5 : 4)) break; }
   arms.forEach((a, i) => { const p = [], L = R * (.75 + h(i) * .5); for (let s = 0; s <= 8; s++) p.push(at(a, L * s / 8, Math.sin(s / 8 * 3.1) * (h(i + 20) - .5) * R * .16)); add(p, t.size > 2 ? 9 : 7); });
   const core = t.size > 2 ? R * (t.size > 4 ? .62 : .6) : 0, a0 = h(30) * 1.57; // old towns: crooked blocks inside the line of the walls

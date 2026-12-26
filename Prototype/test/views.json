@@ -219,18 +219,38 @@
  },
  "cathedral": {
   "at": [
-   -2700,
-   -2300,
-   260
+   -2870,
+   -1640,
+   165
   ],
-  "bearing": 140,
+  "bearing": 226,
   "pitch": -14,
-  "near": 20,
-  "livery": "baron",
-  "turn": 50,
-  "bank": 20,
+  "weather": {
+   "cover": 0.3
+  }
+ },
+ "eloi": {
+  "at": [
+   3420,
+   -7330,
+   205
+  ],
+  "bearing": 275,
+  "pitch": -9,
   "weather": {
    "cover": 0.35
+  }
+ },
+ "douai": {
+  "at": [
+   5180,
+   20010,
+   95
+  ],
+  "bearing": 20,
+  "pitch": -10,
+  "weather": {
+   "cover": 0.3
   }
  }
 }
