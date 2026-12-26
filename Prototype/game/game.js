@@ -3,11 +3,12 @@ import { Pilot, TYPES, air, clamp, dist, sightline } from './sim.js';
 import { Battle, front, ground, west, SIZE } from './battle.js';
 import { Mission, MISSIONS, ROSTER, RANKS, SOURCES, fresh, settle } from './campaign.js';
 import { build } from './kit.js';
-import { dress, buildSky, smokePuff, skyLight, HAZE } from './models.js';
+import { dress, buildSky, skyLight, HAZE } from './models.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
+import { Effects } from './fx.js';
 
 const $ = id => document.getElementById(id), DT = 1 / 120, touch = matchMedia('(pointer:coarse)').matches;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
@@ -20,16 +21,16 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2)); renderer.sh
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .000078);
 const cam = new THREE.PerspectiveCamera(62, 1, .12, 60000), sunDir = new THREE.Vector3(.72, .46, .52).normalize(), camPos = new THREE.Vector3(), camUp = new THREE.Vector3(0, 1, 0);
 scene.add(new THREE.HemisphereLight(0xbfd6e6, 0x857a4c, 1.35)); const sun = new THREE.DirectionalLight(0xffe2b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 120 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
-const P3 = p => new THREE.Vector3(p[1], -p[2], -p[0]), M4 = new THREE.Matrix4();
+const camRight = new THREE.Vector3(); const P3 = p => new THREE.Vector3(p[1], -p[2], -p[0]), M4 = new THREE.Matrix4();
 const toW = (a, v) => { const [w, x, y, z] = a.q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx]; };
 const TB = new Float32Array(300 * 6), tracers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: .9 })); tracers.frustumCulled = false; tracers.geometry.setAttribute('position', new THREE.BufferAttribute(TB, 3)); scene.add(tracers);
-const pmap = smokePuff(), puffs = Array.from({ length: 420 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pmap, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); let pi = 0, shake = 0;
-function puff(pos, color, size, life, grow = 2, vel = [0, .6, 0], strong = .7) { const s = puffs[pi = (pi + 1) % puffs.length]; s.visible = true; s.position.copy(pos); s.material.color.set(color); s.scale.setScalar(size); s.u = { life, max: life, grow, size, vel, strong }; }
+let shake = 0; const fx = new Effects(scene, sunDir, HAZE, .000078, ground, () => air.wind);
+const puff = (...q) => fx.puff(...q);
 const flash = new THREE.PointLight(0xffc36a, 0, 9); scene.add(flash);
 let sky, land, specs, stream = null; const protos = {}, pool = {}, wrecks = [], gas = [];
 const proto = k => protos[k] ||= build(specs[k]).root;
 function body(a) { const list = pool[a.type] ||= []; let m = list.find(x => !x.used); if (!m) { m = dress(proto(a.type), specs[a.type]); list.push(m); scene.add(m.group); } m.used = true; m.group.visible = true; a.look3d = m; return m; }
-function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); for (const p of puffs) p.visible = false; }
+function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); fx.clear(); }
 
 // ---------- what is being flown ----------
 let run = null, me = null, mode = 'menu', view = 0, paused = false, foe = null, seen = {}, best = {}, stick = [0, 0], lookFoe = false, over = 0, sayT = 0, flyby = null;
@@ -98,29 +99,29 @@ function steer(dt) {
 function tick(dt) {
   if (mode !== 'menu') steer(dt); run.step(dt); const quiet = mode === 'menu';
   for (const e of run.b.take()) {
-    const near = p => 1 / (1 + cam.position.distanceToSquared(p) / 2500), a = e.a;
-    if (e.kind === 'shot') { if (!quiet && near(P3(e.by.pos)) > .01) sound.burst(e.by === me ? 1900 : 1500, .07, .5 * near(P3(e.by.pos))); }
-    else if (e.kind === 'hit') { puff(P3(e.p), e.body ? 0x5a5148 : 0xd8c9a2, .5, .5, 3); if (a === me && !quiet) { sound.burst(3200, .09, .8); shake = .5; } }
-    else if (e.kind === 'snap') { const w = proto(a.type).children.find(c => c.name === `wing_lower_${a.broken > 0 ? 'R' : 'L'}`)?.clone(); if (w) { const g = new THREE.Group(); w.position.set(a.broken * -2, 0, -a.look3d.cg); g.add(w); g.position.copy(P3(a.pos)); g.u = { v: P3(a.v).multiplyScalar(.8), s: a.broken }; scene.add(g); wrecks.push(g); } if (!quiet) sound.burst(2600, .7, a === me ? 1 : Math.min(.6, near(P3(a.pos)) * 3)); }
-    else if (e.kind === 'crash') { const p = P3(a.pos); for (let i = 0; i < 22; i++) puff(p.clone().add(new THREE.Vector3((Math.random() - .5) * 9, Math.random() * 6, (Math.random() - .5) * 9)), i % 3 ? 0x2c2722 : 0xff9a3c, 5, 3 + Math.random() * 5, 2.2, [0, 2 + Math.random() * 3, 0]); if (!quiet) sound.burst(500, 1.6, a === me ? 1 : .2); }
-    else if (e.kind === 'archie') { const p = P3(e.at), c = e.side === 'A' ? 0x1a1816 : 0xe9e4d8; for (let i = 0; i < 4; i++) puff(p.clone().add(new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3)), c, 5, 7 + Math.random() * 4, 1.6, [air.wind[1], .3, -air.wind[0]], .85); if (!quiet) { sound.burst(320, .5, Math.min(1, near(p) * 6)); if (e.near < 45 && p.distanceTo(cam.position) < 60) shake = 1; } }
-    else if (e.kind === 'balloon') { if (e.q.burning > 0) { say('The balloon is alight!', 4); if (!quiet) sound.burst(420, 1.8, .7); } }
+    const a = e.a, far = p => cam.position.distanceTo(p), side = p => { const v = p.clone().sub(cam.position).normalize(); return v.dot(camRight); };
+    if (e.kind === 'shot') { if (!quiet) { const p = P3(e.by.pos); sound.shot(far(p), e.by === me, side(p)); } }
+    else if (e.kind === 'hit') { const p = P3(e.p); if (e.body) fx.add(p, 0x5a5148, { size: .2, grow: 1.4, life: .5, alpha: .7, vel: P3(a.v).multiplyScalar(.7).toArray() }); fx.splinters(p, P3(a.v), e.body ? 1 : 2, .25); if (a === me && !quiet) { sound.hit(); shake = .5; } }
+    else if (e.kind === 'snap') { const w = proto(a.type).children.find(c => c.name === `wing_lower_${a.broken > 0 ? 'R' : 'L'}`)?.clone(); if (w) { const g = new THREE.Group(); w.position.set(a.broken * -2, 0, -a.look3d.cg); g.add(w); g.position.copy(P3(a.pos)); if (wreck) g.position.y -= .35; g.u = { v: P3(a.v).multiplyScalar(.8), s: a.broken }; scene.add(g); wrecks.push(g); } fx.splinters(P3(a.pos), P3(a.v), 40, .6); if (!quiet) { if (a === me) sound.snap(); else sound.crash(far(P3(a.pos)) * 1.6, side(P3(a.pos))); } }
+    else if (e.kind === 'crash') { const p = P3(a.pos), v = P3(a.was || [0, 0, 0]); a.fell = 0; a.burns = !!a.fire || v.length() > 38; fx.crash(p, v, a.burns); if (!quiet) { sound.crash(a === me ? 4 : far(p), side(p)); if (a.burns) sound.shell(a === me ? 9 : far(p), side(p)); if (far(p) < 60) shake = 1; } }
+    else if (e.kind === 'archie') { const p = P3(e.at), d = far(p); fx.shell(p, e.side === 'A'); if (!quiet) { sound.shell(d, side(p)); if (e.near < 45 && d < 60) shake = 1; } }
+    else if (e.kind === 'balloon') { if (e.q.burning > 0) { say('The balloon is alight!', 4); const p = P3(e.q.pos); fx.blast(p, 2.4); if (!quiet) sound.shell(far(p) * .7, side(p)); } }
     else if (quiet) continue;
     else if (e.kind === 'contact') say('Enemy scouts. Watch above you.', 3.5); else if (e.kind === 'scouts') say('Scouts coming down on you!', 4); else if (e.kind === 'seen') say('Seen and noted.', 2.5); else if (e.kind === 'home') say(run.b.met || run.def.job === 'balloon' ? 'That will do. Home.' : 'Time to go home.', 4);
     else if (e.kind === 'down' && a !== me) { const own = a.side === me.side, who = a.pilot || TYPES[a.type].name; if (e.by === me) say(`${a.pilot ? a.pilot + ', ' : ''}${TYPES[a.type].name} down. ${a.cause}.`, 5); else if (own && a.pilot && a.landed) say(`${who} is down in a field.`, 4); else if (own && a.pilot) say(`${who} is going down.`, 4); }
   }
   if (clearing > 0 && (clearing -= dt) <= 0) { clearing = 0; me.jam = 0; me.heat = .3; say('Guns clear', 1.5); }
 }
-let smokeT = 0;
+let smokeT = 0, earT = 0;
 function effects(dt) {
-  for (const s of puffs) if (s.visible) { const u = s.u; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = u.life / u.max; s.material.opacity = Math.min(1, k * 1.6) * u.strong; s.scale.setScalar(u.size * (1 + (1 - k) * u.grow)); s.position.x += u.vel[0] * dt; s.position.y += u.vel[1] * dt; s.position.z += u.vel[2] * dt; }
-  for (const a of run.b.planes) if (!a.crashed && (a.fire || a.hp.engine < .55 || a.dead) && Math.random() < dt * 40) { const j = () => (Math.random() - .5) * .6, p = P3(a.pos).add(new THREE.Vector3(j(), j(), j())); puff(p, a.fire ? (Math.random() < .5 ? 0xff8a2a : 0x191512) : 0x6b655e, a.fire ? 1.8 : 1.1, a.fire ? 2.6 : 1.8, 3); } else if (a.crashed && !a.landed && Math.random() < dt * 3) puff(P3(a.pos), 0x25211d, 5, 9, 3, [1.5, 5, .5]);
-  for (const g of gas) { const q = g.q; g.position.copy(P3(q.pos)); g.visible = q.burning < 9; g.line.scale.y = 1; g.line.geometry.setFromPoints([new THREE.Vector3(0, -14, 0), new THREE.Vector3(0, ground(...q.home) + q.pos[2], 0)]); if (q.burning) { g.children[0].scale.setScalar(Math.max(.25, 1 - q.burning * .1)); for (let i = 0; i < 2; i++) if (Math.random() < dt * 60) { const p = g.position.clone().add(new THREE.Vector3((Math.random() - .5) * 20, (Math.random() - .3) * 9, (Math.random() - .5) * 7)); puff(p, Math.random() < .55 ? 0xff7a1e : 0x14100d, 9, 3 + Math.random() * 4, 2.4, [1, 7, 0], .9); } } }
-  if (run.goals && (smokeT -= dt) < 0) { smokeT = .22; for (const g of run.goals) puff(new THREE.Vector3(g.at[1] + Math.random() * 90, ground(g.at[0], g.at[1]) + 8, -g.at[0] + Math.random() * 90), Math.random() < .2 ? 0xff8b3a : 0x3a342f, 26, 16, 3.4, [6 + air.wind[1], 11, 1], .55); }
-  for (const w of wrecks) if (w.visible) { w.u.v.y -= 6 * dt; w.u.v.multiplyScalar(1 - .5 * dt); w.position.addScaledVector(w.u.v, dt); w.rotation.x += 5 * dt; w.rotation.z += 3 * w.u.s * dt; if (w.position.y < 5) w.visible = false; }
+  fx.update(dt, cam);
+  for (const a of run.b.planes) { const p = P3(a.pos); if (!a.crashed) { a.was = a.v; if (a.fire || a.hp.engine < .55 || a.dead) { if (dt) fx.trail(a, p.clone().add(P3(toW(a, [.6, 0, 0]))), P3(a.v), dt, a.fire ? 'fire' : a.hp.engine < .3 ? 'oil' : 'steam'); } else a.trail = null; } else if (!a.landed && a.burns) { a.fell += dt; fx.pyre(p, dt, a.fell); } }
+  for (const g of gas) { const q = g.q; g.position.copy(P3(q.pos)); g.visible = q.burning < 9; g.line.scale.y = 1; g.line.geometry.setFromPoints([new THREE.Vector3(0, -14, 0), new THREE.Vector3(0, ground(...q.home) + q.pos[2], 0)]); if (q.burning) { g.children[0].scale.setScalar(Math.max(.25, 1 - q.burning * .1)); const f = Math.max(0, 1 - q.burning / 9); for (let i = 0; i < 4; i++) if (Math.random() < dt * 50) { const p = g.position.clone().add(new THREE.Vector3((Math.random() - .5) * 20 * f, (Math.random() - .3) * 9 * f, (Math.random() - .5) * 7 * f)); i ? fx.add(p, 0x16120f, { size: 2.2, grow: 4, life: 1.2 + Math.random(), heat: 1.45, cool: 2, vel: [0, 5, 0], drag: .5, lift: 4, alpha: 1 }) : fx.add(p, 0x171310, { size: 3, grow: 3, life: 14 + Math.random() * 8, vel: [0, 6, 0], drag: .4, lift: 1, alpha: .9 }); } } }
+  if (run.goals && (smokeT -= dt) < 0) { smokeT = .22; for (const g of run.goals) fx.add(new THREE.Vector3(g.at[1] + Math.random() * 90, ground(g.at[0], g.at[1]) + 8, -g.at[0] + Math.random() * 90), 0x3a342f, { size: 9, grow: 3.4, life: 26, vel: [2, 9, 1], drag: .05, alpha: .6, heat: Math.random() < .3 ? 1.1 : 0, cool: 14 }); }
+  for (const w of wrecks) if (w.visible && !w.u.down) { w.u.v.y -= 6 * dt; w.u.v.multiplyScalar(1 - .5 * dt); w.position.addScaledVector(w.u.v, dt); w.rotation.x += 5 * dt; w.rotation.z += 3 * w.u.s * dt; const g = ground(-w.position.z, w.position.x) + .3; if (w.position.y < g) { w.position.y = g; w.u.v.set(0, 0, 0); w.u.down = true; w.rotation.set(0, w.rotation.y, .12); } }
   let n = 0; for (const b of run.b.guns.list) if (b.tracer && n < 300) { const p = P3(b.p), v = P3(b.v).normalize(); TB.set([p.x, p.y, p.z, p.x - v.x * 9, p.y - v.y * 9, p.z - v.z * 9], n * 6); n++; } tracers.geometry.setDrawRange(0, n * 2); tracers.geometry.attributes.position.needsUpdate = true;
 }
-function place(a, dt, full) { const g = a.look3d.group, b = v => P3(toW(a, v)); g.visible = !a.crashed || a.landed; M4.makeBasis(b([0, 1, 0]), b([0, 0, -1]), b([-1, 0, 0])); g.quaternion.setFromRotationMatrix(M4); g.position.copy(P3(a.pos)); a.look3d.update(a, dt, full); a.flash = Math.max(0, (a.flash || 0) - dt); }
+function place(a, dt, full) { const g = a.look3d.group, b = v => P3(toW(a, v)); g.visible = true; const wreck = a.crashed && !a.landed; g.scale.set(1, wreck ? .6 : 1, wreck ? .9 : 1); M4.makeBasis(b([0, 1, 0]), b([0, 0, -1]), b([-1, 0, 0])); g.quaternion.setFromRotationMatrix(M4); g.position.copy(P3(a.pos)); a.look3d.update(a, dt, full); a.flash = Math.max(0, (a.flash || 0) - dt); }
 
 const headQ = new THREE.Quaternion();
 function camera(dt) {
@@ -207,8 +208,15 @@ function frame(now) {
   acc += dt; while (acc >= DT) { tick(DT); acc -= DT; if (run.done) break; }
   for (const a of run.b.planes) place(a, dt, a === me && mode !== 'menu' && view === 0 && !me.crashed); effects(dt); camera(dt); hud(dt);
   const c = me.look3d.group.position; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); sky.position.copy(cam.position); stream.update(-cam.position.z, cam.position.x, cam.position.y); const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash); flash.intensity = f ? 14 : 0; if (f) flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -.9])));
-  if (mode !== 'menu') sound.tick(me, false); renderer.render(scene, cam); if (run.done) mode === 'menu' ? menu() : finish();
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion); if (fx.glow > 0) renderer.toneMappingExposure = 1.02 + fx.glow * .06; else renderer.toneMappingExposure = 1.02;
+  if (mode !== 'menu' && (earT -= dt) < 0) { earT = .08; const all = run.b.planes.filter(p => p !== me && !p.crashed).map(p => { const q = P3(p.pos), v = q.clone().sub(cam.position), d = v.length() || 1; v.divideScalar(d); return { ac: p, d, side: v.dot(camRight), pull: -P3(p.v).sub(P3(me.v)).dot(v) }; }).filter(o => o.d < 900).sort((a, b) => a.d - b.d); sound.tick(me, false, all.slice(0, 4), view === 0); } renderer.render(scene, cam); if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 3 && stream.reach > .9) { stream.reach = Math.max(.85, stream.reach * .8); slow = 0; } else if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
 }
 specs = await (await fetch('planes.json')).json(); dress.light = skyLight(renderer, sunDir); sky = buildSky(scene, sunDir); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
-window.atl = { get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west };   // for tests and for Claude Code
+// Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
+function showEffect(what) {
+  paused = true; fx.clear(); const a = run.b.planes.find(p => p !== me), h = ground(1200, 1500), low = what === 'crash' || what === 'pyre'; a.crashed = low; a.landed = false; a.dead = false; a.pos = [1200, 1500, -(low ? h + 1 : h + 420)]; a.v = low ? [0, 0, 0] : [44, 0, 6]; a.fire = what === 'fire' ? 1 : 0; a.trail = null; a.burns = true; a.fell = 0; const c = P3(a.pos), step = 1 / 40; me.look3d.group.visible = false;
+  if (what === 'crash') { a.was = [30, 0, 30]; fx.crash(c, P3(a.was), true); } if (what === 'shell') for (let i = 0; i < 3; i++) fx.shell(c.clone().add(new THREE.Vector3(-16 + i * 17, i * 5 - 4, i * 9)), i !== 1); const n = { fire: 100, shell: 22, crash: 26, pyre: 700 }[what]; for (let i = 0; i < n; i++) { if (what === 'fire') a.pos = a.pos.map((k, j) => k + a.v[j] * step); place(a, step, false); cam.position.copy(P3(a.pos)).add(low ? new THREE.Vector3(17, 6, 24) : new THREE.Vector3(15, 4, 21)); effects(step); }
+  cam.up.set(0, 1, 0); const at = P3(a.pos); cam.lookAt(low ? at.add(new THREE.Vector3(0, what === 'pyre' ? 9 : 4, 0)) : what === 'fire' ? at.add(new THREE.Vector3(0, 0, 9)) : at); sun.target.position.copy(P3(a.pos)); sun.position.copy(P3(a.pos)).addScaledVector(sunDir, 60); sky.position.copy(cam.position); for (let i = 0; i < 400 && stream.update(-cam.position.z, cam.position.x, cam.position.y, 60); i++); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/jpeg', .9);
+}
+window.atl = { get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west, show: showEffect };   // for tests and for Claude Code

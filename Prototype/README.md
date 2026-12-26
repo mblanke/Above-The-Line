@@ -14,6 +14,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/sound.js` | All sound, synthesised |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
+| `game/fx.js`, `sound.js` | Fire, smoke, crashes, shell bursts; engines, guns and wind. No recordings |
+| `test/fx.cjs` | Photographs each effect |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
 | `game/land.js` | Paints it; towns, woods, pit heaps |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
