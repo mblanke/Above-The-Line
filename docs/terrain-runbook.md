@@ -36,7 +36,7 @@ the traced front line and are typical, not surveyed. Tracing the real ones from 
 `ground/photo` holds the 1950 to 1965 air photos, evened out and cut to the same tiles. The game colours them for April and lays the shelled ground over them.
 
 ## Still to do by hand
-- Take out post-1917 ground: motorways, the high-speed railway, quarries, later pit heaps. List circles in `Data/terrain/modern.csv` and rebuild. Long banks need a better tool than circles.
+- Take out post-1917 ground: circles (quarries, later pit heaps) go in `Data/terrain/modern.csv`, strips (motorways, the high-speed railway) in `Data/terrain/modern-lines.csv`. Rebuild after a change.
 - The 1950s photos are 33 years late. They are a guide for field shapes, not proof of 1917.
 - Trenches come from the 1917 trench maps, traced (see `map-sources.md` in the project).
 

@@ -378,6 +378,54 @@ def flatten_modern(a, x, y):
     return a
 
 
+def modern_lines():
+    """Long banks and cuttings made after 1917, from Data/terrain/modern-lines.csv: what,width_m,lat lon,lat lon,..."""
+    f = REPO / "Data" / "terrain" / "modern-lines.csv"
+    out = []
+    for row in f.read_text(encoding="utf-8").splitlines()[1:] if f.exists() else []:
+        if row.strip() and not row.startswith("#"):
+            _, wide, *pts = row.split(",")
+            out.append((float(wide) / 2, np.array([l93(*map(float, p.split())) for p in pts])))
+    return out
+
+
+LINES = None  # modern_lines, read once a build
+
+
+def flatten_lines(a, x, y):
+    """Lay the land straight across motorways and railways: each point takes the height between the two edges of the strip."""
+    for half, pts in LINES or []:
+        gap = half * 1.3
+        best, near, side_x, side_y = np.full(a.shape, np.inf), None, None, None
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            if x.max() < min(ax, bx) - gap or x.min() > max(ax, bx) + gap or y.max() < min(ay, by) - gap or y.min() > max(ay, by) + gap:
+                continue
+            ux, uy = bx - ax, by - ay
+            long = math.hypot(ux, uy)
+            if long < 0.1:
+                continue
+            ux, uy = ux / long, uy / long
+            t = np.clip((x - ax) * ux + (y - ay) * uy, 0, long)
+            fx, fy = ax + t * ux, ay + t * uy
+            d = np.hypot(x - fx, y - fy)
+            if near is None:
+                near, side_x, side_y = np.zeros((3, *a.shape)), np.zeros(a.shape), np.zeros(a.shape)
+            win = d < best
+            across = (x - fx) * -uy + (y - fy) * ux
+            best = np.where(win, d, best)
+            near = np.where(win, np.array([fx, fy, across]), near)
+            side_x, side_y = np.where(win, -uy, side_x), np.where(win, ux, side_y)
+        if near is None or not (hit := best < gap).any():
+            continue
+        fx, fy, across, nx, ny = near[0][hit], near[1][hit], near[2][hit], side_x[hit], side_y[hit]
+        left, right = RIM(fx + nx * gap, fy + ny * gap), RIM(fx - nx * gap, fy - ny * gap)
+        land = right + (left - right) * np.clip((across + gap) / (2 * gap), 0, 1)
+        t = np.clip((gap - best[hit]) / (gap - half), 0, 1)
+        a = a.copy()
+        a[hit] = a[hit] * (1 - t) + np.where(np.isnan(land), a[hit], land) * t
+    return a
+
+
 def encode(a):
     return np.clip(np.round((a + 100) * 100), 0, 65535).astype("<u2")
 
@@ -391,7 +439,8 @@ def build(_):
     if not any((DATA / "raw" / "far").glob("*.f32")) or not any((DATA / "raw" / "core").glob("*.f32")):
         print("Fetch the 'core' and 'far' layers first.")
         return 1
-    global RIM
+    global RIM, LINES
+    LINES = modern_lines()
     RIM = None  # lets go of an earlier build's file: Windows will not open it again while it is in use
     src = {"far": load("far"), "core": load("core")}
     RIM = lambda x, y: sample("far", src["far"], x, y)  # noqa: E731
@@ -422,7 +471,7 @@ def build(_):
                         if k == 0:
                             m = fill(m, sample("core", src["core"], x, y), np.nan)
                         m = fill(m, sample("far", src["far"], x, y))
-                    a = encode(flatten_modern(m, x, y))
+                    a = encode(flatten_modern(flatten_lines(m, x, y), x, y))
                 a.tofile(tile_file(k, i, j))
                 made += 1
             if k < 2 and (i - w) % 16 == 15:

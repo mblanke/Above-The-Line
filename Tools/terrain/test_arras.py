@@ -127,3 +127,12 @@ def tile(k, i, j):
 
 def test_projection():
     assert np.allclose(arras.l93(46.5, 3.0), (700000, 6600000), atol=0.01)
+
+
+def test_motorway_bank_is_levelled(monkeypatch):
+    east, north = np.meshgrid(np.arange(0, 400, 2.0), np.arange(400, 0, -2.0))
+    land = lambda x, y: 50 + 0.05 * x + 0.02 * y  # noqa: E731
+    monkeypatch.setattr(arras, "RIM", land)
+    monkeypatch.setattr(arras, "LINES", [(40.0, np.array([[0.0, 200.0], [200.0, 220.0], [400.0, 200.0]]))])
+    bank = land(east, north) + np.where(abs(north - 210) < 28, 8.0, 0)
+    assert abs(arras.flatten_lines(bank, east, north) - land(east, north)).max() < 0.5
