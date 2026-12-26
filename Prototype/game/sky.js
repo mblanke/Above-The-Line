@@ -36,7 +36,7 @@ const CLOUD = /* glsl */`precision highp float; precision highp sampler3D; unifo
   float cloud(vec3 p, float fine) {
     float h = (p.y - deck.x) / (deck.y - deck.x); if (h <= 0. || h >= 1.) return 0.; float c = amount(p.xz); if (c <= .01) return 0.; vec3 q = p + vec3(drift.x, 0., drift.y); vec4 n = textureLod(noise, q / 3900., 0.);
     float lump = n.g * .62 + n.b * .26 + n.a * .12 + (n.r - .5) * .5, top = mix(.2, 1., c) * (.55 + .7 * n.r), body = smoothstep(0., .05, h) * smoothstep(top, top * .25, h), d = body * (.35 + .65 * c) + lump - 1.03 - .1 * h; if (d <= 0.) return 0.;
-    if (fine > 0.) { vec4 m = textureLod(noise, q / 730., 0.), o = textureLod(noise, q.zxy / 247., 0.); float e = 1. - (m.g * .5 + m.b * .3 + o.g * .2); d -= e * .42 * (1. - smoothstep(0., .5, d)); } return clamp(d * 4.2, 0., 1.);
+    /* knobbly heads, ragged feet */ if (fine > 0.) { vec4 m = textureLod(noise, q / 730., 0.), o = textureLod(noise, q.zxy / 247., 0.); float e = 1. - (m.g * .46 + m.b * .28 + o.g * .16 + o.b * .1), soft = 1. - smoothstep(0., .1, h); e = mix(e, 1. - e, soft * .5); d -= e * .66 * (1. - smoothstep(0., .62, d)); d *= mix(1.7, 1., soft); } return clamp(d * 4.2, 0., 1.);
   }
   float shade(vec3 p, vec3 s) { if (p.y > deck.y || s.y < .05) return 1.; float od = 0.; for (int i = 0; i < 3; i++) { float y = mix(deck.x, deck.y, .1 + float(i) * .16); if (y > p.y) od += cloud(p + s * (y - p.y) / s.y, 0.); } return mix(.16, 1., exp(-od * 2.6)); }`;
 const LOOK = 'uniform mat4 back; uniform vec3 eye; uniform highp sampler2D depth; varying vec2 u; vec3 rayAt(vec2 q, float z) { vec4 p = back * vec4(vec3(q, z) * 2. - 1., 1.); return p.xyz / p.w; }';     // back works from the eye, so far places keep their digits
@@ -51,7 +51,7 @@ const MARCH = /* glsl */`${CLOUD}${AIR}${LOOK} uniform float thick, tick; unifor
     float ph = mix(hg(mu, .62), hg(mu, -.18), .45) + hg(mu, .93) * .06, wide = max((t1 - t0) / float(STEPS), 26.), step = min(wide, 24. + t0 * 4.8 / float(STEPS)), t = t0 + step * jit;
     for (int i = 0; i < STEPS + STEPS / 2; i++) { if (t > t1 || T < .015) break; step = min(wide, 24. + t * 4.8 / float(STEPS)); vec3 p = eye + d * t; float n = cloud(p, t < 16000. ? 1. : 0.);
       if (n > 0.) { float od = 0., q = 34.; vec3 a = p; for (int k = 0; k < LIGHT; k++) { a += s * q; od += cloud(a, k < 2 ? 1. : 0.) * q; q *= 1.75; }
-        float h = (p.y - deck.x) / (deck.y - deck.x), beer = exp(-od * deck.w) * .8 + exp(-od * deck.w * .22) * .28, sugar = 1. - .55 * exp(-n * 9.); vec3 c = sunC * ph * beer * sugar + mix(down, up, .35 + .65 * h) * (.3 + .32 * h) * (1. + wx.r * 1.5);
+        float h = (p.y - deck.x) / (deck.y - deck.x), beer = exp(-od * deck.w) * .8 + exp(-od * deck.w * .22) * .28, sugar = 1. - .55 * exp(-n * 9.); vec3 c = sunC * ph * beer * sugar + mix(down, up, .35 + .65 * h) * (.22 + .34 * h) * (1. + wx.r * 1.5);
         float e = exp(-n * deck.w * step * 1.1), w = T * (1. - e); L += c * w; where += t * w; sum += w; T *= e; t += step; } else t += step * (t > 9000. ? 1.5 : 1.);
     }
     if (sum > 0.) { float far = where / sum, k = clear(d * far, eye.y, thick * .8); L = L * k + hazeAt(d, wx) * sum * (1. - k); } gl_FragColor = vec4(L, T);
