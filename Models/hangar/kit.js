@@ -26,9 +26,33 @@ function paint(w, h, draw) { const c = document.createElement('canvas'); c.width
 const FIN = { linen: [.8, 0], doped: [.6, 0], ply: [.42, 0], wood: [.45, 0], metal: [.38, .7], paint: [.45, .05], dark: [.9, 0], steel: [.4, .75], glass: [.1, .1], rubber: [.95, 0], leather: [.8, 0], blued: [.34, .62], brass: [.3, .85], copper: [.36, .8], alloy: [.42, .65], canvas: [.95, 0], walnut: [.4, 0], jacket: [.48, .35], machined: [.36, .72], enamel: [.4, .1], rust: [.8, .35] };
 const COL = { linen: '#d8c9a0', doped: '#5b5132', ply: '#b98444', wood: '#8a5a2c', metal: '#a3a6a5', paint: '#777f78', dark: '#1b1815', steel: '#4b4f54', glass: '#bcd4da', rubber: '#3a3834', leather: '#5a3c26', blued: '#34383e', brass: '#c39a48', copper: '#b8693f', alloy: '#9aa0a2', canvas: '#b9a980', walnut: '#5e3a20', jacket: '#59605f', machined: '#8f9396', enamel: '#22262a', rust: '#5d4335' };
 
+// Weather and wear, worked out from where each point sits on the aircraft: oil behind the engine, mud from the wheels, sun-faded
+// patches, cloth that sags between its ribs and lets the sun glow through. rib: [first rib, spacing] in metres, for wings only
+const SKIN = { linen: [1, .5], doped: [1, .12], ply: [.55, 0], paint: [.6, 0], metal: [.5, 0] };
+function skin(m, finish, rib) {
+  const [dirt, glow] = SKIN[finish] || []; if (dirt == null) return m; const U = { rib: { value: new THREE.Vector2(...(rib || [0, 0])) }, wear: { value: new THREE.Vector2(dirt, glow) } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vSpan;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = position; vSpan = normalize(normalMatrix * vec3(1., 0., 0.));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vAt, vSpan; uniform vec2 rib, wear; float kh(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float kn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(kh(i), kh(i + vec3(1, 0, 0)), f.x), mix(kh(i + vec3(0, 1, 0)), kh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(kh(i + vec3(0, 0, 1)), kh(i + vec3(1, 0, 1)), f.x), mix(kh(i + vec3(0, 1, 1)), kh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (rib.y > 0.) { float a = abs(vAt.x) - rib.x; if (a > 0.) { float t = fract(a / rib.y); normal = normalize(normal + vSpan * sign(vAt.x) * (1. - 2. * t) * .15 * smoothstep(0., .07, min(t, 1. - t))); } }
+      float grit = kn(vAt * vec3(9., 9., 5.)) * .6 + kn(vAt * 31.) * .4; vec3 cloth = abs(fract(vAt * 640.) - .5); float near1 = clamp(1. - fwidth(vAt.x + vAt.z) * 900., 0., 1.); if (wear.y > 0.) diffuseColor.rgb *= 1. - near1 * .16 * (cloth.x + cloth.z);
+      float along = kn(vec3(vAt.x * 13., vAt.y * 13., vAt.z * .8)), body = 1. - smoothstep(.55, .9, abs(vAt.x)); float oil = body * smoothstep(.42, .75, along) * smoothstep(.3, 1.2, vAt.z) * smoothstep(5.2, 1.6, vAt.z) * (.35 + .65 * smoothstep(.35, -.45, vAt.y)); float mud = smoothstep(-.1, -.75, vAt.y) * smoothstep(.45, .7, grit) * .6;
+      float fade = kn(vAt * 1.7) * .6 + kn(vAt * 4.1) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.33))) * 1.12, (fade - .3) * .3 * wear.x) * (1. + (fade - .5) * .3 * wear.x);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.3, .24, .18), oil * .7 * wear.x); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16, .12, .08), mud * wear.x); diffuseColor.rgb *= 1. - .14 * (grit - .4) * wear.x;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (kn(vAt * vec3(6., 6., 2.)) - .5) * .3, .08, 1.);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        if (wear.y > 0.) reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.05, .95, .7) * max(0., -dot(normal, directionalLights[0].direction)) * wear.y * .16;
+      #endif`); };
+  m.customProgramCacheKey = () => 'skin'; return m;
+}
+
 export function build(spec) {
   seed = 7; const root = new THREE.Group(); root.name = spec.slug; const L = spec.livery || {}, cache = {}, buckets = {}, report = { area: 0, parts: {}, warnings: [] };
-  const material = (finish = 'paint', color, map) => { const key = finish + (color || '') + (map ? map.uuid : ''); return cache[key] ||= Object.assign(new THREE.MeshStandardMaterial({ color: map ? 0xffffff : color || COL[finish] || '#888', roughness: (FIN[finish] || FIN.paint)[0], metalness: (FIN[finish] || FIN.paint)[1], map: map || null, side: THREE.DoubleSide, transparent: finish === 'glass', opacity: finish === 'glass' ? .45 : 1 }), { name: `${finish}_${(color || 'std').replace('#', '')}` }); };
+  const material = (finish = 'paint', color, map, rib) => { const key = finish + (color || '') + (map ? map.uuid : ''); return cache[key] ||= skin(Object.assign(new THREE.MeshStandardMaterial({ color: map ? 0xffffff : color || COL[finish] || '#888', roughness: (FIN[finish] || FIN.paint)[0], metalness: (FIN[finish] || FIN.paint)[1], map: map || null, side: THREE.DoubleSide, transparent: finish === 'glass', opacity: finish === 'glass' ? .45 : 1 }), { name: `${finish}_${(color || 'std').replace('#', '')}` }), finish, rib); };
   // parts go in named nodes; geometry is merged per node and material
   const put = (node, geo, mat) => { const b = buckets[node] ||= new Map(); if (geo.index) geo = geo.toNonIndexed(); for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); if (!geo.attributes.normal) geo.computeVertexNormals(); (b.get(mat) || b.set(mat, []).get(mat)).push(geo); };
   const pivots = {}, hinge = (node, a, b) => { pivots[node] = { at: a.clone(), axis: b.clone().sub(a).normalize() }; };
@@ -79,8 +103,8 @@ export function build(spec) {
       for (let i = 0; i <= N * sub; i++) T.push(y0 + (half - y0) * i / (N * sub)); const fine = []; for (let i = 1; i < 8; i++) fine.push(half - tl * (1 - Math.sin(i / 8 * Math.PI / 2))); const Y = [...T, ...fine, ...(ail ? [ail.from - .006, ail.from + .006, ail.to - .006, ail.to + .006] : [])].sort((a, b) => a - b), J = 6, isA = a => ail && a > ail.from && a < ail.to;
       Y.forEach((a, i) => { for (let j = 0; j <= C; j++) { let c = (j / C) ** 1.25; if (isA(a)) { const h = cut(a); c = j <= J ? h * (j / J) ** 1.25 : h + .012 + (1 - h - .012) * (j - J - 1) / (C - J - 1); } const v = point(a * s, c, f); if (!ail && i % 2 && a < half - tl) v.y -= .012 * f * c * (1 - c); p.push(v.x, v.y, v.z); uv.push(.5 + a * s / w.span, 1 - c); } if (f > 0 && s > 0 && i) { const A = chordAt(Y[i - 1]), B = chordAt(a); area += (a - Y[i - 1]) * (A[1] - A[0] + B[1] - B[0]); } });
       for (let i = 0; i < Y.length - 1; i++) for (let j = 0; j < C; j++) { const a = i * (C + 1) + j, b = a + C + 1, both = isA(Y[i]) && isA(Y[i + 1]); if (both && j === J) continue; (both && j > J ? ax : ix).push(...(f * s > 0 ? [a, a + 1, b, b, a + 1, b + 1] : [a, b, a + 1, b, b + 1, a + 1])); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); put(`wing_${w.name}_${s > 0 ? 'R' : 'L'}`, g, material('linen', 'wing', maps[f]));
-      if (ail) { const h = g.clone(), node = `aileron_${w.name}_${s > 0 ? 'R' : 'L'}`; h.setIndex(ax); h.computeVertexNormals(); put(node, h, material('linen', 'wing', maps[f])); hinge(node, point((ail.from + .01) * s, cut(ail.from + .01)), point((ail.to - .01) * s, cut(ail.to - .01))); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); put(`wing_${w.name}_${s > 0 ? 'R' : 'L'}`, g, material('linen', 'wing', maps[f], [y0, (half - y0) / N]));
+      if (ail) { const h = g.clone(), node = `aileron_${w.name}_${s > 0 ? 'R' : 'L'}`; h.setIndex(ax); h.computeVertexNormals(); put(node, h, material('linen', 'wing', maps[f], [y0, (half - y0) / N])); hinge(node, point((ail.from + .01) * s, cut(ail.from + .01)), point((ail.to - .01) * s, cut(ail.to - .01))); }
     }
     if (!w.tailplane) report.area += area; count('wing');
   }

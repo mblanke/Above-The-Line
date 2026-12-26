@@ -159,5 +159,37 @@
   "weather": {
    "cover": 0.7
   }
+ },
+ "close": {
+  "at": [
+   3000,
+   -1500,
+   1250
+  ],
+  "bearing": 320,
+  "pitch": -12,
+  "near": 8,
+  "livery": "wolff",
+  "turn": 60,
+  "bank": -15,
+  "weather": {
+   "cover": 0.4
+  }
+ },
+ "under": {
+  "at": [
+   3000,
+   -1500,
+   1250
+  ],
+  "bearing": 100,
+  "pitch": 28,
+  "near": 9,
+  "livery": "lothar",
+  "turn": 50,
+  "bank": 10,
+  "weather": {
+   "cover": 0.3
+  }
  }
 }
