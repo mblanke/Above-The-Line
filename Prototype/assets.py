@@ -12,10 +12,18 @@ USED = {
     "albatros_d3": "albatros_d3",
     "be2c": "raf_be2c",
     "dfw": "dfw_c5",
+    "fe2b": "raf_fe2b",
+    "bristol": "bristol_f2b",
+    "strutter": "sopwith_1_5_strutter",
+    "re8": "raf_re8",
+    "spad": "spad_vii",
+    "triplane": "sopwith_triplane",
     "balloon": "drachen_balloon",
 }
 models = HERE.parent / "Models"
 specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
+# 19 Squadron's SPADs were French-built and wore British roundels
+specs["spad"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.
 for spec in specs.values():
     for seat in spec.get("cockpits", []):

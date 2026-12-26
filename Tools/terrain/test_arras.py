@@ -40,7 +40,7 @@ class Server(BaseHTTPRequestHandler):
             X, Y = np.meshgrid(x0 + (x1 - x0) * c, y1 - (y1 - y0) * c)
             dull = 60 if int(x0 // 510) % 2 else 0  # every other photo is darker
             f = io.BytesIO()
-            Image.fromarray((fields(X, Y) * 0.6 + 80 - dull).astype("u1")).save(f, "JPEG", quality=95)
+            Image.fromarray((fields(X, Y) * 0.6 + 80 - dull).astype("u1")).save(f, "PNG")
             return self.reply(200, f.getvalue())
         x0, y0, x1, y1 = (float(v) for v in q["BBOX"].split(","))
         w, h = int(q["WIDTH"]), int(q["HEIGHT"])

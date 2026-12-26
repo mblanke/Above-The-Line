@@ -39,13 +39,50 @@ export const TYPES = {
     name: 'B.E.2c', S: 36.8, b: 11.23, c: 1.7, m: 970, I: [1900, 1800, 3300], big: 1.3,
     cd0: .04, ki: .8, cma: -.5, cmq: -12, cmde: -.9, cnb: .05, clda: .09, clp: -.45,
     D: 2.42, rotor: 9, spins: false, hpPerRpm: .076, idle: .25,
-    gUlt: 5, gNeg: -2, vne: 215, rounds: 0, qMax: .5, pMax: .7, gunner: { x: -.6, z: -1.1, arc: .3, spread: .03 },
+    gUlt: 5, gNeg: -2, vne: 215, rounds: 0, qMax: .5, pMax: .7, gunner: { x: -.6, z: -1.1, arc: .3, spread: .055 },
   },
   dfw: {
     name: 'DFW C.V', S: 41.52, b: 13.27, c: 1.75, m: 1430, I: [3200, 3000, 5600], big: 1.4,
     cd0: .042, ki: .85, cma: -.45, cmq: -12, cmde: -.9, cnb: .05, clda: .1, clp: -.45,
     D: 2.7, rotor: 11, spins: false, hpPerRpm: .148, idle: .25,
-    gUlt: 5, gNeg: -2, vne: 240, rounds: 0, qMax: .6, pMax: .85, gunner: { x: -2.2, z: -.9, arc: -.1, spread: .036 },
+    gUlt: 5, gNeg: -2, vne: 240, rounds: 0, qMax: .6, pMax: .85, gunner: { x: -2.2, z: -.9, arc: -.1, spread: .056 },
+  },
+  // The British machines of April 1917 that Jasta 11 met. Speed, climb, weight and power are published figures (docs/fm-types.md); handling is estimated.
+  fe2b: {
+    name: 'F.E.2b', S: 45.89, b: 14.56, c: 1.68, m: 1378, I: [4300, 2600, 6200], big: 1.4, pusher: true,
+    cd0: .0413, ki: .8284, cma: -.4, cmq: -12, cmde: -.9, cnb: .05, clda: .1, clp: -.45,
+    D: 2.75, rotor: 11, spins: false, hpPerRpm: .1366, idle: .25,
+    gUlt: 5.5, gNeg: -2, vne: 225, rounds: 0, qMax: .75, pMax: .95, gunner: { x: 1.6, z: -1.1, front: true, arc: 1, spread: .044 },
+  },
+  bristol: {
+    name: 'Bristol F.2A', S: 36.2, b: 11.96, c: 1.68, m: 1240, I: [2300, 2000, 3900], big: 1.25,
+    cd0: .0403, ki: .4745, cma: -.32, cmq: -11, cmde: -.85, cnb: .045, clda: .11, clp: -.45,
+    D: 2.95, rotor: 12, spins: false, hpPerRpm: .1691, idle: .25,
+    gUlt: 5.8, gNeg: -2.5, vne: 270, rounds: 500, gun: { n: 1, y: 0, z: -.6, x: 1.6, rate: .11, up: -5 }, qMax: .85, pMax: 1.1, gunner: { x: -1.9, z: -.95, arc: -.05, spread: .046 },
+  },
+  strutter: {
+    name: 'Sopwith 1½ Strutter', S: 32.14, b: 10.21, c: 1.68, m: 975, I: [1300, 1300, 2300], big: 1.15,
+    cd0: .038, ki: .4786, cma: -.25, cmq: -10, cmde: -.8, cnb: .035, clda: .11, clp: -.44,
+    D: 2.7, rotor: 17.6, spins: true, hpPerRpm: .1156, idle: .18,
+    gUlt: 5.2, gNeg: -2.3, vne: 240, rounds: 400, gun: { n: 1, y: 0, z: -.63, x: 1.6, rate: .11, up: -5 }, qMax: .8, pMax: 1.05, gunner: { x: -1.9, z: -.95, arc: -.05, spread: .05 },
+  },
+  re8: {
+    name: 'R.E.8', S: 35.07, b: 12.98, c: 1.68, m: 1215, I: [2700, 2100, 4400], big: 1.3,
+    cd0: .0328, ki: 1.1081, cma: -.5, cmq: -12, cmde: -.9, cnb: .05, clda: .09, clp: -.45,
+    D: 2.8, rotor: 10, spins: false, hpPerRpm: .1264, idle: .25,
+    gUlt: 4.8, gNeg: -2, vne: 215, rounds: 0, qMax: .5, pMax: .7, gunner: { x: -2, z: -.95, arc: -.05, spread: .054 },
+  },
+  spad: {
+    name: 'SPAD VII', S: 17.85, b: 7.82, c: 1.33, m: 705, I: [640, 640, 1120],
+    cd0: .0486, ki: .886, cma: -.22, cmq: -10, cmde: -.8, cnb: .035, clda: .12, clp: -.44,
+    D: 2.45, rotor: 9, spins: false, hpPerRpm: .1054, idle: .22,
+    gUlt: 7, gNeg: -3, vne: 320, rounds: 500, gun: { n: 1, y: 0, z: -.63, x: 1.6, rate: .11, up: -5 }, qMax: 1, pMax: 1.6,
+  },
+  triplane: {
+    name: 'Sopwith Triplane', S: 21.5, b: 8.08, c: .99, m: 699, I: [640, 600, 1100],
+    cd0: .0359, ki: .7, cma: -.14, cmq: -9, cmde: -.7, cnb: .025, clda: .13, clp: -.44,
+    D: 2.59, rotor: 17.6, spins: true, hpPerRpm: .1053, idle: .18,
+    gUlt: 5.8, gNeg: -2.5, vne: 270, rounds: 500, gun: { n: 1, y: 0, z: -.6, x: 1.5, rate: .11, up: -5 }, qMax: 1.15, pMax: 1.8,
   },
 };
 
@@ -207,7 +244,7 @@ export class Guns {
           else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing = true;
         }
         if (inside.length || (wing && this.rand() < .6)) {
-          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, x, b.by); hit?.(ac, b.p, inside.length > 0);
+          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, ac.t.pusher ? -.3 - x : x, b.by); hit?.(ac, b.p, inside.length > 0);
         }
         if (b.life <= 0) break;
       }
@@ -247,6 +284,7 @@ export class Pilot {
       const e = (1 - this.skill) * .085; this.aim = [(this.rand() - .5) * e, (this.rand() - .5) * e];
       this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 && rel[0] > 0 ? 'break' : 'attack';
     }
+    if (foe !== this.on || R > 330) { this.close = false; this.on = foe; } else if (R < 155 && rel[0] > 0) this.close = true;       // below it and near enough: now pull up and shoot
     this.turn = foe.v.map((k, i) => clamp((k - (this.was?.[i] ?? k)) / dt, -40, 40)); this.was = [...foe.v];
     let roll, pull;
     const g = a.alt - floor, sink = a.v[2], pullout = sink * sink / (2 * 14) + 90;
@@ -254,7 +292,7 @@ export class Pilot {
       roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0;
       if (g < 110 && sink > 5) pull = Math.max(pull, .8);
       if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05);
-    } else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * .85) {                               // too fast for the wings: ease out, throttle back
+    } else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? .7 : .85)) {                               // too fast for the wings: ease out, throttle back
       roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? .75 : 0; a.throttle = 0;
     } else if (this.mode === 'home' || this.mode === 'extend') {
       roll = -a.phi * 1.2; pull = clamp((this.mode === 'home' ? .06 : -.12) - a.th, -.4, .4);
@@ -264,7 +302,7 @@ export class Pilot {
     else {
       const muzzle = a.t.gun ? .005 - .6 / Math.max(R, 40) : .007, tof = R / 720, lead = foe.pos.map((k, i) => k + (foe.v[i] - a.v[i]) * tof - (i === 2 ? 4.9 * tof * tof : 0) + this.skill * .5 * this.turn[i] * tof * tof);
       // from far off, cut the corner; close in, point the guns
-      const t2 = clamp((R - 200) / 60, 0, 6), goal = R > 260 ? foe.pos.map((k, i) => k + foe.v[i] * t2 * .7) : lead, d = a.local(goal), m = Math.hypot(...d);
+      const t2 = clamp((R - 200) / 60, 0, 6), goal = R > 260 ? foe.pos.map((k, i) => k + foe.v[i] * t2 * .7) : lead, under = foe.t?.gunner && !this.close && R < 380 && g > 250 ? R * .38 : 0, d = a.local(under ? [goal[0], goal[1], goal[2] + under] : goal), m = Math.hypot(...d);   // two-seaters: come up from below, out of the observer's sight
       const yb = d[1] / m + this.aim[0], zb = -d[2] / m + this.aim[1] + muzzle, off = Math.acos(clamp(d[0] / m));
       if (off > .14) {
         const err = Math.atan2(yb, zb); roll = clamp(err * 1.7);
@@ -274,11 +312,12 @@ export class Pilot {
       const range = 140 + 160 * this.skill, g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - .5) < 2.6 + (1 - this.skill) * 2 + R * .006;
       if (off > .14) s.yaw = 0;
-      if (R < 60 + 90 * this.skill && a.speed > foe.speed + 2) a.throttle = .25;
+      if (R < 60 + 90 * this.skill && a.speed > foe.speed + (foe.t?.gunner ? R * .06 : 2)) a.throttle = .25;
     }
     // a good pilot spends speed only when it buys a shot
     if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, .65));
-    if (a.stress > .72) pull = Math.min(pull, clamp((.95 - a.stress) * 2, 0, 1));
+    // spare the wings when it is the load that strains them; when it is the speed, pulling out is the cure
+    const load = a.nz / (a.t.gUlt * (.45 + .55 * a.hp.spar)); if (load > .72) pull = Math.min(pull, clamp((.95 - load) * 2, 0, 1));
     if (a.speed * 3.6 > a.t.vne * .72) a.throttle = Math.min(a.throttle, .4);
     if (a.jam && this.rand() < dt * .12) a.jam = 0;
     const k = Math.min(1, dt * (5 + 6 * this.skill)); s.roll += (clamp(roll) - s.roll) * k; s.pitch += (clamp(pull) - s.pitch) * k;

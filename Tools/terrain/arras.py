@@ -11,6 +11,7 @@ Needs Python 3.10+, numpy and Pillow. Source: IGN, Licence Ouverte 2.0. Credit "
 """
 
 import argparse
+import io
 import concurrent.futures as cf
 import json
 import math
@@ -136,14 +137,26 @@ def request(server_name, layer, x, y, style):
         BBOX=f"{x},{y},{x + size},{y + size}",
         WIDTH=px,
         HEIGHT=px,
-        FORMAT="image/x-bil;bits=32" if height else "image/jpeg",
+        FORMAT="image/x-bil;bits=32" if height else "image/png",
     )
     req = urllib.request.Request(
         f"{WMS}?{urllib.parse.urlencode(q)}",
         headers={"User-Agent": "above-the-lines-terrain/1"},
     )
     with urllib.request.urlopen(req, timeout=180) as r:
-        return r.read()
+        data = r.read()
+    return data if height else as_jpeg(data)
+
+
+def as_jpeg(data):
+    """The server will not write its one-band grey photos as JPEG, so ask for PNG and keep them as JPEG here."""
+    from PIL import Image
+
+    if data[:4] != b"\x89PNG":
+        raise ValueError("not a PNG: " + repr(data[:300]))
+    out = io.BytesIO()
+    Image.open(io.BytesIO(data)).convert("L").save(out, "JPEG", quality=92)
+    return out.getvalue()
 
 
 def problem(layer, data):
