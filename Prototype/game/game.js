@@ -5,12 +5,13 @@ import { Mission, MISSIONS, ROSTER, RANKS, SOURCES, fresh, settle } from './camp
 import { build } from './kit.js';
 import { dress, buildSky, smokePuff, HAZE } from './models.js';
 import { buildLand } from './land.js';
+import { openGround } from './stream.js';
 import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id), DT = 1 / 120, touch = matchMedia('(pointer:coarse)').matches;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
-const store = { set: v => write('atl', v) }, opt = Object.assign({ mine: 'nieuport', size: '1', skill: '.6', foes: 'real', control: touch ? 'touch' : 'mouse', assist: 'yes', axes: null }, read('atl', {}));
+const store = { set: v => write('atl', v) }, opt = Object.assign({ mine: 'nieuport', size: '1', skill: '.6', foes: 'real', control: touch ? 'touch' : 'mouse', assist: 'yes', detail: touch ? '4' : '2', axes: null }, read('atl', {}));
 let war = read('atl_campaign', null); const save = () => write('atl_campaign', war);
 
 // ---------- the world ----------
@@ -25,7 +26,7 @@ const TB = new Float32Array(300 * 6), tracers = new THREE.LineSegments(new THREE
 const pmap = smokePuff(), puffs = Array.from({ length: 420 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pmap, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); let pi = 0, shake = 0;
 function puff(pos, color, size, life, grow = 2, vel = [0, .6, 0], strong = .7) { const s = puffs[pi = (pi + 1) % puffs.length]; s.visible = true; s.position.copy(pos); s.material.color.set(color); s.scale.setScalar(size); s.u = { life, max: life, grow, size, vel, strong }; }
 const flash = new THREE.PointLight(0xffc36a, 0, 9); scene.add(flash);
-let sky, land, specs; const protos = {}, pool = {}, wrecks = [], gas = [];
+let sky, land, specs, stream = null; const protos = {}, pool = {}, wrecks = [], gas = [];
 const proto = k => protos[k] ||= build(specs[k]).root;
 function body(a) { const list = pool[a.type] ||= []; let m = list.find(x => !x.used); if (!m) { m = dress(proto(a.type), specs[a.type]); list.push(m); scene.add(m.group); } m.used = true; m.group.visible = true; a.look3d = m; return m; }
 function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); for (const p of puffs) p.visible = false; }
@@ -194,19 +195,20 @@ function ending() {
 }
 $('camp').onclick = brief; $('next').onclick = brief; $('newc').onclick = () => { if ($('newc').dataset.sure) { war = null; save(); try { localStorage.removeItem('atl_campaign'); } catch { /* fine */ } delete $('newc').dataset.sure; set($('newc'), 'Start again'); $('whobox').hidden = false; drawMenu(); } else { $('newc').dataset.sure = 1; set($('newc'), 'Sure? This erases the month'); } };
 $('whobox').hidden = !!war;
-for (const id of ['mine', 'size', 'skill', 'foes', 'control', 'assist']) { const box = $(id), sync = () => { for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id]; if (id === 'control') $('stickset').hidden = opt.control !== 'stick'; }; sync(); box.addEventListener('change', e => { opt[id] = e.target.value; store.set(opt); sync(); }); }
+for (const id of ['mine', 'size', 'skill', 'foes', 'control', 'detail', 'assist']) { const box = $(id), sync = () => { for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id]; if (id === 'control') $('stickset').hidden = opt.control !== 'stick'; }; sync(); box.addEventListener('change', e => { opt[id] = e.target.value; store.set(opt); sync(); if (id === 'detail') reground(); }); }
 let again = null; const go = (kind, make) => { again = () => { start(kind, make); say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6); }; again(); };
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill)); $('free').onclick = () => go('free', () => new Free(opt.mine)); $('again').onclick = () => again(); $('resume').onclick = () => pause(false); for (const b of document.querySelectorAll('.home')) b.onclick = menu;
 function size() { const v = $('view'), w = v.clientWidth, h = v.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 
 let last = performance.now(), acc = 0, slow = 0;
+async function reground() { const old = stream, s = await openGround('ground/', +opt.detail); s.material = old.material; scene.remove(old.group); scene.add(s.group); old.crew.forEach(w => w.terminate()); stream = s; }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; learning(dt); if (paused || document.body.dataset.mode === 'card') return;
   acc += dt; while (acc >= DT) { tick(DT); acc -= DT; if (run.done) break; }
   for (const a of run.b.planes) place(a, dt, a === me && mode !== 'menu' && view === 0 && !me.crashed); effects(dt); camera(dt); hud(dt);
-  const c = me.look3d.group.position; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); sky.position.copy(cam.position); const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash); flash.intensity = f ? 14 : 0; if (f) flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -.9])));
+  const c = me.look3d.group.position; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); sky.position.copy(cam.position); stream.update(-cam.position.z, cam.position.x, cam.position.y); const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash); flash.intensity = f ? 14 : 0; if (f) flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -.9])));
   if (mode !== 'menu') sound.tick(me, false); renderer.render(scene, cam); if (run.done) mode === 'menu' ? menu() : finish();
-  slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
+  slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 3 && stream.reach > .9) { stream.reach = Math.max(.85, stream.reach * .8); slow = 0; } else if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
 }
-specs = await (await fetch('planes.json')).json(); sky = buildSky(scene, sunDir); land = buildLand(scene, touch); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
+specs = await (await fetch('planes.json')).json(); sky = buildSky(scene, sunDir); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
 window.atl = { get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west };   // for tests and for Claude Code

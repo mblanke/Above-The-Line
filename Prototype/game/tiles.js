@@ -1,0 +1,42 @@
+// Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
+// disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
+import { grid, CELL, SIZE, noise, front, torn, WORKS, dugout, sap, rear, PIT, pit } from './country.js';
+export const FULL = 257, sizeOf = k => 128 * 2 ** k;
+const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
+  const u = Math.max(0, Math.min(M - 1.001, (e + SIZE / 2) / CELL)), v = Math.max(0, Math.min(M - 1.001, (SIZE / 2 - n) / CELL)), i = Math.floor(u), j = Math.floor(v), x = u - i, y = v - j, I = [Math.max(0, i - 1), i, i + 1, Math.min(M - 1, i + 2)], r = q => { const o = Math.max(0, Math.min(M - 1, q)) * M; return cub(g[o + I[0]], g[o + I[1]], g[o + I[2]], g[o + I[3]], x); };
+  return cub(r(j - 1), r(j), r(j + 1), r(j + 2), y);
+}
+// Is there anything finer than 4 m to see here? The front, or a rear trench line
+const B = rear.flatMap(t => t.lines.map(l => l.filter((_, i) => i % 12 === 0)));
+export function rich(k, i, j) { const S = sizeOf(k), n = (j + .5) * S, e = (i + .5) * S, R = S * .75; for (let q = -1; q <= 1; q++) if (Math.abs(e - front(n + q * S / 2)) < 1300 + R) return true; if (k < 1) return false; for (const l of B) for (const [a, b] of l) if (Math.abs(a - n) < R + 420 && Math.abs(b - e) < R + 420) return true; return false; }
+
+export async function makeTile(k, i, j, base, measured) {
+  const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
+  if (measured) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); if (b.byteLength !== FULL * FULL * 2) return null; const h = new Uint16Array(b); if (k > 3) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
+  else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } }
+  if (k < 4) dig(z, k, S, c, north, west);
+  const h = new Uint16Array(FULL * FULL); for (let o = 0; o < h.length; o++) h[o] = Math.max(0, Math.min(65535, Math.round((z[o] + 100) * 100))); return h;
+}
+function dig(z, k, S, c, north, west) {
+  const box = (n0, n1, e0, e1, f) => { const y0 = Math.max(0, Math.ceil((north - n1) / c)), y1 = Math.min(256, Math.floor((north - n0) / c)), x0 = Math.max(0, Math.ceil((e0 - west) / c)), x1 = Math.min(256, Math.floor((e1 - west) / c)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f(y * FULL + x, north - y * c, west + x * c); };
+  // shell holes: a bowl with a low lip of thrown earth
+  const s0 = Math.floor((north - S) / PIT) - 1, s1 = Math.floor(north / PIT) + 1, t0 = Math.floor(west / PIT) - 1, t1 = Math.floor((west + S) / PIT) + 1; let near = false; for (let q = 0; q <= 4; q++) { const f = front(north - S * q / 4); if (f > west - 2600 && f < west + S + 2600) near = true; }
+  if (near) for (let a = s0; a <= s1; a++) for (let b = t0; b <= t1; b++) { const p = pit(a, b); if (!p || p.r < c * .9) continue; const R = p.r * 1.7, deep = Math.min(2.6, p.r * .5); box(p.n - R, p.n + R, p.e - R, p.e + R, (o, n, e) => { const d = Math.hypot(n - p.n, e - p.e) / p.r; if (d < 1) z[o] -= deep * (1 - d * d) - deep * .18 * d; else if (d < 1.7) z[o] += deep * .18 * (1.7 - d) / .7; }); }
+  if (c > 2) return; const W = Math.max(1.15, c * .75), lip = W + 2.6, depth = c > 1 ? 1.2 : 2;
+  const cut = new Float32Array(FULL * FULL).fill(99), run = p => { for (let q = 1; q < p.length; q++) { const [a, b] = [p[q - 1], p[q]], n0 = Math.min(a[0], b[0]) - lip, n1 = Math.max(a[0], b[0]) + lip, e0 = Math.min(a[1], b[1]) - lip, e1 = Math.max(a[1], b[1]) + lip; if (n1 < north - S || n0 > north || e1 < west || e0 > west + S) continue; const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y || 1; box(n0, n1, e0, e1, (o, n, e) => { const t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / L)), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < cut[o]) cut[o] = d; }); } };
+  if (near) { const q0 = Math.floor((north - S) / 25) - 2, q1 = Math.ceil(north / 25) + 2; for (const o of WORKS) { const p = []; for (let q = q0; q <= q1; q++) p.push(dugout(o, q)); run(p); } for (let q = Math.floor((north - S - 700) / 230); q <= (north + 700) / 230; q++) run(sap(q)); }
+  for (const t of rear) for (const l of t.lines) run(l);
+  for (let o = 0; o < z.length; o++) { const d = cut[o]; if (d < W) z[o] -= depth * Math.min(1, (W - d) / (W * .3)); else if (d < lip) z[o] += .55 * Math.sin((d - W) / (lip - W) * Math.PI); }
+}
+
+// Vertex positions and normals for a tile, thinned by `st`, with a skirt round the edge
+export const rimOf = m => { const r = []; for (let x = 0; x < m; x++) r.push(x); for (let y = 1; y < m; y++) r.push(y * m + m - 1); for (let x = m - 2; x >= 0; x--) r.push((m - 1) * m + x); for (let y = m - 2; y > 0; y--) r.push(y * m); return r; };
+export function meshOf(h, k, st) {
+  const S = sizeOf(k), m = 256 / st + 1, c = S / 256 * st, rim = rimOf(m), N = m * m + rim.length, P = new Float32Array(N * 3), Q = new Int8Array(N * 4), drop = Math.max(2, S / 60), lift = k < 4 ? 1.25 : 2.4; let lo = 1e9, hi = -1e9;
+  for (let y = 0, o = 0; y < m; y++) for (let x = 0; x < m; x++, o++) {
+    const g = y * st * FULL + x * st, z = h[g] / 100 - 100; if (z < lo) lo = z; if (z > hi) hi = z; P[o * 3] = x * c; P[o * 3 + 1] = z; P[o * 3 + 2] = y * c;
+    const xl = x ? g - st : g, xr = x < m - 1 ? g + st : g, yu = y ? g - st * FULL : g, yd = y < m - 1 ? g + st * FULL : g, dx = (h[xl] - h[xr]) / 100 * lift / (c * (xr - xl) / st), dz = (h[yu] - h[yd]) / 100 * lift / (c * (yd - yu) / st / FULL), L = 127 / Math.hypot(dx, 1, dz); Q[o * 4] = dx * L; Q[o * 4 + 1] = L; Q[o * 4 + 2] = dz * L;
+  }
+  for (let i = 0; i < rim.length; i++) { const o = m * m + i, r = rim[i]; P[o * 3] = P[r * 3]; P[o * 3 + 1] = P[r * 3 + 1] - drop; P[o * 3 + 2] = P[r * 3 + 2]; for (let q = 0; q < 3; q++) Q[o * 4 + q] = Q[r * 4 + q]; } return { P, Q, lo: lo - drop, hi };
+}

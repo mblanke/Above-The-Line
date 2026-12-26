@@ -1,8 +1,7 @@
 // The Arras front as it stood on 8 April 1917. Pure numbers, so tests can use it too.
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
-// Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights replace GRID.
+// Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights are built (Tools/terrain/arras.py); then stream.js answers instead.
 import { PLACES } from './places.js';
-import { MEASURED } from './heights.js';
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = 50000, CELL = 125, ORIGIN = [50.32, 2.8];
@@ -46,6 +45,15 @@ export const WOODS = [[50.3585, 2.829, 700, 260, .5, 1], [50.3745, 2.779, 700, 3
 for (let i = 0; i < 260; i++) { const n = (hash(i, 71) - .5) * SIZE * .97, e = (hash(i, 72) - .5) * SIZE * .97; if (Math.abs(e - front(n)) > 1500 && !TOWNS.some(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 500 * t.size)) WOODS.push({ at: [n, e], l: 90 + hash(i, 73) * 260, w: 60 + hash(i, 74) * 130, t: hash(i, 75) * 3.1, smashed: false }); }       // small copses, invented
 export const HEAPS = ['Lens', 'Liévin', 'Avion', 'Harnes', 'Loos-en-Gohelle', 'Hénin-Liétard', 'Méricourt', 'Billy-Montigny', 'Courrières', 'Dourges', 'Oignies', 'Bully-les-Mines', 'Sallaumines', 'Hersin-Coupigny', 'Mazingarbe', 'Drocourt', 'Waziers', 'Angres'].map((t, i) => { const [n, e] = town(t), a = hash(i, 5) * 6.3, R = 750 + hash(i, 6) * 500; return { at: [n + Math.cos(a) * R, e + Math.sin(a) * R], h: 22 + hash(i, 7) * 26 }; });   // pit heaps at the mining towns: real industry, invented spots
 
+// ---------- the battlefield, dug the same way for the picture and for the ground itself ----------
+export const WORKS = [-1150, -640, -330, -190, -95, 95, 200, 350, 620, 900];       // fire, support and reserve trenches, metres east of the middle of no man's land
+export const dugout = (o, q) => { const n = q * 25; return [n, front(n) + o + (noise(n / 420, o) - .5) * Math.abs(o) * .5 + (q & 1 ? 6 : -6)]; };      // point q of a trench: a kink every 25 m
+export const sap = c => { const out = [], side = c & 1 ? -1 : 1; let n = c * 230 + hash(c, 3) * 150, o = 95; out.push([n, front(n) + side * o]); while (o < 1100) { o += 45; n += (hash(c * 7.3, o) - .5) * 64; out.push([n, front(n) + side * o]); } return out; };  // communication trenches
+export const PIT = 15, pit = (i, j) => {                                                 // the shell hole in one 15 m square, if there is one
+  const n = (i + hash(i + 5, j)) * PIT, m = torn(n), d = Math.abs((j + hash(i, j + 5)) * PIT - front(n)), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0); if (hash(i, j) > odds) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < .3 };
+};
+export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.length; i++) { const [a, b] = [t.p[i - 1], t.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(L / 32); for (let s = 0; s < m; s++) { const q = s / m, z = s % 2 ? 6 : -6, w = (noise((a[0] + (b[0] - a[0]) * q) / 500, 8) - .5) * 160; p.push([a[0] + (b[0] - a[0]) * q + z, a[1] + (b[1] - a[1]) * q + z + w]); } } return { wide: t.name === 'Hindenburg Line', lines: (t.name === 'Hindenburg Line' ? [0, 170] : [0, 110]).map(o => p.map(([n, e]) => [n, e + o])) }; });
+
 // ---------- height ----------
 const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / (x * x + y * y))), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < best) best = d; } return best; };
 export const away = seg;
@@ -63,8 +71,11 @@ function rough(n, e) {
   return z;
 }
 const M = SIZE / CELL + 1; let GRID = null;
-export const grid = () => { if (GRID) return GRID; GRID = new Float32Array(M * M); if (MEASURED) { const b = atob(MEASURED); for (let i = 0; i < M * M; i++) GRID[i] = ((b.charCodeAt(i * 2) | b.charCodeAt(i * 2 + 1) << 8) << 16 >> 16) / 10; return GRID; }  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) GRID[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return GRID; };       // rows run north to south, like the drawn mesh
-export const height = (n, e) => {                                                  // the same triangles the screen draws, so wheels meet the ground
+export const grid = () => { if (GRID) return GRID; GRID = new Float32Array(M * M);  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) GRID[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return GRID; };       // rows run north to south, like the drawn mesh
+export const setGrid = g => { GRID = g; };
+export const live = { height: null };                                               // set when measured ground is on disk
+export const height = (n, e) => {
+  const real = live.height && live.height(n, e); if (real != null) return real;                                                  // the same triangles the screen draws, so wheels meet the ground
   const g = grid(), u = Math.max(0, Math.min(M - 1.001, (e + SIZE / 2) / CELL)), v = Math.max(0, Math.min(M - 1.001, (SIZE / 2 - n) / CELL)), i = Math.floor(u), j = Math.floor(v), x = u - i, y = v - j, k = j * M + i, a = g[k], b = g[k + M], c = g[k + M + 1], d = g[k + 1];
   return x + y <= 1 ? a + x * (d - a) + y * (b - a) : c + (1 - x) * (b - c) + (1 - y) * (d - c);
 };

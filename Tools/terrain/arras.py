@@ -1,17 +1,16 @@
-"""Real ground for the Arras front: downloads it from IGN and turns it into landscapes for Unreal and the prototype.
+"""Real ground for the Arras front: downloads it from IGN and turns it into tiles the game streams from disk.
 
     python Tools/terrain/arras.py plan                 what will be downloaded, and how big
     python Tools/terrain/arras.py probe                ask the server for one tile over Vimy and check its height
     python Tools/terrain/arras.py fetch [layer ...]    download (stop and restart whenever you like)
     python Tools/terrain/arras.py check                look for missing or damaged tiles
-    python Tools/terrain/arras.py build                write the landscapes
+    python Tools/terrain/arras.py build                write the tiles the game reads
 
 Data goes to ATL_TERRAIN (default: a folder "atl-terrain" beside the repo), never into git.
 Needs Python 3.10+ and numpy. Source: IGN, Licence Ouverte 2.0. Credit "IGN" in the game.
 """
 
 import argparse
-import base64
 import concurrent.futures as cf
 import json
 import math
@@ -30,11 +29,12 @@ REPO = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("ATL_TERRAIN", REPO.parent / "atl-terrain"))
 WMS = os.environ.get("ATL_WMS", "https://data.geopf.fr/wms-r/wms")
 VIMY = (50.3795, 2.7735)
-N_QUADS, FAR_QUADS, STRIP_QUADS = (
-    510 * 72,
-    510 * 19,
-    (510 * 62, 510 * 144),
-)  # Unreal World Partition wants 510 x N + 1 points across
+ORIGIN = (50.32, 2.8)  # the game's map is flat, in metres north and east of this point (country.js uses the same numbers)
+KN, KE = 111230.0, 111320 * math.cos(math.radians(ORIGIN[0]))
+CELLS = 256  # quads across a tile; a tile file holds 257 x 257 heights, north-west first
+# Tile ranges as (west, east, south, north): the core in level 4 tiles (2048 m), the strip in level 1 tiles (256 m).
+# ROOT is the coarsest level: 65.5 km tiles, four of them make the world.
+CORE_TILES, STRIP_TILES, ROOT = (-9, 9, -9, 9), (-20, 44, -72, 72), 9
 
 
 def l93(lat, lon):
@@ -58,16 +58,9 @@ def around(lat, lon, w, h, snap):
     return x, y, x + w, y + h
 
 
-CORE = around(
-    50.325, 2.786, N_QUADS, N_QUADS, 10
-)  # 60 Squadron's field to La Brayelle, Lens to Bullecourt
-STRIP = (
-    CORE[0] + 13500,
-    CORE[1],
-    CORE[0] + 29500,
-    CORE[3],
-)  # the shelled ground, front and rear lines
-FAR = around(50.325, 2.786, 100000, 100000, 10)  # what you see on the horizon
+CORE = around(*ORIGIN, 38760, 38760, 10)  # 60 Squadron's field to La Brayelle, Lens to Bullecourt
+STRIP = (CORE[0] + 13800, CORE[1], CORE[0] + 30800, CORE[1] + 39000)  # the shelled ground, front and rear lines
+FAR = around(*ORIGIN, 140000, 140000, 10)  # what you see on the horizon
 
 # step in metres, tile in pixels, bytes per pixel used only for the size estimate
 LAYERS = {
@@ -125,12 +118,7 @@ def tiles(layer):
 
 
 def path_of(name, i, j):
-    return (
-        DATA
-        / "raw"
-        / name
-        / f"{name}_x{i:03d}_y{j:03d}.{'jpg' if LAYERS[name]['kind'] == 'photo' else 'f32'}"
-    )
+    return DATA / "raw" / name / f"{name}_x{i:03d}_y{j:03d}.{'jpg' if LAYERS[name]['kind'] == 'photo' else 'f32'}"
 
 
 def request(server_name, layer, x, y, style):
@@ -161,11 +149,7 @@ def request(server_name, layer, x, y, style):
 def problem(layer, data):
     """Why these bytes are not a good tile, or None."""
     if layer["kind"] == "photo":
-        return (
-            None
-            if data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9"
-            else "not a whole JPEG: " + repr(data[:120])
-        )
+        return None if data[:2] == b"\xff\xd8" and data[-2:] == b"\xff\xd9" else "not a whole JPEG: " + repr(data[:120])
     want = layer["px"] ** 2 * 4
     if len(data) != want:
         return f"{len(data)} bytes, expected {want}: {data[:160]!r}"
@@ -195,11 +179,7 @@ def probe(_):
                     if not why and layer["kind"] == "height":
                         a = np.frombuffer(data, "<f4")
                         top = float(a[(a > -50) & (a < 1000)].max())
-                        why = (
-                            None
-                            if 135 < top < 155
-                            else f"highest ground near Hill 145 reads {top:.1f} m, expected about 145"
-                        )
+                        why = None if 135 < top < 155 else f"highest ground near Hill 145 reads {top:.1f} m, expected about 145"
                         note = f"highest ground {top:.1f} m"
                     else:
                         note = "photo received"
@@ -231,12 +211,8 @@ def plan(_):
         n, b = sizes(key)
         total += b
         x0, y0, x1, y1 = layer["box"]
-        print(
-            f"{key:6} {layer['what']:42} {(x1 - x0) / 1000:5.1f} x {(y1 - y0) / 1000:5.1f} km  {n:5} tiles  {b / 1e9:5.1f} GB"
-        )
-    print(
-        f"{'total':6} {'':42} {'':16}  {'':5}        {total / 1e9:5.1f} GB, into {DATA}"
-    )
+        print(f"{key:6} {layer['what']:42} {(x1 - x0) / 1000:5.1f} x {(y1 - y0) / 1000:5.1f} km  {n:5} tiles  {b / 1e9:5.1f} GB")
+    print(f"{'total':6} {'':42} {'':16}  {'':5}        {total / 1e9:5.1f} GB, into {DATA}")
     return 0
 
 
@@ -245,16 +221,9 @@ def fetch(args):
     keys = args.layer or list(LAYERS)
     missing = [k for k in keys if k not in picks]
     if missing:
-        print(
-            f"No working layer recorded for: {', '.join(missing)}. Run 'probe' first."
-        )
+        print(f"No working layer recorded for: {', '.join(missing)}. Run 'probe' first.")
         return 1
-    jobs = [
-        (k, i, j, x, y)
-        for k in keys
-        for i, j, x, y in tiles(LAYERS[k])
-        if not path_of(k, i, j).exists()
-    ]
+    jobs = [(k, i, j, x, y) for k in keys for i, j, x, y in tiles(LAYERS[k]) if not path_of(k, i, j).exists()]
     if args.limit:
         jobs = jobs[: args.limit]
     need = sum(LAYERS[k]["px"] ** 2 * LAYERS[k]["bpp"] for k, *_ in jobs)
@@ -348,14 +317,8 @@ def load(key):
     out = np.memmap(tmp, "<f4", "w+", shape=(h, w))
     for i, j, *_ in tiles(layer):
         f = path_of(key, i, j)
-        a = (
-            np.fromfile(f, "<f4").reshape(px, px)
-            if f.exists()
-            else np.full((px, px), np.nan, "<f4")
-        )
-        out[j * px : (j + 1) * px, i * px : (i + 1) * px] = np.where(
-            (a > -50) & (a < 1000), a, np.nan
-        )
+        a = np.fromfile(f, "<f4").reshape(px, px) if f.exists() else np.full((px, px), np.nan, "<f4")
+        out[j * px : (j + 1) * px, i * px : (i + 1) * px] = np.where((a > -50) & (a < 1000), a, np.nan)
     return out
 
 
@@ -368,142 +331,101 @@ def sample(key, arr, x, y):
         np.clip(np.floor(v).astype(int), 0, arr.shape[0] - 2),
     )
     p, q = np.clip(u - i, 0, 1), np.clip(v - j, 0, 1)
-    return (arr[j, i] * (1 - p) + arr[j, i + 1] * p) * (1 - q) + (
-        arr[j + 1, i] * (1 - p) + arr[j + 1, i + 1] * p
-    ) * q
+    return (arr[j, i] * (1 - p) + arr[j, i + 1] * p) * (1 - q) + (arr[j + 1, i] * (1 - p) + arr[j + 1, i + 1] * p) * q
 
 
-def fill(a, spare):
-    """Replace holes with the spare heights."""
-    hole = np.isnan(a)
-    if hole.any():
-        a = np.where(hole, spare, a)
-    return np.nan_to_num(a, nan=0.0)
+def fill(a, spare, last=0.0):
+    """Replace holes with the spare heights, and any still left with `last`."""
+    a = np.where(np.isnan(a), spare, a)
+    return np.where(np.isnan(a), last, a)
+
+
+RIM = None  # reads the 10 m ground; set by build
+
+
+def modern():
+    f = REPO / "Data" / "terrain" / "modern.csv"
+    rows = [r for r in f.read_text(encoding="utf-8").splitlines()[1:] if r.strip() and not r.startswith("#")] if f.exists() else []
+    return [(*l93(float(a), float(b)), float(r)) for a, b, r in (row.split(",")[:3] for row in rows)]
 
 
 def flatten_modern(a, x, y):
-    """Take out ground made after 1917: circles listed in Data/terrain/modern.csv, blended to the land around them."""
-    f = REPO / "Data" / "terrain" / "modern.csv"
-    for line in f.read_text(encoding="utf-8").splitlines()[1:] if f.exists() else []:
-        if not line.strip() or line.startswith("#"):
+    """Take out ground made after 1917: circles in Data/terrain/modern.csv, blended to the land just outside them."""
+    for cx, cy, r in modern():
+        if x.max() < cx - r * 1.3 or x.min() > cx + r * 1.3 or y.max() < cy - r * 1.3 or y.min() > cy + r * 1.3:
             continue
-        lat, lon, r = (float(v) for v in line.split(",")[:3])
-        cx, cy = l93(lat, lon)
-        cols, rows = (
-            np.flatnonzero(np.abs(x - cx) < r * 1.3),
-            np.flatnonzero(np.abs(y - cy) < r * 1.3),
-        )
-        if not cols.size or not rows.size:
-            continue
-        box = np.s_[rows[0] : rows[-1] + 1, cols[0] : cols[-1] + 1]
-        X, Y = np.meshgrid(
-            x[cols[0] : cols[-1] + 1] - cx, y[rows[0] : rows[-1] + 1] - cy
-        )
-        d, part = np.hypot(X, Y), a[box]
-        rim = (d > r) & (d < r * 1.3)
-        if rim.sum() < 10:
-            continue
-        fit, *_ = np.linalg.lstsq(
-            np.c_[X[rim], Y[rim], np.ones(rim.sum())], part[rim], rcond=None
-        )
+        X, Y = x - cx, y - cy
+        d = np.hypot(X, Y)
+        q = np.linspace(0, 2 * np.pi, 72, endpoint=False)  # the rim comes from the 10 m ground, so every tile agrees on it
+        rx, ry = np.cos(q) * r * 1.2, np.sin(q) * r * 1.2
+        rim = RIM(cx + rx, cy + ry)
+        fit, *_ = np.linalg.lstsq(np.c_[rx, ry, np.ones(72)], rim, rcond=None)
         t = np.clip((r * 1.15 - d) / (r * 0.15), 0, 1)
-        a[box] = part * (1 - t) + (fit[0] * X + fit[1] * Y + fit[2]) * t
+        a = a * (1 - t) + (fit[0] * X + fit[1] * Y + fit[2]) * t
     return a
 
 
+def encode(a):
+    return np.clip(np.round((a + 100) * 100), 0, 65535).astype("<u2")
+
+
+def tile_file(k, i, j):
+    return DATA / "ground" / str(k) / str(i) / f"{j}.bin"
+
+
 def build(_):
-    if not any((DATA / "raw" / "far").glob("*.f32")) or not any(
-        (DATA / "raw" / "core").glob("*.f32")
-    ):
+    """Tiles at 0.5 m, 1 m, 2 m ... Level k has a height every 0.5 * 2^k metres. Column i counts east, row j counts north."""
+    if not any((DATA / "raw" / "far").glob("*.f32")) or not any((DATA / "raw" / "core").glob("*.f32")):
         print("Fetch the 'core' and 'far' layers first.")
         return 1
-    out = DATA / "unreal"
-    out.mkdir(parents=True, exist_ok=True)
-    far, core = load("far"), load("core")
-    info = {
-        "crs": "EPSG:2154",
-        "encoding": "uint16 = 32768 + metres * 128 (Unreal Z scale 100)",
-        "landscapes": {},
-    }
-
-    def landscape(name, key, arr, points, spacing):
-        x0, y1 = LAYERS[key]["box"][0], LAYERS[key]["box"][3]
-        f = out / f"{name}.r16"
-        dst, lo, hi, holes = (
-            np.memmap(f, "<u2", "w+", shape=(points[1], points[0])),
-            1e9,
-            -1e9,
-            0,
-        )
-        x = x0 + np.arange(points[0]) * spacing
-        for r in range(0, points[1], 2048):
-            y = y1 - np.arange(r, min(r + 2048, points[1])) * spacing
-            X, Y = np.meshgrid(x, y)
-            if key == "far":
-                a = np.nan_to_num(sample("far", far, X, Y))
-            else:
-                k = np.minimum(np.arange(r, r + len(y)), arr.shape[0] - 1)
-                a = np.array(
-                    arr[k][:, np.minimum(np.arange(points[0]), arr.shape[1] - 1)]
-                )
-                bad = np.isnan(a)
-                holes += int(bad.sum())
-                if bad.any():
-                    a = fill(a, sample("far", far, X, Y))
-            a = flatten_modern(a, x, y)
-            lo, hi = min(lo, float(a.min())), max(hi, float(a.max()))
-            dst[r : r + len(y)] = np.clip(np.round(32768 + a * 128), 0, 65535).astype(
-                "<u2"
-            )
-        dst.flush()
-        info["landscapes"][name] = dict(
-            points=points,
-            spacing_m=spacing,
-            west=x0,
-            north=y1,
-            lowest=round(lo, 2),
-            highest=round(hi, 2),
-            holes_filled=holes,
-        )
-        print(
-            f"{f.name}: {points[0]} x {points[1]} at {spacing} m, {lo:.1f} to {hi:.1f} m, {holes} holes filled, {f.stat().st_size / 1e9:.2f} GB"
-        )
-
-    landscape("arras_core", "core", core, [N_QUADS + 1, N_QUADS + 1], 1.0)
-    landscape("arras_far", "far", far, [FAR_QUADS + 1, FAR_QUADS + 1], 10.0)
+    src = {"far": load("far"), "core": load("core")}
+    global RIM
+    RIM = lambda x, y: sample("far", src["far"], x, y)  # noqa: E731
+    span = {k: tuple(v * 2 ** (4 - k) for v in CORE_TILES) for k in range(1, 5)}
+    span |= {k: (-(2 ** (ROOT - k)), 2 ** (ROOT - k)) * 2 for k in range(5, ROOT + 1)}
     if any((DATA / "raw" / "strip").glob("*.f32")):
-        landscape(
-            "arras_strip",
-            "strip",
-            load("strip"),
-            [STRIP_QUADS[0] + 1, STRIP_QUADS[1] + 1],
-            0.5,
-        )
-    (out / "arras.json").write_text(json.dumps(info, indent=1))
-    # the prototype's own small grid: 401 x 401 heights, 125 m apart, on its flat map
-    kn, ke = 111230.0, 111320 * math.cos(math.radians(50.32))
-    n, e = np.meshgrid(
-        25000 - np.arange(401) * 125.0, np.arange(401) * 125.0 - 25000, indexing="ij"
-    )
-    x, y = l93(50.32 + n / kn, 2.8 + e / ke)
-    small = np.nan_to_num(sample("far", far, x, y))
-    data = base64.b64encode(np.round(small * 10).astype("<i2").tobytes()).decode()
-    (REPO / "Prototype" / "game" / "heights.js").write_text(
-        f"// Measured heights from IGN (Licence Ouverte 2.0), written by Tools/terrain/arras.py\nexport const MEASURED = '{data}';\n"
-    )
-    print("Prototype/game/heights.js written: the prototype now uses measured ground")
-    vx, vy = l93(*VIMY)
-    k = 200
-    c, r = int(vx - CORE[0]), int(CORE[3] - vy)
-    top = float(np.nanmax(core[r - k : r + k, c - k : c + k]))
+        src["strip"] = load("strip")
+        span[0] = tuple(v * 2 for v in STRIP_TILES)
+    t0, made, filled = time.time(), 0, 0
+    for k in sorted(span):
+        step, (w, e, s, n) = 0.5 * 2**k, span[k]
+        for i in range(w, e):
+            tile_file(k, i, 0).parent.mkdir(parents=True, exist_ok=True)
+            for j in range(s, n):
+                if 2 <= k <= 4:  # every second height of the four tiles below
+                    a, h = np.empty((CELLS + 1, CELLS + 1), "<u2"), CELLS // 2
+                    for q, r in ((0, 1), (1, 1), (0, 0), (1, 0)):
+                        b = np.fromfile(tile_file(k - 1, i * 2 + q, j * 2 + r), "<u2").reshape(CELLS + 1, CELLS + 1)
+                        a[(1 - r) * h : (1 - r) * h + h + 1, q * h : q * h + h + 1] = b[::2, ::2]
+                else:
+                    east, north = (i * CELLS + np.arange(CELLS + 1)) * step, ((j + 1) * CELLS - np.arange(CELLS + 1)) * step
+                    north, east = np.meshgrid(north, east, indexing="ij")
+                    x, y = l93(ORIGIN[0] + north / KN, ORIGIN[1] + east / KE)
+                    name = {0: "strip", 1: "core"}.get(k, "far")
+                    m = sample(name, src[name], x, y)
+                    if (hole := np.isnan(m)).any():
+                        filled += int(hole.sum())
+                        if k == 0:
+                            m = fill(m, sample("core", src["core"], x, y), np.nan)
+                        m = fill(m, sample("far", src["far"], x, y))
+                    a = encode(flatten_modern(m, x, y))
+                a.tofile(tile_file(k, i, j))
+                made += 1
+            if k < 2 and (i - w) % 16 == 15:
+                print(f"level {k}: {i - w + 1}/{e - w} columns, {made} tiles, {time.time() - t0:.0f} s", flush=True)
+    index = dict(cells=CELLS, encoding="uint16, centimetres above -100 m", origin=ORIGIN, root=ROOT)
+    index |= dict(levels={k: span[k] for k in sorted(span)}, credit="IGN, Licence Ouverte 2.0")
+    (DATA / "ground" / "index.json").write_text(json.dumps(index))
+    vi, vj = int((VIMY[1] - ORIGIN[1]) * KE // 256), int((VIMY[0] - ORIGIN[0]) * KN // 256)
+    near = [tile_file(1, i, j) for i in range(vi - 1, vi + 2) for j in range(vj - 1, vj + 2)]
+    top = max(np.fromfile(f, "<u2").max() / 100 - 100 for f in near if f.exists())
+    print(f"{made} tiles, {made * (CELLS + 1) ** 2 * 2 / 1e9:.1f} GB, {filled} holes filled, in {DATA / 'ground'}")
     print(f"{'OK' if 135 < top < 155 else 'WRONG'}: Hill 145 reads {top:.1f} m")
     return 0 if 135 < top < 155 else 1
 
 
 def main():
-    p = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
     for name, fn in dict(plan=plan, probe=probe, check=check, build=build).items():
         s.add_parser(name).set_defaults(fn=fn)
@@ -511,9 +433,7 @@ def main():
     f.add_argument("layer", nargs="*", help=", ".join(LAYERS))
     f.add_argument("--jobs", type=int, default=4, help="downloads at once")
     f.add_argument("--limit", type=int, default=0, help="stop after this many tiles")
-    f.add_argument(
-        "--wait", type=float, default=2.0, help="seconds before the first retry"
-    )
+    f.add_argument("--wait", type=float, default=2.0, help="seconds before the first retry")
     f.set_defaults(fn=fetch)
     a = p.parse_args()
     if a.cmd == "fetch" and (bad := [k for k in a.layer if k not in LAYERS]):
