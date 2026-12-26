@@ -23,7 +23,7 @@ Work from `docs/tasks.md`, one task at a time. `Prototype/README.md` says what e
 - Frame rate: `cd Prototype; $env:GPU=1; node test/rate.cjs 2560 1440` (adds to `docs/performance.md`)
 - Without `GPU=1` the browser tests draw in software, which is slow and proves nothing about speed.
 - Aircraft: read `Models/SPEC.md`, edit `Models/specs/*.json`, run `node Models/make.cjs <slug|all>`, then `Prototype/assets.py` and `Models/fleet.py`.
-  `Prototype/game/kit.js`, `guns.js` and `planes.json` are copies: never edit them.
+  `Prototype/game/kit.js`, `guns.js`, `engines.js` and `planes.json` are copies: never edit them.
 - Flight models: `.\.venv\Scripts\python Tools\fm_validate\validate.py all` (within 5 %)
 
 ## Conventions

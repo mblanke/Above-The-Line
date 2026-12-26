@@ -28,6 +28,6 @@ for spec in specs.values():
         ]
 rows = ",\n".join(f"{json.dumps(k)}:{json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in specs.items())
 (HERE / "game" / "planes.json").write_text(f"{{\n{rows}\n}}\n", encoding="utf-8")
-for name in ("kit.js", "guns.js"):
+for name in ("kit.js", "guns.js", "engines.js"):
     shutil.copy(models / "kit" / name, HERE / "game" / name)
 print("ok", ", ".join(specs))

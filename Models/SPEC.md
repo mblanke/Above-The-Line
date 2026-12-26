@@ -21,6 +21,7 @@ Guns and the propeller disc are left out when the check measures an aircraft.
 - **rods:** `{pts: [[x,y,z],...], r, flat, finish, color, mirror, node: struts|gear}`. Cabane struts, undercarriage legs, axles, tail booms, skids. **cables:** `{pts, mirror}`.
 - **surfaces:** flat tail parts. `{plane: h|v, pts, z | y, role: rudder|elevator, color, stripes, mark: {x,z,r}, smooth, thickness, dihedral, mirror}`. `h`: right half only, `[x, y]`, starting and ending near y = 0. `v`: whole outline, `[x, z]`.
 - **engines:** `{type: rotary|radial|inline4|inline6|v8|v12, x, y, z, r, cyl, scale, mirror}`. Add one even when hidden by a cowl. **props:** `{x, y, z, d, blades, pusher, spinner: {r, len, color}, mirror}`.
+- Engines are described in `ENGINES.md`.
 - **wheels** `{x,y,z,d,mirror}`; **guns** `{x,y,z,kind: spandau|vickers|lewis|parabellum|schwarzlose|revelli|hotchkiss,aft,ring,ring_x,ring_z,elev,mirror,foster: [[x,z],...],fork: [x,z]}` (see `GUNS.md`); **cockpits** `{x,y,z,r,crew,faces: aft,screen}` with `z` = the fuselage top there; **boxes** `{x,y,z,size:[l,w,h],finish,color}` for radiators and bombs.
 - Finishes: linen, doped, ply, wood, metal, paint, steel, dark, glass, leather.
 

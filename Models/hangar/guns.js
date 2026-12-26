@@ -160,3 +160,4 @@ export function makeGun(spec, q) {
   info.free = free; return { parts, info };
 }
 export const KINDS = Object.keys(GUNS);
+export const shapes = { tube, pin, post, bar, hoop, block, plate };

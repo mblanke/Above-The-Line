@@ -13,7 +13,8 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **Weapons in detail** (26 December, in the cloud copy). Real gun types with working parts on all 182 aircraft: `Models/GUNS.md`. 182 of 182 pass the size check.
 
 ## Then
-- [ ] **5b. Observers turn with their guns**, and guns checked against drawings or museum photographs (Spandau and Lewis first).
+- [x] **Engines in detail** (26 December). Real engine types with moving parts, exhaust smoke, and observers who turn with their guns: `Models/ENGINES.md`.
+- [ ] **5b. Guns and engines checked against drawings or museum photographs (Spandau and Lewis first).
 - [ ] **6. The German side of April 1917.** Jasta 11, sourced like 60 Squadron's missions. Every mission marked documented, reconstructed or generated.
 - [ ] **7. Aircraft outlines** checked against period or museum drawings from three sides. Order: Nieuport 17, Albatros D.III, B.E.2c, DFW C.V, Camel, Albatros D.V.
 - [ ] **8. Remove post-1917 ground** (motorways, high-speed line, quarries, later heaps): `Data/terrain/modern.csv`.

@@ -1,60 +1,29 @@
 {
- "slug":"raf_re7",
- "name":"Royal Aircraft Factory R.E.7",
- "nation":"Britain",
- "side":"entente",
- "kind":"aeroplane",
- "role":"bomber / reconnaissance",
- "service_from":"1915-09",
- "service_to":"1916",
- "crew":2,
- "engine":"R.A.F. 4a V12, 150 hp",
- "armament":"1 x Lewis .303; one 336 lb bomb",
- "dims":{"span":17.37,"length":9.72,"height":3.84,"wing_area":50.91},
- "sources":[
-  {"for":"span, length, height, wing area, crew layout","url":"https://en.wikipedia.org/wiki/Royal_Aircraft_Factory_R.E.7"},
-  {"for":"upper span 57 ft 2 in, lower 42 ft 0 in, service","url":"https://www.historyofwar.org/articles/weapons_RAF_RE7.html"}],
- "confidence":"fair",
- "notes":"Upper span 17.37 m (57 ft 0 in) used; historyofwar prints 57 ft 2 in. Bay count and the slanting overhang struts are not described on the pages opened: UNSOURCED shape. The 336 lb bomb is general knowledge. Shape, stations and colours are from general knowledge, not measured.",
- "livery":{"upper":"#d6c89f","lower":"#d9cda8","fuselage":"#d3c59c","tail":"#d6c89f","rudder":"#d6c89f","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.9,"r":0.3}},
- "bodies":[
-  {"name":"fuselage","sections":[[0.45,0.22,0,-0.42,3.4],[0.65,0.36,0.14,-0.5,3.6],[1.4,0.42,0.28,-0.54,3.8],[1.7,0.43,0.48,-0.54,3.4],[4.4,0.42,0.5,-0.52,3.4],[4.7,0.38,0.42,-0.48,3.6],[7,0.22,0.27,-0.27,4],[8.95,0.03,0.14,-0.08,4]],"main":true,"finish":"doped"},
-  {"name":"air_scoop","sections":[[0.52,0.15,0.68,0.35,3],[0.62,0.18,0.74,0.22,3],[1.4,0.18,0.62,0.18,3],[1.65,0.15,0.46,0.12,3]],"finish":"metal"},
-  {"name":"bomb_336lb","sections":[[1.75,0.02,0.02,-0.02,2],[1.9,0.12,0.12,-0.12,2],[2.15,0.17,0.17,-0.17,2],[2.6,0.15,0.15,-0.15,2],[2.95,0.04,0.04,-0.04,2]],"z":-0.75,"finish":"paint","color":"#6a6a5c"}],
- "wings":[
-  {"name":"upper","span":17.37,"chord":1.72,"x":1.6,"z":1.42,"dihedral":2.5,"tip":"raked","tip_len":0.5},
-  {"name":"lower","span":12.8,"chord":1.72,"x":2.0,"z":-0.5,"root_y":0.42,"dihedral":2.5,"tip":"raked","tip_len":0.5}],
- "bays":[
-  {"upper":"upper","lower":"lower","y":2.9},
-  {"upper":"upper","lower":"lower","y":5.6,"inner":2.95},
-  {"upper":"upper","lower":"lower","y_upper":7.35,"y_lower":5.65,"inner":5.65,"wires":false}],
- "rods":[
-  {"pts":[[1.824,0.5,1.496],[1.95,0.399,0.402]],"mirror":true,"r":0.026,"flat":0.5},
-  {"pts":[[2.77,0.5,1.503],[2.9,0.396,0.409]],"mirror":true,"r":0.026,"flat":0.5},
-  {"pts":[[0.65,0.38,0.08],[1.65,0.42,0.1],[1.95,0.48,1.75]],"mirror":true,"r":0.05,"finish":"steel","node":"airframe"},
-  {"pts":[[0.05,0,0],[0.55,0,0]],"r":0.07,"finish":"steel","node":"airframe"},
-  {"pts":[[1.45,0.337,-0.49],[2.0,0.875,-1.58]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
-  {"pts":[[2.75,0.341,-0.482],[2.0,0.875,-1.58]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},
-  {"pts":[[2.0,-0.975,-1.58],[2.0,0.975,-1.58]],"finish":"steel","node":"gear"},
-  {"pts":[[8.1,0,-0.133],[8.6,0,-0.663]],"node":"gear"},
-  {"pts":[[2.3,0,-0.5],[2.3,0,-0.62]],"r":0.03,"finish":"steel"},
-  {"pts":[[3.2,0,0.47],[3.2,0,0.8]],"r":0.02,"finish":"steel"}],
- "surfaces":[
-  {"plane":"h","z":0.15,"pts":[[7.1,0.0],[7.152,1.68],[7.31,2.208],[7.887,2.4],[8.588,2.328],[8.85,2.04],[8.85,0.288]]},
-  {"plane":"v","pts":[[7.2,0.17],[8.0,0.72],[8.6,0.95],[8.6,0.08]]},
-  {"plane":"v","role":"rudder","pts":[[8.61,1.05],[8.9,1.2],[9.4,1.05],[9.7,0.6],[9.68,0.05],[9.35,-0.28],[8.61,-0.25]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
- "engines":[
-  {"type":"v12","x":0.45,"z":0.14}],
- "props":[
-  {"x":0.1,"z":0,"d":2.95,"blades":4}],
- "wheels":[
-  {"x":2.0,"y":0.975,"z":-1.58,"d":0.8,"mirror":true}],
- "guns":[
-  {"x":3.2,"z":0.84,"kind":"lewis","aft":true,"elev":15}],
- "cockpits":[
-  {"x":2.45,"z":0.486,"r":0.32},
-  {"x":4.1,"z":0.498,"r":0.32}],
- "boxes":[
-  {"x":2.9,"z":-0.75,"size":[0.2,0.34,0.02],"finish":"paint","color":"#6a6a5c"},
-  {"x":2.9,"z":-0.75,"size":[0.2,0.02,0.34],"finish":"paint","color":"#6a6a5c"}]
+"slug":"raf_re7",
+"name":"Royal Aircraft Factory R.E.7",
+"nation":"Britain",
+"side":"entente",
+"kind":"aeroplane",
+"role":"bomber / reconnaissance",
+"service_from":"1915-09",
+"service_to":"1916",
+"crew":2,
+"engine":"R.A.F. 4a V12, 150 hp",
+"armament":"1 x Lewis .303; one 336 lb bomb",
+"dims":{"span":17.37,"length":9.72,"height":3.84,"wing_area":50.91},
+"sources":[{"for":"span, length, height, wing area, crew layout","url":"https://en.wikipedia.org/wiki/Royal_Aircraft_Factory_R.E.7"},{"for":"upper span 57 ft 2 in, lower 42 ft 0 in, service","url":"https://www.historyofwar.org/articles/weapons_RAF_RE7.html"}],
+"confidence":"fair",
+"notes":"Upper span 17.37 m (57 ft 0 in) used; historyofwar prints 57 ft 2 in. Bay count and the slanting overhang struts are not described on the pages opened: UNSOURCED shape. The 336 lb bomb is general knowledge. Shape, stations and colours are from general knowledge, not measured.",
+"livery":{"upper":"#d6c89f","lower":"#d9cda8","fuselage":"#d3c59c","tail":"#d6c89f","rudder":"#d6c89f","marking":"roundel_gb","mark_upper":["upper"],"mark_lower":["lower"],"fuselage_mark":{"x":5.9,"r":0.3}},
+"bodies":[{"name":"fuselage","sections":[[0.45,0.22,0,-0.42,3.4],[0.65,0.36,0.14,-0.5,3.6],[1.4,0.42,0.28,-0.54,3.8],[1.7,0.43,0.48,-0.54,3.4],[4.4,0.42,0.5,-0.52,3.4],[4.7,0.38,0.42,-0.48,3.6],[7,0.22,0.27,-0.27,4],[8.95,0.03,0.14,-0.08,4]],"main":true,"finish":"doped"},{"name":"air_scoop","sections":[[0.52,0.15,0.68,0.35,3],[0.62,0.18,0.74,0.22,3],[1.4,0.18,0.62,0.18,3],[1.65,0.15,0.46,0.12,3]],"finish":"metal"},{"name":"bomb_336lb","sections":[[1.75,0.02,0.02,-0.02,2],[1.9,0.12,0.12,-0.12,2],[2.15,0.17,0.17,-0.17,2],[2.6,0.15,0.15,-0.15,2],[2.95,0.04,0.04,-0.04,2]],"z":-0.75,"finish":"paint","color":"#6a6a5c"}],
+"wings":[{"name":"upper","span":17.37,"chord":1.72,"x":1.6,"z":1.42,"dihedral":2.5,"tip":"raked","tip_len":0.5},{"name":"lower","span":12.8,"chord":1.72,"x":2.0,"z":-0.5,"root_y":0.42,"dihedral":2.5,"tip":"raked","tip_len":0.5}],
+"bays":[{"upper":"upper","lower":"lower","y":2.9},{"upper":"upper","lower":"lower","y":5.6,"inner":2.95},{"upper":"upper","lower":"lower","y_upper":7.35,"y_lower":5.65,"inner":5.65,"wires":false}],
+"rods":[{"pts":[[1.824,0.5,1.496],[1.95,0.399,0.402]],"mirror":true,"r":0.026,"flat":0.5},{"pts":[[2.77,0.5,1.503],[2.9,0.396,0.409]],"mirror":true,"r":0.026,"flat":0.5},{"pts":[[0.47,0.36,0.322],[1.65,0.37,0.312],[1.95,0.48,1.75]],"mirror":true,"r":0.05,"finish":"steel","node":"airframe"},{"pts":[[0.05,0,0],[0.55,0,0]],"r":0.07,"finish":"steel","node":"airframe"},{"pts":[[1.45,0.337,-0.49],[2.0,0.875,-1.58]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},{"pts":[[2.75,0.341,-0.482],[2.0,0.875,-1.58]],"mirror":true,"r":0.03,"flat":0.6,"node":"gear"},{"pts":[[2.0,-0.975,-1.58],[2.0,0.975,-1.58]],"finish":"steel","node":"gear"},{"pts":[[8.1,0,-0.133],[8.6,0,-0.663]],"node":"gear"},{"pts":[[2.3,0,-0.5],[2.3,0,-0.62]],"r":0.03,"finish":"steel"},{"pts":[[3.2,0,0.47],[3.2,0,0.8]],"r":0.02,"finish":"steel"}],
+"surfaces":[{"plane":"h","z":0.15,"pts":[[7.1,0.0],[7.152,1.68],[7.31,2.208],[7.887,2.4],[8.588,2.328],[8.85,2.04],[8.85,0.288]]},{"plane":"v","pts":[[7.2,0.17],[8.0,0.72],[8.6,0.95],[8.6,0.08]]},{"plane":"v","role":"rudder","pts":[[8.61,1.05],[8.9,1.2],[9.4,1.05],[9.7,0.6],[9.68,0.05],[9.35,-0.28],[8.61,-0.25]],"stripes":["#22365f","#ece6d6","#b3262a"]}],
+"engines":[{"type":"v12","x":0.45,"z":0.14}],
+"props":[{"x":0.1,"z":0,"d":2.95,"blades":4}],
+"wheels":[{"x":2.0,"y":0.975,"z":-1.58,"d":0.8,"mirror":true}],
+"guns":[{"x":3.2,"z":0.84,"kind":"lewis","aft":true,"elev":15}],
+"cockpits":[{"x":2.45,"z":0.486,"r":0.32},{"x":4.1,"z":0.498,"r":0.32}],
+"boxes":[{"x":2.9,"z":-0.75,"size":[0.2,0.34,0.02],"finish":"paint","color":"#6a6a5c"},{"x":2.9,"z":-0.75,"size":[0.2,0.02,0.34],"finish":"paint","color":"#6a6a5c"}]
 }
