@@ -1,6 +1,6 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
-import { grid, CELL, SIZE, noise, front, torn, WORKS, dugout, sap, rear, PIT, pit } from './country.js';
+import { grid, CELL, SIZE, noise, front, torn, WORKS, dugout, sap, rear, PIT, pit, RIVERS } from './country.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
@@ -15,8 +15,13 @@ export async function makeTile(k, i, j, base, measured) {
   const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
   if (measured) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); if (b.byteLength !== FULL * FULL * 2) return null; const h = new Uint16Array(b); if (k > 3) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
   else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } }
-  if (k < 4) dig(z, k, S, c, north, west);
+  if (k < 4) { const wet = banks(S, c, north, west), was = wet.length ? z.slice() : null; dig(z, k, S, c, north, west); for (const [o, t] of wet) z[o] += (was[o] - z[o]) * t; }
   const h = new Uint16Array(FULL * FULL); for (let o = 0; o < h.length; o++) h[o] = Math.max(0, Math.min(65535, Math.round((z[o] + 100) * 100))); return h;
+}
+// Points on a river and its banks, where nothing is dug: [point, share]
+function banks(S, c, north, west) {
+  const best = new Map(); for (const r of RIVERS) { const p = r.bank, W = Math.max(r.w, 9) / 2 + 1, R = W + 5; for (let q = 1; q < p.length; q++) { const [a, b] = [p[q - 1], p[q]], n0 = Math.min(a[0], b[0]) - R, n1 = Math.max(a[0], b[0]) + R, e0 = Math.min(a[1], b[1]) - R, e1 = Math.max(a[1], b[1]) + R; if (n1 < north - S || n0 > north || e1 < west || e0 > west + S) continue; const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y || 1;
+    for (let v = Math.max(0, Math.ceil((north - n1) / c)); v <= Math.min(256, (north - n0) / c); v++) for (let u = Math.max(0, Math.ceil((e0 - west) / c)); u <= Math.min(256, (e1 - west) / c); u++) { const n = north - v * c, e = west + u * c, t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / L)), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t), s = Math.min(1, (R - d) / 5), o = v * FULL + u; if (s > (best.get(o) || 0)) best.set(o, s); } } } return [...best];
 }
 function dig(z, k, S, c, north, west) {
   const box = (n0, n1, e0, e1, f) => { const y0 = Math.max(0, Math.ceil((north - n1) / c)), y1 = Math.min(256, Math.floor((north - n0) / c)), x0 = Math.max(0, Math.ceil((e0 - west) / c)), x1 = Math.min(256, Math.floor((e1 - west) / c)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f(y * FULL + x, north - y * c, west + x * c); };

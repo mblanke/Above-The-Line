@@ -2,9 +2,17 @@
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
 import { TOWNS, hash, front, torn } from './country.js';
 export const reach = t => 130 + t.size * 170, ruined = t => { if (t.name === 'Arras' || t.name === 'Lens') return .18; const x = Math.abs(t.at[1] - front(t.at[0])) / (900 + 2400 * torn(t.at[0])); return x < 1 ? 1 - .5 * x : 0; };
-const plans = new Map();
+const plans = new Map(); let real = {};
+// Houses where houses really stand (houses.json, from IGN BD TOPO; see docs/terrain-runbook.md). Without that file every town keeps its invented plan
+export function setHouses(d) { real = d?.places || {}; plans.clear(); }
+function surveyed(t, d) {
+  const raw = atob(d.h), v = new DataView(new ArrayBuffer(raw.length)), k = TOWNS.indexOf(t) + 1, hurt = ruined(t), homes = []; for (let i = 0; i < raw.length; i++) v.setUint8(i, raw.charCodeAt(i)); const [n0, e0] = t.at, S = t.size;
+  for (let i = 0; i + 12 <= raw.length; i += 12) { const g = j => v.getInt16(i + j * 2, true) / 10, id = i / 12 + 1, u = hash(k + id, 5), long = g(2), deep = g(3); homes.push({ n: n0 + g(0), e: e0 + g(1), turn: g(4) / 1000, long, deep, tall: Math.max(2.6, Math.min(11, g(5) * .92)), id, hurt: hash(id, k) < hurt, barn: S < 1.3 && long > 10 && u > .62 }); }
+  const c = d.c || [0, 0, Math.PI / 2, 26], big = Math.max(.8, Math.min(2.2, (c[3] || 26) / 32)); const streets = (d.s || []).map(p => ({ p: p.map(([n, e]) => [n + n0, e + e0]), w: S > 2 ? 7 : 5 }));
+  return { streets, homes: d.c ? homes.filter(h => Math.hypot(h.n - n0 - c[0], h.e - e0 - c[1]) > 15 * big) : homes, church: { at: [n0 + c[0], e0 + c[1]], turn: c[2], big }, hurt, R: reach(t), core: 0, real: true };
+}
 export function plan(t) {
-  if (plans.has(t)) return plans.get(t); const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
+  if (plans.has(t)) return plans.get(t); const known = real[t.name]; if (known?.h?.length > 12 * 16) { const out = surveyed(t, known); plans.set(t, out); return out; } const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
   const near = TOWNS.filter(q => q !== t).sort((a, b) => Math.hypot(a.at[0] - t.at[0], a.at[1] - t.at[1]) - Math.hypot(b.at[0] - t.at[0], b.at[1] - t.at[1])), arms = []; for (const q of near) { const a = Math.atan2(q.at[0] - t.at[0], q.at[1] - t.at[1]); if (arms.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > .62)) arms.push(a); if (arms.length >= (t.size > 2 ? 8 : t.size > 1.2 ? 5 : 4)) break; }
   arms.forEach((a, i) => { const p = [], L = R * (.75 + h(i) * .5); for (let s = 0; s <= 8; s++) p.push(at(a, L * s / 8, Math.sin(s / 8 * 3.1) * (h(i + 20) - .5) * R * .16)); add(p, t.size > 2 ? 9 : 7); });
   const core = t.size > 2 ? R * (t.size > 4 ? .62 : .6) : 0, a0 = h(30) * 1.57; // old towns: crooked blocks inside the line of the walls

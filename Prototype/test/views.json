@@ -191,5 +191,18 @@
   "weather": {
    "cover": 0.3
   }
+ },
+ "scarpe": {
+  "at": [
+   -2350,
+   3000,
+   150
+  ],
+  "bearing": 95,
+  "pitch": -8,
+  "weather": {
+   "hour": "early",
+   "cover": 0.4
+  }
  }
 }

@@ -8,6 +8,7 @@ import { dress, skyLight, canvas } from './models.js';
 import { Sky } from './sky.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
+import { setHouses } from './towns.js';
 import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
 import { Effects } from './fx.js';
@@ -242,7 +243,7 @@ function frame(now) {
   if (mode !== 'menu' && (earT -= dt) < 0) { earT = .08; const all = run.b.planes.filter(p => p !== me && !p.crashed).map(p => { const q = P3(p.pos), v = q.clone().sub(cam.position), d = v.length() || 1; v.divideScalar(d); return { ac: p, d, side: v.dot(camRight), pull: -P3(p.v).sub(P3(me.v)).dot(v) }; }).filter(o => o.d < 900).sort((a, b) => a.d - b.d); sound.tick(me, false, all.slice(0, 4), view === 0); } sky.render(); if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 2 && sky.scale > .5) { sky.scale *= .7; slow = 0; } else if (slow > 3 && stream.reach > .9) { stream.reach = Math.max(.85, stream.reach * .8); slow = 0; } else if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
 }
-specs = await (await fetch('planes.json')).json(); dress.light = skyLight(renderer, sunDir); sky.grade(opt.detail); sky.casters = () => land.tall(); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
+{ const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null), [a, b] = await Promise.all([get('planes.json'), get('houses.json')]); specs = a; setHouses(b); } dress.light = skyLight(renderer, sunDir); sky.grade(opt.detail); sky.casters = () => land.tall(); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
   paused = true; fx.clear(); const a = run.b.planes.find(p => p !== me), h = ground(1200, 1500), low = what === 'crash' || what === 'pyre'; a.crashed = low; a.landed = false; a.dead = false; a.pos = [1200, 1500, -(low ? h + 1 : h + 420)]; a.v = low ? [0, 0, 0] : [44, 0, 6]; a.fire = what === 'fire' ? 1 : 0; a.trail = null; a.burns = true; a.fell = 0; const c = P3(a.pos), step = 1 / 40; me.look3d.group.visible = false;
