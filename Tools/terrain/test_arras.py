@@ -1,5 +1,6 @@
 """Runs the whole terrain chain against a pretend map server with a known landscape, errors and damaged tiles."""
 
+import io
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8,11 +9,17 @@ from urllib.parse import parse_qs, urlparse
 import arras
 import numpy as np
 import pytest
+from PIL import Image
 
 
 def truth(x, y):
     vx, vy = arras.l93(*arras.VIMY)
     return 60 + (x - vx) / 400 + (y - vy) / 900 + 85 * np.exp(-(((x - vx) / 300) ** 2 + ((y - vy) / 500) ** 2))
+
+
+def fields(x, y):
+    """A chessboard of light and dark fields, 64 m across, fixed to the map."""
+    return ((np.floor(x / 64) + np.floor(y / 64)) % 2) * 100
 
 
 class Server(BaseHTTPRequestHandler):
@@ -28,7 +35,13 @@ class Server(BaseHTTPRequestHandler):
         if busy and int(q["WIDTH"]) != 200:
             return self.reply(500, b"busy")
         if q["FORMAT"] == "image/jpeg":
-            return self.reply(200, b"\xff\xd8" + b"0" * 5000 + b"\xff\xd9")
+            x0, y0, x1, y1 = (float(v) for v in q["BBOX"].split(","))
+            c = (np.arange(int(q["WIDTH"])) + 0.5) / int(q["WIDTH"])
+            X, Y = np.meshgrid(x0 + (x1 - x0) * c, y1 - (y1 - y0) * c)
+            dull = 60 if int(x0 // 510) % 2 else 0  # every other photo is darker
+            f = io.BytesIO()
+            Image.fromarray((fields(X, Y) * 0.6 + 80 - dull).astype("u1")).save(f, "JPEG", quality=95)
+            return self.reply(200, f.getvalue())
         x0, y0, x1, y1 = (float(v) for v in q["BBOX"].split(","))
         w, h = int(q["WIDTH"]), int(q["HEIGHT"])
         step = (x1 - x0) / w
@@ -91,6 +104,13 @@ def test_whole_chain(world):
         err = np.abs(a - truth(*arras.l93(arras.ORIGIN[0] + n / arras.KN, arras.ORIGIN[1] + e / arras.KE)))
         assert np.median(err) < worst and err.max() < 1.5, (k, np.median(err), err.max())
     assert (tile(1, 0, 0)[0][:, -1] == tile(1, 1, 0)[0][:, 0]).all()  # neighbours share their edge, so there are no cracks
+    im = np.asarray(Image.open(arras.DATA / "ground/photo/1/2/-3.jpg")).astype(float)
+    c = (np.arange(512) + 0.5) / 2
+    n, e = np.meshgrid(-2 * 256 - c, 2 * 256 + c, indexing="ij")
+    want = fields(*arras.l93(arras.ORIGIN[0] + n / arras.KN, arras.ORIGIN[1] + e / arras.KE))
+    assert np.corrcoef(im.ravel(), want.ravel())[0, 1] > 0.9  # the photo lies where it should
+    view = np.asarray(Image.open(arras.DATA / "ground/photo/all.jpg"))
+    assert view.shape == (4096, 4096) and index["photo"] == [-2048, 2048, -2048, 2048]
     # a heap from after 1917 is taken out, on every level
     (world / "repo/Data/terrain").mkdir(parents=True)
     (world / "repo/Data/terrain/modern.csv").write_text("lat,lon,radius_m,what\n# note\n{},{},700,the ridge itself\n".format(*arras.VIMY))

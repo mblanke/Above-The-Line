@@ -7,7 +7,7 @@ Tested only against a stand-in server so far. Step 2 is the first contact with t
 
 | Step | Kronos, PowerShell, in the `above-the-lines` folder | Expect |
 |---|---|---|
-| 1. Set up | `python -m pip install numpy` then `$env:ATL_TERRAIN = "D:\atl-terrain"` (any drive with room) | `Successfully installed` or `already satisfied` |
+| 1. Set up | `python -m pip install numpy pillow` then `$env:ATL_TERRAIN = "D:\atl-terrain"` (any drive with room) | `Successfully installed` or `already satisfied` |
 | 2. Test the server | `python Tools\terrain\arras.py probe` | Four lines starting `OK`; the three height lines read about 145 m |
 | 3. Download | `python Tools\terrain\arras.py fetch` | A progress line every 20 tiles, ending `failed 0` |
 | 4. Check | `python Tools\terrain\arras.py check` | Four lines, each `0 missing, 0 damaged` |
@@ -32,7 +32,7 @@ over 36.9 x 36.9 km, and each level above is half as fine, out to 131 x 131 km. 
 The 1917 trenches and shell holes are dug by the game itself (`tiles.js`), on top of measured or modelled ground. Their positions follow
 the traced front line and are typical, not surveyed. Tracing the real ones from the trench maps is still to do.
 
-`raw/photo` holds air photos from 1950 to 1965, for tracing fields, lanes and woods.
+`ground/photo` holds the 1950 to 1965 air photos, evened out and cut to the same tiles. The game colours them for April and lays the shelled ground over them.
 
 ## Still to do by hand
 - Take out post-1917 ground: motorways, the high-speed railway, quarries, later pit heaps. List circles in `Data/terrain/modern.csv` and rebuild. Long banks need a better tool than circles.

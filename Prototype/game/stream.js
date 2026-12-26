@@ -11,7 +11,7 @@ export async function openGround(base = 'ground/', st = 1) {
 
 export class Stream {
   constructor(base, index, st) {
-    this.base = base; this.measured = !!index; this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.low = index ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
+    this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.low = index ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
     this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.st = st; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 };
     const m = 256 / st + 1, ix = [], rim = rimOf(m); for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) { const a = y * m + x, b = a + m; ix.push(a, b, a + 1, b, b + 1, a + 1); } for (let r = 0; r < rim.length; r++) { const a = rim[r], b = rim[(r + 1) % rim.length], c = m * m + r, d = m * m + (r + 1) % rim.length; ix.push(a, c, b, b, c, d); } this.index = new THREE.BufferAttribute(new Uint32Array(ix), 1);
     this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
@@ -36,8 +36,15 @@ export class Stream {
   }
   hang(t) {
     const g = new THREE.BufferGeometry(), S = sizeOf(t.k), { P, Q, lo, hi } = t.g; g.setIndex(this.index); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(S, hi, S)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
-    const m = t.mesh = new THREE.Mesh(g, this.material); m.position.set(t.i * S, 0, -(t.j + 1) * S); m.receiveShadow = true; m.visible = false; m.matrixAutoUpdate = false; m.updateMatrix(); t.hi = hi; t.g = null; this.group.add(m);
+    const m = t.mesh = new THREE.Mesh(g, this.material); m.position.set(t.i * S, 0, -(t.j + 1) * S); m.receiveShadow = true; m.visible = false; m.matrixAutoUpdate = false; m.updateMatrix(); t.hi = hi; t.g = null; this.group.add(m); if (this.photo && t.k <= 4) this.picture(t);
   }
+  // The air photo for this tile. The four half-metre tiles inside a 256 m one share its picture
+  picture(t) {
+    const k = Math.max(1, t.k), i = t.k ? t.i : t.i >> 1, j = t.k ? t.j : t.j >> 1, S = sizeOf(k), [w, e, s, n] = this.photo; if (i * S < w || (i + 1) * S > e || j * S < s || (j + 1) * S > n) return; const id = k + '/' + i + '/' + j; let p = this.prints.get(id);
+    if (!p) { p = { users: new Set(), mat: null }; this.prints.set(id, p); fetch(`${this.base}photo/${id}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { if (!b || !this.prints.has(id)) return; const x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 8; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; p.tex = x; p.mat = this.pictured(x, i * S, j * S, S); for (const u of p.users) if (u.mesh) u.mesh.material = p.mat; }).catch(() => { /* stays on the wide picture */ }); }
+    p.users.add(t); t.print = id; if (p.mat) t.mesh.material = p.mat;
+  }
+  unpicture(t) { const p = this.prints.get(t.print); t.print = null; if (!p) return; p.users.delete(t); if (!p.users.size) { [...this.prints].forEach(([id, q]) => q === p && this.prints.delete(id)); p.tex?.image.close?.(); p.tex?.dispose(); p.mat?.dispose(); } }
   far(t, n, e, alt) { const S = sizeOf(t.k), x = Math.max(t.i * S - e, 0, e - (t.i + 1) * S), y = Math.max(t.j * S - n, 0, n - (t.j + 1) * S); return Math.hypot(x, y, Math.max(0, alt - (t.hi ?? 80))); }
   ready(t) { t.used = this.clock; if (t.mesh) return true; this.want.push(t); return false; }
   pick(t, n, e, alt) {
@@ -50,7 +57,7 @@ export class Stream {
     for (const t of this.shown) if (t.mesh) t.mesh.visible = false; for (const t of this.show) t.mesh.visible = true; this.shown = this.show; this.stats.shown = this.show.length;
     this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), room = this.crew.length ? this.crew.length * 2 : 1; let left = 0;
     for (const t of this.want) { if (t.g) { if (performance.now() - t0 < budget) this.hang(t); else left++; } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
-    if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { this.group.remove(t.mesh); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
+    if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
   }
   // Before a flight starts: wait until the ground is complete
   async settle(n, e, alt, ms = 15000) { const t0 = performance.now(); while (performance.now() - t0 < ms && this.update(n, e, alt, 40)) await new Promise(r => setTimeout(r, 2)); }

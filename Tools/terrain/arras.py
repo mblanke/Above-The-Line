@@ -7,7 +7,7 @@
     python Tools/terrain/arras.py build                write the tiles the game reads
 
 Data goes to ATL_TERRAIN (default: a folder "atl-terrain" beside the repo), never into git.
-Needs Python 3.10+ and numpy. Source: IGN, Licence Ouverte 2.0. Credit "IGN" in the game.
+Needs Python 3.10+, numpy and Pillow. Source: IGN, Licence Ouverte 2.0. Credit "IGN" in the game.
 """
 
 import argparse
@@ -415,6 +415,9 @@ def build(_):
                 print(f"level {k}: {i - w + 1}/{e - w} columns, {made} tiles, {time.time() - t0:.0f} s", flush=True)
     index = dict(cells=CELLS, encoding="uint16, centimetres above -100 m", origin=ORIGIN, root=ROOT)
     index |= dict(levels={k: span[k] for k in sorted(span)}, credit="IGN, Licence Ouverte 2.0")
+    if any((DATA / "raw" / "photo").glob("*.jpg")):
+        print(photos(), "photo tiles")
+        index["photo"] = [v * 2048 for v in CORE_TILES]  # west, east, south, north, metres
     (DATA / "ground" / "index.json").write_text(json.dumps(index))
     vi, vj = int((VIMY[1] - ORIGIN[1]) * KE // 256), int((VIMY[0] - ORIGIN[0]) * KN // 256)
     near = [tile_file(1, i, j) for i in range(vi - 1, vi + 2) for j in range(vj - 1, vj + 2)]
@@ -422,6 +425,89 @@ def build(_):
     print(f"{made} tiles, {made * (CELLS + 1) ** 2 * 2 / 1e9:.1f} GB, {filled} holes filled, in {DATA / 'ground'}")
     print(f"{'OK' if 135 < top < 155 else 'WRONG'}: Hill 145 reads {top:.1f} m")
     return 0 if 135 < top < 155 else 1
+
+
+def photos():
+    """The 1950 to 1965 air photos, evened out and cut to the game's tiles. Returns how many were written."""
+    from functools import lru_cache
+
+    from PIL import Image
+
+    layer = LAYERS["photo"]
+    x0, y1, px, m = layer["box"][0], layer["box"][3], layer["px"], layer["px"] * layer["step"]
+    cols = round((layer["box"][2] - x0) / m)
+    small = 128  # pixels across each raw photo in the overview
+    whole = np.full((cols * small, cols * small), 128, "f4")
+    for i, j, *_ in tiles(layer):
+        if path_of("photo", i, j).exists():
+            im = Image.open(path_of("photo", i, j)).convert("L").resize((small, small), Image.BOX)
+            whole[j * small : (j + 1) * small, i * small : (i + 1) * small] = np.asarray(im)
+    # old photos differ in exposure from one flight to the next: measure the local average and spread, about 1.5 km across
+    side = max(2, round(cols * m / 1500))
+    shrink = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((side, side), Image.BOX))  # noqa: E731
+    mean = shrink(whole)
+    spread = np.sqrt(np.maximum(shrink(whole**2) - mean**2, 36))
+
+    def even(v, x, y):
+        u, w = (x - x0) / (cols * m) * side - 0.5, (y1 - y) / (cols * m) * side - 0.5
+        i, j = np.clip(np.floor(u).astype(int), 0, side - 2), np.clip(np.floor(w).astype(int), 0, side - 2)
+        p, q = np.clip(u - i, 0, 1), np.clip(w - j, 0, 1)
+        at = lambda a: (a[j, i] * (1 - p) + a[j, i + 1] * p) * (1 - q) + (a[j + 1, i] * (1 - p) + a[j + 1, i + 1] * p) * q  # noqa: E731
+        return np.clip(118 + (v - at(mean)) * 42 / at(spread), 0, 255)
+
+    @lru_cache(maxsize=24)
+    def raw(i, j):
+        f = path_of("photo", i, j)
+        return np.asarray(Image.open(f).convert("L")) if f.exists() else np.full((px, px), 128, "u1")
+
+    def grid(w, n, width, count):
+        """Lambert-93 positions of pixel centres for a square whose north-west corner is (n, w) in the game."""
+        c = (np.arange(count) + 0.5) * width / count
+        north, east = np.meshgrid(n - c, w + c, indexing="ij")
+        return l93(ORIGIN[0] + north / KN, ORIGIN[1] + east / KE)
+
+    def pick(x, y):
+        c, r = np.floor((x - x0) / layer["step"]).astype(int), np.floor((y1 - y) / layer["step"]).astype(int)
+        out = np.full(x.shape, 128, "u1")
+        for i in range(max(0, c.min() // px), min(cols - 1, c.max() // px) + 1):
+            for j in range(max(0, r.min() // px), min(cols - 1, r.max() // px) + 1):
+                k = (c // px == i) & (r // px == j)
+                out[k] = raw(i, j)[r[k] - j * px, c[k] - i * px]
+        return out
+
+    def save(a, k, i, j):
+        f = DATA / "ground" / "photo" / str(k) / str(i) / f"{j}.jpg"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(np.asarray(a).astype("u1")).save(f, quality=82)
+        return f
+
+    w, e, s, n = CORE_TILES
+    made, t0 = 0, time.time()
+    for i in range(w * 8, e * 8):
+        for j in range(s * 8, n * 8):
+            x, y = grid(i * 256, (j + 1) * 256, 256, 512)
+            save(even(pick(x, y).astype("f4"), x, y), 1, i, j)
+            made += 1
+        if (i - w * 8) % 16 == 15:
+            print(f"photos: {i - w * 8 + 1}/{(e - w) * 8} columns, {time.time() - t0:.0f} s", flush=True)
+    for k in (2, 3, 4):
+        q = 2 ** (4 - k)
+        for i in range(w * q, e * q):
+            for j in range(s * q, n * q):
+                big = np.empty((1024, 1024), "u1")
+                for a, b in ((0, 1), (1, 1), (0, 0), (1, 0)):
+                    f = DATA / "ground" / "photo" / str(k - 1) / str(i * 2 + a) / f"{j * 2 + b}.jpg"
+                    big[(1 - b) * 512 : (2 - b) * 512, a * 512 : (a + 1) * 512] = np.asarray(Image.open(f))
+                save(Image.fromarray(big).resize((512, 512), Image.BOX), k, i, j)
+                made += 1
+    size = 4096 // (e - w)  # and one picture of the whole, for far away
+    view = np.empty((size * (n - s), size * (e - w)), "u1")
+    for i in range(w, e):
+        for j in range(s, n):
+            im = Image.open(DATA / "ground" / "photo" / "4" / str(i) / f"{j}.jpg").resize((size, size), Image.BOX)
+            view[(n - 1 - j) * size : (n - j) * size, (i - w) * size : (i - w + 1) * size] = np.asarray(im)
+    Image.fromarray(view).save(DATA / "ground" / "photo" / "all.jpg", quality=88)
+    return made + 1
 
 
 def main():

@@ -201,7 +201,7 @@ $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.
 function size() { const v = $('view'), w = v.clientWidth, h = v.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 
 let last = performance.now(), acc = 0, slow = 0;
-async function reground() { const old = stream, s = await openGround('ground/', +opt.detail); s.material = old.material; scene.remove(old.group); scene.add(s.group); old.crew.forEach(w => w.terminate()); stream = s; }
+async function reground() { const old = stream, s = await openGround('ground/', +opt.detail); s.material = old.material; s.pictured = old.pictured; scene.remove(old.group); scene.add(s.group); old.crew.forEach(w => w.terminate()); stream = s; }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; learning(dt); if (paused || document.body.dataset.mode === 'card') return;
   acc += dt; while (acc >= DT) { tick(DT); acc -= DT; if (run.done) break; }
