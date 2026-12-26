@@ -1,2 +1,113 @@
 lat,lon,radius_m,what
 # Ground made after 1917 to take out: heaps, quarries, motorway banks. Add rows as you find them on the 1 m ground.
+# Interchanges first, from IGN BD TOPO slip roads (Licence Ouverte 2.0), then heaps and pits checked against the 1950 to 1965 IGN air photos.
+50.48484,2.98158,92,interchange
+50.48435,2.83589,168,interchange
+50.46169,2.83215,50,interchange
+50.45044,2.83196,310,interchange
+50.45192,2.81797,113,interchange
+50.44725,2.79336,90,interchange
+50.44923,2.79269,101,interchange
+50.45035,2.57924,125,interchange
+50.44251,2.84570,194,interchange
+50.44051,2.84522,164,interchange
+50.44313,2.84200,121,interchange
+50.44112,2.64838,125,interchange
+50.44457,2.63476,155,interchange
+50.44456,2.60454,90,interchange
+50.43137,2.95448,182,interchange
+50.43334,2.92206,137,interchange
+50.43282,2.86541,50,interchange
+50.43453,2.86605,117,interchange
+50.43377,2.84535,175,interchange
+50.43951,2.84773,60,interchange
+50.43195,2.85245,263,interchange
+50.43666,2.75032,50,interchange
+50.43840,2.74967,156,interchange
+50.43431,2.71143,61,interchange
+50.43550,2.69992,202,interchange
+50.43628,2.67092,93,interchange
+50.43475,2.67372,86,interchange
+50.42397,3.02131,117,interchange
+50.42721,3.00297,50,interchange
+50.42686,2.99890,50,interchange
+50.42441,2.98556,85,interchange
+50.42622,2.98511,50,interchange
+50.43123,2.98212,89,interchange
+50.42838,2.97481,155,interchange
+50.42960,2.97647,62,interchange
+50.43172,2.92210,50,interchange
+50.43050,2.84799,132,interchange
+50.42565,2.83447,69,interchange
+50.42011,2.82213,101,interchange
+50.34676,2.79266,118,interchange
+50.34647,2.78984,56,interchange
+50.34345,2.78381,210,interchange
+50.33344,2.92063,251,interchange
+50.32615,2.91406,96,interchange
+50.33098,2.81889,62,interchange
+50.31695,2.89988,171,interchange
+50.31816,2.89378,232,interchange
+50.31592,2.89396,129,interchange
+50.31921,2.77105,199,interchange
+50.31491,2.90267,135,interchange
+50.31165,2.90179,180,interchange
+50.31062,2.89762,194,interchange
+50.31390,2.89688,87,interchange
+50.31094,2.77604,93,interchange
+50.27038,2.86714,107,interchange
+50.26915,2.86967,113,interchange
+50.40917,3.03829,224,interchange
+50.40835,3.03692,89,interchange
+50.40495,3.04054,228,interchange
+50.44273,2.60532,83,interchange
+50.41361,2.98602,50,interchange
+50.45396,2.57146,149,interchange
+50.45175,2.56910,102,interchange
+50.41038,2.98201,122,interchange
+50.45138,2.81413,50,interchange
+50.33344,2.91529,50,interchange
+50.32406,2.90953,101,interchange
+50.42820,2.98490,290,interchange A1 and A21 at Henin-Beaumont
+50.31400,2.89750,420,interchange A1 and A26
+50.45910,2.74690,300,heap east of Grenay (open field in the 1950 to 1965 photo)
+50.45950,2.56520,190,second heap at Haillicourt (field in the photo)
+50.45230,2.99030,620,heap south of Oignies (wood and field in the photo)
+50.43460,2.88420,320,heap at Noyelles-sous-Lens (fields in the photo)
+50.43500,3.02150,430,heap west of Evin-Malmaison (no heap in the photo)
+50.40260,2.97060,300,heap south of Henin-Beaumont (flat yard in the photo)
+50.46360,2.81060,370,pit east of Loos (mostly field in the photo)
+50.37630,2.90400,330,pit west of Bois-Bernard (a small chalk pit in the photo)
+50.29850,2.91700,420,gravel lake at Plouvain (digging just begun in the photo)
+50.28350,2.93000,360,quarry east of Pelves (fields in the photo)
+50.19450,2.73500,800,settling ponds north-west of Boiry (fields in the photo)
+50.20400,2.76400,300,settling ponds at Boiry (mostly fields in the photo)
+50.32600,3.04500,480,settling ponds south of Corbehem (fields and wood in the photo)
+50.31900,3.03000,620,settling ponds south of Brebieres (fields in the photo)
+50.48400,2.89850,480,lake north of Pont-a-Vendin (digging just begun in the photo)
+50.43250,2.62250,1080,quarry south of Barlin (a small start in the photo)
+# Left in: already there in the 1950 to 1965 photos, so they may date from before 1917. Date not checked.
+# 50.42520,2.98000,200,heap at Henin by the A1
+# 50.42350,2.97360,200,heap at Henin by the A1 (west)
+# 50.46120,2.56990,180,first heap at Haillicourt
+# 50.45130,2.89040,190,heap north-west of Harnes
+# 50.40690,2.87180,165,heap at Mericourt
+# 50.46130,2.73900,420,heap at Mazingarbe
+# 50.44450,2.78000,650,twin heaps at Loos (five cones in the photo; the shape today is later)
+# 50.40770,2.92050,620,heaps at Rouvroy
+# 50.40650,2.93380,420,heap at Drocourt
+# 50.48080,2.58200,235,heap at Bruay
+# 50.48270,2.91930,300,heap at Estevelles (larger today than in the photo)
+# 50.47490,2.73910,170,heap at Mazingarbe (north)
+# 50.45820,3.03750,140,heap at Ostricourt
+# 50.47000,2.68020,215,heap at Noeux
+# 50.47230,2.67240,140,heap at Noeux (west)
+# 50.42620,3.01390,235,heap at Courcelles (terraced since the photo)
+# 50.45910,2.98280,255,heap at Oignies
+# 50.47950,2.99240,370,heap at Libercourt
+# 50.43600,2.91400,330,heap at Fouquieres
+# 50.41320,2.93010,320,heap at Billy-Montigny
+# 50.42300,2.82690,210,heap at Lens
+# 50.40250,2.79300,450,heap between Lievin and Avion (bare slope in the photo)
+# 50.24630,2.92600,200,pit west of Vis-en-Artois (already wooded in the photo)
+# 50.22800,2.72400,420,quarry at Ransart (already dug in the photo)

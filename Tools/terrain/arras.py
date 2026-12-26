@@ -363,18 +363,26 @@ def modern():
 
 
 def flatten_modern(a, x, y):
-    """Take out ground made after 1917: circles in Data/terrain/modern.csv, blended to the land just outside them."""
+    """Take out ground made after 1917: circles in Data/terrain/modern.csv, filled smoothly from the land just outside them."""
+    west, east, south, north = x.min(), x.max(), y.min(), y.max()
     for cx, cy, r in modern():
-        if x.max() < cx - r * 1.3 or x.min() > cx + r * 1.3 or y.max() < cy - r * 1.3 or y.min() > cy + r * 1.3:
+        if not (west - r * 1.2 < cx < east + r * 1.2 and south - r * 1.2 < cy < north + r * 1.2):
             continue
-        X, Y = x - cx, y - cy
-        d = np.hypot(X, Y)
-        q = np.linspace(0, 2 * np.pi, 72, endpoint=False)  # the rim comes from the 10 m ground, so every tile agrees on it
-        rx, ry = np.cos(q) * r * 1.2, np.sin(q) * r * 1.2
-        rim = RIM(cx + rx, cy + ry)
-        fit, *_ = np.linalg.lstsq(np.c_[rx, ry, np.ones(72)], rim, rcond=None)
-        t = np.clip((r * 1.15 - d) / (r * 0.15), 0, 1)
-        a = a * (1 - t) + (fit[0] * X + fit[1] * Y + fit[2]) * t
+        X, Y, wide = x - cx, y - cy, r * 1.2
+        t = np.clip((r * 1.15 - np.hypot(X, Y)) / (r * 0.15), 0, 1)
+        if not (hit := t > 0).any():
+            continue
+        q = np.linspace(0, 2 * np.pi, 180, endpoint=False)  # the rim comes from the 10 m ground, so every tile agrees on it
+        rx, ry = cx + np.cos(q) * wide, cy + np.sin(q) * wide
+        rim = flatten_lines(RIM(rx, ry), rx, ry)
+        u, v = X[hit] / wide, Y[hit] / wide
+        inside, top, below = 1 - u * u - v * v, np.zeros(u.shape), np.zeros(u.shape)
+        for cos, sin, z in zip(np.cos(q), np.sin(q), rim):  # Poisson's formula: a stretched skin held at the rim
+            w = inside / ((u - cos) ** 2 + (v - sin) ** 2)
+            top += w * z
+            below += w
+        a = a.copy()
+        a[hit] = a[hit] * (1 - t[hit]) + top / below * t[hit]
     return a
 
 
@@ -394,11 +402,14 @@ LINES = None  # modern_lines, read once a build
 
 def flatten_lines(a, x, y):
     """Lay the land straight across motorways and railways: each point takes the height between the two edges of the strip."""
+    west, east, south, north = x.min(), x.max(), y.min(), y.max()
     for half, pts in LINES or []:
         gap = half * 1.3
+        if east < pts[:, 0].min() - gap or west > pts[:, 0].max() + gap or north < pts[:, 1].min() - gap or south > pts[:, 1].max() + gap:
+            continue
         best, near, side_x, side_y = np.full(a.shape, np.inf), None, None, None
         for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
-            if x.max() < min(ax, bx) - gap or x.min() > max(ax, bx) + gap or y.max() < min(ay, by) - gap or y.min() > max(ay, by) + gap:
+            if east < min(ax, bx) - gap or west > max(ax, bx) + gap or north < min(ay, by) - gap or south > max(ay, by) + gap:
                 continue
             ux, uy = bx - ax, by - ay
             long = math.hypot(ux, uy)
