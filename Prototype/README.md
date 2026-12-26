@@ -12,6 +12,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Cockpits, countryside and sky |
 | `game/kit.js`, `game/planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/sound.js` | All sound, synthesised |
+| `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
+| `game/land.js` | Draws it |
 | `game/game.js` | Controls, cameras, sound, menus |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
@@ -19,4 +21,4 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 
 Sourced: weight, area, power, speed and climb of the Camel, Nieuport 17 and Albatros D.III; the people and losses in the
 campaign. **Estimated:** all handling, everything about the Albatros D.V, B.E.2c and DFW, all
-breaking loads, bullet damage, and the countryside, which is invented. Don't copy an estimate into `Data/` as fact.
+breaking loads, bullet damage, and most ground heights (see `Data/terrain/README.md`). Don't copy an estimate into `Data/` as fact.

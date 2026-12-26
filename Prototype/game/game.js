@@ -3,7 +3,9 @@ import { Pilot, TYPES, air, clamp, dist, sightline } from './sim.js';
 import { Battle, front, ground, west, SIZE } from './battle.js';
 import { Mission, MISSIONS, ROSTER, RANKS, SOURCES, fresh, settle } from './campaign.js';
 import { build } from './kit.js';
-import { dress, buildCountry, buildSky, smokePuff } from './models.js';
+import { dress, buildSky, smokePuff, HAZE } from './models.js';
+import { buildLand } from './land.js';
+import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id), DT = 1 / 120, touch = matchMedia('(pointer:coarse)').matches;
@@ -14,7 +16,7 @@ let war = read('atl_campaign', null); const save = () => write('atl_campaign', w
 // ---------- the world ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
-const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0xcdbb9b, .000105);
+const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(HAZE, .000078);
 const cam = new THREE.PerspectiveCamera(62, 1, .12, 60000), sunDir = new THREE.Vector3(.72, .46, .52).normalize(), camPos = new THREE.Vector3(), camUp = new THREE.Vector3(0, 1, 0);
 scene.add(new THREE.HemisphereLight(0xbfd6e6, 0x857a4c, 1.35)); const sun = new THREE.DirectionalLight(0xffe2b4, 3.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 120 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
 const P3 = p => new THREE.Vector3(p[1], -p[2], -p[0]), M4 = new THREE.Matrix4();
@@ -23,7 +25,7 @@ const TB = new Float32Array(300 * 6), tracers = new THREE.LineSegments(new THREE
 const pmap = smokePuff(), puffs = Array.from({ length: 420 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pmap, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); return s; }); let pi = 0, shake = 0;
 function puff(pos, color, size, life, grow = 2, vel = [0, .6, 0], strong = .7) { const s = puffs[pi = (pi + 1) % puffs.length]; s.visible = true; s.position.copy(pos); s.material.color.set(color); s.scale.setScalar(size); s.u = { life, max: life, grow, size, vel, strong }; }
 const flash = new THREE.PointLight(0xffc36a, 0, 9); scene.add(flash);
-let sky, specs; const protos = {}, pool = {}, wrecks = [], gas = [];
+let sky, land, specs; const protos = {}, pool = {}, wrecks = [], gas = [];
 const proto = k => protos[k] ||= build(specs[k]).root;
 function body(a) { const list = pool[a.type] ||= []; let m = list.find(x => !x.used); if (!m) { m = dress(proto(a.type), specs[a.type]); list.push(m); scene.add(m.group); } m.used = true; m.group.visible = true; a.look3d = m; return m; }
 function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); for (const p of puffs) p.visible = false; }
@@ -42,11 +44,12 @@ class Quick {                                                               // a
   get foesLeft() { return this.b.planes.filter(p => p.side !== this.me.side && !p.out); }
   step(dt) { this.b.step(dt); if (this.me.crashed || !this.foesLeft.length) { this.wait = (this.wait || 0) + dt; if (this.wait > (this.me.crashed ? 3 : 5)) this.done = true; } }
 }
-class Free extends Quick { constructor(mine) { super(mine, 0, .5); this.b.planes = [this.me]; } step(dt) { this.b.step(dt); if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } } }
+class Free extends Quick { constructor(mine) { super(mine, 0, .5); this.b.planes = [this.me]; const home = this.me.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle; this.me.pos[0] = home[0] - 500; this.me.pos[1] = home[1]; this.me.pos[2] = -700; } step(dt) { this.b.step(dt); if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } } }
 class Show { constructor() { const b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; this.me = b.add({ type: 'nieuport', side: 'A', skill: .8, at: [0, -300, 800], heading: .4, sees: 9e3 }); b.add({ type: 'albatros_d3', side: 'C', skill: .7, at: [230, -130, 820], heading: .7, sees: 9e3 }); } get foesLeft() { return []; } step(dt) { this.b.step(dt); if (this.b.planes.some(p => p.out)) { this.wait = (this.wait || 0) + dt; if (this.wait > 7) this.done = true; } } }
 
 function start(kind, make) {
   clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; over = 0; flyby = null; paused = false;
+  land.focus(me.pos[0], front(me.pos[0]) * .7 + me.pos[1] * .3); sky.userData.deck.position.set(me.pos[1], 0, -me.pos[0]);
   for (const a of run.b.planes) body(a); if (kind !== 'menu') { if (!me.look3d.ready) { me.look3d.cockpit(sightline(me.type, me.look3d.eye.y)); me.look3d.ready = true; } me.assist = opt.assist === 'yes'; }
   for (const q of run.b.balloons) { const g = new THREE.Group(), c = proto('balloon').clone(); c.position.z = -13; g.add(c); g.rotation.y = -Math.PI / 2; const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -14, 0), new THREE.Vector3(0, -q.pos[2] * -1 - 0, 0)]), new THREE.LineBasicMaterial({ color: 0x35332e })); g.add(line); g.line = line; g.q = q; scene.add(g); gas.push(g); }
   document.body.dataset.mode = kind === 'menu' ? 'menu' : 'fly'; for (const c of document.querySelectorAll('.card')) c.hidden = true; camPos.copy(P3(me.pos)).add(new THREE.Vector3(6, 3, 12)); pad.fire = false;
@@ -160,13 +163,16 @@ function drawMenu() {
 const TAG = { documented: 'Documented: this happened', reconstructed: 'Reconstructed: real people and losses, our flying', generated: 'Generated: typical of the month, not a recorded flight' };
 function map(def) {
   const c = $('map'), g = c.getContext('2d'), W = c.width, H = c.height, N = [...def.points, ...(def.balloons || [])].map(q => q[0]), n0 = (Math.min(...N) + Math.max(...N)) / 2, X = e => W / 2 + (e - front(n0) - 300) / 6400 * W, Y = n => H / 2 - (n - n0) / 6400 * W; g.fillStyle = '#d9c79b'; g.fillRect(0, 0, W, H); g.fillStyle = '#c9b27e'; g.beginPath(); g.moveTo(W, 0); for (let y = 0; y <= H; y += 6) g.lineTo(X(front(n0 + (H / 2 - y) / W * 6400)), y); g.lineTo(W, H); g.fill();
+  g.lineJoin = 'round'; g.strokeStyle = '#7f98a0'; for (const r of RIVERS) { g.lineWidth = r.w > 12 ? 7 : 4; g.beginPath(); r.p.forEach(([n, e], i) => i ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.stroke(); }
   for (const [o, col] of [[-150, '#22365f'], [150, '#a8231f']]) { g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); for (let y = 0; y <= H; y += 6) { const e = X(front(n0 + (H / 2 - y) / W * 6400) + o); y ? g.lineTo(e, y) : g.moveTo(e, y); } g.stroke(); }
   g.font = '700 25px Barlow, sans-serif'; g.fillStyle = '#22365f'; g.fillText('Ours', 22, 40); g.fillStyle = '#a8231f'; g.textAlign = 'right'; g.fillText('Theirs', W - 22, 40); g.textAlign = 'left'; const P = [[def.points[0][0] - 500, front(def.points[0][0]) - 2300], ...def.points.map(([n, e]) => [n, front(n) + e])]; g.strokeStyle = '#2b2a25'; g.lineWidth = 4; g.setLineDash([14, 10]); g.beginPath(); P.forEach(([n, e], i) => i ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.stroke(); g.setLineDash([]);
-  g.fillStyle = '#2b2a25'; g.beginPath(); g.arc(X(P[0][1]), Y(P[0][0]), 9, 0, 7); g.fill(); const what = { look: 'Village', balloon: 'Balloon', escort: 'B.E.s', intercept: 'Two-seaters', patrol: 'Patrol' }[def.job]; for (const [n, off] of def.balloons ? def.balloons : def.points) { const x = X(front(n) + off), y = Y(n); g.strokeStyle = '#a8231f'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 19, 0, 7); g.stroke(); const L = g.measureText(what).width; g.fillText(what, x + 34 + L > W ? x - 28 - L : x + 28, y + 9); }
+  g.fillStyle = '#2b2a25'; g.beginPath(); g.arc(X(P[0][1]), Y(P[0][0]), 9, 0, 7); g.fill(); const what = { look: 'Village', balloon: 'Balloon', escort: 'B.E.s', intercept: 'Two-seaters', patrol: 'Patrol' }[def.job]; for (const [n, off] of def.balloons ? def.balloons : def.points) { const x = X(front(n) + off), y = Y(n); g.strokeStyle = '#a8231f'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 19, 0, 7); g.stroke(); const near = def.job === 'look' && TOWNS.find(t => Math.hypot(t.at[0] - n, t.at[1] - front(n) - off) < 60), text = near ? near.name : what, L = g.measureText(text).width; g.fillText(text, x + 34 + L > W ? x - 28 - L : x + 28, y + 9); }
+  g.font = '500 21px Barlow, sans-serif'; const used = P.slice(1).map(([n, e]) => [X(e) - 30, Y(n) - 26, 190, 52]); used.push([0, 0, 130, 56], [W - 130, 0, 130, 56], [0, H - 92, 230, 92]);
+  for (const t of [...TOWNS].sort((a, b) => b.size - a.size)) { const x = X(t.at[1]), y = Y(t.at[0]), w = g.measureText(t.name).width; if (x < 12 || x > W - 12 || y < 14 || y > H - 12) continue; const lx = x + 12 + w > W - 6 ? x - 12 - w : x + 12, box = [Math.min(lx, x) - 6, y - 14, w + 24, 28]; if (used.some(u => box[0] < u[0] + u[2] && u[0] < box[0] + box[2] && box[1] < u[1] + u[3] && u[1] < box[1] + box[3])) continue; used.push(box); g.fillStyle = '#5b4a33'; g.fillRect(x - 5, y - 5, 10, 10); g.fillText(t.name, lx, y + 7); } g.font = '700 25px Barlow, sans-serif'; g.fillStyle = '#2b2a25';
   const L = 24 + def.wind * 7; g.lineWidth = 6; g.strokeStyle = g.fillStyle = '#2b2a25'; g.beginPath(); g.moveTo(26, H - 30); g.lineTo(26 + L, H - 30); g.stroke(); g.beginPath(); g.moveTo(44 + L, H - 30); g.lineTo(24 + L, H - 41); g.lineTo(24 + L, H - 19); g.fill(); g.fillText(`Wind ${Math.round(def.wind * 3.6)} km/h`, 26, H - 52);
 }
 function brief() {
-  if (!war) { war = fresh($('who').value.trim().slice(0, 24) || 'You'); save(); } if (war.day >= MISSIONS.length) return ending(); const d = MISSIONS[war.day], gone = d.flight.filter(m => war.lost[m]), men = d.flight.filter(m => !war.lost[m]), lead = war.rank === 2 ? 'You' : men.includes(d.lead) ? d.lead : men[0]; set($('bdate'), d.date); set($('btitle'), d.title); set($('btext'), d.brief); set($('btag'), TAG[d.tag]); map(d);
+  if (!war) { war = fresh($('who').value.trim().slice(0, 24) || 'You'); save(); } if (war.day >= MISSIONS.length) return ending(); const d = MISSIONS[war.day], gone = d.flight.filter(m => war.lost[m]), men = d.flight.filter(m => !war.lost[m]), lead = war.rank === 2 ? 'You' : men.includes(d.lead) ? d.lead : men[0]; set($('bdate'), `${d.date}. ${d.where[0].toUpperCase() + d.where.slice(1)}`); set($('btitle'), d.title); set($('btext'), d.brief); set($('btag'), TAG[d.tag]); map(d);
   pairs($('bmen'), [['Leading', lead || 'You'], ['With', [...men.filter(m => m !== lead), ...(lead === 'You' || !lead ? [] : ['you'])].join(', ') || 'Nobody. You are alone.'], ...(gone.length ? [['Already lost', gone.join(', ')]] : [])]); show('brief'); $('fly').focus();
 }
 $('fly').onclick = () => { const d = MISSIONS[war.day]; start('mission', () => new Mission(d, Math.random, war.lost, war.rank === 2, opt.foes === 'easy' ? .55 : 1)); say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6); };
@@ -202,5 +208,5 @@ function frame(now) {
   if (mode !== 'menu') sound.tick(me, false); renderer.render(scene, cam); if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
 }
-specs = await (await fetch('planes.json')).json(); sky = buildSky(scene, sunDir); buildCountry(scene, touch); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
+specs = await (await fetch('planes.json')).json(); sky = buildSky(scene, sunDir); land = buildLand(scene, touch); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
 window.atl = { get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west };   // for tests and for Claude Code

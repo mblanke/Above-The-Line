@@ -30,12 +30,21 @@ export class Battle {
     }
     return best;
   }
+  // Look ahead: if a friend and I will pass too close in the next few seconds, the higher one climbs, the lower one eases down, and both turn away
+  dodge(a) {
+    for (const p of this.planes) {
+      if (p === a || p.crashed || p.side !== a.side) continue; const d = p.pos.map((k, i) => k - a.pos[i]), v = p.v.map((k, i) => k - a.v[i]), R = Math.hypot(...d), vv = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; if (R > 260) continue;
+      const t = vv < 1 ? 0 : clamp(-(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / vv, 0, 4), miss = Math.hypot(...d.map((k, i) => k + v[i] * t)); if (miss > 26 || (t === 0 && R > 22)) continue;
+      const over = Math.abs(d[2]) > 1 ? d[2] > 0 : this.planes.indexOf(a) < this.planes.indexOf(p), away = a.local(p.pos)[1] > 0 ? 1 : -1; return [a.pos[0] + a.v[0] * 3 + away * Math.sin(a.psi) * 90, a.pos[1] + a.v[1] * 3 - away * Math.cos(a.psi) * 90, a.pos[2] + (over ? -50 : 35)];
+    } return null;
+  }
   think(b, dt) {
     const a = b.ac, fl = ground(a.pos[0], a.pos[1]); if (a.dead || a.crashed) return;
     if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.rounds <= 0 && a.drums <= 0)) b.quit = true; } }
     const homeE = a.side === 'A' ? -1 : 1;
     if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0)) return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
     const pal = this.planes.find(p => p !== a && !p.crashed && dist(p.pos, a.pos) < 16); if (pal) { const l = a.local(pal.pos); a.stick.roll = l[1] > 0 ? -1 : 1; a.stick.pitch = l[2] > 0 ? .5 : -.1; a.trigger = false; return; }
+    if (!(b.foe && dist(a.pos, b.foe.pos) < 350)) { const p = this.dodge(a); if (p) return b.go(p, dt, fl); }
     if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null;                              // homeward bound: fight only what is on top of you
     if (b.foe && !b.foe.out) return b.think(b.foe, dt, fl);
     if (b.lead && !b.lead.out) { const w = toWorld([Math.cos(b.lead.psi / 2), 0, 0, Math.sin(b.lead.psi / 2)], b.slot); return b.go(b.lead.pos.map((k, i) => k + w[i] + b.lead.v[i] * 1.2), dt, fl, b.lead.speed); }

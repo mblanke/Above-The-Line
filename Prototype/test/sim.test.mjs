@@ -79,3 +79,10 @@ test('bullets go where the sight points', () => {
     assert.ok(Math.abs(z - want) < .45, `${type} at ${R} m is ${(z - want).toFixed(2)} m off the sight`);
   }
 });
+test('villages stand on the side that held them on 8 April 1917, and the ridge is a ridge', async () => {
+  const { town, front, height, place, MISSIONS } = { ...await import('../game/country.js'), ...await import('../game/campaign.js') };
+  for (const v of ['Souchez', 'Neuville-Saint-Vaast', 'Roclincourt', 'Arras', 'Beaurains', 'Hénin-sur-Cojeul', 'Croisilles', 'Écoust-Saint-Mein', 'Loos-en-Gohelle']) { const [n, e] = town(v); assert.ok(e < front(n), v + ' was British'); }
+  for (const v of ['Lens', 'Liévin', 'Givenchy-en-Gohelle', 'Thélus', 'Tilloy-lès-Mofflaines', 'Neuville-Vitasse', 'Héninel', 'Bullecourt', 'Vimy', 'Monchy-le-Preux']) { const [n, e] = town(v); assert.ok(e > front(n), v + ' was German'); }
+  const top = height(...place(50.3795, 2.7735)), foot = height(...place(50.383, 2.80)); assert.ok(Math.abs(top - 145) < 8, 'Hill 145 is ' + top); assert.ok(top - foot > 55, 'the drop to the plain is ' + (top - foot));
+  for (const m of MISSIONS) for (const [n] of m.points) assert.ok(Math.abs(n) < 12000, m.id);
+});

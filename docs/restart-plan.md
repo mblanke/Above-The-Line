@@ -45,7 +45,7 @@ Switch at M5, when the picture matters.
 - Mason's Camel figures are used. King's are slower (104.5 mph and 11 min 45 s at 10,000 ft).
   Both were read through flyingmachines.ru, not the books.
 - Structural limits and squadron dates are all UNSOURCED. The tools reject the squadron rows.
-- The prototype's Albatros, breaking loads and bullet damage are estimates, and its countryside is invented.
+- The prototype's Albatros, breaking loads and bullet damage are estimates, and so are most of its ground heights (`Data/terrain/README.md`).
 - `Models/` holds 182 aircraft at game-placeholder quality: true to published size, but outlines, tails and paint are largely
   from general knowledge, not checked against photos. Hero versions (M5) start again from drawings and photographs.
 - The Mac and Unreal steps were written from Epic's and JSBSim's documents. They have not been run on your MacBook.
