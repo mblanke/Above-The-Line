@@ -51,12 +51,12 @@ export class Stream {
     const k = t.k - 1; if (this.has(k, t.i * 2, t.j * 2) && this.has(k, t.i * 2 + 1, t.j * 2 + 1) && this.far(t, n, e, alt) < sizeOf(t.k) * this.reach * .5) { const kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => this.tile(k, t.i * 2 + a, t.j * 2 + b)), ok = kids.map(q => this.ready(q)).every(Boolean); if (ok) { for (const q of kids) this.pick(q, n, e, alt); return; } }
     if (t.mesh) this.show.push(t);
   }
-  // Call once a frame. Returns how many tiles it is still waiting for
+  // Call once a frame. Returns how many tiles it is still waiting for; one just hung still counts, as finer tiles inside it may be wanted next
   update(n, e, alt, budget = 3) {
     this.clock++; this.show = []; this.want = []; for (const i of [-1, 0]) for (const j of [-1, 0]) { const t = this.tile(this.root, i, j); t.pinned = true; if (this.ready(t)) this.pick(t, n, e, alt); }
     for (const t of this.shown) if (t.mesh) t.mesh.visible = false; for (const t of this.show) t.mesh.visible = true; this.shown = this.show; this.stats.shown = this.show.length;
     this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), room = this.crew.length ? this.crew.length * 2 : 1; let left = 0;
-    for (const t of this.want) { if (t.g) { if (performance.now() - t0 < budget) this.hang(t); else left++; } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
+    for (const t of this.want) { if (t.g) { left++; if (performance.now() - t0 < budget) this.hang(t); } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
     if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
   }
   // Before a flight starts: wait until the ground is complete

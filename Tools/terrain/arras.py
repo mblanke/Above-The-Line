@@ -391,8 +391,9 @@ def build(_):
     if not any((DATA / "raw" / "far").glob("*.f32")) or not any((DATA / "raw" / "core").glob("*.f32")):
         print("Fetch the 'core' and 'far' layers first.")
         return 1
-    src = {"far": load("far"), "core": load("core")}
     global RIM
+    RIM = None  # lets go of an earlier build's file: Windows will not open it again while it is in use
+    src = {"far": load("far"), "core": load("core")}
     RIM = lambda x, y: sample("far", src["far"], x, y)  # noqa: E731
     span = {k: tuple(v * 2 ** (4 - k) for v in CORE_TILES) for k in range(1, 5)}
     span |= {k: (-(2 ** (ROOT - k)), 2 ** (ROOT - k)) * 2 for k in range(5, ROOT + 1)}

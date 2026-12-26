@@ -1,7 +1,7 @@
 # Real terrain: download and build
 
 Turns IGN survey data into the ground for the game. Run it on Kronos (Windows) or the MacBook. The cloud workspace can't reach the server.
-Tested only against a stand-in server so far. Step 2 is the first contact with the real one.
+The real server was reached on 26 December 2026. Its old photos come as PNG and are kept as JPEG.
 
 **Needs:** Python 3.10 or later, 60 GB free, about 20 GB of download. Everything can be stopped and restarted.
 
@@ -18,6 +18,7 @@ On the MacBook use `python3`, forward slashes, and `export ATL_TERRAIN=~/atl-ter
 `ATL_TERRAIN` lasts only for that window: set it again in a new one.
 
 **If a step fails**
+- One `far` tile (`far_x006_y000`, in Belgium) has no French data. It is always reported missing, and the build works without it.
 - `probe` says FAIL for `strip`: the laser survey may not cover Arras yet. Run `fetch core far photo` and carry on; the 1 m ground still works.
 - `fetch` reports failures: run it again. It only asks for what is missing. If the server is slow, add `--jobs 2`.
 
