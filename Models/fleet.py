@@ -14,6 +14,7 @@ for nation in sorted({a["nation"] for a in fleet}):
     for a in sorted((a for a in fleet if a["nation"] == nation), key=lambda a: a["service_from"]):
         rows.append(f"| {a['name']} | {a['role']} | {a['service_from']} | {a['confidence']} | `{a['slug']}` |")
     rows.append("")
-shutil.copy(HERE / "kit" / "kit.js", HERE / "hangar" / "kit.js")
+for name in ("kit.js", "guns.js"):
+    shutil.copy(HERE / "kit" / name, HERE / "hangar" / name)
 (HERE / "FLEET.md").write_text("\n".join(rows), encoding="utf-8")
 print(len(fleet), {c: sum(a["confidence"] == c for a in fleet) for c in ("good", "fair", "low")})

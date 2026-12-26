@@ -53,8 +53,8 @@ export class Battle {
   }
   // Observers with a gun that swings
   gunner(a, dt) {
-    const g = a.t.gunner; if (!g || a.out) return; a.gt = (a.gt ?? this.rand() * 2) - dt; if (a.gt > 0) return; let f = null, R = 260;
-    for (const p of this.foes(a)) { const d = dist(p.pos, a.pos), l = a.local(p.pos); if (d < R && l[0] < d * g.arc && l[2] < d * .35) { R = d; f = p; } } if (!f) { a.gt = .4; return; }
+    const g = a.t.gunner; if (!g || a.out) return; if (a.mark && !a.mark.crashed) { const l = a.local(a.mark.pos), d = Math.hypot(...l) || 1; a.aim = d < 600 ? [(l[0] - g.x) / d, l[1] / d, (l[2] - g.z) / d] : null; } a.gt = (a.gt ?? this.rand() * 2) - dt; if (a.gt > 0) return; let f = null, R = 260;
+    for (const p of this.foes(a)) { const d = dist(p.pos, a.pos), l = a.local(p.pos); if (d < R && l[0] < d * g.arc && l[2] < d * .35) { R = d; f = p; } } a.mark = f; if (!f) { a.aim = null; a.gt = .4; return; }
     a.gb = (a.gb || 0) + 1; a.gt = a.gb % 9 ? .11 : 1.1 + this.rand() * 1.4; const m = toWorld(a.q, [g.x, 0, g.z]).map((k, i) => k + a.pos[i]), t = R / 700, aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)), L = Math.hypot(...aim), j = () => (this.rand() - .5) * 2 * g.spread * 745;
     this.guns.shoot(m, aim.map((k, i) => k / L * 745 + a.v[i] + j()), a, a.gb % 3 === 0); a.flash = .03; this.events.push({ kind: 'shot', by: a });
   }
