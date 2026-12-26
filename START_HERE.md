@@ -1,45 +1,37 @@
-# Start here (MacBook)
+# Start here (Kronos, Windows)
 
-**Before you code: fly the prototype.** The link is in the claude.ai Project, or run it locally:
+Work moved from the claude.ai chat to Kronos after commit `7872c5f`. Only one copy is worked on at a time.
+Run everything in **PowerShell**.
 
-```bash
-cd ~/dev/above-the-lines/Prototype/game && python3 -m http.server 8080    # then open http://localhost:8080
+## 1. Tools
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Python.Python.3.12 -e
+```
+Close PowerShell and open it again. Check: `git --version; node --version; python --version` prints three versions.
+
+## 2. Project
+Put `above-the-lines.zip` in Downloads, then:
+```powershell
+mkdir C:\dev -Force; cd C:\dev
+Expand-Archive "$HOME\Downloads\above-the-lines.zip" -DestinationPath . ; cd above-the-lines
+git status --short; git log --oneline -3
+python -m venv .venv; .\.venv\Scripts\python -m pip install -r Tools\requirements.txt
+cd Prototype; npm install; npx playwright install chromium; cd ..\Models; npm install; cd ..
+```
+If `git status` lists many files as changed, it is only line endings: run `git config core.autocrlf false; git reset --hard`.
+
+## 3. Prove it works
+```powershell
+cd Prototype; npm test; cd ..                       # expect: pass 11, fail 0
+.\.venv\Scripts\python Prototype\serve.py           # the game opens in the browser. Ctrl+C stops it
 ```
 
-Fly the April 1917 campaign as far as you can, then a quick fight with **Full control**. Write what felt wrong in `docs/feel-log.md`.
-That note is worth more than anything else you can do.
-
-## 1. Put the repo in place (Terminal)
-
-```bash
-mkdir -p ~/dev && cd ~/dev && unzip ~/Downloads/above-the-lines.zip && cd above-the-lines
-git log --oneline                    # expect the commits, newest first
-scripts/bootstrap_mac.sh             # Homebrew tools, Python venv, Claude Code
-source .venv/bin/activate
-python Tools/fm_validate/validate.py all && pytest Tools -q
-(cd Prototype && npm test)
+## 4. Hand over to Claude Code
+```powershell
+claude
 ```
+Then say: `Read CLAUDE.md and docs/tasks.md, then do the first open task.`
 
-Expected: 13 PASS lines across three aircraft, `9 passed`, then `# pass 8`. The last takes a few minutes.
-Rollback: delete `~/dev/above-the-lines` and the two aliases the script added to `~/.zshrc`.
-
-```bash
-gh auth login && gh repo create mblanke/above-the-lines --private --source . --push
-gh repo view mblanke/above-the-lines --json visibility      # expect PRIVATE
-```
-
-## 2. Install the engine (start this first, it is a long download)
-
-1. Xcode **26.1.1**. Epic lists 26.0 as the minimum and says 26.4 does **not** work. Then:
-   `sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version`
-2. Epic Games Launcher > Unreal Engine > Library > **5.8**. Not 5.9.
-3. macOS must be 14.5 or newer: `sw_vers -productVersion`
-
-## 3. Go
-
-```bash
-cd ~/dev/above-the-lines && claude
-```
-
-Then type `/next-task`. It reads `docs/tasks.md`, does the first open task, proves it, commits and stops.
-Repeat. Tasks marked **You** need your hands or your eyes.
+Undo everything: delete `C:\dev\above-the-lines` and the terrain folder. Nothing else is changed apart from the three tools.

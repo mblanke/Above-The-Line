@@ -1,3 +1,5 @@
+> **Old plan, for an Unreal version that was dropped on 26 December 2026.** Useful for history and long-term design only. Current work: `docs/tasks.md`.
+
 # Restart plan
 
 24 December 2026. This file sets the order of work; `tasks.md` breaks it into steps. `build-plan.md` is the long-term design.

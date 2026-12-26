@@ -15,6 +15,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/fx.js`, `sound.js` | Fire, smoke, crashes, shell bursts; engines, guns and wind. No recordings |
+| `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
 | `game/land.js` | Paints it; towns, woods, pit heaps |
@@ -23,7 +24,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/game.js` | Controls, cameras, sound, menus |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
-| `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npm i -D playwright`) |
+| `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |
 
 Sourced: weight, area, power, speed and climb of the Camel, Nieuport 17 and Albatros D.III; the people and losses in the
 campaign. **Estimated:** all handling, everything about the Albatros D.V, B.E.2c and DFW, all

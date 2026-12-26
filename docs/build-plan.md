@@ -1,3 +1,5 @@
+> **Old plan, for an Unreal version that was dropped on 26 December 2026.** Useful for history and long-term design only. Current work: `docs/tasks.md`.
+
 # ABOVE THE LINES
 ## WW1 Air Combat Simulation with Real-Terrain Rendering: Build Plan
 
