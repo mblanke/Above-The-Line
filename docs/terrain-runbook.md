@@ -12,7 +12,7 @@ The real server was reached on 26 December 2026. Its old photos come as PNG and 
 | 3. Download | `python Tools\terrain\arras.py fetch` | A progress line every 20 tiles, ending `failed 0` |
 | 4. Check | `python Tools\terrain\arras.py check` | Four lines, each `0 missing, 0 damaged` |
 | 5. Build | `python Tools\terrain\arras.py build` | About 65,000 tiles, 8.7 GB, then `OK: Hill 145 reads ...` |
-| 6. Fly it | `python Prototype\serve.py` | `Measured ground: yes`, and the game opens in the browser |
+| 6. Fly it | Double-click `Play.bat`, or `python Prototype\serve.py` | `Measured ground: yes`, and the game opens in the browser |
 
 On the MacBook use `python3`, forward slashes, and `export ATL_TERRAIN=~/atl-terrain`.
 `ATL_TERRAIN` lasts only for that window: set it again in a new one.

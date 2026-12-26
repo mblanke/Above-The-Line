@@ -6,7 +6,8 @@ import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-GROUND = Path(os.environ.get("ATL_TERRAIN", HERE.parents[1] / "atl-terrain")) / "ground"
+PLACES = [HERE.parents[1] / "atl-terrain", *(Path(f"{d}:/atl-terrain") for d in "CDEFGH" if os.name == "nt")]
+GROUND = Path(os.environ.get("ATL_TERRAIN") or next((p for p in PLACES if (p / "ground" / "index.json").exists()), PLACES[0])) / "ground"
 PORT = int(os.environ.get("PORT", "8080"))
 
 

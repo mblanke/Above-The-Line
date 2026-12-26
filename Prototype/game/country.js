@@ -2,6 +2,7 @@
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
 // Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights are built (Tools/terrain/arras.py); then stream.js answers instead.
 import { PLACES } from './places.js';
+import { REAL, FADE } from './lines.js';
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = 50000, CELL = 125, ORIGIN = [50.32, 2.8];
@@ -36,6 +37,8 @@ export const ROADS = [
   path('Izel-lès-Hameau', 'Hermaville', 'Aubigny-en-Artois'), path('Avesnes-le-Comte', 'Izel-lès-Hameau', 'Habarcq', 'Duisans', 'Arras'), path('Croisilles', 'Bullecourt', 'Quéant'), path('Croisilles', 'Fontaine-lès-Croisilles', 'Vis-en-Artois'), path('Feuchy', 'Monchy-le-Preux', 'Boiry-Notre-Dame', 'Dury'), path('Givenchy-en-Gohelle', 'Vimy', 'Méricourt', 'Hénin-Liétard'),
 ];
 export const RAILS = [path('Arras', [50.294, 2.803], [50.292, 2.84], 'Fampoux', 'Biache-Saint-Vaast', 'Vitry-en-Artois', 'Corbehem', 'Douai'), path([50.294, 2.803], [50.317, 2.823], [50.342, 2.843], [50.372, 2.829], [50.4, 2.838], 'Lens', 'Hénin-Liétard', 'Douai'), path('Arras', 'Achicourt', [50.215, 2.79], 'Achiet-le-Grand'), path('Arras', 'Marœuil', 'Aubigny-en-Artois', [50.36, 2.46]), path('Lens', 'Liévin', 'Bully-les-Mines', 'Nœux-les-Mines')];
+for (const v of RIVERS) if (REAL.rivers[v.name]) { v.p = REAL.rivers[v.name]; v.real = true; } REAL.roads.forEach((p, i) => { if (p) ROADS[i] = p; }); REAL.rails.forEach((p, i) => { if (p) RAILS[i] = p; });       // surveyed lines replace the hand-traced ones
+export const SUBURBS = FADE.map(([a, b, r]) => [...place(a, b), r]);          // built up since 1917: the old air photos fade out here
 export const TRENCHES = [                                                          // German rear lines, roughly
   { name: 'Hindenburg Line', p: path([50.262, 2.822], [50.246, 2.832], [50.231, 2.858], [50.217, 2.89], [50.205, 2.905], [50.189, 2.927], [50.178, 2.97], [50.15, 3.03], [50.11, 3.09]) }, { name: 'Oppy to Méricourt', p: path('Lens', [50.398, 2.866], [50.362, 2.888], [50.33, 2.885], [50.3, 2.89], [50.27, 2.88]) },
   { name: 'Drocourt to Quéant', p: path([50.397, 2.915], [50.36, 2.95], [50.325, 2.955], [50.29, 2.965], [50.245, 2.995], [50.19, 2.985]) }, { name: 'Point du Jour', p: path([50.372, 2.822], [50.35, 2.83], [50.322, 2.845], [50.302, 2.852], [50.27, 2.86], [50.25, 2.865]) },
