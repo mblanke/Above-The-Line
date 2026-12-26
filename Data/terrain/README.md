@@ -14,7 +14,5 @@ Used by `Prototype/game/country.js`. 50 x 50 km, centred on 50.32 N 2.80 E, one 
 | Woods | 16 real ones by eye, 260 small copses invented |
 | Pit heaps, fields, houses, village lanes | Invented, in the right style and the right towns |
 
-## Dropping in measured heights
-`grid()` in `country.js` returns 401 x 401 heights in metres, rows north to south, columns west to east. Fill it from IGN RGE ALTI
-resampled to 125 m (or lower `CELL`) and nothing else has to change: the flight model, the wheels and the drawn land all read it.
-The IGN servers can't be reached from the cloud workspace, so do this on the MacBook or Kronos.
+## Measured heights
+Run `Tools/terrain/arras.py` (steps in `docs/terrain-runbook.md`). `stream.js` finds the tiles and uses them in place of the modelled ground.

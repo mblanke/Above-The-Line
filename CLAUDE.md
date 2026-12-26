@@ -1,5 +1,7 @@
 # ABOVE THE LINES
 
+**Engine decision, 26 December 2026:** no Unreal. The game is the three.js one in `Prototype/`, to be packaged as a Windows app. It replaces every Unreal step below and in `docs/build-plan.md`, `docs/restart-plan.md`, `docs/tasks.md` and `START_HERE.md` until those are rewritten.
+
 WW1 air-combat sim. UE 5.8 (launcher build on macOS, NvRTX on Windows from M5), JSBSim flight
 dynamics, real-elevation terrain re-dressed to 1917 landcover, data-driven career.
 Work from `docs/tasks.md` (`/next-task`). Order and reasons: `docs/restart-plan.md`. Long-term design: `docs/build-plan.md`.

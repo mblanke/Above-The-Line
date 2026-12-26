@@ -3,7 +3,7 @@ import { Pilot, TYPES, air, clamp, dist, sightline } from './sim.js';
 import { Battle, front, ground, west, SIZE } from './battle.js';
 import { Mission, MISSIONS, ROSTER, RANKS, SOURCES, fresh, settle } from './campaign.js';
 import { build } from './kit.js';
-import { dress, buildSky, smokePuff, HAZE } from './models.js';
+import { dress, buildSky, smokePuff, skyLight, HAZE } from './models.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { TOWNS, FIELDS, RIVERS } from './country.js';
@@ -210,5 +210,5 @@ function frame(now) {
   if (mode !== 'menu') sound.tick(me, false); renderer.render(scene, cam); if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > .028 ? slow + dt : Math.max(0, slow - dt); if (slow > 3 && stream.reach > .9) { stream.reach = Math.max(.85, stream.reach * .8); slow = 0; } else if (slow > 4 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); size(); slow = 0; }
 }
-specs = await (await fetch('planes.json')).json(); sky = buildSky(scene, sunDir); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
+specs = await (await fetch('planes.json')).json(); dress.light = skyLight(renderer, sunDir); sky = buildSky(scene, sunDir); stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail)); land = buildLand(scene, touch, stream); await stream.settle(0, 0, 900); new ResizeObserver(size).observe($('view')); size(); menu(); document.body.classList.add('ready'); requestAnimationFrame(frame);
 window.atl = { get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west };   // for tests and for Claude Code

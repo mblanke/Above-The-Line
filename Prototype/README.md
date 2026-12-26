@@ -13,7 +13,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/kit.js`, `game/planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/sound.js` | All sound, synthesised |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
-| `game/land.js` | Draws it |
+| `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
+| `game/land.js` | Paints it; towns, woods, pit heaps |
+| `serve.py` | Runs the game on this computer, with measured ground if built |
+| `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `game/game.js` | Controls, cameras, sound, menus |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
