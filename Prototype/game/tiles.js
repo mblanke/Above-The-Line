@@ -38,5 +38,6 @@ export function meshOf(h, k, st) {
     const g = y * st * FULL + x * st, z = h[g] / 100 - 100; if (z < lo) lo = z; if (z > hi) hi = z; P[o * 3] = x * c; P[o * 3 + 1] = z; P[o * 3 + 2] = y * c;
     const xl = x ? g - st : g, xr = x < m - 1 ? g + st : g, yu = y ? g - st * FULL : g, yd = y < m - 1 ? g + st * FULL : g, dx = (h[xl] - h[xr]) / 100 * lift / (c * (xr - xl) / st), dz = (h[yu] - h[yd]) / 100 * lift / (c * (yd - yu) / st / FULL), L = 127 / Math.hypot(dx, 1, dz); Q[o * 4] = dx * L; Q[o * 4 + 1] = L; Q[o * 4 + 2] = dz * L;
   }
-  for (let i = 0; i < rim.length; i++) { const o = m * m + i, r = rim[i]; P[o * 3] = P[r * 3]; P[o * 3 + 1] = P[r * 3 + 1] - drop; P[o * 3 + 2] = P[r * 3 + 2]; for (let q = 0; q < 3; q++) Q[o * 4 + q] = Q[r * 4 + q]; } return { P, Q, lo: lo - drop, hi };
+  // the hem runs outwards under the next tile, so no hairline of sky shows between them
+  for (let i = 0; i < rim.length; i++) { const o = m * m + i, r = rim[i]; const x = r % m, y = (r - x) / m, out = drop * .35; P[o * 3] = P[r * 3] + (x ? x === m - 1 ? out : 0 : -out); P[o * 3 + 1] = P[r * 3 + 1] - drop; P[o * 3 + 2] = P[r * 3 + 2] + (y ? y === m - 1 ? out : 0 : -out); for (let q = 0; q < 3; q++) Q[o * 4 + q] = Q[r * 4 + q]; } return { P, Q, lo: lo - drop, hi };
 }
