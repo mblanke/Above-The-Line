@@ -18,13 +18,14 @@ export const KEYS = [
   { keys: ['KeyZ'], group: 'look', word: 'look left', does: 'Look left' },
   { keys: ['KeyX'], group: 'look', word: 'look right', does: 'Look right' },
   { keys: ['KeyB'], group: 'look', word: 'look back', does: 'Look behind' },
+  { keys: ['KeyV'], group: 'look', word: 'gauges', does: 'Hold to look down at the instruments' },
   { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by camera' },
   { keys: ['KeyG'], group: 'other', word: 'handling', does: 'Assisted or full control' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys while flying' },
 ];
 // The one-line reminder shown at take-off
-export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['C', 'camera'], ['J', 'clear a jam'], ['P', 'pause'], ['H', 'these keys']];
+export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['P', 'pause'], ['H', 'these keys']];
 export const OTHERS = {
   mouse: ['Mouse', [['Move', 'Steer: the further from the middle of the screen, the harder she turns'], ['Left button', 'Fire'], ['Right button', 'Hold to keep your eyes on the enemy'], ['Wheel', 'Throttle'], ['Any flying key', 'Takes the stick back from the mouse until you click']]],
   stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam'], ['Hat', 'Look around'], ['The keyboard', 'Every key still works']]],

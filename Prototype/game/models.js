@@ -1,83 +1,383 @@
 // Fits kit aircraft for flight, and builds the countryside and sky. Model axes: +x right, +y up, -z forward (nose).
 import * as THREE from 'three';
 import { hash } from './country.js';
-export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
-const mat = (color, rough = .75, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
-
-// One instrument: brass bezel, black face, pale figures. The face is drawn once and only the needle moves
-function face(g, x, y, r, label, n, sweep = 2.3) {
-  const b = g.createRadialGradient(x - r * .4, y - r * .5, r * .2, x, y, r * 1.2); b.addColorStop(0, '#f0d798'); b.addColorStop(.6, '#a97f3c'); b.addColorStop(1, '#4f3714'); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(x + r * .05, y + r * .08, r * 1.2, 0, 7); g.fill(); g.fillStyle = b; g.beginPath(); g.arc(x, y, r * 1.14, 0, 7); g.fill(); g.fillStyle = '#12100e'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); for (const a of [.78, 2.36, 3.93, 5.5]) { g.fillStyle = '#d9bd78'; g.beginPath(); g.arc(x + Math.cos(a) * r * 1.07, y + Math.sin(a) * r * 1.07, r * .045, 0, 7); g.fill(); }
-  g.strokeStyle = g.fillStyle = '#ece2c6'; g.textAlign = 'center'; g.textBaseline = 'middle'; const m = n.length - 1; for (let i = 0; i <= m * 5; i++) { const a = -sweep + 2 * sweep * i / (m * 5), big = i % 5 === 0, q = big ? .8 : .88; g.lineWidth = r * (big ? .045 : .018); g.beginPath(); g.moveTo(x + Math.sin(a) * r * q, y - Math.cos(a) * r * q); g.lineTo(x + Math.sin(a) * r * .95, y - Math.cos(a) * r * .95); g.stroke(); if (big) { g.font = `600 ${r * .2}px Barlow, sans-serif`; g.fillText(n[i / 5], x + Math.sin(a) * r * .62, y - Math.cos(a) * r * .62); } } g.font = `500 ${r * .17}px Barlow, sans-serif`; g.fillText(label, x, y + r * .8);
+import { buildCockpit } from './cockpits.js';
+export function canvas(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
-// A needle is a real part, turned on its pin. Drawing it into the picture of the panel sixty times a second depends on how the browser hands pictures to the graphics card
-function needle(px, py, r, len) {
-  const k = .47 / 1024, R = r * k, pin = new THREE.Group(), shape = new THREE.Shape([[-.035, -.16], [.035, -.16], [.012, len], [-.012, len]].map(([x, y]) => new THREE.Vector2(x * R, y * R))), blade = new THREE.ShapeGeometry(shape), paint = c => new THREE.MeshStandardMaterial({ color: c, roughness: .6, emissive: c, emissiveIntensity: .25 });
-  const shade = new THREE.Mesh(blade, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .4, depthWrite: false })), hub = new THREE.Mesh(new THREE.CylinderGeometry(R * .09, R * .09, .002, 16).rotateX(Math.PI / 2), paint(0xa97f3c)); const n = new THREE.Mesh(blade, paint(0xf4ecd2)); n.position.z = .0015; shade.position.z = .0006; hub.position.z = .0016; pin.add(shade, n, hub); pin.position.set((px - 512) * k, (230 - py) * k, 0); return pin;
-}
-function panel(german) { const c = document.createElement('canvas'); c.width = 1024; c.height = 460; const g = c.getContext('2d'), w = g.createLinearGradient(0, 0, 0, 460); w.addColorStop(0, '#7a4c28'); w.addColorStop(1, '#4b2c15'); g.fillStyle = w; g.fillRect(0, 0, 1024, 460); for (let i = 0; i < 260; i++) { const y = hash(i, 1) * 460; g.strokeStyle = `rgba(${hash(i, 2) < .6 ? '35,15,4' : '190,125,70'},${.05 + hash(i, 3) * .13})`; g.lineWidth = .6 + hash(i, 4) * 2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(340, y + hash(i, 5) * 16 - 8, 680, y + hash(i, 6) * 16 - 8, 1024, y + hash(i, 7) * 10 - 5); g.stroke(); }
-  face(g, 178, 180, 126, 'km/h', ['40', '80', '120', '160', '200', '240', '280']); face(g, 512, 180, 126, 'metres', ['0', '500', '1000', '1500', '2000', '2500', '3000']); face(g, 846, 180, 126, 'rpm x 100', ['0', '4', '8', '12', '16']); face(g, 345, 372, 62, '', ['12', '3', '6', '9', ''], Math.PI); face(g, 679, 372, 62, '', ['N', 'E', 'S', 'W', ''], Math.PI);
-  for (const [x, y, t] of german ? [[178, 372, 'DRUCK'], [846, 372, 'ZÜNDUNG']] : [[178, 372, 'PRESSION'], [846, 372, 'CONTACT']]) { g.fillStyle = '#b8923f'; g.fillRect(x - 58, y - 15, 116, 30); g.fillStyle = '#2a1b08'; g.font = '600 18px Barlow, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x, y + 1); for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * 50, y, 3, 0, 7); g.fill(); } } return c; }
+const mat = (color, rough = 0.75, metal = 0, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
 
+// How high the pilot's eye is: 37 cm above the rim (ESTIMATED). Where the top wing would then stand in front of the sights, as on the Albatros D.V,
+// they sit lower and aim under it, along the guns. The guns fire under that wing, so a sight above it would look through the wing
+export function eyeLevel(spec, pilot) {
+  const up = pilot.z + 0.37,
+    z = Math.max(-9, ...(spec.wings || []).filter(q => !q.tailplane && q.x < pilot.x).map(q => q.z));
+  return z > up - 0.2 ? Math.min(up, z - 0.1) : up;
+}
 
 // Dresses a kit model for flying: centre of gravity at the origin, moving parts found, cockpit fitted.
 export function dress(proto, spec) {
-  const g = new THREE.Group(), body = proto.clone(), w = spec.wings, cg = w ? w.filter(q => !q.tailplane).reduce((s, q) => s + q.x + q.chord * .33, 0) / w.filter(q => !q.tailplane).length : 13, part = n => body.children.filter(c => c.name.startsWith(n)), pilot = (spec.cockpits || []).at(spec.crew > 1 && spec.slug !== 'dfw_c5' ? -1 : 0);
-  body.position.z = -cg; g.add(body); if (dress.light) body.traverse(o => { if (o.isMesh && !o.material.envMap) { const m = o.material; m.envMap = dress.light; m.envMapIntensity = m.metalness > .5 ? 1.2 : .42; if (/^(doped|linen)/.test(m.name)) m.roughness = .46; if (/^metal/.test(m.name)) { m.roughness = .3; m.metalness = .85; } if (/^(wood|ply)/.test(m.name)) m.roughness = .3; } }); const props = part('propeller'), engs = part('engine_'), valves = part('motor_'), crew = part('crew');
-  const discs = (spec.props || []).map(q => { const d = new THREE.Mesh(new THREE.CircleGeometry(q.d / 2, 40), DISC()); d.position.set(q.y || 0, q.z || 0, q.x - cg); g.add(d); return d; });
-  const flaps = [...part('aileron'), ...part('elevator'), ...part('rudder')].filter(q => q.userData.axis).map(q => ({ q, axis: new THREE.Vector3(...q.userData.axis), now: 0, kind: q.name[0] }));
-  const guns = arm(body); let dash, pins; const out = { guns, pipes: (proto.userData.exhaust || []).map(q => new THREE.Vector3(q[0], q[1], q[2] - cg)), shot: (a, swung, top) => { const fixed = guns.filter(q => !q.info.free), g = swung || !fixed.length ? guns.find(q => q.info.free) : a.t.top ? fixed.find(q => !!q.info.slide === !!top) : fixed.length > 1 ? fixed[a.rounds % 2 ? 0 : 1] : fixed[0]; if (g) { g.kick = 1; g.lit = .034; g.spun += 1; } return g; }, group: g, props, crew, cg, eye: pilot ? new THREE.Vector3(0, pilot.z + .37, pilot.x + .06 - cg) : null };
-  out.cockpit = slope => {                                                     // built only for the aircraft you sit in
-    const tex = new THREE.CanvasTexture(panel(spec.nation === 'Germany')); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const e = out.eye, black = mat(0x111111, .4, .7);
-    dash = new THREE.Mesh(new THREE.PlaneGeometry(.47, .211), new THREE.MeshStandardMaterial({ map: tex, roughness: .5, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .22 })); const low = guns.filter(q => !q.info.free).length > 1 ? .045 : 0; dash.position.set(0, e.y - .262 - low, e.z - .42); dash.rotation.x = -.35; g.add(dash);
-    pins = [needle(178, 180, 126, .74), needle(512, 180, 126, .74), needle(846, 180, 126, .74), needle(345, 372, 62, .5), needle(345, 372, 62, .72), needle(679, 372, 62, .74)]; dash.add(...pins);
-    // where the gun butts reach back over the panel, hang it nearer to the eye, in front of them
-    { g.updateMatrixWorld(true); const back = new THREE.Matrix4().copy(g.matrixWorld).invert(), box = new THREE.Box3(), M = new THREE.Matrix4(); let rear = -1e9; for (const q of guns) if (!q.info.free) q.rig.traverse(o => { if (!o.isMesh || o.geometry.type === 'PlaneGeometry') return; o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(back, o.matrixWorld)); if (box.min.y < dash.position.y + .1 && box.max.y > dash.position.y - .1) rear = Math.max(rear, box.max.z); }); const far = Math.max(.24, Math.min(.42, e.z - rear - .045)) / .42; if (far < 1) { dash.position.sub(e).multiplyScalar(far).add(e); dash.scale.setScalar(far); } }
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.055, .003, 8, 32), black), r2 = ring.clone(), bead = new THREE.Mesh(new THREE.SphereGeometry(.007), black); r2.scale.setScalar(.35); ring.position.set(0, e.y + slope * 1.15, e.z - 1.15); r2.position.copy(ring.position); bead.position.set(0, e.y + slope * 1.8, e.z - 1.8); const post = (z, y) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .3), black); q.position.set(0, y - .15, z); return q; }; g.add(ring, r2, bead, post(e.z - 1.15, ring.position.y - .055), post(e.z - 1.8, bead.position.y));
+  const g = new THREE.Group(),
+    body = proto.clone(),
+    w = spec.wings,
+    cg = w ? w.filter(q => !q.tailplane).reduce((s, q) => s + q.x + q.chord * 0.33, 0) / w.filter(q => !q.tailplane).length : 13,
+    part = n => body.children.filter(c => c.name.startsWith(n)),
+    pilot = (spec.cockpits || []).filter(q => q.faces !== 'aft').at(-1); // the observer behind faces aft; in front, as in the B.E.2c and F.E.2b, comes first
+  body.position.z = -cg;
+  g.add(body);
+  if (dress.light)
+    body.traverse(o => {
+      if (o.isMesh && !o.material.envMap) {
+        const m = o.material;
+        m.envMap = dress.light;
+        m.envMapIntensity = m.metalness > 0.5 ? 1.2 : 0.42;
+        if (/^(doped|linen)/.test(m.name)) m.roughness = 0.46;
+        if (/^metal/.test(m.name)) {
+          m.roughness = 0.3;
+          m.metalness = 0.85;
+        }
+        if (/^(wood|ply)/.test(m.name)) m.roughness = 0.3;
+      }
+    });
+  const props = part('propeller'),
+    engs = part('engine_'),
+    valves = part('motor_'),
+    crew = part('crew');
+  const discs = (spec.props || []).map(q => {
+    const d = new THREE.Mesh(new THREE.CircleGeometry(q.d / 2, 40), DISC());
+    d.position.set(q.y || 0, q.z || 0, q.x - cg);
+    g.add(d);
+    return d;
+  });
+  const flaps = [...part('aileron'), ...part('elevator'), ...part('rudder')]
+    .filter(q => q.userData.axis)
+    .map(q => ({ q, axis: new THREE.Vector3(...q.userData.axis), now: 0, kind: q.name[0] }));
+  const guns = arm(body);
+  let pit;
+  const out = {
+    guns,
+    pipes: (proto.userData.exhaust || []).map(q => new THREE.Vector3(q[0], q[1], q[2] - cg)),
+    shot: (a, swung, top) => {
+      const fixed = guns.filter(q => !q.info.free),
+        g =
+          swung || !fixed.length
+            ? guns.find(q => q.info.free)
+            : a.t.top
+              ? fixed.find(q => !!q.info.slide === !!top)
+              : fixed.length > 1
+                ? fixed[a.rounds % 2 ? 0 : 1]
+                : fixed[0];
+      if (g) {
+        g.kick = 1;
+        g.lit = 0.034;
+        g.spun += 1;
+      }
+      return g;
+    },
+    group: g,
+    props,
+    crew,
+    cg,
+    eye: pilot ? new THREE.Vector3(0, eyeLevel(spec, pilot), pilot.x + 0.06 - cg) : null,
+  };
+  out.cockpit = (slope, type, hours) => {
+    // built only for the aircraft you sit in
+    const e = out.eye,
+      black = mat(0x111111, 0.4, 0.7);
+    pit = out.pit = buildCockpit(type, spec, pilot, { group: g, body, eye: e, cg, light: dress.light });
+    pit.hours = hours;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.003, 8, 32), black),
+      r2 = ring.clone(),
+      bead = new THREE.Mesh(new THREE.SphereGeometry(0.007), black);
+    r2.scale.setScalar(0.35);
+    ring.position.set(0, e.y + slope * 1.15, e.z - 1.15);
+    r2.position.copy(ring.position);
+    bead.position.set(0, e.y + slope * 1.8, e.z - 1.8);
+    const post = (z, y) => {
+      const q = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.3), black);
+      q.position.set(0, y - 0.15, z);
+      return q;
+    };
+    g.add(ring, r2, bead, post(e.z - 1.15, ring.position.y - 0.055), post(e.z - 1.8, bead.position.y));
   };
   out.update = (ac, dt, full, far = 0) => {
     for (const q of guns) q.update(ac, dt, full, far);
-    const turn = Math.min(ac.rpm / 60 * 6.283 * dt, 2.1), fast = ac.rpm > 350; for (const q of props) { q.rotation.z -= turn; q.visible = !fast || !full; } if (ac.t.spins) for (const q of engs) q.rotation.z -= turn; if (valves.length && (full || far < 70)) { out.cam = (out.cam || 0) + ac.rpm / 120 * 6.283 * dt; for (const q of valves) q.rotation.z = Math.sin(out.cam + (q.name.endsWith('b') ? 1.57 : 0)) ** 5 * .03; } for (const d of discs) d.visible = fast; for (const q of crew) q.visible = !full;
-    if (dash) dash.visible = full;
-    for (const f of flaps) { const to = f.kind === 'a' ? -ac.surf.a * .36 : f.kind === 'e' ? ac.surf.e * .42 : -ac.surf.r * .42; f.now += (to - f.now) * Math.min(1, dt * 14); f.q.quaternion.setFromAxisAngle(f.axis, f.now); }
-    if (full && pins && dt) {
-      const sw = (f, w = 2.3) => -w + 2 * w * Math.min(1.03, Math.max(-.02, f)), T = out.time = (out.time || 0) + dt, h = 6.5 + T / 3600, buzz = Math.min(1, ac.rpm / 1200), shiver = (a, f) => Math.sin(T * f) * Math.sin(T * f * .37 + a) * .022 * buzz, ease = (i, to, rate) => { const now = pins[i].at ?? to; let d = to - now; if (i === 5) d = Math.atan2(Math.sin(d), Math.cos(d)); pins[i].at = now + d * Math.min(1, dt * rate); return pins[i].at; };
-      // the airspeed needle hunts a little in rough air, the rev counter shakes with the engine, the compass card swings behind the turn
-      pins[0].rotation.z = -(ease(0, sw((ac.speed * 3.6 - 40) / 240), 5) + shiver(1, 23) * .7 + (Math.abs(ac.nz) - 1) * .012); pins[1].rotation.z = -(ease(1, sw(ac.alt / 3000), 3) + shiver(2, 31) * .25); pins[2].rotation.z = -(ease(2, sw(ac.rpm / 1600), 8) + shiver(3, 47)); pins[3].rotation.z = -h / 12 * 6.283; pins[4].rotation.z = -(h % 1) * 6.283; pins[5].rotation.z = -(ease(5, ac.psi || 0, 2.2) + shiver(4, 13));
+    const turn = Math.min((ac.rpm / 60) * 6.283 * dt, 2.1),
+      fast = ac.rpm > 350;
+    for (const q of props) {
+      q.rotation.z -= turn;
+      q.visible = !fast || !full;
     }
+    if (ac.t.spins) for (const q of engs) q.rotation.z -= turn;
+    if (valves.length && (full || far < 70)) {
+      out.cam = (out.cam || 0) + (ac.rpm / 120) * 6.283 * dt;
+      for (const q of valves) q.rotation.z = Math.sin(out.cam + (q.name.endsWith('b') ? 1.57 : 0)) ** 5 * 0.03;
+    }
+    for (const d of discs) d.visible = fast;
+    for (const q of crew) q.visible = !full;
+    pit?.show(full);
+    for (const f of flaps) {
+      const to = f.kind === 'a' ? -ac.surf.a * 0.36 : f.kind === 'e' ? ac.surf.e * 0.42 : -ac.surf.r * 0.42;
+      f.now += (to - f.now) * Math.min(1, dt * 14);
+      f.q.quaternion.setFromAxisAngle(f.axis, f.now);
+    }
+    if (full) pit?.update(ac, dt);
   };
   return out;
 }
 
 // The guns of one aircraft, taken from the kit's nodes and made to work: belt, drum, cocking handle, swing, drum change and flash
-const FLASH = (() => { let m; return () => m ||= ['long', 'star'].map(k => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, map: canvas(128, 128, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 128, 128); c.globalCompositeOperation = 'lighter'; if (k === 'long') for (let i = 0; i < 9; i++) { const y = 64 + (hash(i, 4) - .5) * 46, L = 60 + hash(i, 5) * 66, g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,240,200,.75)'); g.addColorStop(.3, 'rgba(255,176,80,.5)'); g.addColorStop(1, 'rgba(160,50,10,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 58); c.quadraticCurveTo(L * .4, y - 16, L, y); c.quadraticCurveTo(L * .4, y + 16, 0, 70); c.fill(); } else { const g = c.createRadialGradient(64, 64, 2, 64, 64, 60); g.addColorStop(0, 'rgba(255,248,220,1)'); g.addColorStop(.25, 'rgba(255,190,95,.6)'); g.addColorStop(1, 'rgba(120,40,8,0)'); c.fillStyle = g; c.beginPath(); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, r = i % 2 ? 20 : 34 + hash(i, 8) * 28; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.fill(); } }) })); })();
-const Q = (x, y, z, w) => new THREE.Quaternion(x, y, z, w), tilt = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), ease = (t, a, b) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+const FLASH = (() => {
+  let m;
+  return () =>
+    (m ||= ['long', 'star'].map(
+      k =>
+        new THREE.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          fog: false,
+          map: canvas(128, 128, c => {
+            c.fillStyle = '#000';
+            c.fillRect(0, 0, 128, 128);
+            c.globalCompositeOperation = 'lighter';
+            if (k === 'long')
+              for (let i = 0; i < 9; i++) {
+                const y = 64 + (hash(i, 4) - 0.5) * 46,
+                  L = 60 + hash(i, 5) * 66,
+                  g = c.createLinearGradient(0, 0, L, 0);
+                g.addColorStop(0, 'rgba(255,240,200,.75)');
+                g.addColorStop(0.3, 'rgba(255,176,80,.5)');
+                g.addColorStop(1, 'rgba(160,50,10,0)');
+                c.fillStyle = g;
+                c.beginPath();
+                c.moveTo(0, 58);
+                c.quadraticCurveTo(L * 0.4, y - 16, L, y);
+                c.quadraticCurveTo(L * 0.4, y + 16, 0, 70);
+                c.fill();
+              }
+            else {
+              const g = c.createRadialGradient(64, 64, 2, 64, 64, 60);
+              g.addColorStop(0, 'rgba(255,248,220,1)');
+              g.addColorStop(0.25, 'rgba(255,190,95,.6)');
+              g.addColorStop(1, 'rgba(120,40,8,0)');
+              c.fillStyle = g;
+              c.beginPath();
+              for (let i = 0; i < 26; i++) {
+                const a = (i / 26) * 6.283,
+                  r = i % 2 ? 20 : 34 + hash(i, 8) * 28;
+                c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r);
+              }
+              c.fill();
+            }
+          }),
+        }),
+    ));
+})();
+const Q = (x, y, z, w) => new THREE.Quaternion(x, y, z, w),
+  tilt = new THREE.Quaternion(),
+  AX = new THREE.Vector3(1, 0, 0),
+  AY = new THREE.Vector3(0, 1, 0),
+  ease = (t, a, b) => {
+    const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
 function arm(body) {
   return (body.userData.guns || []).map(info => {
-    const at = new THREE.Vector3(...info.at), level = Q(...info.level), aft = Math.abs(info.level[1]) > .7, el0 = (() => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(Q(...info.turn)); return Math.asin(f.y); })(), hub = new THREE.Group(), rig = new THREE.Group(), node = n => body.getObjectByName(`${n}_${info.k}`), piv = v => new THREE.Vector3(...(v || [0, 0, 0]));
-    const c = info.ring ? new THREE.Vector3(...info.ring.at).applyQuaternion(level).add(at) : at.clone(); hub.position.copy(c); rig.position.copy(at).sub(c); const seat = rig.position.clone(); hub.add(rig); body.add(hub);
-    const man = info.man && body.getObjectByName(`gunner_${info.k}`); let faces = 0; const n = {}; for (const k of info.nodes) { const o = n[k] = node(k); if (k === 'mount') continue; if (k === 'ring') { o.position.copy(seat); hub.add(o); } else { o.position.copy(piv(info[k] instanceof Array ? info[k] : null)); o.quaternion.identity(); rig.add(o); } }
-    const flash = new THREE.Group(), [long, star] = FLASH(); for (const r of [0, Math.PI / 2]) { const g = new THREE.PlaneGeometry(.52, .26); g.translate(.26, 0, 0); g.rotateY(Math.PI / 2); g.rotateZ(r); flash.add(new THREE.Mesh(g, long)); } const s = new THREE.Mesh(new THREE.PlaneGeometry(.34, .34), star); s.position.z = -.03; flash.add(s); flash.position.set(...info.muzzle); flash.visible = false; rig.add(flash);
-    const me = { info, rig, kick: 0, lit: 0, spun: 0, turned: 0, az: 0, el: el0, muzzle: v => rig.localToWorld(v.set(...info.muzzle)), port: v => rig.localToWorld(v.set(...info.eject.at)), throwDir: (v, q) => v.set(...info.eject.v).applyQuaternion(rig.getWorldQuaternion(q)) };
-    me.update = (ac, dt, full, far) => {
-      hub.visible = full || far < 420; if (n.mount) n.mount.visible = hub.visible; if (!hub.visible) return; const near = full || far < 110; for (const k of ['crank', 'belt']) if (n[k]) n[k].visible = near && !(k === 'belt' && ac.rounds <= 0 && ac.t.rounds > 0);
-      me.kick *= Math.exp(-dt * 26); if (me.kick < .004) me.kick = 0; me.lit -= dt; flash.visible = me.lit > 0; if (flash.visible) { flash.rotation.z = Math.random() * 6.28; const k = (full ? .55 : .8) + Math.random() * .5; flash.scale.set(k, k, k * (.7 + Math.random() * .7)); }
-      if (n.gun) n.gun.position.z = me.kick * .005; if (n.crank) n.crank.rotation.x = info.swing * me.kick; if (n.belt) { const p = info.belt, m = -info.pitch * me.kick; n.belt.position.set(p[0] + info.pull[0] * m, p[1] + info.pull[1] * m, p[2]); }
-      if (n.drum) { me.turned += (me.spun * info.step - me.turned) * Math.min(1, dt * 40); info.axis === 'x' ? n.drum.rotation.x = me.turned : n.drum.rotation.y = me.turned; }
-      if (info.free) {                                                              // the observer swings it on to whatever they are watching
-        const a = ac.aim; let az = 0, el = el0; if (a && !ac.dead) { const x = a[1], y = -a[2], z = -a[0]; az = aft ? Math.atan2(x, z) : Math.atan2(-x, -z); el = Math.asin(Math.max(-1, Math.min(1, y))); } if (ac.dead) el = 1; let d = az - me.az; d -= Math.round(d / 6.28319) * 6.28319; const f = 1 - Math.exp(-dt * 7); me.az += d * f; me.el += (Math.max(-.8, Math.min(1.3, el)) - me.el) * f; if (man) { const back = info.man.back, to = a && !ac.dead ? me.az + (aft && !back ? Math.PI : 0) : 0; let t = to - faces; t -= Math.round(t / 6.28319) * 6.28319; faces += t * (1 - Math.exp(-dt * 5)); man.rotation.y = faces; man.rotation.x = ac.dead ? .5 : 0; } hub.quaternion.setFromAxisAngle(AY, me.az); rig.quaternion.copy(level).multiply(tilt.setFromAxisAngle(AX, me.el));
+    const at = new THREE.Vector3(...info.at),
+      level = Q(...info.level),
+      aft = Math.abs(info.level[1]) > 0.7,
+      el0 = (() => {
+        const f = new THREE.Vector3(0, 0, -1).applyQuaternion(Q(...info.turn));
+        return Math.asin(f.y);
+      })(),
+      hub = new THREE.Group(),
+      rig = new THREE.Group(),
+      node = n => body.getObjectByName(`${n}_${info.k}`),
+      piv = v => new THREE.Vector3(...(v || [0, 0, 0]));
+    const c = info.ring ? new THREE.Vector3(...info.ring.at).applyQuaternion(level).add(at) : at.clone();
+    hub.position.copy(c);
+    rig.position.copy(at).sub(c);
+    const seat = rig.position.clone();
+    hub.add(rig);
+    body.add(hub);
+    const man = info.man && body.getObjectByName(`gunner_${info.k}`);
+    let faces = 0;
+    const n = {};
+    for (const k of info.nodes) {
+      const o = (n[k] = node(k));
+      if (k === 'mount') continue;
+      if (k === 'ring') {
+        o.position.copy(seat);
+        hub.add(o);
       } else {
-        let down = 0, t = 1; const changing = ac.reload || ac.top?.reload; if (info.slide && changing) { t = 1 - changing / 5; down = ease(t, 0, .17) * (1 - ease(t, .78, .97)); }
-        rig.quaternion.copy(level).multiply(tilt.setFromAxisAngle(AX, el0 + down * 1.13)); rig.position.copy(seat);
-        if (info.slide) { const R = info.slide, L = R.length - 1, f = down * L, i = Math.min(L - 1, Math.floor(f)), k = f - i, z = R[i][0] + (R[i + 1][0] - R[i][0]) * k, y = R[i][1] + (R[i + 1][1] - R[i][1]) * k, z0 = R[0][0], y0 = R[0][1], a = down * 1.13, C = Math.cos(a), S = Math.sin(a); rig.position.z += z - (z0 * C + y0 * S); rig.position.y += y - (y0 * C - z0 * S);   // the breech rides the rail
-          const off = down ? Math.max(ease(t, .2, .36) * (t < .44), 1 - ease(t, .5, .68)) * (t < .7) : 0, side = t < .44 ? -1 : 1; n.drum.position.set(info.drum[0] + side * off * off * .5, info.drum[1] + off * .13, info.drum[2] + off * .16); n.drum.visible = !(t > .4 && t < .48) || !down; }
+        o.position.copy(piv(info[k] instanceof Array ? info[k] : null));
+        o.quaternion.identity();
+        rig.add(o);
       }
-    }; return me;
+    }
+    const flash = new THREE.Group(),
+      [long, star] = FLASH();
+    for (const r of [0, Math.PI / 2]) {
+      const g = new THREE.PlaneGeometry(0.52, 0.26);
+      g.translate(0.26, 0, 0);
+      g.rotateY(Math.PI / 2);
+      g.rotateZ(r);
+      flash.add(new THREE.Mesh(g, long));
+    }
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), star);
+    s.position.z = -0.03;
+    flash.add(s);
+    flash.position.set(...info.muzzle);
+    flash.visible = false;
+    rig.add(flash);
+    const me = {
+      info,
+      rig,
+      kick: 0,
+      lit: 0,
+      spun: 0,
+      turned: 0,
+      az: 0,
+      el: el0,
+      muzzle: v => rig.localToWorld(v.set(...info.muzzle)),
+      port: v => rig.localToWorld(v.set(...info.eject.at)),
+      throwDir: (v, q) => v.set(...info.eject.v).applyQuaternion(rig.getWorldQuaternion(q)),
+    };
+    me.update = (ac, dt, full, far) => {
+      hub.visible = full || far < 420;
+      if (n.mount) n.mount.visible = hub.visible;
+      if (!hub.visible) return;
+      const near = full || far < 110;
+      for (const k of ['crank', 'belt']) if (n[k]) n[k].visible = near && !(k === 'belt' && ac.rounds <= 0 && ac.t.rounds > 0);
+      me.kick *= Math.exp(-dt * 26);
+      if (me.kick < 0.004) me.kick = 0;
+      me.lit -= dt;
+      flash.visible = me.lit > 0;
+      if (flash.visible) {
+        flash.rotation.z = Math.random() * 6.28;
+        const k = (full ? 0.55 : 0.8) + Math.random() * 0.5;
+        flash.scale.set(k, k, k * (0.7 + Math.random() * 0.7));
+      }
+      if (n.gun) n.gun.position.z = me.kick * 0.005;
+      if (n.crank) n.crank.rotation.x = info.swing * me.kick;
+      if (n.belt) {
+        const p = info.belt,
+          m = -info.pitch * me.kick;
+        n.belt.position.set(p[0] + info.pull[0] * m, p[1] + info.pull[1] * m, p[2]);
+      }
+      if (n.drum) {
+        me.turned += (me.spun * info.step - me.turned) * Math.min(1, dt * 40);
+        info.axis === 'x' ? (n.drum.rotation.x = me.turned) : (n.drum.rotation.y = me.turned);
+      }
+      if (info.free) {
+        // the observer swings it on to whatever they are watching
+        const a = ac.aim;
+        let az = 0,
+          el = el0;
+        if (a && !ac.dead) {
+          const x = a[1],
+            y = -a[2],
+            z = -a[0];
+          az = aft ? Math.atan2(x, z) : Math.atan2(-x, -z);
+          el = Math.asin(Math.max(-1, Math.min(1, y)));
+        }
+        if (ac.dead) el = 1;
+        let d = az - me.az;
+        d -= Math.round(d / 6.28319) * 6.28319;
+        const f = 1 - Math.exp(-dt * 7);
+        me.az += d * f;
+        me.el += (Math.max(-0.8, Math.min(1.3, el)) - me.el) * f;
+        if (man) {
+          const back = info.man.back,
+            to = a && !ac.dead ? me.az + (aft && !back ? Math.PI : 0) : 0;
+          let t = to - faces;
+          t -= Math.round(t / 6.28319) * 6.28319;
+          faces += t * (1 - Math.exp(-dt * 5));
+          man.rotation.y = faces;
+          man.rotation.x = ac.dead ? 0.5 : 0;
+        }
+        hub.quaternion.setFromAxisAngle(AY, me.az);
+        rig.quaternion.copy(level).multiply(tilt.setFromAxisAngle(AX, me.el));
+      } else {
+        let down = 0,
+          t = 1;
+        const changing = ac.reload || ac.top?.reload;
+        if (info.slide && changing) {
+          t = 1 - changing / 5;
+          down = ease(t, 0, 0.17) * (1 - ease(t, 0.78, 0.97));
+        }
+        rig.quaternion.copy(level).multiply(tilt.setFromAxisAngle(AX, el0 + down * 1.13));
+        rig.position.copy(seat);
+        if (info.slide) {
+          const R = info.slide,
+            L = R.length - 1,
+            f = down * L,
+            i = Math.min(L - 1, Math.floor(f)),
+            k = f - i,
+            z = R[i][0] + (R[i + 1][0] - R[i][0]) * k,
+            y = R[i][1] + (R[i + 1][1] - R[i][1]) * k,
+            z0 = R[0][0],
+            y0 = R[0][1],
+            a = down * 1.13,
+            C = Math.cos(a),
+            S = Math.sin(a);
+          rig.position.z += z - (z0 * C + y0 * S);
+          rig.position.y += y - (y0 * C - z0 * S); // the breech rides the rail
+          const off = down ? Math.max(ease(t, 0.2, 0.36) * (t < 0.44), 1 - ease(t, 0.5, 0.68)) * (t < 0.7) : 0,
+            side = t < 0.44 ? -1 : 1;
+          n.drum.position.set(info.drum[0] + side * off * off * 0.5, info.drum[1] + off * 0.13, info.drum[2] + off * 0.16);
+          n.drum.visible = !(t > 0.4 && t < 0.48) || !down;
+        }
+      }
+    };
+    return me;
   });
 }
-const DISC = (() => { let m; return () => m ||= new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, map: canvas(256, 256, c => { const r = c.createRadialGradient(128, 128, 10, 128, 128, 128); r.addColorStop(0, 'rgba(70,46,24,.5)'); r.addColorStop(.6, 'rgba(70,46,24,.13)'); r.addColorStop(.95, 'rgba(200,170,90,.16)'); r.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = r; c.fillRect(0, 0, 256, 256); }) }); })();
+const DISC = (() => {
+  let m;
+  return () =>
+    (m ||= new THREE.MeshBasicMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      map: canvas(256, 256, c => {
+        const r = c.createRadialGradient(128, 128, 10, 128, 128, 128);
+        r.addColorStop(0, 'rgba(70,46,24,.5)');
+        r.addColorStop(0.6, 'rgba(70,46,24,.13)');
+        r.addColorStop(0.95, 'rgba(200,170,90,.16)');
+        r.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = r;
+        c.fillRect(0, 0, 256, 256);
+      }),
+    }));
+})();
 
 // Light and reflections for the aircraft, taken from this sky and a brown earth below it
 export function skyLight(renderer, sun) {
-  const s = new THREE.Scene(), sky = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { s: { value: sun } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;uniform vec3 s;void main(){vec3 n=normalize(d);float h=n.y,a=max(dot(n,s),0.);vec3 c=mix(vec3(.62,.64,.62),vec3(.16,.34,.62),smoothstep(0.,.8,h));c=mix(vec3(.16,.15,.09),c,smoothstep(-.06,.03,h));c+=vec3(1.,.85,.6)*(pow(a,6.)*.5+pow(a,160.)*7.);gl_FragColor=vec4(c,1.);}' }));
-  s.add(sky); const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(s, 0, .1, 100).texture; g.dispose(); return t;
+  const s = new THREE.Scene(),
+    sky = new THREE.Mesh(
+      new THREE.SphereGeometry(50, 32, 24),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: { s: { value: sun } },
+        vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          'varying vec3 d;uniform vec3 s;void main(){vec3 n=normalize(d);float h=n.y,a=max(dot(n,s),0.);vec3 c=mix(vec3(.62,.64,.62),vec3(.16,.34,.62),smoothstep(0.,.8,h));c=mix(vec3(.16,.15,.09),c,smoothstep(-.06,.03,h));c+=vec3(1.,.85,.6)*(pow(a,6.)*.5+pow(a,160.)*7.);gl_FragColor=vec4(c,1.);}',
+      }),
+    );
+  s.add(sky);
+  const g = new THREE.PMREMGenerator(renderer),
+    t = g.fromScene(s, 0, 0.1, 100).texture;
+  g.dispose();
+  return t;
 }
