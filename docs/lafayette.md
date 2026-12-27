@@ -27,7 +27,7 @@ has only the Arras ground, so every mission is flown there. Each briefing names 
 - Médaille militaire at four victories and Légion d'honneur at seven follow Lufbery. Croix de guerre at one is ours. So are the
   promotions: Thenault really kept the command until January 1918, so your last step is to lead in the air.
 - American papers reach you 10 to 75 days late.
-- Uniforms, cuff stripes, képi and pilot's badge: general knowledge, `source_ref: UNSOURCED`. The Indian head is simplified.
+- Uniforms (`Tools/people/french.py`), collar patches, cuff stripes, képi and pilot's badge: general knowledge, `source_ref: UNSOURCED`. The Indian head is simplified.
 - Stand-ins: Sopwith Strutters for Farmans, Breguets and the Caudron R.4; LVG C.II for the Aviatik.
 
 ## Tests

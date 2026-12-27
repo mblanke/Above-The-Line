@@ -284,8 +284,11 @@ export function buildLand(scene, low, stream) {
   const O = new THREE.Object3D(),
     inst = (home, geom, material, list, put, tint) => {
       if (material.isMeshStandardMaterial) weathered(material);
-      const I = new THREE.InstancedMesh(geom, material, list.length),
+      const I = new THREE.InstancedMesh(geom, material, Math.max(1, list.length)),
         c = new THREE.Color();
+      I.count = list.length;
+      // A kind with nothing standing still has its program built, and a coloured one cannot be built without colours
+      if (tint) I.setColorAt(0, c);
       list.forEach((t, i) => {
         O.rotation.set(0, 0, 0);
         put(O, t);
