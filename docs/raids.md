@@ -35,6 +35,18 @@ Wikipedia is a lead here, not proof. No squadron record or combat report in TNA 
 - **Moon**: worked out from the date. Its place in the sky is approximate.
 - **How bright** things are at night is set for a picture you can play, not measured.
 
+- **How much a bomber takes.** A bullet goes on through cloth and may reach something solid. Some 75 hits in the Gotha's wings, or 55 in the giant's, and a wing may fail. The ailerons of both are made strong enough to roll out of a turn.
+
 ## Balance
 
-With the stand-in pilot (small samples): see `test/raids.test.mjs`, which prints each result.
+Won by the stand-in pilot on 27 December 2026. It goes in close, as the briefing says; firing from 150 m it hardly ever brings the Gotha down.
+
+| Raid | Won |
+| --- | --- |
+| SL 11, one place / spread out | 3 of 6 / 2 of 6 |
+| L 31 | 5 of 6 |
+| Gotha at Wickford | 6 of 12 |
+| Giant | 5 of 12 |
+| One long night | 1 of 5, one more unfinished after 15 minutes |
+
+No person has flown them yet.

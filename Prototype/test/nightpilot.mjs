@@ -5,7 +5,7 @@ export class NightPilot {
   constructor(raid, rand, { where = -.55, skill = .8 } = {}) { this.r = raid; this.p = new Pilot(raid.me, skill, rand); this.where = where; this.t = 0; }
   step(dt) {
     const r = this.r, a = r.me, fl = ground(a.pos[0], a.pos[1]), s = r.her; this.t += dt; if (a.dead || a.crashed) return; if (a.jam && Math.random() < dt * .5) a.jam = 0;
-    if (!s) { const T = r.target; if (!T) { const f = r.foesLeft[0]; return this.p.go(f ? [f.pos[0], f.pos[1], f.pos[2] + 100] : [a.pos[0], a.pos[1] + 2000, a.pos[2]], dt, fl); } return this.p.think(r.b.planes.find(p => p.pos === T), dt, fl); }
+    if (!s) { const T = r.target; if (!T) { const f = r.foesLeft[0]; return this.p.go(f ? [f.pos[0], f.pos[1], f.pos[2] + 100] : [a.pos[0], a.pos[1] + 2000, a.pos[2]], dt, fl); } const foe = r.b.planes.find(p => p.pos === T); this.p.think(foe, dt, fl); if (Math.hypot(...foe.pos.map((k, i) => k - a.pos[i])) > 50 * foe.t.big) a.trigger = false; return; }        // goes in close, as the briefing tells the player to
     if (s.burning) return this.hold(s.psi + 1.57, a.alt, .9, dt);
     // fly along under her, with the slanting line of the gun meeting the chosen part of the hull. The aeroplane is a little the faster: when it has run too far forward it swings from side to side until it has dropped back
     const E = a.t.gun.elev, D = 120, x = (this.where === null ? .8 * Math.sin(this.t * .1) : this.where) * s.L / 2, l = s.local(a.pos), ahead = l[0] - (x - D * Math.cos(E)), side = l[1], h = s.alt - s.R * .7 - D * Math.sin(E), far = Math.hypot(ahead, side);

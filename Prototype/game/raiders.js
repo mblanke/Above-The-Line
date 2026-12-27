@@ -11,16 +11,17 @@ const mix = (a, b, t) => a + (b - a) * t, turnTo = (a, b) => Math.atan2(Math.sin
 Object.assign(TYPES, {
   // Flown alone, with one Lewis gun fixed to fire steeply upwards. The angle and the size of the drums are ESTIMATES
   be2c_night: { ...TYPES.be2c, hpPerRpm: TYPES.be2c.hpPerRpm * 1.1, name: 'B.E.2c night fighter', big: 1.1, m: 850, gunner: undefined, rounds: 97, drums: 2, gun: { n: 1, y: 0, z: -1.05, x: .5, rate: .11, up: 0, elev: .87 } },
+  // clda, the ailerons, is an ESTIMATE large enough to roll out of a turn: with less the long wings hold them in it
   gotha: {
     name: 'Gotha G.V', S: 89.5, b: 23.7, c: 2.3, m: 3975, I: [43000, 22000, 62000], big: 2.6,
-    cd0: .068, ki: .45, cma: -.5, cmq: -14, cmde: -.9, cnb: .06, clda: .1, clp: -.45, D: 3.15, rotor: 40, spins: false, hpPerRpm: .371, idle: .25,
+    cd0: .068, ki: .45, cma: -.5, cmq: -14, cmde: -.9, cnb: .06, clda: .15, clp: -.45, D: 3.15, rotor: 40, spins: false, hpPerRpm: .371, idle: .25,
     gUlt: 4.5, gNeg: -1.8, vne: 210, rounds: 0, qMax: .28, pMax: .3, cruise: 125 / 3.6,
     boxes: [['bow', 2.9, 4.4, 0, .5, -.6, .6], ['crew', 1.3, 2.4, 0, .5, -.7, .7], ['tank', -1.1, 1.2, 0, .55, -.3, .9], ['stern', -3, -1.8, 0, .5, -.7, .7], ['tail', -8, -3, 0, .4, -.4, .8], ['tail', -7.8, -5.4, 0, 2.1, -.5, 0], ['engine0', -2, 1.2, -2.6, -1.65, -.5, .55], ['engine1', -2, 1.2, 1.65, 2.6, -.5, .55], ['wing', -1.7, .9, 0, 11.5, -1.6, -1.15], ['wing', -1.7, .8, 0, 10.8, .6, 1.05]],
     posts: [{ zone: 'bow', at: [3.5, 0, -.75], see: l => l[0] > -.1 * l[3] && l[2] < .5 * l[3] }, { zone: 'stern', at: [-2.4, 0, -.75], see: l => l[0] < .25 * l[3] && l[2] < .35 * l[3] }, { zone: 'stern', at: [-2.6, 0, .9], low: true, see: l => l[0] < -.35 * l[3] && l[2] > .1 * l[3] && Math.abs(l[1]) < .5 * l[3] }],
   },
   staaken: {
     name: 'Zeppelin-Staaken giant', S: 332, b: 42.2, c: 4.4, m: 11848, I: [470000, 210000, 650000], big: 4.6,
-    cd0: .036, ki: .45, cma: -.5, cmq: -14, cmde: -.9, cnb: .06, clda: .1, clp: -.45, D: 4.95, rotor: 200, spins: false, hpPerRpm: 1.225, idle: .25,
+    cd0: .036, ki: .45, cma: -.5, cmq: -14, cmde: -.9, cnb: .06, clda: .2, clp: -.45, D: 4.95, rotor: 200, spins: false, hpPerRpm: 1.225, idle: .25,
     gUlt: 3.8, gNeg: -1.6, vne: 190, rounds: 0, qMax: .16, pMax: .18, cruise: 112 / 3.6,
     boxes: [['bow', 5.8, 7.6, 0, .9, -.5, 1.8], ['crew', 3, 5.6, 0, 1, -.9, 1.9], ['tank', -1.6, 2.8, 0, 1, -.5, 2], ['stern', -4.6, -2.8, 0, 1, -.8, 2], ['tail', -13, -4.6, 0, .7, -.4, 1.2], ['tail', -13, -10.5, 0, 4.4, -2.4, 0], ['engine0', .1, 2.6, -5.4, -3.8, -.7, .8], ['engine1', .1, 2.6, 3.8, 5.4, -.7, .8], ['engine2', -3.4, .1, -5.4, -3.8, -.7, .8], ['engine3', -3.4, .1, 3.8, 5.4, -.7, .8], ['wing', -3, 1.6, 0, 20.5, -2.6, -2], ['wing', -3, 1.6, 0, 20.5, 1.5, 2.05]],
     posts: [{ zone: 'bow', at: [6.6, 0, -.6], see: l => l[0] > -.1 * l[3] && l[2] < .5 * l[3] }, { zone: 'stern', at: [-3.8, .4, -1], see: l => l[0] < .3 * l[3] && l[2] < .35 * l[3] }, { zone: 'stern', at: [-3.8, -.4, -1], see: l => l[0] < .3 * l[3] && l[2] < .2 * l[3] }, { zone: 'stern', at: [-4, 0, 2.1], low: true, see: l => l[0] < .1 * l[3] && l[2] > .1 * l[3] }],
@@ -29,13 +30,14 @@ Object.assign(TYPES, {
 const EIGHT = { gotha: 'the Gotha', staaken: 'the giant' }; export const called = a => EIGHT[a.type] || a.t?.name || a.name;
 
 // What a bullet does to a big aeroplane. u, w: where it was and is, in the aircraft's own axes. Returns the part it hit
+// A bullet goes through cloth and may reach something solid behind it
 function struck(u, w, by, rand) {
-  const a = this, T = a.t; let part = null; const L = Math.hypot(w[0] - u[0], w[1] - u[1], w[2] - u[2]), n = Math.max(6, Math.ceil(L / .4));
-  for (let k = 0; k <= n && !part; k++) { const f = k / n, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f; for (const [zone, x0, x1, y0, y1, z0, z1] of T.boxes) { const s = zone.startsWith('engine') ? y : Math.abs(y); if (x > x0 && x < x1 && s > y0 && s < y1 && z > z0 && z < z1 && (zone !== 'wing' || rand() < .25)) { part = zone; break; } } }
-  if (!part) return null; const h = a.hp, was = a.out, r = rand(); a.alarm = 14;
-  if (part === 'wing') h.spar = Math.max(.2, h.spar - .01); else if (part === 'tail') h.controls = Math.max(.15, h.controls - .02);
-  else if (part.startsWith('engine')) { const i = +part[6]; a.motors[i] = Math.max(0, a.motors[i] - .07 - r * .08); h.engine = a.motors.reduce((s, v) => s + v, 0) / a.motors.length; if (!a.fire && r < .02 + (1 - a.motors[i]) * .035) { a.fire = .01; a.cause ||= 'An engine set alight'; } }
-  else if (part === 'tank') { h.fuel = Math.max(0, h.fuel - .035); if (!a.fire && r < .015 + (1 - h.fuel) * .055) { a.fire = .01; a.cause ||= 'Petrol tanks set alight'; } }
+  const a = this, T = a.t; let part = null, cloth = null; const L = Math.hypot(w[0] - u[0], w[1] - u[1], w[2] - u[2]), n = Math.max(6, Math.ceil(L / .4));
+  for (let k = 0; k <= n && !part; k++) { const f = k / n, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f; for (const [zone, x0, x1, y0, y1, z0, z1] of T.boxes) { const s = zone.startsWith('engine') ? y : Math.abs(y); if (x > x0 && x < x1 && s > y0 && s < y1 && z > z0 && z < z1 ) { if (zone === 'wing' || zone === 'tail') cloth ||= zone; else { part = zone; break; } } } }
+  part ||= cloth && rand() < .5 ? cloth : null; if (!part) return null; const h = a.hp, was = a.out, r = rand(); a.alarm = 14;
+  if (part === 'wing') { h.spar = Math.max(.05, h.spar - (T.posts.length > 3 ? .017 : .013)); if (h.spar < .06 && !was && rand() < .12) a.snap(rand() < .5 ? -1 : 1, 'Wing shot through'); } else if (part === 'tail') h.controls = Math.max(.15, h.controls - .02);
+  else if (part.startsWith('engine')) { const i = +part[6]; a.motors[i] = Math.max(0, a.motors[i] - .07 - r * .08); h.engine = a.motors.reduce((s, v) => s + v, 0) / a.motors.length; if (!a.fire && r < .03 + (1 - a.motors[i]) * .05) { a.fire = .01; a.cause ||= 'An engine set alight'; } }
+  else if (part === 'tank') { h.fuel = Math.max(0, h.fuel - .035); if (!a.fire && r < .03 + (1 - h.fuel) * .08) { a.fire = .01; a.cause ||= 'Petrol tanks set alight'; } }
   else if (part === 'crew') { if (r < .4) { h.pilot -= T.posts.length > 3 ? .16 : .26; if (h.pilot <= 0) a.kill('Pilot shot'); } }
   else { const p = a.posts.find(p => p.zone === part && !p.gone); if (p && r < .3) p.gone = true; }
   a.lastHit = by; if (!was && a.out) { by.kills++; a.downedBy = by; } return part;
@@ -134,9 +136,11 @@ export class NightBattle extends Battle {
   sees(a, p) { const R = dist(a.pos, p.pos) - (p.L || 0) * .4, dark = this.weather?.now.sees ?? 330; return R < dark * (p.L ? 5 : p.raider ? 2 : 1) || p.lit > .25 && R < 6000 || (p.flash > 0 || p.shots > 0 || p.fire > 0 || p.burning > 0) && R < 1800; }
   think(b, dt) {
     const a = b.ac; if (!a.raider) { if (a.dead || a.crashed) return; if (a.job === 'fight') return this.hunt(b, dt); return super.think(b, dt); } if (a.dead || a.crashed) return;
-    const p = b.route[0], fl = ground(a.pos[0], a.pos[1]); a.alarm = Math.max(0, a.alarm - dt); if (!p) return b.go([a.pos[0], a.pos[1] + 5000, a.pos[2]], dt, fl); if (Math.hypot(p[0] - a.pos[0], p[1] - a.pos[1]) < 260) { b.route.shift(); if (p[3] === 'bombs') a.load = a.drops; return; }
+    const p = b.route[0], fl = ground(a.pos[0], a.pos[1]); a.alarm = Math.max(0, a.alarm - dt); if (!p) return b.go([a.pos[0], a.pos[1] + 5000, a.pos[2]], dt, fl); const off = Math.hypot(p[0] - a.pos[0], p[1] - a.pos[1]), past = off < 1600 && Math.cos(a.psi) * (p[0] - a.pos[0]) + Math.sin(a.psi) * (p[1] - a.pos[1]) < 0;       // these machines turn too wide to come back for a point they have passed
+    if (off < 260 || past) { b.route.shift(); if (p[3] === 'bombs') a.load = a.drops; return; }
     // under fire he throws the big machine about as much as it will stand, unless he is on his bombing run
-    const w = a.alarm && p[3] !== 'bombs' ? 900 * Math.sin((a.weave = (a.weave || 0) + dt) * .55) : 0, d = Math.hypot(p[0] - a.pos[0], p[1] - a.pos[1]) || 1, far = Math.min(d, 1500) / d; b.go([a.pos[0] + (p[0] - a.pos[0]) * far - (p[1] - a.pos[1]) / d * w, a.pos[1] + (p[1] - a.pos[1]) * far + (p[0] - a.pos[0]) / d * w, -p[2]], dt, fl); a.throttle = clamp(.62 + (a.t.cruise * (a.alarm ? 1.1 : 1) - a.speed) * .09, .2, 1);
+    const w = a.alarm && p[3] !== 'bombs' ? 450 * Math.sin((a.weave = (a.weave || 0) + dt) * .55) : 0, d = Math.hypot(p[0] - a.pos[0], p[1] - a.pos[1]) || 1, ahead = Math.min(d, 1500), to = [p[0] - a.pos[0] - (p[1] - a.pos[1]) / d * w * d / ahead, p[1] - a.pos[1] + (p[0] - a.pos[0]) / d * w * d / ahead], psi = a.psi + clamp(turnTo(a.psi, Math.atan2(to[1], to[0])) * .4, -.16, .16);       // she rolls so slowly that a steep turn swings from side to side
+    b.go([a.pos[0] + Math.cos(psi) * ahead, a.pos[1] + Math.sin(psi) * ahead, -p[2] - clamp(p[2] - a.alt, -300, 300)], dt, fl); a.throttle = clamp(.62 + (a.t.cruise * (a.alarm ? 1.1 : 1) + clamp((p[2] - a.alt) * .06, 0, 6) - a.speed) * .09, .2, 1);
   }
   // Another night fighter on your side: goes for what he can see, and keeps clear of you
   hunt(b, dt) { const a = b.ac, fl = ground(a.pos[0], a.pos[1]); const f = this.planes.filter(p => p.side !== a.side && !p.out && this.sees(a, p)).sort((x, y) => dist(x.pos, a.pos) - dist(y.pos, a.pos))[0]; if (this.avoid(a, fl)) return; const me = this.player, busy = f && me && !me.out && dist(me.pos, f.pos) < 320; if (f && !busy && !f.out) return b.think(f, dt, fl); const to = b.lead && !b.lead.out ? b.lead : null; if (to) { const w = toWorld([Math.cos(to.psi / 2), 0, 0, Math.sin(to.psi / 2)], b.slot); return b.go(to.pos.map((k, i) => k + w[i] + to.v[i] * 1.2), dt, fl, to.speed); } b.go([a.pos[0] + 2000 * Math.cos(a.psi + .3), a.pos[1] + 2000 * Math.sin(a.psi + .3), a.pos[2]], dt, fl); }
