@@ -26,6 +26,6 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 
 ## Only Marc-Andre can answer
 - How does it fly? What felt wrong goes in `docs/feel-log.md`.
-- Does the engine and gun sound convince? No one has listened to it yet.
+- Do the engines, guns and music convince? They were rebuilt on 27 December and measured (`node test/listen.cjs out`), but no one has listened to them yet. Loudness, pipe lengths and gun tone are estimates.
 
 Research left over from the first plan: R1 to R6 in `docs/tasks-unreal-old.md`.
