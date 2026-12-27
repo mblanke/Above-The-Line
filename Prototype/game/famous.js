@@ -1,6 +1,7 @@
 // Three fights everybody knows, flown over our own ground: none of them happened at Arras. Rules only; no graphics here.
 import { Battle, ground, front } from './battle.js';
 import { air } from './sim.js';
+import { SUN } from './tactics.js';
 
 const WIKI = 'https://en.wikipedia.org/wiki/';
 export const FAMOUS = {
@@ -52,7 +53,7 @@ export const FAMOUS = {
 const count = r => { const n = r.b.planes.filter(p => p.side !== r.me.side && p.creditTo === r.me).length; return n ? `You brought down ${n}.` : ''; };
 
 export class Famous {
-  constructor(id, rand = Math.random) { const s = this.story = FAMOUS[id]; this.id = id; this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, foes: s.foes, prey: 'S.E.5as' }; this.late = 1; this.b = new Battle(rand); this.b.flak = () => {}; air.wind = [0, s.wind]; s.set(this); }
+  constructor(id, rand = Math.random) { const s = this.story = FAMOUS[id]; this.id = id; this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, foes: s.foes, prey: 'S.E.5as' }; this.late = 1; this.b = new Battle(rand); this.b.flak = () => {}; this.b.sun = SUN[s.hour]; air.wind = [0, s.wind]; s.set(this); }
   get foesLeft() { return this.b.planes.filter(p => p.side !== this.me.side && !p.out); }
   end(how, head, text) { this.result ||= { how, head, text }; }
   step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', this.me.landed ? 'Down in one piece' : 'Killed in action', ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 5) this.done = true; if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
