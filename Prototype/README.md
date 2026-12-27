@@ -28,7 +28,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
 | `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
-| `game/warfront.js` | Draws all that, with gun pits, men, wagons, winches and parachutes. Sources: `docs/front.md` |
+| `game/warfront.js` | Draws all that, with gun pits, men, winches and parachutes. Sources: `docs/front.md` |
 | `game/veil.js` | Keeps far clouds from showing through smoke |
 | `game/fx.js` | Fire, smoke, sparks, dust, shell bursts |
 | `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
@@ -45,6 +45,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, how badly each house is hit, churches, wire |
 | `game/ruins.js` | Every house, whole or shelled: four stages of ruin, drawn brick by brick within about 500 m. Sources and guesses: `docs/ground-life.md` |
+| `game/traffic.js` | The timetable: which column or train is where at any second. No graphics, so a replay shows the same traffic as the flight. Sources and guesses: `docs/ground-life.md` |
+| `game/rolling.js` | The shapes of troops, horses, wagons, guns, lorries, buses, engines and trucks, at three distances |
+| `game/columns.js` | Draws the traffic, the railway tracks and engine smoke, and what happens when a column is shot at |
 | `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
 | `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
