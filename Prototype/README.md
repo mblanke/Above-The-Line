@@ -27,7 +27,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
 | `game/warfront.js` | Draws all that, with gun pits, men, wagons, winches and parachutes. Sources: `docs/front.md` |
 | `game/veil.js` | Keeps far clouds from showing through smoke |
-| `game/fx.js` | Fire, smoke, crashes, shell bursts |
+| `game/fx.js` | Fire, smoke, sparks, dust, shell bursts |
+| `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
+| `game/scars.js` | Furrows, craters and scorched grass where aircraft come down |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
