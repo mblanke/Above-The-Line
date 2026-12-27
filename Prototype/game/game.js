@@ -2342,7 +2342,7 @@ function frame(now) {
 }
 dress.light = skyLight(renderer, sunDir);
 sky.grade(opt.detail);
-sky.casters = () => land.tall();
+sky.casters = () => fields.casters(land.tall());
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
@@ -2352,6 +2352,18 @@ lines.heard = (d, x, y, z) => {
     sound.shell(d * 1.3 + 60, gv.set(x, y, z).sub(cam.position).normalize().dot(camRight));
   }
 };
+fields = new Airfields({
+  scene,
+  cam,
+  fx,
+  ground,
+  wind: () => air.wind,
+  env: dress.light,
+  sun: () => sunDir,
+  lamp: sun.target.position,
+  place: (p, dt) => place(p, dt, false),
+  low: opt.detail === '4' || touch,
+});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
