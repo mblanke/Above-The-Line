@@ -1,0 +1,134 @@
+// The surface of the land: which crop stands in each field, how its rows run, what the soil, grass, mud and shell holes
+// look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
+// stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
+import * as THREE from 'three';
+import { hash, noise, SIZE, front, torn, PIT, pit } from './country.js';
+
+const F = 470, G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
+// April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
+const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');
+const CROPS = [
+  { layer: 0, cover: .86, odds: .2, leaf: ['#667040', '#5d6c3b', '#717545'] },             // pasture and clover
+  { layer: 1, cover: .66, odds: .27, leaf: ['#5f7a3a', '#6a8040', '#54703a'] },            // winter wheat, a hand high
+  { layer: 2, cover: 0, odds: .23, leaf: ['#8b8060'] },                                    // fresh plough
+  { layer: 3, cover: .3, odds: .16, leaf: ['#a0935f', '#aa9b6c'] },                        // last year's stubble
+  { layer: 0, cover: .86, odds: .14, leaf: ['#7a7553', '#857d5e', '#706e4e'] },            // left to weeds
+].map(c => ({ ...c, leaf: c.leaf.map(rgb) }));
+const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 40) - .5) * .62) * F], mixp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+// One block of country: its corners, and the long strips it is cut into
+const block = (() => { const kept = new Map(); return (i, j) => {
+  const key = i * 4096 + j; let k = kept.get(key); if (k) return k; const A = corner(i, j), B = corner(i + 1, j), C = corner(i + 1, j + 1), D = corner(i, j + 1), turn = noise(i / 3.3 + 20, j / 3.3) > .5, m = 3 + Math.floor(hash(i + 7, j) * hash(j, i + 3) * 13), strips = []; let t = 0;
+  // near the lines nobody has sown for two years: the fields run together under weeds
+  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(0, Math.min(1, 1.25 - Math.abs(e - front(n)) / (1500 + 3200 * torn(n))));
+  for (let q = 0; q < m; q++) {
+    const u = q === m - 1 ? 1 : t + (1 - t) / (m - q) * (.55 + hash(i * 17 + q, j) * .9), s = hash(i * 13 + q, j * 7 + 5), v = hash(j * 11 + q, i * 3 + 2); let o = hash(i * 5 + q, j * 9 + 1), c = 0; while (c < CROPS.length - 1 && (o -= CROPS[c].odds) > 0) c++; if (hash(q + i, j * 3) < wild * 1.1) c = 4;
+    const K = CROPS[c], tone = .9 + v * .2, earth = blend(LOAM[Math.floor(s * LOAM.length)], LOAM[0], wild * .5).map(x => x * tone), leaf = blend(K.leaf[Math.floor(v * K.leaf.length)], WEEDS, wild * .75).map(x => x * (.92 + s * .16)); strips.push({ from: t, to: u, layer: K.layer, seed: s * .98, earth, leaf, mean: blend(earth, leaf, K.cover) }); t = u;
+  }
+  k = { A, B, C, D, turn, strips }; kept.set(key, k); return k;
+}; })();
+
+// The same fields as flat colour, for the pictures seen from far off
+export function paintFields(g, X, Y, n0, e0, size) {
+  for (let j = Math.floor(n0 / F) - 1; j <= (n0 + size) / F + 1; j++) for (let i = Math.floor(e0 / F) - 1; i <= (e0 + size) / F + 1; i++) {
+    const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A];
+    for (const s of strips) { g.fillStyle = g.strokeStyle = css(s.mean); g.lineWidth = 1; g.beginPath(); [mixp(a, b, s.from), mixp(a, b, s.to), mixp(d, c, s.to), mixp(d, c, s.from)].forEach(([n, e], z) => z ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.closePath(); g.fill(); g.stroke(); }
+  }
+}
+function fieldMap() {
+  const N = G * 2, d = new Float32Array(N * WIDE * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const { A, turn, strips } = block(i - G, j - G), o = (j * N + i) * WIDE * 4; d[o] = A[1]; d[o + 1] = A[0]; d[o + 2] = turn ? 1 : 0; d[o + 3] = strips.length; strips.forEach((s, q) => d.set([s.to, s.layer + s.seed, pack(s.earth), pack(s.leaf)], o + (q + 1) * 4)); }
+  const t = new THREE.DataTexture(d, N * WIDE, N, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+}
+// Shell holes for the part of the front being fought over: place in their square, size, and whether they hold water
+const ROWS = 1024, ACROSS = 320;
+function holes(t, n) {
+  const d = t.image.data, i0 = Math.floor(n / PIT) - ROWS / 2; d.fill(0); for (let i = 0; i < ROWS; i++) { const j0 = Math.floor(front((i + i0) * PIT) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } t.needsUpdate = true; return i0;
+}
+// The close-up pictures made by Tools/soil/make.py: slope and brightness in one, leaf in the other
+async function skins(t, renderer) {
+  const load = async n => { const b = await createImageBitmap(await (await fetch(`ground-skin/${n}.jpg`)).blob(), { colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close(); return g.getImageData(0, 0, c.width, c.height); };
+  const [a, b] = await Promise.all([load('relief'), load('leaf')]), d = a.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = b.data[i]; t.image = { data: new Uint8Array(d.buffer), width: a.width, height: a.width, depth: a.height / a.width }; t.dispose(); t.needsUpdate = true;
+}
+
+const HEAD = /* glsl */`
+  precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell; uniform vec3 box;
+  float hs(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
+  vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 open(float v) { return lin(vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.); }
+  float cr(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
+  float wet = 0.; vec2 lean = vec2(0.);         // lean: how the small surface tips, east and north
+  vec2 knot(ivec2 c) { return texelFetch(fields, ivec2(c.x * ${WIDE}, c.y), 0).xy; }
+  // Close-up of one kind of ground. way: the direction its rows run. Gives brightness (1 is average) and leaf; tips the surface
+  vec2 close(vec2 p, float layer, vec2 way, vec2 dx, vec2 dy, float much) {
+    vec2 side = vec2(way.y, -way.x); mat2 M = mat2(side.x, way.x, side.y, way.y) / 5.; vec4 k = textureGrad(skin, vec3(M * p, layer), M * dx, M * dy);
+    // two turned copies in patches, so nothing repeats
+    if (layer < .5 || layer > 3.5) { float o = smoothstep(.38, .62, ns(p / 2.6)); mat2 T = mat2(.62, .53, -.53, .62) * M; vec4 b = textureGrad(skin, vec3(T * p + .37, layer), T * dx, T * dy); vec2 t = mat2(.76, -.65, .65, .76) * (b.rg - .5) + .5; k = mix(k, vec4(t, b.ba), o); }
+    vec2 n = vec2(k.r, 1. - k.g) * 2. - 1.; lean += (side * n.x + way * n.y) * much; return vec2(1. + (k.b * 2. - 1.) * much, k.a);
+  }`;
+const COLOUR = /* glsl */`
+  vec2 at = (vMapUv - .5) * ${SIZE.toFixed(1)}, dx = dFdx(at), dy = dFdy(at), q = (at - box.xy) / box.z + .5, lim = min(q, 1. - q); float px = sqrt(length(dx) * length(dy)), inbox = smoothstep(0., .04, min(lim.x, lim.y)), sharp = 1. - smoothstep(2.6, 6.5, px);
+  vec3 ground = mix(texture2D(map, vMapUv).rgb, texture2D(near, q).rgb, inbox); wet = smoothstep(.02, .05, ground.b - ground.r);         // only the painted rivers are bluer than red
+  float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
+  // the shelled ground, wide on Vimy and narrow where the line is only weeks old
+  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet);
+  float leafy = 0., bare = 1.;          // bare: 0 on roads, streets and water, where no field shows
+  if (sharp > 0.) {
+    vec2 p = at + vec2(ns(at / 17.) - .5, ns(at.yx / 17. + 40.) - .5) * 3.4 + vec2(ns(at / 4.1 + 9.) - .5, ns(at.yx / 4.1) - .5) * .9; ivec2 c = ivec2(floor(p.x / ${F}.), floor(p.y / ${F}.)) + ${G}; vec2 A, B, C, D;
+    for (int i = 0; i < 4; i++) { A = knot(c); B = knot(c + ivec2(1, 0)); C = knot(c + 1); D = knot(c + ivec2(0, 1)); ivec2 go = ivec2(0); if (cr(B - A, p - A) < 0.) go.y--; else if (cr(D - C, p - C) < 0.) go.y++; if (cr(C - B, p - B) < 0.) go.x++; else if (cr(A - D, p - D) < 0.) go.x--; if (go == ivec2(0)) break; c += go; }
+    vec4 head = texelFetch(fields, ivec2(c.x * ${WIDE}, c.y), 0); vec2 a = A, b = B, e = C, d = D; if (head.z < .5) { a = B; b = C; e = D; d = A; }
+    vec2 E = b - a, H = d - a, K = (e - d) - E, h = p - a; float k2 = -cr(E, K), k1 = cr(h, K) - cr(E, H), k0 = cr(h, H), t; if (abs(k2) < 1.) t = -k0 / k1; else { float w = sqrt(max(k1 * k1 - 4. * k2 * k0, 0.)), g = -.5 * (k1 + (k1 < 0. ? -w : w)), t1 = g / k2, t2 = k0 / g; t = abs(t1 - .5) < abs(t2 - .5) ? t1 : t2; }
+    float from = 0.; vec4 S; for (int i = 1; i < ${WIDE - 1}; i++) { S = texelFetch(fields, ivec2(c.x * ${WIDE} + i, c.y), 0); if (S.x >= t || float(i) >= head.w) break; from = S.x; }
+    vec2 q0 = mix(a, b, t), way = mix(d, e, t) - q0; float L = length(way), s = dot(p - q0, way) / (L * L), W = length(mix(E, e - d, s)), rim = min(min(t - from, S.x - t) * W, min(s, 1. - s) * L);
+    way = normalize(mix(d - a, e - b, (from + S.x) * .5)); vec2 side = vec2(way.y, -way.x), o = at - A; float layer = floor(S.y), seed = fract(S.y); vec3 earth = open(S.z), leaf = open(S.w); vec2 run = vec2(dot(o, side), dot(o, way));
+    if (layer > .5 && min(s, 1. - s) * L < 7. + seed * 4.) { way = side; run = run.yx; }          // the headland, where the team turned
+    float streak = (ns(vec2(run.x / 1.9, run.y / 80.) + seed * 90.) - .5) * smoothstep(1.6, .5, px) * .5 + (ns(vec2(run.x / 7.3, run.y / 210.) + seed * 70.) - .5) * .7; if (layer < .5) streak *= .3;
+    vec2 k = close(o + seed * 40., layer, way, dx, dy, smoothstep(.9, .12, px)); float thin = clamp(1. + (mott * 1.7 + streak * .7) * (layer < .5 ? .55 : 1.3), 0., 1.25), cover = min(k.y * thin, 1.); earth *= 1. - (m1 - .5) * .5 + (m3 - .5) * .25; if (layer < .5) leaf = mix(leaf, leaf * vec3(1.14, 1.05, .9), smoothstep(.45, .75, ns(at / 23. + 7.) * .6 + m3 * .4));
+    vec3 field = mix(earth, leaf * (1. + mott * .5), cover) * (1. + streak * .42);
+    float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec2 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.x, balk * .85); } field *= k.x; leafy = cover;
+    vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec2 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.x; }
+    field = mix(field, what * (1. + mott * .5), on.a); wet = mix(wet, smoothstep(.02, .05, what.b - what.r) * on.a, inbox); ground = mix(ground, field, sharp * inbox + sharp * (1. - inbox) * step(on.a, -1.));
+  }
+  ground *= 1. + mott * .5 * (1. - wet);
+  if (photoOn > .5 && at.x > photoBox.x && at.x < photoBox.y && at.y > photoBox.z && at.y < photoBox.w) {        // the old air photo, tinted for April
+    vec2 pa = vec2((at.x - photoBox.x) / (photoBox.y - photoBox.x), (at.y - photoBox.z) / (photoBox.w - photoBox.z)), pt = (at - tileBox.xy) / tileBox.z; float v = tileBox.z > 0. ? texture2D(photoTile, pt).r : texture2D(photoAll, pa).r;
+    float crop = ns(at / 260.) * .6 + ns(at / 90.) * .4; vec3 lo = vec3(.05, .058, .028), mid = mix(vec3(.17, .125, .075), vec3(.095, .125, .045), smoothstep(.35, .6, crop)), hi = mix(vec3(.42, .37, .25), vec3(.3, .33, .17), smoothstep(.4, .65, crop)); vec3 tint = v < .46 ? mix(lo, mid, smoothstep(.12, .46, v)) : mix(mid, hi, smoothstep(.46, .85, v));
+    vec2 edge = min(pa, 1. - pa); float show = (1. - mud * .9) * (1. - texture2D(built, vMapUv).r * .85) * smoothstep(0., .02, min(edge.x, edge.y)) * .94 * (1. - wet);
+    if (px < .9 && show > .01) { lean *= 1. - show; float grass = smoothstep(-.004, .012, tint.g - tint.r); vec2 g = close(at - box.xy, grass > .5 ? 0. : 3., vec2(.8, .6), dx, dy, show * smoothstep(.9, .12, px)); tint *= mix(1., g.x, .85) * (1. + mott * .35); } ground = mix(ground, tint, show);
+  }
+  { // churned earth, with weeds holding on between the holes
+    float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); vec3 turned = mix(vec3(.15, .112, .073), vec3(.25, .21, .155), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.15, .145, .072); vec3 dirt = mix(turned, weed, smoothstep(.5, .62, m2 * .45 + m3 * .3 + m4 * .25) * .7);
+    if (torn1 * bare > .01) { float n = torn1 * mix(1., bare, sharp); if (px < .9) { lean *= 1. - n; dirt *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, n * smoothstep(.9, .12, px)).x; } ground = mix(ground, dirt * (1. + mott * .6), n * .86); }
+    // every shell hole: a bowl with a broken rim, earth thrown out in rays, damp or water at the bottom, weeds in the old ones
+    if (px < 5. && reach < 3.) { vec2 w = at + (vec2(m4, ns(at.yx / 2.3 + 3.)) - .5) * 1.5; ivec2 c0 = ivec2(floor(at / ${PIT}.)); float fade = smoothstep(5., 1.6, px);
+      for (int y = -1; y < 2; y++) { int row = c0.y + y - int(pitRow); if (row < 0 || row >= ${ROWS}) continue; vec2 z = texelFetch(pits, ivec2(0, row), 0).xy * 255.; int j0 = int(z.x * 256. + z.y + .5) - 32768;
+        for (int x = -1; x < 2; x++) { int col = c0.x + x - j0; if (col < 0 || col >= ${ACROSS}) continue; vec4 k = texelFetch(pits, ivec2(col + 1, row), 0); if (k.a < .3) continue; float r = k.b * 9.107; vec2 m = (vec2(c0.x + x, c0.y + y) + k.rg) * ${PIT}., v = w - m; float turn = atan(v.y, v.x) + r * 9., d = length(v) / r / (1. + .13 * sin(turn * 2.) + .08 * sin(turn * 3. + 2.)); if (d > 2.4) continue;
+          float id = hs(m), show = fade * smoothstep(.35, 1.1, r / px), old = smoothstep(.45, .75, id), a = atan(v.y, v.x), ray = ns(vec2(a * 3.2 + id * 40., d * 1.3 + id * 9.)), flung = smoothstep(2.4, 1., d + (ray - .5) * 1.3) * smoothstep(.75, 1.05, d), bowl = 1. - smoothstep(.78, 1.04, d), here = cell > 0. ? smoothstep(.9, 1.6, r / cell) : 0.;
+          vec3 spoil = mix(vec3(.2, .155, .1), vec3(.36, .32, .25), smoothstep(.45, .8, m1 * .6 + id * .4)); ground = mix(ground, mix(spoil, weed, old * .6) * (.8 + m4 * .4), flung * show * (.62 - old * .34)); ground = mix(ground, mix(mix(vec3(.085, .064, .043), spoil * .8, smoothstep(.2, 1., d)), weed * .8, old * .55), bowl * show * .85);
+          if (k.a > .8 && r > 2.) wet = max(wet, (1. - smoothstep(.5, .6, d)) * fade * smoothstep(1.6, 3.6, r / px)); vec2 dir = v / max(length(v), .01); lean -= dir * show * (1. - here) * (d < 1. ? .95 * smoothstep(0., .5, d) * (1. - smoothstep(.86, 1., d)) : -.42 * smoothstep(1., 1.12, d) * (1. - smoothstep(1.2, 1.9, d))); } } }
+  }
+  { float pool = smoothstep(.86, .97, -vMark), trod = smoothstep(.12, .5, -vMark), up = smoothstep(.06, .62, vMark), lime = smoothstep(.42, .78, ns(at / 27.) * .45 + ns(at / 240. + 7.) * .55) * smoothstep(9800., 7600., at.y);          // what the digging left: chalk or brown earth thrown up, mud trodden down, water
+    float g = 1.; if (px < .9 && up + trod > .02) g = close(at - box.xy, lime > .4 ? 5. : 4., vec2(.28, .96), dx, dy, max(up, trod) * .6 * smoothstep(.9, .12, px)).x; ground = mix(ground, mix(vec3(.19, .135, .085), vec3(.44, .4, .32), lime) * (.8 + m4 * .4) * g, up * .62); ground = mix(ground, mix(vec3(.075, .055, .036), vec3(.2, .185, .15), lime * .6) * g, trod * .8 * (1. - pool)); wet = max(wet, pool); }
+  float cut = smoothstep(.93, .72, vUp); if (cut > .01) { float chalk = ns(at / 5.) * .5 + ns(at / 31.) * .5, coal = smoothstep(9200., 10600., at.y); ground = mix(ground, mix(mix(vec3(.17, .125, .08), vec3(.5, .47, .4), smoothstep(.3, .75, chalk)), vec3(.07, .063, .058) * (.7 + chalk * .7), coal), cut * .8); }        // turned earth and chalk on steep cuts
+  ground = mix(vec3(dot(ground, vec3(.3, .59, .11))) * vec3(1.05, 1., .88), ground, .66); ground = mix(ground, ground * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(ground, vec3(.045, .058, .055), wet);`;
+const TILT = /* glsl */`#include <normal_fragment_maps>
+  if (wet > 0.) { float a = ns(at / 2.3) + ns(at.yx / 5.1) * .6, b = ns(at.yx / 2.1 + 9.) + ns(at / 4.7) * .6; normal = normalize(mix(normal, (viewMatrix * vec4((a - .8) * .035, 1., (b - .8) * .035, 0.)).xyz, wet)); }          // ripples
+  { vec2 l = lean * (1. - wet); normal = normalize(normal * sqrt(max(.12, 1. - min(dot(l, l), .88))) + (viewMatrix * vec4(l.x, 0., -l.y, 0.)).xyz); }`;
+
+export function buildSoil() {
+  const skin = new THREE.DataArrayTexture(new Uint8Array(6 * 4).map((_, i) => i % 4 === 3 ? 90 : 128), 1, 1, 6); Object.assign(skin, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, unpackAlignment: 1, needsUpdate: true });
+  const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
+  const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
+  return {
+    uniforms: { skin: { value: skin }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow },
+    ready: skins(skin).catch(e => console.warn('ground close-ups missing: ' + e.message)),
+    focus(n) { pitRow.value = holes(pits, n); },
+    // Turns a plain material into ground. own: uniforms of this one material
+    dress(m, shared, own) {
+      m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own);
+        s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${SIZE.toFixed(1)} + .5;`);
+        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .16, wet);'); };
+      m.customProgramCacheKey = () => 'ground'; return m;
+    },
+  };
+}
