@@ -27,7 +27,7 @@ import {
 } from './country.js';
 import { canvas } from './models.js';
 import { plan, reach, ruined } from './towns.js';
-import { buildSoil, paintFields } from './soil.js';
+import { buildSoil, paintFields, turf } from './soil.js';
 import { forest } from './trees.js';
 import { landmarks } from './landmarks.js';
 import { weathered } from './wet.js';
@@ -204,6 +204,7 @@ function paint(g, px, cn, ce, size, fine, over = false) {
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
+  turf(g, X, Y);
   if (fine)
     for (const p of RAILS) {
       line(p, 9, '#6a6157');
@@ -298,7 +299,7 @@ export function buildLand(scene, low, stream) {
       return I;
     };
   const wall = new THREE.BoxGeometry(1, 1, 1);
-  // pit heaps, winding towers, airfields
+  // pit heaps and winding towers; the airfields are in airfield.js
   inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => {
     o.position.set(e, height(n, e) + h / 2 - 1, -n);
     o.scale.set(h * 1.75, h, h * 1.75);
@@ -311,97 +312,6 @@ export function buildLand(scene, low, stream) {
     o.position.set(e + h * 2.4 + 18, height(n, e) + 5, -n + 6);
     o.scale.set(26, 11, 16);
   });
-  // Airfields: canvas hangars open towards the grass, huts behind them, and a windsock. Their layout is invented; the fields are in their real places
-  const spots = Object.entries(FIELDS),
-    row = (n, f) => spots.flatMap(([k, [a, b]]) => Array.from({ length: n }, (_, i) => [...f(a, b, i), k])),
-    cloth = (c, t) => c.set(t[2] === 'filescamp' ? 0xb9a67c : 0x9c9a80).multiplyScalar(0.9 + hash(t[1], 3) * 0.2),
-    stands =
-      (y, sx, sy, sz) =>
-      (o, [n, e]) => {
-        o.position.set(e, height(n, e) + y, -n);
-        o.scale.set(sx, sy, sz);
-      };
-  {
-    const half = [
-        [-9.5, -1],
-        [-9.5, 3.2],
-        [-8, 4.6],
-        [-4.4, 6.3],
-        [0, 7],
-      ],
-      arch = [
-        ...half,
-        ...half
-          .slice(0, 4)
-          .reverse()
-          .map(([x, y]) => [-x, y]),
-      ],
-      P = [],
-      quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
-    for (let i = 1; i < arch.length; i++)
-      for (let q = 0; q < 5; q++) {
-        const [a, b] = [arch[i - 1], arch[i]],
-          z0 = 13 - q * 5.2,
-          z1 = z0 - 5.2;
-        quad([...a, z0], [...b, z0], [...b, z1], [...a, z1]);
-      }
-    for (let i = 1; i < arch.length - 1; i++) P.push(...arch[0], -13, ...arch[i], -13, ...arch[i + 1], -13);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.computeVertexNormals();
-    inst(
-      scene,
-      g,
-      mat(0xffffff, { side: THREE.DoubleSide }),
-      row(5, (n, e, i) => [n + 212, e - 160 + i * 42]),
-      stands(0, 1, 1, 1),
-      cloth,
-    );
-  }
-  inst(
-    scene,
-    wall,
-    mat(0x5f4c38),
-    row(4, (n, e, i) => [n + 252, e - 120 + i * 30]),
-    stands(1.3, 16, 2.8, 5),
-  );
-  {
-    const a = [-8.4, 2.6, 2.9],
-      b = [8.4, 2.6, 2.9],
-      c = [8.4, 4.6, 0],
-      d = [-8.4, 4.6, 0],
-      e = [-8.4, 2.6, -2.9],
-      f = [8.4, 2.6, -2.9],
-      g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d, f, e, d, f, d, c, e, a, d, b, f, c].flat(), 3));
-    g.computeVertexNormals();
-    inst(
-      scene,
-      g,
-      mat(0x3f4140),
-      row(4, (n, e, i) => [n + 252, e - 120 + i * 30]),
-      stands(0, 1, 1, 1),
-    );
-  }
-  inst(
-    scene,
-    new THREE.CylinderGeometry(0.06, 0.09, 9, 6),
-    mat(0xd9d2c0),
-    row(1, (n, e) => [n + 178, e + 70]),
-    stands(4.5, 1, 1, 1),
-  );
-  {
-    const c = new THREE.CylinderGeometry(0.28, 0.5, 3.4, 10, 1, true);
-    c.rotateZ(Math.PI / 2 + 0.35);
-    c.translate(1.7, 0, 0);
-    inst(
-      scene,
-      c,
-      mat(0xc9552f, { side: THREE.DoubleSide }),
-      row(1, (n, e) => [n + 178, e + 70]),
-      stands(8.2, 1, 1, 1),
-    );
-  }
   // Towns: every house, barn and church within 9 km; beyond that one block for every few houses, which is all you can see
   const kit = { wall: walls(), roof: roofShape(!low), barnRoof: roofShape(false), wire: wire() },
     wm = mat(0xffffff, { map: wallMap() }),

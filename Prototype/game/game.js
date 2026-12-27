@@ -25,6 +25,7 @@ import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
 import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
+import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { drawMap } from './map.js';
 import { edition } from './news.js';
@@ -143,6 +144,7 @@ function lit(a) {
 let land,
   lines,
   traffic,
+  fields,
   specs,
   stream = null,
   wounds = null;
@@ -329,7 +331,7 @@ class Free extends Quick {
     this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle;
     const [n, e] = this.home;
     this.way = a.side === 'A' ? Math.PI / 2 : -Math.PI / 2;
-    const at = [n + 125, e - 250 * Math.sin(this.way)];
+    const at = [n + 152, e - 235 * Math.sin(this.way)];
     a.pos = [...at, -ground(...at) - 2];
     a.v = [0, 0, 0];
     a.q = euler(0, 0.2, this.way);
@@ -337,8 +339,8 @@ class Free extends Quick {
     a.speed = 0;
     a.rolling = true;
     a.throttle = 0;
-    a.rpm = 450;
-    this.still = 0;
+    a.rpm = 0;
+    a.boot = { t: 0 };
   }
   get target() {
     return this.home && [this.home[0], this.home[1], -ground(...this.home) - 12];
@@ -346,7 +348,38 @@ class Free extends Quick {
   get order() {
     return this.home && this.me.flown && !this.me.rolling ? 'Your airfield' : '';
   }
+  // The engine is swung by hand and the chocks hold the wheels until you open the throttle. boot: how far that has come, in seconds; the men in airfield.js keep time with it
+  starting(dt) {
+    const a = this.me,
+      b = a.boot,
+      at = [...a.pos],
+      q = [...a.q];
+    b.t += dt;
+    const open = a.throttle > 0.15;
+    if (!b.swung && b.t > (open ? 0.5 : 2.6)) {
+      b.swung = b.t;
+      this.b.events.push({ kind: 'contact!' });
+    }
+    if (b.swung && !b.lit && b.t > b.swung + 0.34) {
+      b.lit = b.t;
+      a.rpm = 300;
+    }
+    if (b.lit && !b.let && open && b.t > b.lit + 0.5) b.let = b.t;
+    if (b.let && b.t > b.let + 0.8) {
+      a.boot = null;
+      return;
+    }
+    this.b.step(dt);
+    a.pos = at;
+    a.q = q;
+    a.v = [0, 0, 0];
+    a.speed = 0;
+    a.attitude();
+    if (!b.lit) a.rpm = b.swung ? 90 : 0;
+    else a.rpm = Math.max(a.rpm, 380);
+  }
   step(dt) {
+    if (this.me.boot && this.me.rolling && !this.me.crashed) return this.starting(dt);
     this.b.step(dt);
     const a = this.me;
     if (a.crashed) {
@@ -411,6 +444,8 @@ function start(kind, make) {
   }
   lines.begin(run);
   traffic.begin(run);
+  fields.near(me.pos[0], me.pos[1]);
+  fields.begin();
   if (kind !== 'film') Warfront.kites(run.b, Balloon);
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
@@ -500,7 +535,16 @@ function stand(a) {
 // The rest of the flight, parked in front of the sheds
 function lineUp() {
   const [n, e] = run.home;
-  for (let i = 0; i < 4; i++) park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12);
+  const line = [0, 1, 2, 3].map(i =>
+    park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12),
+  );
+  for (const [a, b] of [
+    [209, -124],
+    [208, -80],
+  ])
+    park(me.type, me.issue ?? me.livery, [n + a, e + b], Math.PI + 0.1); // and two in the sheds
+  place(me, 0, false);
+  fields.attend(run.home, line, me.boot ? me : null);
 }
 // One empty aircraft standing on the ground, its nose towards psi
 function park(type, livery, at, psi) {
@@ -521,9 +565,10 @@ function park(type, livery, at, psi) {
     speed: 0,
     nz: 1,
     alt: 0,
-    psi: 0,
+    psi,
     phi: 0,
     th: 0,
+    v: [0, 0, 0],
   };
   body(p);
   stand(p);
@@ -905,6 +950,7 @@ function tick(dt) {
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'word') say(e.text, e.s ?? 5);
+    else if (e.kind === 'contact!') say('Contact!', 1.2);
     else if (e.kind === 'contact')
       run.story ||
         mode === 'quick' ||
@@ -1071,6 +1117,7 @@ function effects(dt) {
         cool: 14,
       });
   }
+  fields.step(dt, stream.stats.made);
   let n = 0;
   for (const b of run.b.guns.list)
     if (b.tracer && n < 300) {
@@ -1720,6 +1767,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
             : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
         );
       });
+  fields.near(...at);
+  fields.begin();
   party = { list, then, trial, i };
   paused = false;
   mode = 'award';
@@ -2521,7 +2570,7 @@ function frame(now) {
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
-    const all = run.b.planes
+    const all = [...run.b.planes, ...fields.engines()]
       .filter(p => p !== me && !p.crashed)
       .map(p => {
         const q = P3(p.pos),
@@ -2587,7 +2636,7 @@ function frame(now) {
 dress.light = sky.mirror();
 menLight.env = dress.light;
 sky.grade(opt.detail);
-sky.casters = () => land.tall();
+sky.casters = () => fields.casters(land.tall());
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
@@ -2598,6 +2647,19 @@ lines.heard = (d, x, y, z) => {
     sound.shell(d * 1.3 + 60, gv.set(x, y, z).sub(cam.position).normalize().dot(camRight));
   }
 };
+fields = new Airfields({
+  scene,
+  cam,
+  fx,
+  ground,
+  wind: () => air.wind,
+  env: dress.light,
+  sun: () => sunDir,
+  lamp: sun.target.position,
+  spec: t => specs[t],
+  place: (p, dt) => place(p, dt, false),
+  low: opt.detail === '4' || touch,
+});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
@@ -2917,6 +2979,9 @@ window.atl = {
   },
   get lines() {
     return lines;
+  },
+  get fields() {
+    return fields;
   },
   honour,
   camp,
