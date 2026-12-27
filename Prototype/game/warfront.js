@@ -2,7 +2,7 @@
 // wagons on the roads, winches under the balloons. What fires and when comes from batteries.js and flak.js.
 import * as THREE from 'three';
 import { AIR } from './sky.js';
-import { VEIL, veil } from './veil.js';
+import { VEIL, SOFT, veil } from './veil.js';
 import { front, ground, hash, WORKS, works, ROADS, TOWNS } from './country.js';
 import { BATTERIES, POSTS, KITES, Barrage, barrel, dayOf } from './batteries.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
@@ -20,13 +20,13 @@ class Smoke {
           vec4 w = viewMatrix * vec4(p, 1.); float far = length(w.xyz); kind = e.w; if (kind > .5) size = max(size, far * px * (kind > 1.5 ? 5. : 1.6)); float r = e.z + t * (fract(e.z * 7.) - .5) * .25, sn = sin(r), q = cos(r); w.xy += vec2(position.x * q - position.y * sn, position.x * sn + position.y * q) * size;
           ray = transpose(mat3(viewMatrix)) * w.xyz; gl_Position = projectionMatrix * w; u = position.xy; float n = floor(fract(e.z * 3.7) * 4.); v = (position.xy * .5 + .5 + vec2(mod(n, 2.), floor(n / 2.))) * .5; float near = min(1., far / (size * 1.6 + 1.)); k = vec4(c.rgb, c.a * min(1., t * 9. + .3) * pow(1. - f, .8) * near * near); hot = e.x * max(0., 1. - t / e.y);
           vec3 l = (viewMatrix * vec4(sun, 0.)).xyz; lit = vec3(l.x * q + l.y * sn, -l.x * sn + l.y * q, l.z); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick; varying vec2 u, v; varying vec4 k; varying vec3 lit, ray; varying float hot, kind; ${AIR}
+      fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick; varying vec2 u, v; varying vec4 k; varying vec3 lit, ray; varying float hot, kind; ${AIR} ${SOFT}
         void main() { float f = clear(ray, cameraPosition.y, thick); if (kind > .5) {
 #ifdef SOLID
  discard;
 #endif
  float r = length(u), g = max(0., 1. - r); g = g * g * (1. + 5. * smoothstep(.55, 1., g)); gl_FragColor = vec4(k.rgb * g * k.a * (.35 + .65 * f), 0.); return; }
-          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .75, edge * .75 + .55, t.r) * min(1., k.a * 1.5); if (d < .004) discard;
+          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .75, edge * .75 + .55, t.r) * min(1., k.a * 1.5); d = softly(d, u, k.a); if (d < .004) discard;
 ${VEIL}
           float e = .006, gx = texture2D(map, v + vec2(e, 0.)).g - texture2D(map, v - vec2(e, 0.)).g, gy = texture2D(map, v + vec2(0., e)).g - texture2D(map, v - vec2(0., e)).g; vec3 n = normalize(vec3(-gx * 5. + u.x * .5, -gy * 5. + u.y * .5, .75)); vec3 col = k.rgb * (.42 + .78 * max(0., dot(n, lit)));
           col = mix(hazeAt(ray, wx), col * 1.5, f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
@@ -119,7 +119,7 @@ export class Warfront {
     if (air) { const h = y + 7 + Math.random() * 8; S.add(e, h, z, 0xffc26a, { size: 6, life: .1, flash: 1, alpha: 1, bright: 4 }); for (let i = 0; i < 3; i++) S.add(e + R(2), h + R(1), z + R(2), side === 'A' ? 0xdedad0 : 0xb9b3a2, { size: 3.4, grow: 1.4, life: 10 + Math.random() * 9, vel: [R(7), R(3) + .5, R(7)], drag: 1.8, alpha: .74 }); return; }
     S.add(e, y + 2, z, 0xff9a45, { size: 9 * k, life: .15, flash: 1, alpha: 1, bright: 4 }); const chalk = hash(Math.floor(n / 90), Math.floor(e / 90)) < .4, soil = chalk ? 0x9a917d : 0x4a3b29;
     for (let i = 0; i < 9 * many; i++) { const a = Math.random() * 6.3, w = (1.5 + Math.random() * 4) * k, up = (9 + Math.random() * 17) * Math.sqrt(k); S.add(e + R(1), y + .5, z + R(1), i % 3 ? soil : 0x2a231c, { size: 1.5 * k, grow: 2.8 * k, life: 2 + Math.random() * 1.6 * k, vel: [Math.cos(a) * w, up, Math.sin(a) * w], drag: .7, lift: -9.5, alpha: .95 }); }
-    for (let i = 0; i < (heavy ? 6 : 4); i++) S.add(e + R(3 * k), y + 3 + i * 3 * k, z + R(3 * k), heavy ? 0x1d1a17 : i ? 0xb5ad9d : 0x3a342b, { size: 3.6 * k, grow: 1.15 * k, life: 16 + Math.random() * 18, vel: [R(2.5), 5 + i * 6 * k, R(2.5)], drag: .7, lift: .9, alpha: .78 });
+    for (let i = 0; i < (heavy ? 6 : 4); i++) S.add(e + R(3 * k), y + 3 + i * 3 * k, z + R(3 * k), heavy ? 0x1d1a17 : i ? 0xb5ad9d : 0x3a342b, { size: (2.8 + Math.random() * 2) * k, grow: (.9 + Math.random() * .7) * k, life: 16 + Math.random() * 18, vel: [R(4), 5 + Math.max(0, i + R(.6)) * 4 * k, R(4)], drag: .7, lift: .9, alpha: .78 });
   }
   // What flak.js reports
   event(e) {

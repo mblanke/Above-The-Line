@@ -1,6 +1,6 @@
 // Smoke, fire, sparks and thrown earth. One draw call for all the smoke and fire. What flies off is in scraps.js, the marks in the ground in scars.js.
 import { AIR } from './sky.js';
-import { VEIL, veil } from './veil.js';
+import { VEIL, SOFT, veil } from './veil.js';
 import * as THREE from 'three';
 import { hash } from './country.js';
 import { canvas } from './models.js';
@@ -89,13 +89,13 @@ export class Effects {
           if (d.w > .5) { vec2 y = L > 1e-4 ? along / L : vec2(0., 1.); s = y.x; q = y.y; w.xy += vec2(q, -s) * p.x * a.w + y * (p.y * (a.w + L * .5) + L * .5); s = -s; } else w.xy += vec2(p.x * q - p.y * s, p.x * s + p.y * q) * a.w;
           ray = transpose(mat3(viewMatrix)) * w.xyz; gl_Position = projectionMatrix * w; float t = floor(b.w * 4.); v = (p * .5 + .5 + vec2(mod(t, 2.), floor(t / 2.))) * .5; k = vec4(c.rgb, b.y); heat = vec4(b.z, c.a, d.w, b.w * 61.7); soft = vec3(d.xy, a.w);
           vec3 l = (viewMatrix * vec4(sun, 0.)).xyz, g = (viewMatrix * vec4(0., 1., 0., 0.)).xyz; lit = vec3(l.x * q + l.y * s, -l.x * s + l.y * q, l.z); up = vec3(g.x * q + g.y * s, -g.x * s + g.y * q, g.z); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick, time; varying vec2 u, v; varying vec4 k; varying vec4 heat; varying vec3 lit, up, ray, soft; ${AIR}
+      fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick, time; varying vec2 u, v; varying vec4 k; varying vec4 heat; varying vec3 lit, up, ray, soft; ${AIR} ${SOFT}
         // colour of glowing soot: dull red, orange, yellow. Never white, or the shape of the flame is lost
         vec3 burning(float t) { return mix(mix(vec3(.16, .018, .003), vec3(1.15, .21, .02), smoothstep(.05, .4, t)), mix(vec3(2.1, .72, .09), vec3(2.9, 1.75, .52), smoothstep(.75, 1.15, t)), smoothstep(.35, .8, t)); }
         void main() {
           if (heat.z > 1.5) { float d = max(0., 1. - dot(u, u)); gl_FragColor = vec4(burning(.55 + heat.x * .5) * d * d * 2.4 * k.a, d * k.a * .4); return; }
           if (heat.z > .5) { float y = u.y * .5 + .5, wide = mix(1., .3, y) * smoothstep(0., .16, y), n = texture2D(map, vec2(u.x * .16 + heat.w, y * .3 - time * .62 + heat.w * 1.7)).b * .62 + texture2D(map, vec2(u.x * .4 - heat.w, y * .7 - time * 1.25)).b * .38; float x = (u.x * 1.5 + (n - .5) * 1.1 * y) / max(.05, wide), body = (1. - x * x) * smoothstep(1., .45, y) , t = body * .95 + (n - .5) * 2.1 - .16 - (1. - k.a) * .75, d = smoothstep(.02, .3, t) * smoothstep(1., .45, length(vec2(u.x, min(0., y * 3. - 1.)))) * smoothstep(1., .7, abs(u.x)) * smoothstep(1., .8, y); if (d < .004) discard; gl_FragColor = vec4(burning(t * heat.x * mix(1.05, .62, y)) * d * .9, d * .72); return; }
-          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .8, edge * .8 + .75, t.r) * min(1., k.a * 1.5); if (soft.y > .5) d *= smoothstep(0., min(1.6, soft.z * .7), cameraPosition.y + ray.y - soft.x); if (d < .004) discard;      // thins out where it meets the ground, or it would end there in a straight line
+          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .8, edge * .8 + .75, t.r) * min(1., k.a * 1.5); d = softly(d, u, k.a); if (soft.y > .5) d *= smoothstep(0., min(1.6, soft.z * .7), cameraPosition.y + ray.y - soft.x); if (d < .004) discard;      // thins out where it meets the ground, or it would end there in a straight line
 ${VEIL}
           float e = .009; vec3 n = normalize(vec3((texture2D(map, v - vec2(e, 0.)).g - texture2D(map, v + vec2(e, 0.)).g) * 2.3 + u.x * .55, (texture2D(map, v - vec2(0., e)).g - texture2D(map, v + vec2(0., e)).g) * 2.3 + u.y * .55, .7));
           float deep = texture2D(map, v + lit.xy * .035).r * .6 + texture2D(map, v + lit.xy * .075).r * .4, sunny = max(0., dot(n, lit) * .75 + .25) * mix(1., .28, deep * smoothstep(-.2, .8, dot(-u, lit.xy) + .3)), sky = .34 + .3 * dot(n, up); vec3 col = k.rgb * (vec3(1.5, 1.34, 1.1) * sunny + vec3(.75, .9, 1.1) * sky) * mix(.55, 1., t.g);
