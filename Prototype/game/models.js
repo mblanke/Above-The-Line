@@ -144,6 +144,7 @@ const FLASH = (() => {
     (m ||= ['long', 'star'].map(
       k =>
         new THREE.MeshBasicMaterial({
+          color: new THREE.Color().setScalar(3.2),
           transparent: true,
           depthWrite: false,
           side: THREE.DoubleSide,
