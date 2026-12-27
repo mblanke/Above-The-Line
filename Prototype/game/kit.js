@@ -82,7 +82,7 @@ export function build(spec) {
       for (const q of list(b.paint)) { c.fillStyle = q.color; const a = (q.from - x0) / X * w, z = (q.to - x0) / X * w; c.fillRect(a, 0, z - a, h); }
       const f = L.fuselage_mark; if (b.main && f) for (const y of [.25, .75]) { c.save(); c.translate((f.x - x0) / X * w, h * y); if (y < .5) c.rotate(Math.PI); c.scale(1, h / (H * 3.1) / px * 1.0); mark(c, f.kind || L.marking, 0, 0, f.r * w / X); c.restore(); }
       // a squadron's or a pilot's own drawing on both sides of the body: badge(nose, at), where at(x, draw) sets the pen down x metres back with one unit to the metre, and nose is -1 where the nose is to the left
-      if (b.main && L.badge) for (const y of [.25, .75]) L.badge(y < .5 ? 1 : -1, (x, draw) => { c.save(); c.translate((x - x0) / X * w, h * y); if (y < .5) c.rotate(Math.PI); c.scale(w / X, h / (H * 3.1)); draw(c); c.restore(); });
+      if (b.main && L.badge) for (const y of [.25, .75]) L.badge(y < .5 ? -1 : 1, (x, draw) => { c.save(); c.translate((x - x0) / X * w, h * y); if (y > .5) c.rotate(Math.PI); c.scale(w / X, h / (H * 3.1)); draw(c); c.restore(); });
     });
     put(b.node || 'airframe', g, material(fin, base, map)); count('body');
   });

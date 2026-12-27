@@ -3,7 +3,7 @@ import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js'
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
-import { LAFAYETTE, LIVERIES as PAINTS } from './lafayette.js';
+import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
 import { dress, skyLight, canvas } from './models.js';
 import { Sky } from './sky.js';
@@ -152,7 +152,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS);
+Object.assign(LIVERIES, PAINTS, FRENCH);
 const proto = (k, v = '') => (protos[k + v] ||= build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 function body(a) {
   const list = (pool[a.type + a.livery] ||= []);
