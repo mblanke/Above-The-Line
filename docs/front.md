@@ -26,8 +26,11 @@ Tags as in `.claude/rules/history.md`. Wikipedia is a lead, not a source: rows m
 ## Invented by rule
 - The place of every battery, flak post, balloon, wagon and man. None is a recorded position.
 - How the shells are shared between days, and between the British and the Germans (about 40 %); fire outside the attack front; the heavier days late in April.
-- Flak accuracy and damage. Measured with a stand-in: flying straight for three hours is hit 26 times, turning constantly once.
+- Flak accuracy and damage. Measured with a stand-in: flying straight for three hours is hit 20 times, turning constantly once.
 - The look and size of each kind of burst.
+
+## Difficulty
+Every mission flown 20 times by the stand-in pilot, against the version without this work: 247 wins of 460, against 270. That is within chance. The balloon attack of 8 April (`gasbag`) is truly harder: 14 of 44, against 25.
 
 ## Known to be wrong
 - The front line does not move. After 9 April the British were up to several kilometres further east, so later missions are flown over the line of 8 April.
