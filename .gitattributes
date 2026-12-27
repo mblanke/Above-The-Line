@@ -10,3 +10,4 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.bat -text
 *.mp3 binary
+Prototype/game/*.js merge=atl
