@@ -3,7 +3,7 @@
 // Sizes: Bessonneau canvas hangar 20 x 24 m inside, 4 m clear, 22 x 28 x 7.7 m outside; Nissen hut 27 x 16 ft (both Wikipedia). The other sheds are estimated from period types.
 import { hash } from './country.js';
 
-const TIMBER = '#b8aa90', TAR = '#7d7061', FELT = '#8a8881', IRON = '#b9beba', CANVAS = '#c8bb94', RUST = '#8a5a3c', DARK = '#23211e', GLASS = '#3c4650';
+const TIMBER = '#b8aa90', TAR = '#a89a86', FELT = '#8a8881', IRON = '#b9beba', CANVAS = '#c8bb94', RUST = '#8a5a3c', DARK = '#23211e', GLASS = '#3c4650';
 const { sin, cos, abs, PI, sign, min, max } = Math;
 // Lies on the ground whatever the slope: walls run on below by this much
 const FOOT = -.9;
