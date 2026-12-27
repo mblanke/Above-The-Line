@@ -36,6 +36,8 @@ const ARROWS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], CAPS = { Esc
 const cap = code => CAPS[code] ?? code.replace(/^(Key|Digit)/, ''), of = code => KEYS.find(k => k.keys.includes(code));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+// One key as it looks on the keyboard, for a page that wants to show only that one
+export function keycap(code) { const k = of(code), b = el('div', 'key ' + (k?.group || 'idle')); b.dataset.code = code; b.append(el('b', '', code === 'Space' ? 'Space' : cap(code)), el('small', '', !k ? '' : k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); return b; }
 export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span'); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
 // A picture of the keyboard. Each working key carries its job and the colour of its group; the rest are left blank
 export function keyboard() {

@@ -28,6 +28,8 @@ import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
 import { Fight, unarmed } from './fight.js';
 import { setupDesk } from './fightdesk.js';
+import { School } from './school.js';
+import { Classroom } from './schoolroom.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -381,6 +383,10 @@ function start(kind, make) {
     seat(me);
     me.assist = opt.assist === 'yes';
     if (kind !== 'film') stand(me);
+    if (run.lesson) {
+      me.assist = run.step1.assist !== false;
+      keysOn = 0;
+    }
   }
   if (run.home && run.way) lineUp();
   if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
@@ -716,6 +722,7 @@ function steer(dt) {
   me.stick.pitch = stick[1];
   me.stick.yaw += (yaw - me.stick.yaw) * Math.min(1, dt * 6);
   me.trigger = !!fire;
+  if (run.eyes) run.eyes = { glance: glance(), look: lookFoe };
 }
 
 // One round fired: the gun works, a wisp of smoke, and the empty case thrown clear
@@ -1228,6 +1235,8 @@ function hud(dt) {
       const R = dist(p.pos, me.pos);
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
+  room.draw(run.lesson ? run : null);
+  for (const q of run.marks || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
   const T = run.target;
   if (T && run.order && !(foe && T === foe.pos))
     mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
@@ -1235,6 +1244,7 @@ function hud(dt) {
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
   const once = (k, c, t, s) => {
+    if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
     if (c && !seen[k]) {
       seen[k] = 1;
       say(t, s);
@@ -1465,6 +1475,10 @@ const takeOff = plan => {
   say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
 };
 function finish() {
+  if (run.lesson) {
+    music.card('end', '', run.result.passed);
+    return room.report(run);
+  }
   if (mode === 'mission') return debrief(run.done);
   const tale = run.story,
     told = run.result;
@@ -1795,7 +1809,7 @@ let again = null;
 const go = (kind, make) => {
   again = () => {
     start(kind, make);
-    say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
+    if (!run.lesson) say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
   };
   again();
 };
@@ -1830,6 +1844,14 @@ document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
 };
+const room = new Classroom({
+  opt,
+  touch,
+  menu: () => menu(),
+  watch: c => watch(c),
+  show: id => show(id),
+  fly: id => go('school', () => new School(id, opt.side, opt.control)),
+});
 pages = setupMenu({
   opt,
   touch,
@@ -2330,7 +2352,8 @@ function frame(now) {
       bullets: run.b.guns.list,
       right: toW(me, [0, 1, 0]),
     });
-    if (!film) music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
+    if (!film)
+      music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
   }
   sky.render();
   for (const [a, p, q] of real) {
