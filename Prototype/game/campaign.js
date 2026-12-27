@@ -75,10 +75,10 @@ export class Mission {
   get wards() { return this.b.planes.filter(p => p.job === 'ward'); }
   // What the player should do now, in a few words
   get order() {
-    if (this.home) return own(this.me.pos, this.side) ? 'Home: get clear of the enemy' : `Go home: fly ${this.side === 'A' ? 'west' : 'east'}, across the lines`; if (this.def.call) return this.def.call; const j = this.def.job, n = this.goals.filter(g => !g.seen).length;
+    if (this.home) return own(this.me.pos, this.side) ? `On your own side. Keep going ${this.side === 'A' ? 'west' : 'east'} until they turn back` : `Go home: fly ${this.side === 'A' ? 'west' : 'east'}, across the lines`; if (this.def.call) return this.def.call; const j = this.def.job, n = this.goals.filter(g => !g.seen).length;
     return j === 'look' ? `Fly close to the marked ${n > 1 ? 'villages' : 'village'}` : j === 'balloon' ? 'Burn the balloon' : j === 'escort' ? 'Keep the B.E.s alive' : j === 'intercept' ? 'Stop the two-seaters' : 'Patrol the far side of the lines';
   }
-  get target() { const p = this.me.pos; if (this.home) return [p[0], front(p[0]) - 1300 * this.dir, p[2]]; const g = this.goals.find(g => !g.seen); if (g) return [g.at[0], g.at[1], -g.at[2]]; const q = this.b.balloons.find(q => !q.out); if (q) return q.pos; if (this.def.job === 'escort') return this.wards.find(w => !w.out)?.pos; if (this.def.job === 'intercept') { const f = this.prey.find(f => !f.out); if (f) return f.pos; } const r = this.def.points[0]; return [r[0], E(r[0], r[1]), -1300]; }
+  get target() { const p = this.me.pos; if (this.home) { const f = front(p[0]), in1 = (f - p[1]) * this.dir > 1000; return [p[0], f - (in1 ? 3000 : 1300) * this.dir, p[2]]; } const g = this.goals.find(g => !g.seen); if (g) return [g.at[0], g.at[1], -g.at[2]]; const q = this.b.balloons.find(q => !q.out); if (q) return q.pos; if (this.def.job === 'escort') return this.wards.find(w => !w.out)?.pos; if (this.def.job === 'intercept') { const f = this.prey.find(f => !f.out); if (f) return f.pos; } const r = this.def.points[0]; return [r[0], E(r[0], r[1]), -1300]; }
   step(dt) {
     const { b, me, def } = this; b.step(dt); const T = b.t; if (this.done) return;
     if (this.late && b.balloons.some(q => q.winch || q.burning) && this.late > 1e8) this.late = T + 14; if (this.late && T > this.late) { this.late = 0; this.enemies(); b.events.push({ kind: 'scouts' }); }
