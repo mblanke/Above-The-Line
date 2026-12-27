@@ -1,0 +1,14 @@
+// Does the menu answer at once where the processor has to draw? With ?still the picture behind it is drawn and then stands. node test/menu.cjs [outdir]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../game'), out = process.argv[2], three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p));
+const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' };
+(async () => {
+  const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, u === '/' ? 'index.html' : u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'text/html' }); r.end(fs.readFileSync(f)); }).listen(0);
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1500, height: 900 } })).newPage(), errs = []; p.setDefaultTimeout(120000); p.on('pageerror', e => errs.push(e.message)); let bad = 0; const say = (n, ok, x = '') => { if (!ok) bad++; console.log(ok ? 'OK' : 'FAIL', n, x); };
+  await p.route('**/cdn.jsdelivr.net/**', r => { const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js'); r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) }); });
+  const gaps = () => p.evaluate(() => new Promise(done => { const g = []; let t = performance.now(); const f = n => { g.push(n - t); t = n; g.length < 120 ? requestAnimationFrame(f) : done(g.slice(1).sort((a, b) => b - a).slice(0, 3).map(Math.round)); }; requestAnimationFrame(f); }));
+  await p.goto(`http://localhost:${srv.address().port}/?still`); await p.waitForSelector('body.ready'); await p.waitForTimeout(+process.env.WAIT || 12000);
+  let g = await gaps(); say('two seconds of menu without a stop', g[0] < 60, g.join(', ') + ' ms at worst'); if (out) { fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: `${out}/still.png` }); }
+  await p.setViewportSize({ width: 1300, height: 800 }); await p.waitForTimeout(8000); say('and after the window changes size', (g = await gaps())[0] < 60, g.join(', ')); if (out) await p.screenshot({ path: `${out}/still-resized.png` });
+  await p.evaluate(() => document.querySelector('#duel').click()); await p.waitForTimeout(6000); say('a fight still moves', await p.evaluate(() => window.atl.run.b.t > .1)); say('no errors', !errs.length, errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad);
+})().catch(e => { console.error(e); process.exit(1); });
