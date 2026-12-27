@@ -29,14 +29,16 @@ What each hand sign, light and pair of lights means, all distances and times, an
 ## Measured, 27 December 2026
 The stand-in never changes its mind, which a player would. Three 60 Squadron missions (`bower`, `superior`, `bflight`), 24 flights each per row, a stand-in pilot leading and giving the same order every 20 seconds.
 
+With the smarter enemy pilots (pull request 30). Before them, "cover me" made no difference and "close up" lost you in 72 % of flights.
+
 | Order | Won | You lost | Men lost | Your claims a flight | Enemies hunting you who had one of your men on them |
 |---|---|---|---|---|---|
-| None | 88 % | 13 % | 19 % | 0.51 | 67 % |
-| Cover me | 86 % | 14 % | 22 % | 0.62 | 71 % |
-| Attack him | 89 % | 11 % | 22 % | 0.39 | 49 % |
-| At will | 86 % | 14 % | 25 % | 0.40 | 55 % |
-| Close up | 28 % | 72 % | 49 % | 0.25 | 0 % |
+| None | 86 % | 14 % | 11 % | 0.54 | 81 % |
+| Cover me | 96 % | 4 % | 14 % | 0.47 | 88 % |
+| Attack him | 90 % | 10 % | 11 % | 0.46 | 68 % |
+| At will | 89 % | 11 % | 17 % | 0.36 | 76 % |
+| Close up | 78 % | 22 % | 16 % | 0.64 | 5 % |
 
-With 72 flights a row, differences of ten points between the first four are chance. So no order wins a fight by itself: they change what your men do,
-not how good they are. "Close up" is for leaving a fight or gathering before one. Held through a fight, it gets people killed.
-Nobody has given these orders by hand in a real fight yet.
+"Cover me" looked good, so it was flown again on 144 new flights, beside 144 with no order. Over all 216 of each, you were lost 18 times with it and 28 without.
+That points the right way but could still be chance. No order wins a fight by itself: they change what your men do, not how good they are.
+"Close up" is for leaving a fight or gathering before one. Nobody has given these orders by hand in a real fight yet.
