@@ -270,7 +270,7 @@ export class Aircraft {
 
 export const TWIN = { n: 2, y: .18, z: -.55, x: 1.6, rate: .06, up: -5 };
 // Slope, up from the nose, of the line from an eye this high to where the bullets are at 120 m. The sight is built on it.
-export function sightline(type, eye, R = 120) { const g = TYPES[type].gun || TWIN, t = (1 - Math.exp(-.55 * R / 745)) / .55 * 1.045; return (-g.z - g.up * t - G * t * t / 2 - eye) / R; }
+export function sightline(type, eye, R = 120) { const g = TYPES[type].gun || TWIN; if (g.elev) return Math.tan(g.elev); const t = (1 - Math.exp(-.55 * R / 745)) / .55 * 1.045; return (-g.z - g.up * t - G * t * t / 2 - eye) / R; }
 
 // Two synchronised guns, about 500 rounds a minute each, unless the type says otherwise.
 export class Guns {
@@ -281,8 +281,8 @@ export class Guns {
     const g = ac.t.gun || TWIN;
     ac.cool = g.rate; ac.rounds--; ac.heat += g.rate / 3;
     if (this.rand() < .0012 + Math.max(0, ac.heat - .7) * .02) { ac.jam = 1; return false; }
-    const s = ac.rounds % 2 ? g.y : -g.y, j = () => (this.rand() - .5) * .007;
-    const m = toWorld(ac.q, [g.x, s, g.z]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 + g.up]);
+    const s = ac.rounds % 2 ? g.y : -g.y, j = () => (this.rand() - .5) * .007, E = g.elev || 0;      // elev: how far above the nose the gun points
+    const m = toWorld(ac.q, [g.x, s, g.z]), d = toWorld(ac.q, [745 * Math.cos(E), j() * 745 - s * 3, j() * 745 + g.up - 745 * Math.sin(E)]);
     this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, ac.rounds % 3 === 0); return true;
   }
   // A second gun on the top wing with its own drums. It works when the other is jammed or empty; its own jams are not modelled
@@ -298,6 +298,7 @@ export class Guns {
       const a = b.p; b.v[2] += G * dt; b.v = b.v.map(k => k * (1 - .55 * dt)); b.p = a.map((k, i) => k + (b.v[i] + (air.wind[i] || 0)) * dt); b.life -= dt;
       for (const ac of planes) {
         if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
+        if (ac.struck) { const p = [ac.local(a), ac.local(b.p)], z = ac.struck(...p, b.by, this.rand); if (z) { b.life = 0; b.by.hitsMade++; hit?.(ac, b.p, z !== 'wing', p, z); break; } continue; }      // big machines say for themselves where they are hit (raiders.js)
         const u = ac.local(a), w = ac.local(b.p), B = ac.t.big || 1;
         const inside = []; let wing = 0;                       // linen does not stop a bullet: it may reach anything on its path
         for (let k = 0; k <= 18; k++) {
