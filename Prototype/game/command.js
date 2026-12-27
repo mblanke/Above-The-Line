@@ -82,5 +82,5 @@ export function report(s, war, kind, asked, two) {
   return `${two.leader}'s flight ${two.ok ? 'did its job' : 'did not do its job'}. ${two.all.length ? `${two.all.length} brought down.` : 'Nothing brought down.'} ${two.lost.length ? `Not back: ${two.lost.join(', ')}.` : 'Everyone is back.'}`;
 }
 // What those above think of you, in words
-export const hq = war => war.side === 'A' ? 'Wing' : 'Headquarters';
+export const hq = war => war.hq || (war.side === 'A' ? 'Wing' : 'Headquarters');
 export const standing = (s, war) => hq(war) + (s.rep >= 24 ? ' thinks the world of you' : s.rep >= 14 ? ' is pleased with you' : s.rep >= 4 ? ' has no complaints' : ' is asking questions');

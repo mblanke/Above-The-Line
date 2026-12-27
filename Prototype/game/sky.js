@@ -25,12 +25,15 @@ export const AIR = /* glsl */ `
   vec3 skyAt(vec3 d, vec3 w) {
     if (w.g >= 1.) return darkSky(d, w);
     float h = max(d.y, 0.), mu = max(dot(d, sunAt(w)), 0.), low = smoothstep(.5, .12, w.b);
-    vec3 c = mix(mix(vec3(.075, .2, .47), vec3(.09, .16, .34), low), mix(vec3(.5, .66, .82), vec3(.62, .56, .52), low), exp(-h * 4.4));
-    c = mix(c, mix(vec3(.72, .74, .72), vec3(.95, .62, .36), low * (.35 + .65 * mu)), exp(-h * 12.) * .7);
-    c += mix(vec3(1., .74, .44), vec3(1.15, .5, .2), low) * (pow(mu, 6.) * .2 + pow(mu, 40.) * .42) * (.3 + .7 * exp(-h * 2.5));
+    vec3 c = mix(mix(vec3(.04, .135, .4), vec3(.07, .13, .32), low), mix(vec3(.33, .53, .77), vec3(.56, .5, .5), low), exp(-h * 3.6));
+    float toward = .5 + .5 * dot(normalize(d.xz + 1e-5), normalize(sunAt(w).xz + 1e-5)); toward *= toward;
+    c = mix(c, mix(mix(vec3(.42, .56, .72), vec3(.88, .77, .6), toward), vec3(.95, .6, .34), low * (.35 + .65 * mu)), exp(-h * 9.) * .78);
+    c += mix(vec3(1., .74, .44), vec3(1.15, .5, .2), low) * (pow(mu, 5.) * .26 + pow(mu, 40.) * .42) * (.3 + .7 * exp(-h * 2.5));
     return mix(c, mix(vec3(.4, .45, .52), vec3(.66, .68, .68), exp(-h * 5.)) * (1. - low * .35), w.r);
   }
   vec3 hazeAt(vec3 ray, vec3 w) { vec3 d = normalize(ray); d.y = max(d.y, 0.) * .35 + .012; vec3 c = skyAt(normalize(d), w); if (w.g >= 1. && w.g < 65.) c = mix(c, vec3(dot(c, vec3(.3, .59, .11))) * vec3(.94, .98, 1.12), .38) * mix(1., .8, smoothstep(.0, -.12, ray.y / length(ray))); return c; }
+  // Red light carries farther through haze than blue, so distant land goes blue before it goes pale
+  vec3 veil(float k) { return pow(vec3(clamp(k, 0., 1.)), vec3(.74, 1., 1.42)); }
   // How much of a thing still shows through the air between: 1 is clear
   // Fog lying on the land: thick's whole part is how dense it is, 0 none to 12. It fills everything below its lid and thins out over a few metres. fogged() in weather.js is the same sum
   float spill(float y, float lid) { float x = (lid - y) / 12.; return 12. * (x > 30. ? x : log(1. + exp(x))); }
@@ -51,7 +54,7 @@ C.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vRay;\n#endif';
 C.fog_vertex = '#ifdef USE_FOG\n vRay = transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif';
 C.fog_pars_fragment = '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; varying vec3 vRay;\n' + AIR + '\n#endif';
 C.fog_fragment =
-  '#ifdef USE_FOG\n gl_FragColor.rgb = mix(hazeAt(vRay, fogColor), gl_FragColor.rgb, clear(vRay, cameraPosition.y, fogDensity));\n#endif';
+  '#ifdef USE_FOG\n gl_FragColor.rgb = mix(hazeAt(vRay, fogColor), gl_FragColor.rgb, veil(clear(vRay, cameraPosition.y, fogDensity)));\n#endif';
 
 const FULL = 'varying vec2 u; void main() { u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 // Cloud shapes: one tiling block of noise. Red: billows. Green, blue, alpha: rounded lumps, each finer than the last.
@@ -67,8 +70,9 @@ const CLOUD = /* glsl */ `precision highp float; precision highp sampler3D; unif
     float h = (p.y - deck.x) / (deck.y - deck.x); if (h <= 0. || h >= 1.) return 0.; float c = amount(p.xz); if (c <= .01) return 0.; vec3 q = p + vec3(drift.x, 0., drift.y); vec4 n = textureLod(noise, q / 4700., 0.);
     float top = c * (.42 + .75 * n.r), dome = smoothstep(0., .07, h) * (1. - smoothstep(top * .45, top, h)), lump = (n.r * .35 + n.g * .4 + n.b * .25 - .56) * 2.6, d = dome * min(1., .45 + c) - .5 + lump * .75; if (deck.z > 1.) { float sheet = smoothstep(1., 1.12, deck.z), sag = (n.r - .5) * .16; d = mix(d, smoothstep(sag, .16 + sag, h + .06) * (1. - smoothstep(.5, .95, h + lump * .1)) - .34 + lump * .3 - .8 * (1. - smoothstep(0., .5, c)), sheet); } if (d <= 0.) return 0.;       // over 1: an unbroken grey layer with a ragged foot
     if (fine < 0.) return clamp(d * .9, 0., 1.); if (fine <= 0.) return clamp(d * 3., 0., 1.);
-    // three sizes of billow bitten out of the edge; near the foot they turn inside out into wisps
-    vec4 m = textureLod(noise, q / 810., 0.); float e = m.g * .55 + m.b * .27; e += fine > 1. ? textureLod(noise, q.zxy / 219., 0.).g * .18 : .1; e = 1. - smoothstep(.3, .82, e); e = mix(e, .8 - e * .8, 1. - smoothstep(.02, .16, h)); d -= e * .5 * (1. - smoothstep(.15, .8, d)); return clamp(d * 5., 0., 1.);
+    // billows bitten out of the edge, then torn: where the air between is dry the rim thins away in threads instead of ending
+    vec4 m = textureLod(noise, q / 810., 0.); float e = m.g * .5 + m.b * .27; vec3 w = q + (m.gbr - .5) * 150.; e += fine > 1. ? textureLod(noise, w.zxy / 219., 0.).g * .15 + textureLod(noise, w / 71., 0.).b * .1 : .13; e = 1. - smoothstep(.28, .84, e); e = mix(e, .85 - e * .8, 1. - smoothstep(.02, .2, h));
+    d -= e * .62 * (1. - smoothstep(.1, .9, d)); d = clamp(d * 2.7, 0., 1.); return d * (.35 + .65 * d);
   }
   float shade(vec3 p, vec3 s) { if (p.y > deck.y || s.y < .05) return 1.; float od = 0.; for (int i = 0; i < 3; i++) { float y = mix(deck.x, deck.y, .08 + float(i) * .13); if (y > p.y) od += cloud(p + s * (y - p.y) / s.y, -1.); } return mix(.16, 1., exp(-od * 4.)); }`;
 const LOOK =
@@ -91,7 +95,7 @@ const MARCH = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform float thick, tick; unifo
       vec3 c = sunC * dot(ph, deep) * sugar + mix(down * dark, up, .3 + .7 * smoothstep(0., .45, h)) * (.42 + .36 * smoothstep(0., .5, h)) * (1. - .5 * cloud(p + vec3(0., 75., 0.), 1.)) * (1. + wx.r * 1.2); if (bolt.w > .001) c += vec3(.72, .8, 1.) * bolt.w * 4.5 * exp(-length((p - bolt.xyz) * vec3(1., .6, 1.)) / 1100.);          // lit from inside by lightning
       float e = exp(-n * deck.w * small * 1.15), w = T * (1. - e); L += c * w; where += t * w; sum += w; T *= e; t += small;
     }
-    if (sum > 0.) { float far = where / sum, k = clear(d * far, eye.y, fract(thick) * .8); L = L * k + hazeAt(d, wx) * sum * (1. - k); } gl_FragColor = vec4(L, T);
+    if (sum > 0.) { float far = where / sum, q = clear(d * far, eye.y, fract(thick) * .8); vec3 k = veil(q); L = L * k + hazeAt(d, wx) * sum * (1. - k); } gl_FragColor = vec4(L, T);
   }`;
 // Each frame looks at the clouds from slightly different depths; this keeps a running average that follows the eye
 const KEEP = /* glsl */ `${LOOK} uniform sampler2D now, was; uniform mat4 ahead; uniform vec3 moved; uniform vec4 deck; uniform vec2 px; uniform float fresh;
@@ -110,6 +114,15 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     vec3 fog = .86 * sun * (1. - wx.r * .8) * (max(0., dot(n, s) * .7 + .3) * .95 + into * .35) * exp(-k * .05) + (up * .55 + .22 * dimOf(wx)) * (.6 + .4 * smoothstep(-30., 20., h));
     float body = (1. - exp(-mistAt(r, eye.y, thick))) * exp(-t * fract(thick) * .6) * smoothstep(lid - 20., lid + 30., eye.y); return c + (fog - hazeAt(r, wx)) * body; }
   #include <packing>
+  uniform float nooks;
+  // How much of the open sky a spot can see: dark under wings, in cockpits, where walls, trunks and trench sides meet the ground
+  float open(vec3 r, float L) {
+    vec2 px = 1. / vec2(textureSize(depth, 0)); vec3 e = rayAt(u + vec2(px.x, 0.), texture2D(depth, u + vec2(px.x, 0.)).r) - r, w = r - rayAt(u - vec2(px.x, 0.), texture2D(depth, u - vec2(px.x, 0.)).r), n = rayAt(u + vec2(0., px.y), texture2D(depth, u + vec2(0., px.y)).r) - r, s = r - rayAt(u - vec2(0., px.y), texture2D(depth, u - vec2(0., px.y)).r);
+    vec3 up = normalize(cross(dot(e, e) < dot(w, w) ? e : w, dot(n, n) < dot(s, s) ? n : s)); if (dot(up, r) > 0.) up = -up; if (!(dot(up, up) > .5)) return 1.;
+    float reach = clamp(L * .035, .22, 9.), per = .01 / length(normalize(rayAt(u + vec2(0., .01), .5)) - normalize(rayAt(u, .5))), a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, hid = 0.; vec2 go = vec2(px.x / px.y, 1.) * reach / L * per;
+    for (int i = 0; i < 12; i++) { float q = sqrt((float(i) + .5) / 12.), b = a + float(i) * 2.39996; vec2 v = u + vec2(cos(b), sin(b)) * q * go; float z = texture2D(depth, v).r; if (z >= 1.) continue; vec3 p = rayAt(v, z) - r; float m = length(p); hid += max(dot(p, up) / max(m, 1e-4) - .1, 0.) * smoothstep(reach * 2., reach * .7, m); }
+    return 1. - min(hid / 12. * 1.9, .75) * smoothstep(1100., 500., L);
+  }
   void main() {
     vec3 c = texelFetch(light, ivec2(u * vec2(textureSize(light, 0))), 0).rgb; if (!(c.r + c.g + c.b < 1e4 && c.r + c.g + c.b > -1.)) { c = vec3(0.); float n = 0.; for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (vec2(i & 1, i >> 1) * 2. - 1.) * 1.5 / vec2(textureSize(light, 0))).rgb; if (k.r + k.g + k.b < 1e4 && k.r + k.g + k.b > -1.) { c += k; n++; } } c /= max(n, 1.); } c = max(c, 0.); float z = texture2D(depth, u).r;
     if (z >= 1.) { vec2 q = 1. / vec2(textureSize(depth, 0)); vec4 k = vec4(texture2D(depth, u + vec2(q.x, 0.)).r, texture2D(depth, u - vec2(q.x, 0.)).r, texture2D(depth, u + vec2(0., q.y)).r, texture2D(depth, u - vec2(0., q.y)).r); float lone = max(max(k.x, k.y), max(k.z, k.w)); if (lone < 1.) z = lone; }        // sky through a hairline in the ground
@@ -117,9 +130,9 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     vec3 s = sunAt(wx); bool sky = z >= 1.; float smoke = clamp(1. - texture2D(light, u).a, 0., 1.); vec3 r = rayAt(u, sky ? .5 : z); float L = sky ? 1e6 : length(r);
     if (!sky) { vec3 p = eye + r; float lit = mix(shade(p, s), 1., wx.r * .8);
       if (tallOn > .5 && L > 13. && L < 1500.) { vec4 q = tallAt * vec4(p, 1.); vec3 k = q.xyz / q.w; vec2 rim = min(k.xy, 1. - k.xy); float in1 = smoothstep(0., .06, min(rim.x, rim.y)); if (in1 > 0. && k.z < 1.) { float a = 0., T = float(textureSize(tall, 0).x); for (int i = 0; i < 5; i++) { vec2 o = i < 1 ? vec2(0.) : vec2(i & 1, (i >> 1) & 1) * 2. - 1.; vec2 g = k.xy * T + o * .9 - .5, f = fract(g); g = (floor(g) + .5) / T; float e = 1. / T, b = k.z - .0001; vec4 w = vec4(step(b, unpackRGBAToDepth(texture2D(tall, g))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(e, 0.)))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(0., e)))), step(b, unpackRGBAToDepth(texture2D(tall, g + e)))); a += mix(mix(w.x, w.y, f.x), mix(w.z, w.w, f.x), f.y); } lit *= mix(1., mix(.08, 1., a / 5.), in1 * smoothstep(13., 22., L)); } }
-      if (lit < .999) { float k = clear(r, eye.y, thick); vec3 h = hazeAt(r, wx) * (1. - k), body = max(c - h, 0.); c = mix(h + body * mix(vec3(.27, .34, .47), vec3(1.), lit), c, smoke); } }
+      float seen = nooks > .5 && L < 1100. ? open(r, L) : 1.; if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k), body = max(c - h, 0.); c = mix(h + body * mix(vec3(.19, .255, .39), vec3(1.), lit) * seen, c, smoke); } }
     if (L >= 400.) { vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; c = mix(c * k.a + k.rgb, c, smoke); if (sky && thick >= 1.) { vec3 d = normalize(r); c = mix(hazeAt(vec3(d.x, d.y * .4, d.z), wx), c, exp(-min(mistAt(d * 30000., eye.y, thick), 60.))); } }        // smoke leaves no depth, only its cover in alpha: keep the clouds behind it
-    else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w); c = c * T + (mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)) * (1. - T); }
+    else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w * mix(.45, 1., smoothstep(20., 130., L))); vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; vec3 grey = mix((mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)), k.rgb / max(1. - k.a, .05), smoothstep(.95, .5, k.a)); c = c * T + grey * (1. - T); }
     if (thick >= 1.) c = max(vec3(0.), fogTop(c, sky ? normalize(r) * 60000. : r, sky ? 60000. : L, s));
     gl_FragColor = vec4(c, 1.);
   }`;
@@ -129,7 +142,7 @@ const UP =
   'uniform sampler2D light, more; uniform vec2 px; varying vec2 u; void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 s = vec2(i & 1, i >> 1) * 2. - 1.; c += texture2D(light, u + px * s * .5).rgb * 2. + texture2D(light, u + px * vec2(s.x, 0.) * float(i < 2)).rgb * .5 + texture2D(light, u + px * vec2(0., s.x) * float(i > 1)).rgb * .5; } gl_FragColor = vec4(c / 10. * .85 + texture2D(more, u).rgb, 1.); }';
 const FILM = /* glsl */ `uniform sampler2D light, glow; uniform float bright, aspect, tick, night; varying vec2 u;
   vec3 film(vec3 c) { c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; vec3 a = c * (c + .0245786) - .000090537, b = c * (.983729 * c + .4329510) + .238081; c = a / b; return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
-  void main() { vec3 c = texture2D(light, u).rgb + texture2D(glow, u).rgb * .085; vec2 e = (u - .5) * vec2(aspect, 1.); c *= 1. - .2 * smoothstep(.35, 1.15, length(e)); c = film(c * bright / .6); float y = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(y), c, 1.2); c = mix(c, c * c * (3. - 2. * c), .28); c = mix(c * vec3(.97, .995, 1.035), c * vec3(1.03, 1.005, .955), smoothstep(.05, .7, y)); c = mix(c, vec3(y) * vec3(.74, .92, 1.32), night * .55 * smoothstep(.34, .04, y));        // in the dark the eye loses colour and leans to blue
+  void main() { vec3 c = texture2D(light, u).rgb + texture2D(glow, u).rgb * .085; vec2 e = (u - .5) * vec2(aspect, 1.); c *= 1. - .2 * smoothstep(.35, 1.15, length(e)); c = film(c * bright / .6); float y = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(y), c, 1.24); c = mix(c, c * c * (3. - 2. * c), .36); c = mix(c * vec3(.97, .995, 1.035), c * vec3(1.03, 1.005, .955), smoothstep(.05, .7, y)); c = mix(c, vec3(y) * vec3(.74, .92, 1.32), night * .55 * smoothstep(.34, .04, y));        // in the dark the eye loses colour and leans to blue
     c = mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(.41666)) - .055, step(.0031308, c)); c += (fract(sin(dot(gl_FragCoord.xy + tick, vec2(12.9898, 78.233))) * 43758.5453) - .5) / mix(200., 62., night); gl_FragColor = vec4(c, 1.); }`;
 
 // A lens that is sharp at one distance: used where the camera is close to something. blur: size of the disc for a point infinitely far away, as a part of the picture's height
@@ -150,7 +163,7 @@ export class Sky {
     this.fog.color = this.wx;
     this.wxv = new THREE.Vector3();
     this.drift = new THREE.Vector2();
-    this.deck = new THREE.Vector4(1650, 2750, 0.5, 0.03);
+    this.deck = new THREE.Vector4(1650, 2750, 0.5, 0.042);
     this.eye = new THREE.Vector3();
     this.back = new THREE.Matrix4();
     this.scale = 1;
@@ -192,6 +205,7 @@ export class Sky {
       tall: { value: null },
       small: { value: new THREE.Vector2() },
       tallOn: { value: 0 },
+      nooks: { value: 0 },
       tallAt: { value: new THREE.Matrix4() },
     });
     this.keep = this.pass(KEEP, {
@@ -284,6 +298,7 @@ export class Sky {
       t.shadow.map?.dispose();
       t.shadow.map = null;
     }
+    this.mix.uniforms.nooks.value = G.tall ? 1 : 0;
     this.tallFor = null;
     this.w = 0;
   }
@@ -317,11 +332,11 @@ export class Sky {
     } else {
       this.lamp.color.setRGB(1, 0.86 - low * 0.22, 0.68 - low * 0.34, THREE.LinearSRGBColorSpace);
       this.under = 1 - grey * (W.cover > 1 ? 0.98 : 0.55); // no sunbeam gets through an unbroken layer
-      this.lamp.intensity = 4.5 - low * 0.5;
+      this.lamp.intensity = 5.7 - low * 0.5;
     }
-    this.fill.color.setRGB(0.58 + low * 0.03, 0.67 - low * 0.05, 0.8 - low * 0.1, THREE.LinearSRGBColorSpace);
+    this.fill.color.setRGB(0.54 + low * 0.05, 0.67 - low * 0.05, 0.88 - low * 0.12, THREE.LinearSRGBColorSpace);
     this.direct = this.lamp.intensity;
-    this.ambient = 1.55 * this.dim * (moonlit ? 0.8 : 1);
+    this.ambient = (n > 0 ? 1.55 : 1.36 + low * 0.2) * this.dim * (moonlit ? 0.8 : 1);
     this.above = -1;
     this.soft = (n > 0 && !moonlit) || (W.moonlight < 0.1 && moonlit) ? 0 : 1;
     this.tallFor = null;

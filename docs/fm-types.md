@@ -18,6 +18,21 @@ Each type was tuned until the flight model matched the speed and climb below. Ha
 
 Two-seaters fly to their work at a cruise of about 120 km/h, which is an estimate too.
 
+## Escadrille Lafayette types, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Nieuport 11, 80 hp | 480 kg | 162 km/h at 2,000 m; 2,000 m in 8.5 min, 3,000 m in 15 min | 162 km/h; 512 s, 899 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft25458.htm |
+| Fokker E.III, 100 hp | 610 kg | 140 km/h at sea level; 1,000 m in 5 min, 2,000 m in 12 min | 140 km/h; 299 s, 703 s | Grosz and Kondratyev, via https://flyingmachines.ru/Site2/Crafts/Craft25488.htm |
+| Morane-Saulnier P, 110 hp | 730 kg | 155.8 km/h at 2,000 m; 2,000 m in 8 min 45 s, 3,000 m in 15 min 50 s | 155.6 km/h; 553 s, 952 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft25563.htm |
+| LVG C.II, 160 hp | 1,405 kg | 130 km/h; no climb figure | 130 km/h; 1,000 m in 597 s (**estimate**) | https://flyingmachines.ru/Site2/Crafts/Craft224228.htm |
+
+- The books give anything from 15 to 30 min for the Fokker E.III to 3,000 m. The game takes 1,299 s.
+- The Morane P reaches 2,000 m 5.3 % late (553 s against 525); the test holds it to its speed and to 3,000 m.
+- The French Nieuport 17 is our Nieuport 17 with one synchronised Vickers instead of the Lewis on the top wing.
+- 47 rounds in the Lewis drum and 500 in the Vickers belt: McConnell, *Flying for France*. Handling, breaking loads and other ammunition are estimates.
+- Checked by `node --test test/lafayette.test.mjs`.
+
 ## S.E.5a and Fokker D.VII, December 2026
 
 Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea level, 206 km/h at 3,048 m, 3,048 m in 674 s. D.VII 190 km/h at sea level, 3,000 m in 809 s, 1,000 m in 200 s.

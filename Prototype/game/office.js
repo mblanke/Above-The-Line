@@ -10,13 +10,13 @@ const START = `<fieldset id="startat"><legend>Start in</legend></fieldset><field
 export function career(g) {
   const { $, el, show } = g, C = g.camp, S = g.war; $('brief').insertAdjacentHTML('beforebegin', HTML); $('whobox').insertAdjacentHTML('beforeend', START); let P = null, busy = 0; const from = { at: 0, as: 0 };
   const radios = (box, name, list, value, pick) => { const l = $(box).querySelector('legend'); $(box).replaceChildren(l, ...list.map(([v, text, off]) => { const L = el('label'), i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.disabled = !!off; i.onchange = () => pick(v); L.append(i, el('span', text)); return L; })); };
-  const TITLES = () => ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
+  const TITLES = () => C().posts || ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
   // ---------- starting ----------
   function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at]), from.as, v => from.as = v); }
   function begin(name) { const s = fresh(name), at = place(C(), C().parts[from.at].start); s.day = from.as === 2 ? Math.max(at, place(C(), C().vacancy)) : at; s.rank = from.as ? from.as + 1 : 0; s.rep = from.as === 2 ? 6 : 0; s.read = from.at ? from.at - 1 : 0; from.at = from.as = 0; return s; }
   // ---------- between the parts of the war ----------
   function chapter(then) {
-    const s = S(), k = partOf(C(), s.day), p = C().parts[k]; if (!p.text || (s.read || 0) >= k) return false; const ride = C().missions[s.day].ride || C().type; s.read = k; $('chwhen').textContent = p.when; $('chhead').textContent = p.title; $('chtext').textContent = p.text; $('chnote').textContent = `You fly the ${g.name(ride)}. The ground and the front line are still those of April 1917.`; show('chapter'); $('chgo').onclick = () => { g.save(); then(); }; $('chgo').focus(); return true;
+    const s = S(), k = partOf(C(), s.day), p = C().parts[k]; if (!p.text || (s.read || 0) >= k) return false; const ride = C().missions[s.day].ride || C().type; s.read = k; $('chwhen').textContent = p.when; $('chhead').textContent = p.title; $('chtext').textContent = p.text; $('chnote').textContent = `You fly the ${g.name(ride)}. ${C().ground || 'The ground and the front line are still those of April 1917.'}`; show('chapter'); $('chgo').onclick = () => { g.save(); then(); }; $('chgo').focus(); return true;
   }
   // ---------- the desk ----------
   const wide = () => S().rank >= COMMAND, say = t => $('osay').textContent = t;
@@ -29,7 +29,7 @@ export function career(g) {
     if (at) [...$('omen').children].find(b => b.dataset.man === at)?.focus({ preventScroll: true });
     const pick = (key, set) => v => { P[key] = v; if (key === 'second') { refill(s, C(), P); draw(); } say(set[v][1]); $(`o${key}`).querySelector('input:checked')?.focus({ preventScroll: true }); }, opts = set => Object.entries(set).map(([k, [t]]) => [k, t]);
     radios('oheight', 'oheight', opts(HEIGHTS), P.height, pick('height', HEIGHTS)); radios('oorders', 'oorders', opts(ORDERS), P.orders, pick('orders', ORDERS)); $('osecond').hidden = $('ostay').hidden = !wide(); if (wide()) radios('osecond', 'osecond', opts(SECOND), P.second, pick('second', SECOND)); $('ostay').disabled = !P.men.length;
-    $('owing').textContent = wide() ? `${standing(s, C())}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().side === 'A' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
+    $('owing').textContent = wide() ? `${standing(s, C())}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().id === 'sixty' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
   }
   $('oback').onclick = () => g.brief(); $('ofly').onclick = () => { if (!busy) { P.skill = skills(); g.fly(P); } };
   const skills = () => Object.fromEntries(pool(S(), C()).map(m => [m.name, m.skill]));

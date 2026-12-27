@@ -3,6 +3,7 @@ import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js'
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
+import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { Sky } from './sky.js';
@@ -25,6 +26,7 @@ import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
 import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
+import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { drawMap } from './map.js';
 import { edition } from './news.js';
@@ -79,8 +81,8 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta' },
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
+  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -143,6 +145,7 @@ function lit(a) {
 let land,
   lines,
   traffic,
+  fields,
   specs,
   stream = null,
   wounds = null;
@@ -151,6 +154,11 @@ const protos = {},
   gas = [];
 // An aircraft in one man's colours: the spec with its paint changed
 function painted(spec, v) {
+  if (v.marking) {
+    const s = structuredClone(spec);
+    Object.assign(s.livery, { marking: v.marking, badge: v.badge && ((...q) => v.badge(spec.slug, ...q)) });
+    return s;
+  }
   const s = structuredClone(spec),
     col = q => ({ ...q, color: q.color ? v.all : q.color });
   Object.assign(s.livery, { fuselage: v.all, tail: v.tail, rudder: v.rudder });
@@ -171,7 +179,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS);
+Object.assign(LIVERIES, PAINTS, FRENCH);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -250,6 +258,7 @@ class Quick {
     const british = !/^(Albatros|Fokker)/.test(TYPES[mine].name),
       met = {
         nieuport: ['albatros_d3'],
+        nieuport11: ['fokker_e3'],
         camel: ['albatros', 'dr1', 'd7'],
         albatros_d3: ['nieuport'],
         albatros: ['se5a', 'camel'],
@@ -329,7 +338,7 @@ class Free extends Quick {
     this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle;
     const [n, e] = this.home;
     this.way = a.side === 'A' ? Math.PI / 2 : -Math.PI / 2;
-    const at = [n + 125, e - 250 * Math.sin(this.way)];
+    const at = [n + 152, e - 235 * Math.sin(this.way)];
     a.pos = [...at, -ground(...at) - 2];
     a.v = [0, 0, 0];
     a.q = euler(0, 0.2, this.way);
@@ -337,8 +346,8 @@ class Free extends Quick {
     a.speed = 0;
     a.rolling = true;
     a.throttle = 0;
-    a.rpm = 450;
-    this.still = 0;
+    a.rpm = 0;
+    a.boot = { t: 0 };
   }
   get target() {
     return this.home && [this.home[0], this.home[1], -ground(...this.home) - 12];
@@ -346,7 +355,38 @@ class Free extends Quick {
   get order() {
     return this.home && this.me.flown && !this.me.rolling ? 'Your airfield' : '';
   }
+  // The engine is swung by hand and the chocks hold the wheels until you open the throttle. boot: how far that has come, in seconds; the men in airfield.js keep time with it
+  starting(dt) {
+    const a = this.me,
+      b = a.boot,
+      at = [...a.pos],
+      q = [...a.q];
+    b.t += dt;
+    const open = a.throttle > 0.15;
+    if (!b.swung && b.t > (open ? 0.5 : 2.6)) {
+      b.swung = b.t;
+      this.b.events.push({ kind: 'contact!' });
+    }
+    if (b.swung && !b.lit && b.t > b.swung + 0.34) {
+      b.lit = b.t;
+      a.rpm = 300;
+    }
+    if (b.lit && !b.let && open && b.t > b.lit + 0.5) b.let = b.t;
+    if (b.let && b.t > b.let + 0.8) {
+      a.boot = null;
+      return;
+    }
+    this.b.step(dt);
+    a.pos = at;
+    a.q = q;
+    a.v = [0, 0, 0];
+    a.speed = 0;
+    a.attitude();
+    if (!b.lit) a.rpm = b.swung ? 90 : 0;
+    else a.rpm = Math.max(a.rpm, 380);
+  }
   step(dt) {
+    if (this.me.boot && this.me.rolling && !this.me.crashed) return this.starting(dt);
     this.b.step(dt);
     const a = this.me;
     if (a.crashed) {
@@ -411,6 +451,8 @@ function start(kind, make) {
   }
   lines.begin(run);
   traffic.begin(run);
+  fields.near(me.pos[0], me.pos[1]);
+  fields.begin();
   if (kind !== 'film') Warfront.kites(run.b, Balloon);
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
@@ -500,7 +542,16 @@ function stand(a) {
 // The rest of the flight, parked in front of the sheds
 function lineUp() {
   const [n, e] = run.home;
-  for (let i = 0; i < 4; i++) park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12);
+  const line = [0, 1, 2, 3].map(i =>
+    park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12),
+  );
+  for (const [a, b] of [
+    [209, -124],
+    [208, -80],
+  ])
+    park(me.type, me.issue ?? me.livery, [n + a, e + b], Math.PI + 0.1); // and two in the sheds
+  place(me, 0, false);
+  fields.attend(run.home, line, me.boot ? me : null);
 }
 // One empty aircraft standing on the ground, its nose towards psi
 function park(type, livery, at, psi) {
@@ -521,9 +572,10 @@ function park(type, livery, at, psi) {
     speed: 0,
     nz: 1,
     alt: 0,
-    psi: 0,
+    psi,
     phi: 0,
     th: 0,
+    v: [0, 0, 0],
   };
   body(p);
   stand(p);
@@ -905,6 +957,7 @@ function tick(dt) {
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'word') say(e.text, e.s ?? 5);
+    else if (e.kind === 'contact!') say('Contact!', 1.2);
     else if (e.kind === 'contact')
       run.story ||
         mode === 'quick' ||
@@ -1071,6 +1124,7 @@ function effects(dt) {
         cool: 14,
       });
   }
+  fields.step(dt, stream.stats.made);
   let n = 0;
   for (const b of run.b.guns.list)
     if (b.tracer && n < 300) {
@@ -1206,8 +1260,7 @@ const proj = new THREE.Vector3(),
   };
 function mark(d, pos, cls, text, edge) {
   proj.copy(P3(pos)).project(cam);
-  const W = $('view').clientWidth,
-    H = $('view').clientHeight,
+  const [W, H] = wide,
     ahead = proj.z < 1;
   let x = ahead ? proj.x : -proj.x,
     y = ahead ? proj.y : -proj.y;
@@ -1541,22 +1594,13 @@ function brief() {
   $('fly').focus();
 }
 $('fly').onclick = () => (war.rank >= 2 ? office.office() : takeOff(null));
+const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = camp().missions[war.day];
   start(
     'mission',
-    () =>
-      new Mission(
-        d,
-        Math.random,
-        war.lost,
-        war.rank >= 2,
-        opt.foes === 'easy' ? 0.55 : 1,
-        camp(),
-        camp().id === 'jasta' ? 'me_' + opt.mark : '',
-        plan,
-      ),
+    () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
   );
   say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
 };
@@ -1601,7 +1645,7 @@ function finish() {
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
-  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().side), day: war.day, result: r, shot: null });
+  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().paper || camp().side), day: war.day, result: r, shot: null });
   if (press.on && !r.absent)
     try {
       press.shot = photograph(r.claims);
@@ -1720,6 +1764,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
             : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
         );
       });
+  fields.near(...at);
+  fields.begin();
   party = { list, then, trial, i };
   paused = false;
   mode = 'award';
@@ -1733,7 +1779,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   music.scene(null, false, 0.8);
   music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)];
-  set($('awhen'), `${theirs ? 'La Brayelle' : 'Filescamp Farm'}${trial ? '' : ', evening of ' + day.date}`);
+  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial ? '' : ', evening of ' + day.date}`);
   set($('aname'), a.name);
   set(
     $('awhy'),
@@ -1746,14 +1792,14 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     $('anext'),
     trial
       ? 'A look ahead: you have not been given this. ' +
-          (/^(role|command)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
+          (/^(role|command|galon)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
       : onward(s, a, C),
   );
   $('anext').hidden = !$('anext').textContent;
   $('aprev').hidden = !trial || i === 0;
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
-  ready(theirs)
+  ready(theirs, C.id === 'lafayette')
     .then(() => new Promise(r => setTimeout(r, 60)))
     .then(() => {
       if (!party || party.list !== list || party.i !== i) return;
@@ -1766,14 +1812,17 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           at,
           award: a,
           theirs,
+          french: C.id === 'lafayette',
           before,
-          mine: { type: rideNow(C), livery: locker.livery(C.type) || (theirs ? 'me_' + opt.mark : '') },
-          lead: theirs ? 'baron' : '',
+          mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
+          lead: theirs ? 'baron' : C.livery?.Lufbery || '',
         },
       );
       S.settled = 0;
       S.step(0);
-      return sky.warmLater().then(() => {
+      // the coarse ground of the first moments lies up to 20 cm too high: the men would stand in it without feet
+      const fine = stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000);
+      return Promise.all([sky.warmLater(), fine]).then(() => {
         if (!party || party.list !== list || party.i !== i || shown) return S.close();
         shown = S;
         last = performance.now();
@@ -2098,7 +2147,7 @@ function news() {
     !drawPaper(document.querySelector('.press'), {
       missions: C.missions,
       day: press.day,
-      side: C.side,
+      side: C.paper || C.side,
       result: press.result,
       war,
       photo: press.shot?.photo,
@@ -2211,10 +2260,12 @@ async function rate(frames = 90, only = null) {
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
 let ui = 1; // how much larger the words are on a big screen
+let wide = [1, 1]; // the picture's size on the page, kept here because asking the page for it between markers makes it lay itself out again each time
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
+  wide = [w, h];
   ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
   document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
@@ -2519,7 +2570,7 @@ function frame(now) {
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
-    const all = run.b.planes
+    const all = [...run.b.planes, ...fields.engines()]
       .filter(p => p !== me && !p.crashed)
       .map(p => {
         const q = P3(p.pos),
@@ -2585,7 +2636,7 @@ function frame(now) {
 dress.light = sky.mirror();
 menLight.env = dress.light;
 sky.grade(opt.detail);
-sky.casters = () => land.tall();
+sky.casters = () => fields.casters(land.tall());
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
@@ -2596,6 +2647,19 @@ lines.heard = (d, x, y, z) => {
     sound.shell(d * 1.3 + 60, gv.set(x, y, z).sub(cam.position).normalize().dot(camRight));
   }
 };
+fields = new Airfields({
+  scene,
+  cam,
+  fx,
+  ground,
+  wind: () => air.wind,
+  env: dress.light,
+  sun: () => sunDir,
+  lamp: sun.target.position,
+  spec: t => specs[t],
+  place: (p, dt) => place(p, dt, false),
+  low: opt.detail === '4' || touch,
+});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
@@ -2604,6 +2668,19 @@ menu();
 tellCard();
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
+// While the menu shows, the aircraft you are likely to take next is built, cockpit and all, and the graphics card gets its programs. Otherwise the first fight starts with a stop
+for (const [i, type] of [...new Set([opt.mine, rideNow(camp())])].entries())
+  setTimeout(
+    () => {
+      if (mode !== 'menu') return;
+      const a = { type, livery: '' },
+        m = body(a);
+      seat(a);
+      m.used = m.group.visible = false;
+      sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
+    },
+    1500 + i * 1200,
+  );
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
@@ -2915,6 +2992,9 @@ window.atl = {
   },
   get lines() {
     return lines;
+  },
+  get fields() {
+    return fields;
   },
   honour,
   camp,

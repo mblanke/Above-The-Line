@@ -12,6 +12,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/campaign.js`, `jasta.js` | The rules of a career, and the April 1917 missions of 60 Squadron and Jasta 11, with sources |
 | `game/paintshop.js`, `paint.js`, `schemes.js`, `badges.js` | The paint shop: the screen; how a scheme gets onto the aircraft; real schemes with sources, and invented ones; badges, national marks and lettering |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
+| `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
 | `game/country.js` | The shape of the land and the front line |
@@ -19,6 +20,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with five faces. Made by `Tools/people`, see `docs/awards.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
+| `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
+| `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |
@@ -49,7 +52,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/rolling.js` | The shapes of troops, horses, wagons, guns, lorries, buses, engines and trucks, at three distances |
 | `game/columns.js` | Draws the traffic, the railway tracks and engine smoke, and what happens when a column is shot at |
 | `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
-| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
+| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py` from photographs by Poly Haven (polyhaven.com, CC0: free for any use); wheat, plough and stubble are grown row by row, because no free photograph has them |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `game/weather.js` | Weather and hour of the day: rules only, no graphics. Clouds, fog and night hide aircraft; ice, wet magnetos, rough air. What is sourced and what is estimated: `docs/weather.md` |
@@ -74,6 +77,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
+| `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |

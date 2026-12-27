@@ -8,6 +8,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import french as F
 import numpy as np
 import sew as S
 from garments import NECK
@@ -482,26 +483,31 @@ def cap_side(w: Work) -> None:
         w.add(b)
 
 
-KIT = {"german_officer": german_officer, "british_officer": british_officer, "british_mechanic": mechanic_coat, "german_mechanic": german_mechanic}
+KIT = {"german_officer": german_officer, "british_officer": british_officer, "british_mechanic": mechanic_coat, "german_mechanic": german_mechanic, "french_officer": F.officer, "french_mechanic": F.mechanic}
 
 
-HAT = {"german_officer": cap_german, "british_officer": cap_british, "british_mechanic": cap_side, "german_mechanic": cap_monteur}
+HAT = {"german_officer": cap_german, "british_officer": cap_british, "british_mechanic": cap_side, "german_mechanic": cap_monteur, "french_officer": F.kepi, "french_mechanic": F.kepi}
 
 
 def build(root: str, work: str, name: str) -> Work:
     w = Work(root, work)
-    KIT[name](w)
+    only = name.startswith("galon")  # stripes alone, worn over a uniform as an extra mesh
+    if not only:
+        KIT[name](w)
     first = len(w.parts)
-    HAT[name](w)
+    F.galon(w, name) if only else HAT[name](w)
     head = np.zeros(len(w.m.rig.names))
     head[w.m.rig.at["head"]] = 1
     lean, side = (-5, 0) if name != "british_mechanic" else (-3, -13)
     r = turn([1, 0, 0], lean) @ turn([0, 0, 1], side)
     for q in w.parts[first:]:
+        if "on" in q:
+            continue
         q["p"] = (q["p"] - HEAD) @ r.T + HEAD + ([0.006, 0.004, 0] if side else [0, 0, 0])
         q["w"] = np.tile(head, (len(q["p"]), 1))
         q["hat"] = True
-    hands_and_head(w)
+    if not only:
+        hands_and_head(w)
     w.weights()
     return w
 

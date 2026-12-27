@@ -1,5 +1,5 @@
 /* Menus, orders and newspapers. British pages are buff with typed orders; German ones are grey-green with blackletter headings.
-   data-side on <body> picks the stationery: A is the British side, C the German. What you see in flight is styled in index.html. */
+   data-side on <body> picks the stationery: A is the British side, C the German, F the French. What you see in flight is styled in index.html. */
 @font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2");font-display:swap}
