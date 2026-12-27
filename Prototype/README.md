@@ -6,6 +6,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | File | Holds |
 |---|---|
 | `game/sim.js` | Flight, engine, guns, damage, structural failure, enemy pilot |
+| `game/handling.js` | The wings in strips: roll damping, wing drop, stall, spin; rigging, slipstream on the tail, rough air. Used by `sim.js` |
+| `test/handling.mjs` | Prints how each type turns, rolls, stalls and spins (a few seconds) |
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js` | The ten missions of April 1917, their sources, and the running month |
 | `game/country.js` | The shape of the land and the front line |

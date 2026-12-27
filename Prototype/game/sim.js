@@ -3,10 +3,10 @@
 // Camel, Nieuport 17 and Albatros D.III performance mirrors Data/aircraft. Albatros D.V, two-seaters, handling and every
 // structural limit are ESTIMATES.
 
+import { DEEP, buffet, bumps, look, rig, spinning, wash, wings } from './handling.js';
+
 export const G = 9.80665;
-export const air = { wind: [0, 0] };   // metres a second, north and east; everything airborne drifts with it
-const LIFT = [[-1.57,0],[-.4,-.75],[-.24,-.85],[-.2,-.6],[0,.25],[.2,1.07],[.25,1.24],[.28,1.28],[.33,1.08],[.5,.85],[1.57,0]];
-const DRAG = [[-1.57,1.2],[-.4,.3],[-.2,.036],[-.06,0],[0,.005],[.05,.018],[.1,.037],[.15,.064],[.2,.1],[.25,.145],[.28,.2],[.33,.29],[.5,.48],[1.57,1.2]];
+export const air = { wind: [0, 0], rough: 0 };   // metres a second, north and east; everything airborne drifts with it
 const CT = [[0,.129],[.2,.124],[.4,.114],[.6,.099],[.8,.079],[.97,.0605],[1.2,.028],[1.35,0],[1.6,-.05],[2.5,-.2]];
 const CP = [[0,.09],[.4,.089],[.6,.0865],[.8,.0815],[.97,.0751],[1.2,.046],[1.4,.005],[1.6,-.03],[2.5,-.15]];
 
@@ -86,7 +86,7 @@ export const TYPES = {
   },
   // For the famous fights
   dr1: {
-    name: 'Fokker Dr.I', S: 18.7, b: 7.19, c: 1, m: 586, I: [430, 460, 780],
+    name: 'Fokker Dr.I', gentle: .4, S: 18.7, b: 7.19, c: 1, m: 586, I: [430, 460, 780],
     cd0: .0357, ki: .812, cma: -.09, cmq: -8.5, cmde: -.75, cnb: .012, clda: .125, clp: -.42,
     D: 2.6, rotor: 14.5, spins: true, hpPerRpm: .0917, idle: .18,
     gUlt: 6.6, gNeg: -3, vne: 275, rounds: 1000, qMax: 1.3, pMax: 1.75,
@@ -112,14 +112,6 @@ export const TYPES = {
 };
 
 export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;
-function look(t, x) {
-  if (x <= t[0][0]) return t[0][1];
-  for (let i = 1; i < t.length; i++) if (x <= t[i][0]) {
-    const [a, p] = t[i - 1], [b, q] = t[i];
-    return p + (q - p) * (x - a) / (b - a);
-  }
-  return t[t.length - 1][1];
-}
 export const density = h => 1.225 * Math.pow(Math.max(.1, 1 - 2.25577e-5 * h), 4.2559);
 
 // quaternion [w,x,y,z], body to world
@@ -144,9 +136,11 @@ export class Aircraft {
     this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
-    this.nz = 1; this.alpha = 0; this.beta = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
-    this.attitude();
+    this.nz = 1; this.alpha = 0; this.beta = 0; this.buffet = 0; this.spin = 0; this.gone = 0; this.age = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
+    this.attitude(); this.settle();
   }
+  // Hands and feet where they hold it level
+  settle() { this.trim = -rig(this.t).e; this.bank = null; }
   get alt() { return -this.pos[2]; }
   get out() { return this.dead || this.crashed || this.broken !== 0; }
   attitude() {
@@ -160,32 +154,37 @@ export class Aircraft {
     const t = this.t, s = this.stick, f = this.surf;
     if (this.dead) { f.e = .15; f.a = .12; f.r = .1; return; }
     if (!this.assist) {
-      f.e = -s.pitch; f.a = s.roll; f.r = -s.yaw;
+      const g = rig(t); f.e = clamp(g.e - s.pitch); f.a = clamp(g.a + s.roll); f.r = -s.yaw;
     } else {
-      const soft = clamp((.27 - this.alpha) / .06, -.4, 1), bank = Math.min(Math.abs(this.phi), 1.15);
+      const kick = s.pitch > .9 && Math.abs(s.yaw) > .8, soft = kick ? 1 : clamp((.255 - this.alpha) / .05, -.8, 1), bank = Math.min(Math.abs(this.phi), 1.15);
       let q = s.pitch * t.qMax * (s.pitch > 0 ? soft : .7);
       if (Math.abs(this.phi) < 1.5) q += G / Math.max(this.speed, 25) * Math.tan(bank) * Math.sin(bank) * Math.cos(this.th) * Math.max(0, soft) * (1 - Math.abs(s.pitch));
       const gGuard = this.gLimit ? clamp((this.gLimit * (.45 + .55 * this.hp.spar) - this.nz) / 1.2, 0, 1) : 1;
+      // out of a spin with the stick let go: bring the nose back to the horizon and the wings level, then hand over
+      let level = 0; if (this.falling && !this.spin) { if (s.pitch || s.roll || this.th > -.04 && Math.abs(this.phi) < .1) this.falling = false; else { level = clamp(-this.phi * 1.5, -1, 1); q = Math.abs(this.phi) < 1 ? clamp(-this.th * 1.6, .1, Math.min(t.qMax, 2.4 * G / this.speed)) * Math.max(0, soft) : 0; } }
       if (q > 0) q *= gGuard;
       const e = q - this.w[1];
       this.trim = clamp(this.trim + e * 2.5 * dt, -.9, .9);
       f.e = clamp(-(1.6 * e + this.trim));
-      f.a = clamp(1.1 * (s.roll * t.pMax - this.w[0]) + s.roll * .25);
+      // stick centred: hold the bank it was left at, or level if that is nearly level
+      let hold = 0; if (Math.abs(s.roll) > .02 || this.falling) this.bank = null; else { if (this.bank === null && Math.abs(this.w[0]) < .25) this.bank = Math.abs(this.phi) < .06 ? 0 : this.phi; if (this.bank !== null) hold = clamp(Math.atan2(Math.sin(this.bank - this.phi), Math.cos(this.bank - this.phi)) * 1.6, -.35, .35); }
+      f.a = clamp(1.1 * (s.roll * t.pMax + hold + level - this.w[0]) + s.roll * .25 + hold);
       f.r = clamp(-5 * this.beta - s.yaw * .9);
+      if (kick) { f.r = -Math.sign(s.yaw); f.a = 0; if (this.alpha > .7) f.e = -.4; }                                       // full back and full pedal: a spin on purpose
+      else if (this.spin) { f.r = this.spin; f.e = .35; f.a = 0; this.settle(); this.falling = true; } // otherwise the feet stop a spin: opposite pedal, stick forward
     }
     const c = this.hp.controls; f.e *= .4 + .6 * c; f.a *= .25 + .75 * c; f.r *= .4 + .6 * c;
   }
   step(dt) {
     if (this.crashed) return;
     this.controls(dt);
-    const t = this.t, rho = density(this.alt), vb = toBody(this.q, this.v), V = Math.max(1, Math.hypot(...vb));
+    const t = this.t, rho = density(this.alt), gust = this.rolling ? null : bumps(this.pos, this.age += dt, this.alt, air.rough), vb = toBody(this.q, gust ? this.v.map((k, i) => k - gust[i]) : this.v), V = Math.max(1, Math.hypot(...vb));
     this.speed = V;
     const al = Math.atan2(vb[2], vb[0]), be = Math.asin(clamp(vb[1] / V)), qS = .5 * rho * V * V * t.S;
     this.alpha = al; this.beta = be;
     const { e, a, r } = this.surf, de = e * .44, da = a * .35, dr = r * .44, bi = t.b / (2 * V), ci = t.c / (2 * V), [p, q, y] = this.w;
-    const wing = this.broken ? .42 : 1;
-    let CL = look(LIFT, clamp(al, -1.57, 1.57)) * wing + 3 * ci * q + .25 * de;
-    const CD = t.cd0 + look(DRAG, clamp(al, -1.57, 1.57)) * (al > -.35 && al < .35 ? t.ki || 1 : 1) + (this.broken ? .12 : 0), CY = -.45 * be;
+    const W = wings(t, vb[0], vb[2], p, y, V, this.broken ? .42 : 1, this.broken ? .12 : 0), CY = -.45 * be;
+    this.gone = W.gone; this.buffet = buffet(al, V, t.gentle); this.spin = this.broken ? 0 : spinning(this);
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
     const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
@@ -193,15 +192,15 @@ export class Aircraft {
     this.rpm = Math.max(0, this.rpm + (Qe - Qp) / t.rotor * dt * 9.549);
     this.m = Math.max(this.t.m * .85, this.m - power * 7.06e-5 * dt);   // fuel, 0.56 lb/hp/h
     // forces
-    const L = CL * qS, D = CD * qS, ca = Math.cos(al), sa = Math.sin(al);
-    const F = [T - D * ca + L * sa, CY * qS, -D * sa - L * ca];
+    const tail = 3 * ci * q + .25 * de, F = [T + (W.x + tail * Math.sin(al)) * qS, CY * qS, (W.z - tail * Math.cos(al)) * qS];
     this.nz += (-F[2] / (this.m * G) - this.nz) * Math.min(1, dt * 12);
     const H = t.spins ? t.rotor * om : t.rotor * om * .9;    // spinning mass, clockwise from the cockpit
-    const stall = al > .28 ? (al - .28) * (p + y * .6) * 1.2 : 0;  // autorotation past the stall
+    // Deep in the stall the tail sits in the wake of the wings; under power the slipstream feeds it
+    const blow = wash(t, T, .5 * rho * V * V), deep = clamp((Math.abs(al) - .3) / .45, 0, 1), hid = 1 - DEEP.hid * deep;
     const M = [
-      qS * t.b * (-.05 * be + t.clp * bi * p + .1 * bi * y + t.clda * da * (al > .3 ? .4 : 1)) - Qe + qS * t.b * .12 * stall + this.broken * qS * t.b * .035,
-      qS * t.c * (t.cma * al + t.cmq * ci * q + t.cmde * de) - y * H,   // nose drops turning right
-      qS * t.b * (t.cnb * be - .06 * bi * y - .012 * da - .045 * dr) + q * H,
+      qS * t.b * (-.05 * be + W.roll + t.clda * da * (1 - .75 * W.tips)) - Qe + this.broken * qS * t.b * .035,
+      qS * t.c * (t.cma * al + t.cmq * ci * q + t.cmde * de * blow * hid - DEEP.drop * (deep + clamp(Math.abs(al) - .9, 0, 1)) * Math.sign(al)) - y * H,   // nose drops turning right
+      qS * t.b * (t.cnb * be * hid - DEEP.yaw * bi * y + W.yaw - .012 * da * (1 + 3 * W.tips) - .045 * dr * blow * hid) + q * H,
     ];
     const I = t.I;
     this.w[0] += (M[0] - (I[2] - I[1]) * q * y) / I[0] * dt;
