@@ -489,7 +489,7 @@ export class Sky {
       s = this.sunDir,
       up = (W?.foot || 0) + 150 - y;
     this.used = 1;
-    if (!W || this.night > 0 || W.cover > 1) return;
+    if (!W || this.steady || this.night > 0 || W.cover > 1) return; // steady: a staged scene has its own light
     const low = Math.max(0, Math.min(1, (420 - y) / 250)),
       reach = up / Math.max(s.y, 0.05),
       dark =

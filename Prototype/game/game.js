@@ -460,6 +460,7 @@ function start(kind, make) {
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
+  sky.steady = false;
   clear();
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
@@ -1851,6 +1852,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       fields.near(...at);
       fields.begin();
       land.focus(at[0], at[1]);
+      sky.steady = true;
       sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
       const S = new Ceremony(
         { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
