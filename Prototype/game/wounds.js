@@ -127,7 +127,7 @@ export class Wounds {
     for (let i = 0; i < n; i++) if (Math.hypot(L[i].x - at.x, L[i].y - at.y, L[i].z - at.z) < (L[i].goal || L[i].w) + .12) { const now = L[i].goal || L[i].w, to = Math.min(.36, (big ? Math.max(now, .1) : now) + .05); this.grow(w, L[i], to); if (to > .1) this.frame(w, mesh.parent); return; }   // two holes close together are one tear
     if (n >= HOLES) { let k = 0; for (let i = 1; i < n; i++) if ((L[i].goal || L[i].w) < (L[k].goal || L[k].w)) k = i; n = k; w.tears = w.tears.filter(t => t.h !== L[k]); } else U.holeN.value++;
     const linen = /^(linen|doped)/.test(mesh.material.name); L[n].set(at.x, at.y, at.z, .015 + r() * .022); L[n].goal = 0; if (!big || !linen) return; this.grow(w, L[n], .09 + r() * .13); this.frame(w, mesh.parent);
-    if (w.flaps.length - (w.torn || 0) < 9 && mesh.material.map && hit.uv) { const f = new THREE.Mesh(strip(hit.uv, .035 + r() * .06, .1 + r() * .24, r), cloth(mesh.material.map)); f.position.copy(at); f.position.z -= .03; f.castShadow = f.receiveShadow = true; f.userData.bone = true; mesh.parent.add(f); w.flaps.push(f); w.extra.push(f); }
+    if (w.flaps.length - (w.torn || 0) < 9 && mesh.material.map && hit.uv) { const f = new THREE.Mesh(strip(hit.uv, .035 + r() * .06, .1 + r() * .24, r), cloth(mesh.material.map)); f.position.copy(at); f.position.z -= .03; if (hit.face.normal.y < 0) f.scale.y = -1; f.castShadow = f.receiveShadow = true; f.userData.bone = true; mesh.parent.add(f); w.flaps.push(f); w.extra.push(f); }
   }
   grow(w, h, to) { h.goal = to; const t = w.tears.find(t => t.h === h); if (t) t.to = Math.max(t.to, to); else w.tears.push({ h, to }); }
   // Every surface a line through the aircraft crosses. path: from, to, in the aircraft's own axes
