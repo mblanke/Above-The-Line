@@ -314,7 +314,7 @@ export class Pilot {
     const a = this.ac, s = a.stick; a.trigger = false; if (a.dead) return; const d = [p[0] - a.pos[0], p[1] - a.pos[1], p[2] - a.pos[2]], far = Math.hypot(d[0], d[1]);
     let turn = Math.atan2(d[1], d[0]) - a.psi; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); const bank = clamp(turn * 1.3, -.8, .8), climb = clamp(-d[2] / Math.max(120, far), -.25, a.speed < 32 ? .02 : .16);
     const g = a.alt - floor, th = g < 90 ? .12 : climb - (a.speed < 29 ? .12 : 0);
-    a.throttle = keep ? clamp(.72 + (far * Math.cos(turn) - 4) * .02 + (keep - a.speed) * .05, .1, 1) : .95;
+    a.throttle = keep ? clamp(.72 + (far * Math.cos(turn) - 4) * .02 + (keep - a.speed) * .05, .1, 1) : .95; if (a.speed * 3.6 > a.t.vne * .78) a.throttle = Math.min(a.throttle, .15);                  // a long glide on full power takes the wings off an Albatros
     const k = Math.min(1, dt * 5); s.roll += (clamp((bank - a.phi) * 1.6) - s.roll) * k; s.pitch += (clamp((th - a.th) * 2.4, -.5, .5) - s.pitch) * k; s.yaw = 0;
   }
   think(foe, dt, floor = 0) {

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/sim.test.mjs test/towns.test.mjs test/recorder.test.mjs test/famous.test.mjs",
+    "test": "node --test test/sim.test.mjs test/towns.test.mjs test/recorder.test.mjs test/famous.test.mjs test/command.test.mjs",
     "test:campaign": "node test/campaign.test.mjs",
     "play": "python3 -m http.server 8080 -d game"
   },
