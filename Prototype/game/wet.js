@@ -4,6 +4,7 @@ import { AIR } from './sky.js';
 
 // Shared by every surface on the ground: how much snow lies on it, and how wet it is, 0 to 1
 export const LAND = { snowy: { value: 0 }, soaked: { value: 0 } };
+export const PANEL = { light: 1 };                                                       // how strongly the dials in the cockpit shine by themselves
 // Lets snow lie on, and rain darken, a plain material: roofs, walls, sheds. The fields have their own version in soil.js
 export function weathered(m) {
   if (m.userData.weathered) return m; m.userData.weathered = true; const before = m.onBeforeCompile, key = m.customProgramCacheKey;
@@ -33,7 +34,7 @@ const GOGGLES = /* glsl */`varying vec2 u; uniform sampler2D light; uniform floa
     for (int i = 0; i < 2; i++) { float n = i < 1 ? 17. : 9.; vec2 g = p * n + float(i) * 7.3, id = floor(g); vec3 r = h(id + float(i) * 31.); float life = tick * (.09 + .12 * r.z) + r.x * 9., t = fract(life); vec3 q = h(id + floor(life) * 3.7 + 11.); if (q.z > much * (i < 1 ? .75 : .4)) continue; vec2 c = .5 + (q.xy - .5) * .62, d = fract(g) - c; d.x += sin(d.y * 9. + q.x * 6.) * .03; float R = (i < 1 ? .1 + .12 * q.x : .12 + .15 * q.y) * smoothstep(0., .04, t) * (1. - .75 * smoothstep(.55, 1., t)), l = length(d) / max(R, .001); if (l < 1.) { float z = smoothstep(1., .55, l); bend += d / R * l * z * .05 * (snow > .5 ? .5 : 1.); glint += smoothstep(.5, .1, length(d / R - vec2(-.35, .4))) * z; film = max(film, z * .5); } }
     float a = atan(p.y, p.x) * 9.5, lane = floor(a), rad = length(p); vec3 r = h(vec2(lane, 5.)); float s = tick * (.16 + .3 * r.y) * blown + r.x * 20., run = fract(s), head = .1 + run * 1.15; vec3 q = h(vec2(lane, floor(s) + 40.));
     if (q.x < much * .55) { float x = (fract(a) - .3 - .4 * q.y + sin(rad * 23. + q.z * 6.) * .1) / 9.5 * rad, y = rad - head, w = .0085 + .006 * q.z, l = length(vec2(x, y * (y > 0. ? 1. : .5))) / w; vec2 out1 = p / max(rad, .01), side = vec2(-out1.y, out1.x); if (l < 1.) { float z = smoothstep(1., .5, l); bend += (side * x + out1 * y) / w * l * z * .045; glint += smoothstep(.5, .1, length(vec2(x, y) / w - .3)) * z; film = max(film, z * .6); } else if (y < 0. && y > -.26) { float k = (1. + y / .26) * smoothstep(w * .55, 0., abs(x)); bend += side * sign(x) * k * .006; film = max(film, k * .4); } }
-    vec2 v = u - bend / vec2(aspect, 1.); vec3 c = texture2D(light, clamp(v, .002, .998)).rgb; if (film > .02) c = mix(c, (c + texture2D(light, clamp(v + .012, .002, .998)).rgb + texture2D(light, clamp(v - .012, .002, .998)).rgb) / 3., film); float y = dot(texture2D(light, vec2(u.x, .9)).rgb, vec3(.33)); gl_FragColor = vec4(c * (1. - film * .16) + glint * .22 * y, 1.); }`;
+    vec2 v = u - bend / vec2(aspect, 1.); vec3 c = texture2D(light, clamp(v, .002, .998)).rgb; if (film > .02) c = mix(c, (c + texture2D(light, clamp(v + .012, .002, .998)).rgb + texture2D(light, clamp(v - .012, .002, .998)).rgb) / 3., film); float y = dot(texture2D(light, vec2(u.x, .9)).rgb, vec3(.33)); gl_FragColor = vec4(c * (1. - film * .34) + glint * .5 * y, 1.); }`;
 
 export class Wet {
   constructor(sky, scene, low) {
@@ -43,7 +44,7 @@ export class Wet {
     this.arc = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: new THREE.Color(26, 28, 38), fog: false, side: THREE.DoubleSide })); this.arc.frustumCulled = false; this.arc.visible = false; scene.add(this.arc);
   }
   // A new flight or a new sky
-  begin(W, camera) { this.W = W; LAND.snowy.value = W.lying; LAND.soaked.value = W.wet; this.drops = 0; this.eye.copy(camera.position); this.moved.set(0, 0, 0); this.flash = 0; this.bolt = null; this.arc.visible = false; }
+  begin(W, camera) { this.W = W; LAND.snowy.value = W.lying; LAND.soaked.value = W.wet; PANEL.light = 1 - .8 * W.night; this.drops = 0; this.eye.copy(camera.position); this.moved.set(0, 0, 0); this.flash = 0; this.bolt = null; this.arc.visible = false; }
   // wind: [north, east] metres a second. seated: looking out of the cockpit. speed: through the air, for the drops
   step(dt, cam, wind, high, seated, speed, bolt, now) {
     const W = this.W; if (!W) return; const S = W.snow, much = Math.max(W.rain, S), U = this.U, under = Math.max(0, Math.min(1, (W.foot + 260 - cam.position.y) / 320)), f = much * under; this.v.copy(cam.position).sub(this.eye); this.eye.copy(cam.position); if (this.v.length() > 12) this.v.copy(this.moved); else this.moved.copy(this.v);

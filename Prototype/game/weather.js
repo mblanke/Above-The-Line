@@ -75,7 +75,7 @@ export class Weather {
   // How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
   amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1), s = clamp((this.now.cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
   // How deep in cloud a point is, 0 in the clear
-  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = (.2 + .8 * c) * .85; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
+  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = c * .8; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog
   through(a, b) {
     const W = this.now, za = -a[2], zb = -b[2], L = Math.hypot(b[0] - a[0], b[1] - a[1], zb - za); let od = 0;
