@@ -33,8 +33,8 @@ export class Battle {
   deserted(a) { const near = this.planes.filter(p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1800); return !near.some(p => p !== a && p.side === a.side) && near.filter(p => p.side !== a.side).length > 1; }
   // The enemy most nearly in a position to shoot this aircraft down
   behind(a) { let best = null, R = 330; for (const f of this.foes(a)) { const l = f.local(a.pos), d = Math.hypot(...l); if (d < R && l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * .4 && a.local(f.pos)[0] < d * .2 && (f.job === 'fight' || f === this.player)) { R = d; best = f; } } return best; }
-  // A friend already shooting at the same man: one attacks, the others stay above as a reserve
-  before(b) { const a = b.ac, R = dist(a.pos, b.foe.pos), near = p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1500; if (this.planes.filter(p => p.side === a.side && near(p)).length <= this.planes.filter(p => p.side !== a.side && near(p)).length) return false; return this.brains.some(x => x !== b && x.foe === b.foe && x.ac.side === a.side && !x.ac.out && x.plan === 'attack' && dist(x.ac.pos, b.foe.pos) < Math.min(R, 260)); }
+  // Two friends already on the same man: they attack, the others stay above as a reserve
+  before(b) { const a = b.ac, R = dist(a.pos, b.foe.pos), near = p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1500; if (this.planes.filter(p => p.side === a.side && near(p)).length <= this.planes.filter(p => p.side !== a.side && near(p)).length) return false; return this.brains.filter(x => x !== b && x.foe === b.foe && x.ac.side === a.side && !x.ac.out && x.plan === 'attack' && dist(x.ac.pos, b.foe.pos) < Math.min(R, 260)).length > 1; }
   choose(b) {
     const a = b.ac; let best = null, low = 1e9;
     for (const f of this.foes(a)) {

@@ -5,8 +5,7 @@ import { Pilot, TYPES, G, clamp, dist } from './sim.js';
 
 export const HABITS = {
   height: .4,       // how much he wants to be above before he starts, 0 to 1
-  close: 230,       // he holds his fire until this near, in metres
-  press: 11,        // seconds he will turn with one man before he pulls away
+  close: 400,       // he holds his fire until this near, in metres. Only the aces do better than fire when it looks right
   loyal: .5,        // how much a friend in trouble matters to him
   eyes: 1,          // how quickly he notices things
   leaves: 0,        // breaks off when he has lost the advantage
@@ -16,17 +15,17 @@ export const HABITS = {
 const BATTLE_FLYER = ['Richthofen, The Red Battle Flyer', 'https://www.gutenberg.org/ebooks/41159'], SCOTT = ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'];
 export const ACES = {
   // "Opens fire at 50 yards" (C. G. Grey's preface). His own notes on air combat have the leader dive out of the sun
-  Richthofen: { habits: { height: 1, close: 95, press: 8, loyal: .7, eyes: 1.6, leaves: .5 }, tag: 'reconstructed', src: [BATTLE_FLYER, ['Richthofen, My experiences in air combat', 'https://www.pressreader.com/uk/iron-cross/20210331/281621013123068']] },
+  Richthofen: { habits: { height: 1, close: 95, loyal: .7, eyes: 1.6, leaves: .5 }, tag: 'reconstructed', src: [BATTLE_FLYER, ['Richthofen, My experiences in air combat', 'https://www.pressreader.com/uk/iron-cross/20210331/281621013123068']] },
   // "He does not know how to run away." Plays dead when beaten, then climbs back above
-  'Lothar v. Richthofen': { habits: { height: 0, close: 190, press: 40, loyal: .3, eyes: 1.1, feint: 1, stays: 1 }, tag: 'reconstructed', src: [['Richthofen, The Red Battle Flyer, on his brother', 'https://www.wtj.com/archives/richthofen/richthofen_13a.htm']] },
+  'Lothar v. Richthofen': { habits: { height: 0, close: 190, loyal: .3, eyes: 1.1, feint: 1, stays: 1 }, tag: 'reconstructed', src: [['Richthofen, The Red Battle Flyer, on his brother', 'https://www.wtj.com/archives/richthofen/richthofen_13a.htm']] },
   // Shot while getting two of his patrol out of a crowd
   Binnie: { habits: { loyal: 1.6 }, tag: 'reconstructed', src: [SCOTT] },
   // Fought three scouts all the way back to the lines
-  Clark: { habits: { stays: 1, press: 20 }, tag: 'reconstructed', src: [SCOTT] },
+  Clark: { habits: { stays: 1 }, tag: 'reconstructed', src: [SCOTT] },
   // Fought when he had the advantage, and went home when he had not
-  McCudden: { habits: { height: 1, close: 110, press: 7, eyes: 1.5, leaves: 1 }, tag: 'reconstructed', src: [['James McCudden', 'https://acepilots.com/wwi/br_mccudden.html']] },
+  McCudden: { habits: { height: 1, close: 110, eyes: 1.5, leaves: 1 }, tag: 'reconstructed', src: [['James McCudden', 'https://acepilots.com/wwi/br_mccudden.html']] },
   // Dived on Voss from above and fired at point-blank range
-  'Rhys-Davids': { habits: { height: .6, close: 85, press: 25, stays: 1 }, tag: 'reconstructed', src: [['Werner Voss', 'https://en.wikipedia.org/wiki/Werner_Voss']] },
+  'Rhys-Davids': { habits: { height: .6, close: 85, stays: 1 }, tag: 'reconstructed', src: [['Werner Voss', 'https://en.wikipedia.org/wiki/Werner_Voss']] },
 };
 
 // How two types compare. turn above 1: the first turns tighter. fast above 1: the first is faster
@@ -37,7 +36,7 @@ export const SUN = Object.fromEntries(Object.entries({ morning: [.32, .5], early
 const cone = (l, w) => l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * w;
 
 export class Fighter extends Pilot {
-  constructor(ac, skill, rand, habits = {}) { super(ac, skill, rand); this.habits = { ...HABITS, close: 260 - 90 * skill, ...habits }; this.plan = 'attack'; this.since = 0; this.next = 0; this.seen = new Map(); this.sham = 0; this.shams = 0; }
+  constructor(ac, skill, rand, habits = {}) { super(ac, skill, rand); this.habits = { ...HABITS, ...habits }; this.plan = 'attack'; this.since = 0; this.next = 0; this.seen = new Map(); this.sham = 0; this.shams = 0; }
 
   // Would he notice this aircraft in the next second or so? Behind and below is blind, the sun hides, and a novice looks too little
   notices(f, sun, near = 0) {
@@ -67,7 +66,7 @@ export class Fighter extends Pilot {
 
   turnTo(plan, secs) { if (plan !== this.plan) { this.since = 0; this.plan = plan; } this.keep = secs; }
 
-  // What to do about this man, now. `near` is a friend already shooting at him, if there is one
+  // What to do about this man, now. `near`: enough friends are already on him
   decide(foe, floor, near) {
     const a = this.ac, h = this.habits, R = dist(a.pos, foe.pos), l = a.local(foe.pos), o = foe.local(a.pos), up = a.alt - foe.alt, room = a.alt - floor, m = match(a.type, foe.type), k = this.skill, watched = !!foe.t?.gunner;      // a two-seater is taken from below, and stayed with: above it is where its observer shoots best
     const hunted = !foe.out && l[0] < 0 && R < 350 && cone(o, .35);
@@ -80,8 +79,6 @@ export class Fighter extends Pilot {
     // Above him with speed in hand, in a machine that turns no better than his: do not follow him round. Once past, or when he turns across, go straight up with it and come down again
     const off = Math.acos(clamp(l[0] / (R || 1)));
     if (!watched && m.turn < 1.05 && k > .35 && !h.stays && R < 320 && more > 70 && a.speed > foe.speed + 4 && a.speed > 40 && off > .6) { this.way = a.psi; return this.turnTo('zoom', 1.5); }
-    // Much the faster machine, and no shot after turning this long: run out straight and come again
-    if (k > .4 && !h.stays && this.turning > h.press && m.fast > 1.06 && o[0] < 0) { this.turning = 0; this.way = a.psi; return this.turnTo('leave', 6); }
     if (h.leaves > .8 && up < -120 && R > 260 && ((this.way = Math.atan2(a.pos[1] - foe.pos[1], a.pos[0] - foe.pos[0])), true)) return this.turnTo('zoom', 4);
     if (near && !watched && R > 140 && !h.stays) return this.turnTo('cover', .8);
     // Not seen yet, and far enough off to choose the way in: get above, behind and in front of the sun
@@ -90,18 +87,17 @@ export class Fighter extends Pilot {
   }
   known(foe) { return foe.brain ? foe.brain.foe === this.ac : false; }
 
-  // o: near, the friend already on him; sun; home, the way home (1 east, -1 west)
+  // o: near: enough friends are already on him. sun: where it stands
   fight(foe, dt, floor = 0, o = {}) {
     const a = this.ac; if (a.dead) { a.trigger = false; return; } this.since += dt; this.sham -= dt; if (a.v[2] > 6) floor += a.v[2] * (.4 + .6 * Math.min(Math.abs(a.phi), 2));      // a dive this low is no place to follow anybody
     const R = dist(a.pos, foe.pos), l = a.local(foe.pos);
-    this.stalk = this.plan === 'stalk' ? (this.stalk || 0) + dt : R > 900 ? 0 : this.stalk || 0; this.turning = this.plan === 'attack' && R < 300 && !cone(l, .3) ? (this.turning || 0) + dt : Math.max(0, (this.turning || 0) - dt * .5);
+    this.stalk = this.plan === 'stalk' ? (this.stalk || 0) + dt : R > 900 ? 0 : this.stalk || 0;
     if ((this.next -= dt) <= 0) { this.decide(foe, floor, o.near); this.next = Math.max(this.keep, .15 + (1 - this.skill) * this.rand() * .9); }
     if (this.plan === 'attack') { super.think(foe, dt, floor); if (R > this.habits.close * (foe.t?.gunner ? 1.5 : 1)) a.trigger = false; if (a.heat > .68) this.rest = true; else if (a.heat < .4) this.rest = false; if (this.rest && this.skill > .5 && R > 60) a.trigger = false; return; }     // short bursts, and a gun that jams less
     a.trigger = false; a.throttle = 1; const sun = o.sun || [0, 0, -1];
     if (this.plan === 'stalk') { const w = Math.min(R * .55, 420), f = foe.speed || 1; return this.steer(foe.pos.map((q, i) => i === 2 ? Math.min(a.pos[2] - 15, q - 160) : q + foe.v[i] * (R / 70) - foe.v[i] / f * w * .6 + sun[i] * w * .5), dt, floor, .5); }
     if (this.plan === 'cover') { const f = foe.speed || 1; return this.steer([foe.pos[0] - foe.v[0] / f * 170, foe.pos[1] - foe.v[1] / f * 170, foe.pos[2] - 130], dt, floor, .7); }
     if (this.plan === 'zoom') return this.hold(a.speed > 40 ? .5 : .2, this.way ?? a.psi, dt, floor);
-    if (this.plan === 'leave') return this.hold(.02, this.way, dt, floor);
     if (this.plan === 'feint') { a.throttle = 0; return this.hands((1.1 * this.jink - a.phi) * 2, a.th > -.9 ? -.25 : .2, dt, floor); }
     // Somebody is behind him. Far off, or in the machine that turns better, turn into him; otherwise turn as tight as she goes, and turn back the moment he slides past
     const m = foe.local(a.pos), side = l[1] > 0 ? 1 : -1;
