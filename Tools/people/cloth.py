@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import bpy  # isort: skip  (bmesh and mathutils only exist once this is loaded)
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Vector
 from numba import njit

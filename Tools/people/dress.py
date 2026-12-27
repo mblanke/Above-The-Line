@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import sew as S
+from garments import NECK
 from men import REST, Man
 from mh import Human, turn
 from scipy.sparse import coo_matrix
@@ -28,18 +29,44 @@ def smooth(w: np.ndarray, f: list, times: int) -> np.ndarray:
     return w
 
 
+def nape(t: dict, up: float = 1.492) -> dict:
+    """The neck of the coat is cut low behind. Sews in the missing cloth, up to where the collar covers it."""
+    p, f = t["p"], [list(q) for q in t["f"]]
+    seen = {(a, b) for q in f for a, b in zip(q, q[1:] + q[:1])}
+    edge = [(b, a) for a, b in seen if (b, a) not in seen and p[[a, b], 1].min() > 1.38 and p[[a, b], 2].max() < -0.01]
+    low = sorted({i for e in edge for i in e})
+    rows, n = 4, len(p)
+    place = {v: i for i, v in enumerate(low)}
+    a = p[low]
+    x = np.clip(a[:, 0] / (NECK[0] + 0.004), -0.98, 0.98)
+    top = np.c_[a[:, 0], np.maximum(a[:, 1], up), NECK[2] - (NECK[1] + 0.002) * np.sqrt(1 - x * x)]
+    new = np.concatenate([a + (top - a) * k / rows for k in range(1, rows + 1)])
+    at = lambda v, k: v if k == 0 else n + (k - 1) * len(low) + place[v]
+    f += [[at(a, k), at(b, k), at(b, k + 1), at(a, k + 1)] for a, b in edge for k in range(rows)]
+    out = {k: np.concatenate([t[k]] + [t[k][low]] * rows) for k in ("w", "sleeve")}
+    return {**out, "p": np.concatenate([p, new]).astype(p.dtype), "f": f}
+
+
 class Work:
     def __init__(self, root: str, work: str):
         self.m = Man(Human(Path(root)))
         self.g = {n: np.load(Path(work) / f"{n}.npz", allow_pickle=True) for n in ("tunic", "breeches", "boots")}
-        t = self.g["tunic"]
+        t = self.g["tunic"] = nape(self.g["tunic"])
         self.p, self.f = t["p"], [list(q) for q in t["f"]]
         arm = t["sleeve"] > 0.45
         self.chest = S.Cloth(self.p, [q for q in self.f if not arm[q].any()])
         self.all = S.Cloth(self.p, self.f)
         self.arm = S.Cloth(self.p, [q for q in self.f if (t["sleeve"][q] > 0.6).all()])
         self.body = self.m.pose(REST)
-        self.soft = smooth(t["w"], self.f, 30)
+        # near the neck the coat stays with the back, or a raised arm would pull the collar and the straps apart
+        names = self.m.rig.names
+        pull = np.array([n.startswith(("shoulder", "upperarm")) for n in names])
+        near = np.clip((0.165 - np.abs(self.p[:, 0])) / 0.05, 0, 1) * (t["sleeve"] < 0.5)
+        w = t["w"].copy()
+        gone = (w[:, pull] * near[:, None]).sum(1)
+        w[:, pull] *= 1 - near[:, None]
+        w[:, names.index("spine01")] += gone
+        self.soft = smooth(w, self.f, 30)
         self.parts: list[dict] = []
 
     def wrist(self, s: str) -> tuple[np.ndarray, np.ndarray]:
@@ -50,7 +77,20 @@ class Work:
         for x in q:
             self.parts += x if isinstance(x, list) else [x]
 
+    def under(self, p: np.ndarray, room: float = 0.007) -> np.ndarray:
+        """Keeps the breeches inside the skirt of the coat: the two were hung apart, and the wide thighs would show through."""
+        p = p.copy()
+        for i in np.flatnonzero(p[:, 1] > 0.735):
+            c, m = self.chest.near(p[i])
+            m = m if m @ (c - [np.clip(c[0], -0.07, 0.07), c[1], 0]) > 0 else -m
+            deep = room * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
+            over = (p[i] - c) @ m + deep
+            if 0 < over < 0.06:
+                p[i] -= m * over * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
+        return p
+
     def base(self, coat: str, legs: str, boot: str) -> None:
+        self.g["breeches"] = {**self.g["breeches"], "p": self.under(self.g["breeches"]["p"])}
         for n, mat in (("tunic", coat), ("breeches", legs), ("boots", boot)):
             g = self.g[n]
             self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 12)})
@@ -85,16 +125,16 @@ BELT = 1.05
 
 def pocket(w: Work, mat: str, x: float, y: float, wide: float, high: float, flap: float, button: str | None, pleat: bool = True, tilt: float = 0.0) -> None:
     c = w.chest
-    w.add(S.flat(c, mat, x, y, wide, high, 0.0032, tilt, n=10, stiff=12))
+    w.add(S.flat(c, mat, x, y, wide, high, 0.0048, tilt, n=10, stiff=12))
     if pleat:
-        w.add(S.flat(c, mat, x, y - 0.004, wide * 0.3, high * 0.96, 0.0052, tilt, n=8, stiff=12))
+        w.add(S.flat(c, mat, x, y - 0.004, wide * 0.3, high * 0.96, 0.0066, tilt, n=8, stiff=12))
 
     def point(u: float, v: float) -> tuple[float, float]:
         return 0, -0.012 * (1 - abs(u)) * (0.5 - v * 0.5)
 
-    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0068, tilt, point, n=10, stiff=12))
+    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0082, tilt, point, n=10, stiff=12))
     if button:
-        w.add(S.stud(c, button, x + 0.0 + np.sin(tilt) * 0.03, y + high / 2 - flap * 0.72, 0.0078, 0.0078))
+        w.add(S.stud(c, button, x + 0.0 + np.sin(tilt) * 0.03, y + high / 2 - flap * 0.72, 0.0078, 0.0092))
 
 
 def german_officer(w: Work) -> None:
@@ -136,7 +176,7 @@ def german_officer(w: Work) -> None:
 
 
 def buckle(w: Work, mat: str, x: float, y: float, a: float, b: float) -> None:
-    h, n = w.chest.hit(np.array([x, y, 0.4]), np.array([0, 0, -1.0]))
+    h, _ = w.chest.hit(np.array([x, y, 0.4]), np.array([0, 0, -1.0]))
     path = []
     for t in np.linspace(0, 2 * np.pi, 44, endpoint=False):
         c, s = np.cos(t), np.sin(t)
@@ -158,7 +198,7 @@ def british_officer(w: Work) -> None:
         return [u * min(0.05, opening(y) + 0.008), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "shirt", shirt, 0.0022, 14, 22, stiff=8))
-    w.add(S.folded_collar(c, "shirt", None, fall=0.027, point=0.024, gap=0.05, neck=(0.0615, 0.066, 0.017), top=(0.059, 0.0625, 0.014), high=(1.482, 1.53, 1.536), spread=0.012, rest=0.13, clear=0.004))
+    w.add(S.folded_collar(c, "shirt", None, fall=0.027, point=0.024, gap=0.05, neck=(0.0635, 0.068, 0.017), top=(0.0615, 0.065, 0.014), high=(1.482, 1.53, 1.536), spread=0.012, rest=0.13, clear=0.004))
 
     def tie(u: float, v: float) -> tuple[list[float], list[float]]:
         y = low - 0.012 + (1.468 - low + 0.012) * (v * 0.5 + 0.5)
@@ -207,7 +247,7 @@ def british_officer(w: Work) -> None:
 
 def turned_collar(w: Work) -> list[dict]:
     """The collar of an open coat: round the neck, meeting the lapels below the throat."""
-    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, neck=(0.078, 0.081, 0.012), top=(0.0735, 0.0765, 0.0105), high=(1.462, 1.513, 1.518))
+    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, neck=(0.079, 0.082, 0.012), top=(0.076, 0.079, 0.0105), high=(1.462, 1.513, 1.518))
     return q
 
 
@@ -470,5 +510,5 @@ if __name__ == "__main__":
     import pickle
 
     w = build(*sys.argv[1:4])
-    pickle.dump({"parts": w.parts, "body": w.body}, open(Path(sys.argv[2]) / f"{sys.argv[3]}.pkl", "wb"))
+    (Path(sys.argv[2]) / f"{sys.argv[3]}.pkl").write_bytes(pickle.dumps({"parts": w.parts, "body": w.body}))
     print(sys.argv[3], sum(len(q["p"]) for q in w.parts), "corners", sum(len(f) - 2 for q in w.parts for f in q["f"]), "triangles")

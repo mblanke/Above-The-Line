@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from mh import Human, Rig, between, turn
+from mh import Human, Rig, turn
 
 BODY = {"age": 0.06, "muscle": 0.1, "weight": -0.25}
 

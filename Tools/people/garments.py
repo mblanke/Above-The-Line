@@ -13,7 +13,6 @@ from men import CUT, HALF, REST, Man
 from mh import Human
 from numpy.linalg import inv
 
-
 NECK = (0.072, 0.071, 0.012)  # the hole for the neck: half width, half depth, how far forward
 
 
@@ -66,7 +65,7 @@ def tunic(m: Man, *, hem: float = 0.775, ease: float = 0.011, belt: float = 1.05
 def breeches(m: Man) -> dict:
     a = m.pose(CUT)
     g = C.Field(a, m.faces, [-0.34, 0.36, -0.22], [0.34, 1.12, 0.24])
-    x, y, z = g.x, g.y, g.z
+    x, y = g.x, g.y
     d = g.smooth(0.014) - 0.002 - 0.008 * step(0.49, 0.6, y)
     c = 0.095 + (0.93 - y) * 0.1  # the middle of each thigh
     puff = np.exp(-(((y - 0.7) / 0.11) ** 2))

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import bpy  # noqa: F401  (brings mathutils)
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from scipy.ndimage import gaussian_filter1d
 
 EDGE = [(-1.0, -0.35), (-1.0, 0.5), (-0.985, 0.87), (-0.955, 1.0)]
 
@@ -214,7 +214,7 @@ def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0
     edge, lines, outs = [], [], []
     for i in range(n):
         a = gap + (2 * np.pi - 2 * gap) * i / (n - 1)
-        s = seam[int(round(a / (2 * np.pi) * 180)) % 180]
+        s = seam[round(a / (2 * np.pi) * 180) % 180]
         front = max(0.0, np.cos(a))
         out = np.array([np.sin(a) * neck[0], 0, np.cos(a) * neck[1]])
         out /= np.linalg.norm(out)
@@ -223,6 +223,7 @@ def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0
         tip = np.exp(-((near / 0.045) ** 2))
         back = max(0.0, -np.cos(a))
         crest = np.array([np.sin(a) * top[0], high[1] + (high[0] - high[1]) * front**1.3 + (high[2] - high[1]) * back, np.cos(a) * top[1] + top[2]])
+        base[1] = max(base[1], crest[1] - 0.055)  # a hollow in the back must not pull the stand down through the coat
         pts = [base + (crest - base) * t + out * 0.004 * np.sin(np.pi * t) for t in np.linspace(0, 1, 6)]
         crown = pts[-1]
         fl = fall * (1 - 0.1 * front) + point * tip

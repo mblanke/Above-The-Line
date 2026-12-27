@@ -5,7 +5,7 @@
 //   f.rest(); f.arm(1, new THREE.Vector3(.2, 1.4, .4), { pole, fingers, palm, grip: 'pinch' }); f.look(yaw, pitch); f.apply();
 import * as THREE from 'three';
 
-export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
+export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
 const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { delete going[k]; throw e; });
 
@@ -28,7 +28,7 @@ const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return
 const TWILL = 'float tw(vec2 p) { float a = p.x * .8 + p.y; return sin(a * 5700.) * .62 + sin((p.y - p.x * .35) * 9800.) * sin(p.x * 9800.) * .38; }';
 function dress(m, head) {
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 look; varying vec4 vl; varying vec3 q, qn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = position; qn = normal; vl = look;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 look; varying vec4 vl; varying vec3 q, qn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = position; qn = normal; vl = clamp(look, 0., 1.);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vl; varying vec3 q, qn; float hh = 0., flesh = 0., hair = 0., nap = 0.;\n${NOISE}\n${TWILL}`)
       // light goes a little way into skin and comes out red; cloth scatters it over the edge of the shadow
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
@@ -43,13 +43,15 @@ flesh = step(.1, vl.z) * step(vl.z, .3); float cloth = smoothstep(.3, .45, vl.z)
 float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0., fz = n3(q * 420.) - .5, m1 = n3(q * 23.) - .5, m2 = n3(q * 7. + 3.) - .5;
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
 hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near * (n3(q * 900.) * .00006 + n3(q * vec3(160., 60., 160.)) * .00025) + flesh * near * (n3(q * 1300.) * .00005 + n3(q * 480.) * .00012);`))
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1) * faceDirection; normal = normalize(abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2)); }')
-      .replace('#include <aomap_fragment>', 'float open = vl.w * vl.w * .75 + vl.w * .25; reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open * open; reflectedLight.directDiffuse *= mix(.55, 1., smoothstep(0., .6, vl.w)); reflectedLight.directSpecular *= smoothstep(.05, .55, vl.w);');
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .62), smoothstep(.0006, .003, length(fwidth(q)))); float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1) * faceDirection; vec3 bent = abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); float big = length(bent); if (big > 1e-14 && dot(bent, normal) > .3 * big) normal = bent / big; }')
+      .replace('#include <aomap_fragment>', 'float open = vl.w * vl.w * .75 + vl.w * .25; reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open * open; reflectedLight.directDiffuse *= mix(.55, 1., smoothstep(0., .6, vl.w)); reflectedLight.directSpecular *= smoothstep(.05, .55, vl.w); reflectedLight.indirectDiffuse += material.diffuseColor * vec3(.085, .08, .07) * (.4 + .6 * open);')
+      // a button a pixel wide must not flash like a lamp: no highlight brighter than the bloom can bear, and none that is not a number
+      .replace('#include <opaque_fragment>', 'outgoingLight = vec3(outgoingLight.r >= 0. ? min(outgoingLight.r, 2.2) : 0., outgoingLight.g >= 0. ? min(outgoingLight.g, 2.2) : 0., outgoingLight.b >= 0. ? min(outgoingLight.b, 2.2) : 0.);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'man' + (head ? 1 : 0); return m;
 }
-const mats = {}; export const light = { env: null, k: .5 };       // set env to the sky's reflections before the first man is made
+const mats = {}; export const light = { env: null, k: 1.1 };       // set env to the sky's reflections before the first man is made
 const lit = m => { m.envMap = light.env; m.envMapIntensity = light.k; return m; };
 export const cloth = () => lit(mats.cloth ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
 const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ map: store[`face_${f}.webp`], alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide }), true));
@@ -83,20 +85,22 @@ function planned() {
 export class Figure {
   constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true } = {}) {
     const P = planned(), B = P.B, g = this.group = new THREE.Group(); g.scale.setScalar(tall); this.kit = kit; this.theirs = kit.startsWith('german'); this.plan = P;
-    this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(B.J[i]); if (B.parent[i] >= 0) b.position.sub(B.J[B.parent[i]]); return b; }); this.bones.forEach((b, i) => { if (B.parent[i] >= 0) this.bones[B.parent[i]].add(b); }); g.add(this.bones[0]); this.bones[0].updateMatrixWorld(true); this.skeleton = new THREE.Skeleton(this.bones);
-    const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bind(this.skeleton, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
-    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); if (lod < 2) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
-    // What is worn hangs here, in the measures of a man standing at rest
-    const worn = (n) => { const o = new THREE.Group(); o.position.copy(B.J[B.id[n]]).negate(); this.bones[B.id[n]].add(o); return o; }; this.chest = worn('spine01'); this.body = this.chest;
-    this.base = this.bones[0].position.clone(); this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
+this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(B.J[i]); b.updateMatrixWorld(true); return b; });
+    // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
+    const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
+    const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
+    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
+    this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
+  // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point
+  wear(at) { const g = this.coat.geometry, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let k = 0, m = 1e9; for (let i = 0; i < P.length / 3; i++) { const d = (P[i * 3] - at.x) ** 2 + (P[i * 3 + 1] - at.y) ** 2 + (P[i * 3 + 2] - at.z) ** 2; if (d < m) { m = d; k = i; } } const o = new THREE.Group(); this.group.add(o); this.worn.push({ o, at: at.clone(), i: [0, 1, 2, 3].map(q => I[k * 4 + q]), w: [0, 1, 2, 3].map(q => W[k * 4 + q] / 255) }); return o; }
   // Standing straight, arms down
   rest() { this.turns = {}; this.move.set(0, 0, 0); this.hands = ['easy', 'easy']; this.close = [1, 1]; return this; }
   id(n) { return this.plan.B.id[n]; }
   // Turns a bone, and everything beyond it, away from how it is at rest. turn: a quaternion in the man's own axes, or [axis, degrees]
   turn(bone, q) { this.turns[bone] = q instanceof THREE.Quaternion ? q : spin(q[0], q[1]); return this; }
   // Works out where the bones are now
-  solve(upto) { const { B } = this.plan; for (let i = 0; i < B.names.length; i++) { const p = B.parent[i], n = B.names[i], w = this.W[i]; if (p < 0) { w.identity(); this.pos[i].copy(B.J[i]).add(this.move); } else { w.copy(this.W[p]); this.pos[i].copy(B.J[i]).sub(B.J[p]).applyQuaternion(this.W[p]).add(this.pos[p]); } if (this.turns[n]) w.copy(this.turns[n]); if (n === upto) break; } return this; }
+  solve(upto) { const { B } = this.plan; for (let i = 0; i < B.names.length; i++) { const p = B.parent[i], n = B.names[i], w = this.W[i]; if (p < 0) { w.identity(); this.pos[i].copy(B.J[i]).add(this.move); } else { w.copy(this.W[p]); this.pos[i].copy(B.J[i]).sub(B.J[p]).applyQuaternion(this.W[p]).add(this.pos[p]); } if (this.turns[n]) w.copy(this.turns[n]); else if (this.fingers?.[n]) w.multiply(this.fingers[n]); if (n === upto) break; } return this; }
   // Leans the trunk: degrees forward and to his left, spread over the back
   lean(fwd, side = 0, twist = 0) { ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'].forEach((n, i) => { const k = (i + 1) / 5; this.turn(n, Q().setFromEuler(new THREE.Euler(fwd * DEG * k, twist * DEG * k, -side * DEG * k, 'YXZ'))); }); this.back = [fwd, side, twist]; return this; }
   // Turns the head: degrees to his left, and up
@@ -121,8 +125,9 @@ export class Figure {
   now(v, bone = 'spine01') { this.solve(); const i = this.id(bone); return v.clone().sub(this.plan.B.J[i]).applyQuaternion(this.W[i]).add(this.pos[i]); }
   // Hands the pose to the bones that are drawn
   apply() {
-    this.solve(); const { B, grip } = this.plan; for (let i = 0; i < this.bones.length; i++) { const p = B.parent[i], b = this.bones[i]; if (p < 0) b.quaternion.copy(this.W[i]); else b.quaternion.copy(this.W[p]).invert().multiply(this.W[i]); } this.bones[0].position.copy(this.base).add(this.move);
-    for (const o of [0, 1]) { const T = grip[o][this.hands[o]].T, E = grip[o].easy.T; for (const n in E) { const b = this.bones[this.id(n)]; b.quaternion.copy(E[n]); } for (const n in T) { const b = this.bones[this.id(n)]; b.quaternion.copy(E[n] || Q()).slerp(T[n], this.close[o]); } } return this;
+    const { B, grip } = this.plan; for (const o of [0, 1]) { const T = grip[o][this.hands[o]].T, E = grip[o].easy.T; for (const n in { ...E, ...T }) (this.fingers ||= {})[n] = (E[n] || Q()).clone().slerp(T[n] || Q(), this.close[o]); }
+    this.solve(); const M = this.skeleton.boneMatrices, m = new THREE.Matrix4(), one = V(1, 1, 1), v = V(); for (let i = 0; i < B.names.length; i++) { const w = this.W[i]; v.copy(B.J[i]).applyQuaternion(w).negate().add(this.pos[i]); m.compose(v, w, one).toArray(M, i * 16); } this.skeleton.boneTexture.needsUpdate = true;
+    for (const r of this.worn) { const q = Q().set(0, 0, 0, 0), a = V(), first = this.W[r.i[0]]; r.i.forEach((i, k) => { const w = this.W[i], h = r.w[k] * (w.dot(first) < 0 ? -1 : 1); if (!r.w[k]) return; q.set(q.x + w.x * h, q.y + w.y * h, q.z + w.z * h, q.w + w.w * h); a.addScaledVector(v.copy(r.at).sub(B.J[i]).applyQuaternion(w).add(this.pos[i]), r.w[k]); }); q.normalize(); r.o.quaternion.copy(q); r.o.position.copy(a).sub(v.copy(r.at).applyQuaternion(q)); } return this;
   }
   // The military salute. The British one: palm to the front, the finger at the cap. The German: palm down
   salute(k) {
@@ -149,7 +154,21 @@ export function top(kit, x, z, lift = 0, wide = .008) { const f = relief(kit, 't
 
 // A man frozen in his pose as one plain mesh, for drawing many at once: new THREE.InstancedMesh(frozen(fig), cloth(), 40)
 export function frozen(fig) {
-  fig.group.updateMatrixWorld(true); const src = fig.coat, g = src.geometry, n = g.attributes.position.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = V(), p = V(), W = g.attributes.skinWeight, I = g.attributes.skinIndex, inv = fig.group.matrixWorld.clone().invert(), M = fig.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(inv, b.matrixWorld).multiply(fig.skeleton.boneInverses[i]));
+  const g = fig.coat.geometry, n = g.attributes.position.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = V(), p = V(), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.bones.map((b, i) => new THREE.Matrix4().fromArray(fig.skeleton.boneMatrices, i * 16));
   for (let i = 0; i < n; i++) { let a = V(), b = V(); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const m = M[I.getComponent(i, k)]; a.addScaledVector(p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m), w); b.addScaledVector(v.fromBufferAttribute(g.attributes.normal, i).transformDirection(m), w); } a.toArray(P, i * 3); b.normalize().toArray(N, i * 3); }
   out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', g.attributes.color); out.setAttribute('look', g.attributes.look); out.setIndex(g.index); return out;
+}
+
+// The man in a cockpit, his head's middle at the origin, facing -z like the aircraft. gunner: he stands to a gun. Two meshes, for near and far; null until load(FLYERS, [], [1, 2]) is done
+const seated = {};
+export function flyer(theirs, gunner = false) {
+  const kit = theirs ? 'german_flyer' : 'british_flyer', key = kit + gunner; if (!store[`${kit}_1.bin`] || !store[`${kit}_2.bin`] || !store.bones) return null;
+  seated[key] ||= [1, 2].map(lod => {
+    const f = new Figure(kit, { lod }); f.lean(gunner ? 8 : -3).look(0, gunner ? 2 : 3); for (const o of [0, 1]) { const s = o ? 1 : -1; gunner ? f.arm(o, V(s * .1, 1.44, .46), { fingers: V(-s * .2, .05, 1), palm: V(-s, -.3, 0), pole: V(s * .8, -1, -.2), grip: 'fist' }) : f.arm(o, V(o ? .17 : .03, o ? 1.12 : 1.08, .36), { fingers: V(-s * .1, -.1, 1), palm: V(-s, -.2, 0), pole: V(s * .12, -1, -.4), grip: 'fist' }); }
+    f.apply(); const g = frozen(f), P = g.attributes.position.array, I = g.index.array, keep = [], low = gunner ? .98 : 1.1; for (let i = 0; i < I.length; i += 3) if (Math.max(P[I[i] * 3 + 1], P[I[i + 1] * 3 + 1], P[I[i + 2] * 3 + 1]) > low) keep.push(I[i], I[i + 1], I[i + 2]); g.setIndex(keep); const h = f.now(V(0, 1.655, .045), 'head'); g.translate(-h.x, -h.y, -h.z); g.rotateY(Math.PI);
+    // the rim of the cockpit is 27 cm below his eyes: what is lower is drawn in, or the shoulders would come through the side of a narrow aircraft, and left out where nobody can see it
+    for (let i = 0; i < P.length; i += 3) { const k = cl((-.225 - P[i + 1]) / .04, 0, 1), sq = (v, m) => v + (m * Math.tanh(v / m) - v) * k; P[i] = sq(P[i], .16); P[i + 2] = sq(P[i + 2], .2); }
+    g.setIndex(keep.filter((_, i) => { const t = i - i % 3; return Math.max(P[keep[t] * 3 + 1], P[keep[t + 1] * 3 + 1], P[keep[t + 2] * 3 + 1]) > -.31; })); g.computeBoundingSphere(); f.skeleton.dispose(); return g;
+  });
+  return seated[key].map((g, i) => { const m = new THREE.Mesh(g, cloth()); m.castShadow = m.receiveShadow = true; m.visible = !i; return m; });
 }

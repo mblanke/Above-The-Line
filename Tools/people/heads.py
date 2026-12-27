@@ -161,7 +161,7 @@ def main() -> None:
     pos = np.where(np.isnan(pos), p[near], pos).reshape(512, 256, 3)
     pos = np.stack([np.asarray(Image.fromarray(pos[..., k].astype(np.float32)).resize(size, Image.BICUBIC)) for k in range(3)], -1)
     x, yy, z = np.abs(pos[..., 0]), pos[..., 1], pos[..., 2]
-    st = lambda a, b2, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b2 - a), 0, 1))
+    st = lambda a, b2, v: np.clip((v - a) / (b2 - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b2 - a), 0, 1))
     shp = c.shape[:2]
     lips = b[np.argmax(np.where((np.abs(b[:, 0]) < 0.004) & (r != 255) & (b[:, 1] > 1.56) & (b[:, 1] < 1.61), b[:, 2], -9))]
     mouth = np.array([0, *LIP(b, r)])
@@ -221,7 +221,7 @@ def main() -> None:
         nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
         wp, wf = whiskers(p, nrm, cKDTree(p), mouth + [0, 0.0055, 0], look["lip"], rng)
         parts.append({"m": "whisker", "p": wp, "f": wf, "uv": np.zeros((len(wp), 2)), "w": np.tile(headw, (len(wp), 1))})
-    pickle.dump({"parts": parts, "look": look, "eye": [float(ex), float(ey)], "mouth": mouth, "lips": lips}, open(Path(work) / f"head_{name}.pkl", "wb"))
+    (Path(work) / f"head_{name}.pkl").write_bytes(pickle.dumps({"parts": parts, "look": look, "eye": [float(ex), float(ey)], "mouth": mouth, "lips": lips}))
     print(name, {q2["m"]: len(q2["p"]) for q2 in parts}, "mouth", mouth.round(3), "eyes", round(float(ey), 3))
 
 
