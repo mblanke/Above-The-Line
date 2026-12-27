@@ -86,7 +86,7 @@ export class Airship {
   }
   light(x) { if (this.burning) return; this.burning = .01; this.seat = clamp(x, -this.L * .46, this.L * .46); this.out = true; }
   // How far the fire has run from where it began
-  spread(t = this.burning) { return t ? 2 + 3.2 * t + .55 * t * t : 0; }
+  spread(t = this.burning) { return t ? 2 + 2 * t + .2 * t * t : 0; }
   step(dt) {
     if (this.crashed) { this.burning += dt; return; } const t = this.t; this.alarm = Math.max(0, this.alarm - dt); for (const b of this.bags) b.mix = Math.max(0, b.mix - dt * (.009 + .011 * b.mix));
     let climb = 0, V = t.kmh / 3.6 * t.pace[this.alarm ? 1 : 0] * Math.cbrt(Math.max(.02, this.power));       // she cruises until somebody shoots at her (pace: ESTIMATES)
@@ -175,5 +175,5 @@ export class NightBattle extends Battle {
 export function pose(b, A, B, k) {
   let o = 0; const m = (i, turn) => turn ? A[o + i] + turnTo(A[o + i], B[o + i]) * k : mix(A[o + i], B[o + i], k); if (B.length !== A.length) B = A;
   for (const s of b.ships) { s.pos = [m(0), m(1), m(2)]; s.psi = m(3, 1); s.th = m(4); s.phi = m(5); s.burning = A[o + 6] ? m(6) : 0; s.seat = B[o + 7]; s.reach = m(8); s.lit = m(9); s.crashed = !!A[o + 10]; s.speed = m(11); s.out = s.burning > 0; s.v = [Math.cos(s.psi) * s.speed, Math.sin(s.psi) * s.speed, 0]; s.point(); o += 12; }
-  for (const l of b.lamps) { l.az = m(0, 1); l.el = m(1); l.far = m(2); l.held = A[o + 3] ? {} : null; o += 4; } for (const p of b.planes) p.lit = m(0), o++;
+  for (const l of b.lamps) { l.az = m(0, 1); l.el = m(1); l.far = m(2); l.held = A[o + 3] ? b.ships[0] || {} : null; o += 4; } for (const p of b.planes) p.lit = m(0) || 0, o++;
 }

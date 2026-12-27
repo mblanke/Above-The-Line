@@ -32,6 +32,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/scars.js` | Furrows, craters and scorched grass where aircraft come down |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
+| `game/raiders.js` | Night raiders: airships with gas bags that leak and burn, their gunners, searchlights, bombs, the upward-firing B.E.2c |
+| `game/raids.js` | The five night raids: briefing, sources, set-up, what wins. See `docs/raids.md` |
+| `game/giants.js` | Draws the raids: airship hull and girders, fire showing through the cloth, beams, exhaust flames |
+| `test/raids.cjs` | Photographs the raids. `test/nightpilot.mjs` is the stand-in pilot of `raids.test.mjs` |
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |

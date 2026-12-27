@@ -53,6 +53,8 @@ export const FITS = {
   bristol: { tag: 'generated', src: ['coombs'], board: { w: .56, top: .11, h: .3, arch: .03, wood: '#594029' }, stick: 'spade', mix: true, pump: true, shutter: true, switches: [[.13, -.08], [.17, -.08]], level: [0, .072], dials: [D(mph, -.115, .015, .05), D(compass, 0, -.01, .048), D(revs, .115, .015, .05), D(degC, -.22, .04, .032), D(lb, -.22, -.035, .03), D(kft, .223, .015, .044)] },
   dh2: { tag: 'generated', src: ['coombs'], board: { w: .5, top: .09, h: .25, arch: .02, wood: '#6e5038' }, stick: 'column', mix: true, pump: true, switches: [[-.18, -.07]], pulse: [.17, -.09], dials: [D(kft, -.115, .02, .046), D(compass, 0, .0, .046), D(mph, .115, .02, .046), D(revs, -.21, .015, .04), D(lb, .205, .025, .03)] },
 };
+// The same board as the day machine, with a clock where the pilot of a three-hour patrol wants it: no drawing of the night version has been found (generated)
+FITS.be2c_night = { ...FITS.be2c, dials: [FITS.be2c.dials[2], ...FITS.be2c.dials.slice(0, 2), ...FITS.be2c.dials.slice(3)].map((d, i) => ({ ...d, r: d.r * (i ? 1 : 1.06) })) };
 export const cockpitSources = type => (FITS[type]?.src || ['none']).map(k => SRC[k]);
 
 // ---------- readings ----------

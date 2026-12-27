@@ -47,7 +47,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 #cover .entry button:hover{color:var(--crayon)}#cover .entry button[aria-expanded=true]{color:var(--crayon)}
 .entry span,#cover .entry .change{font:400 16px/1.1 var(--type);white-space:nowrap}#cover .entry .change{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 #sheet{flex:0 1 860px;position:relative;padding:28px 32px}#sheet section{display:grid;gap:18px}#sheet #shut{position:absolute;right:24px;top:24px;min-height:40px;font-size:17px}
-#appslot:empty{display:none}#tales{display:grid;gap:14px}#sheet #tales button{text-align:left;padding:14px 18px 12px;display:grid;gap:4px;font:400 17px/1.35 var(--serif)}#sheet #tales b{font:400 34px/1 var(--gothic)}
+#appslot:empty{display:none}#tales,#raids{display:grid;gap:14px}#sheet :is(#tales,#raids) button{text-align:left;padding:14px 18px 12px;display:grid;gap:4px;font:400 17px/1.35 var(--serif)}#sheet :is(#tales,#raids) b{font:400 34px/1 var(--gothic)}
 
 /* the keyboard */
 .kbd{display:grid;gap:14px;container-type:inline-size;--k:clamp(26px,8.6cqw,72px)}.kmain{display:grid;gap:5px;justify-content:start}.krow{display:flex;gap:5px;align-items:end}.r1{padding-left:calc(var(--k)*.5)}.r2{padding-left:calc(var(--k)*.75)}.r3{padding-left:calc(var(--k)*1.2)}.r4{padding-left:calc(var(--k)*1.9)}

@@ -23,6 +23,11 @@ USED = {
     "d7": "fokker_d7",
     "dh2": "airco_dh2",
     "albatros_d2": "albatros_d2",
+    "gotha": "gotha_g5",
+    "staaken": "staaken_r6",
+    "sl11": "schutte_lanz_e_class",
+    "l31": "zeppelin_r_class",
+    "be2c_night": "raf_be2c",
     "balloon": "drachen_balloon",
     "caquot": "caquot_balloon",
 }
@@ -30,6 +35,8 @@ models = HERE.parent / "Models"
 specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
 # 19 Squadron's SPADs were French-built and wore British roundels
 specs["spad"]["livery"]["marking"] = "roundel_gb"
+# The night fighter was flown alone, with the front seat faired over and one Lewis on a fixed upward mounting. Where exactly it sat is an estimate
+specs["be2c_night"] |= {"crew": 1, "cockpits": specs["be2c_night"]["cockpits"][1:], "guns": [{"x": 2.62, "z": 1.02, "kind": "lewis", "elev": 50}]}
 # The British flew Caquots too
 specs["caquot"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.

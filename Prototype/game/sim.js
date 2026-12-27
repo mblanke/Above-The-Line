@@ -1192,7 +1192,8 @@ export class Pilot {
         g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - 0.5) < 2.6 + (1 - this.skill) * 2 + R * 0.006;
       if (off > 0.14) s.yaw = 0;
-      if (R < (60 + 90 * this.skill) * bulk && a.speed > foe.speed + (foe.t?.gunner || bulk > 1 ? (R - 45 * (bulk - 1)) * 0.06 : 2)) a.throttle = 0.25;
+      if (R < (60 + 90 * this.skill) * bulk && a.speed > foe.speed + (foe.t?.gunner || bulk > 1 ? (R - 45 * (bulk - 1)) * 0.06 : 2))
+        a.throttle = 0.25;
     }
     // a good pilot spends speed only when it buys a shot
     if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, 0.65));

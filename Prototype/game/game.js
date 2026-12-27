@@ -22,6 +22,8 @@ import { Warfront } from './warfront.js';
 import { Ceremony } from './awards.js';
 import { career } from './office.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
+import { RAIDS, Raid } from './raids.js';
+import { Giants } from './giants.js';
 import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
@@ -121,7 +123,8 @@ let land,
   lines,
   specs,
   stream = null,
-  wounds = null;
+  wounds = null,
+  giants = null; // airships, searchlights and what else shines at night
 const protos = {},
   pool = {},
   gas = [];
@@ -179,6 +182,7 @@ function clear() {
       m.group.visible = false;
     }
   wounds?.clear();
+  giants?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
 }
@@ -365,7 +369,8 @@ function start(kind, make) {
     if (run.def?.weather && run.def.wind === undefined && kind !== 'film') air.wind = [0, w.wind];
   }
   lines.begin(run);
-  if (kind !== 'film') Warfront.kites(run.b, Balloon);
+  if (kind !== 'film' && !run.raid) Warfront.kites(run.b, Balloon);
+  giants.begin(run);
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
     seat(me);
@@ -761,6 +766,7 @@ function tick(dt) {
   }
   for (const e of news) {
     lines.event(e);
+    giants.event(e);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
       side = p => {
@@ -939,6 +945,7 @@ function shadeAll() {
 function effects(dt) {
   shadeAll();
   fx.update(dt, cam);
+  giants.update(dt, sky.h || 540, lag);
   lines.update(dt, cam, air.wind, stream.stats.made);
   for (const a of run.b.planes) {
     const p = P3(a.pos);
@@ -1094,7 +1101,7 @@ function camera(dt) {
     if (track) {
       M4.lookAt(cam.position, foeP, up);
       q.setFromRotationMatrix(M4).premultiply(g.quaternion.clone().invert());
-    } else q.setFromEuler(new THREE.Euler(keys.KeyV ? -0.72 : -0.045, glance(), 0, 'YXZ'));
+    } else q.setFromEuler(new THREE.Euler(keys.KeyV ? -0.72 : TYPES[me.type].gun?.elev ? 0.47 : -0.045, glance(), 0, 'YXZ'));
     headQ.slerp(q, 1 - Math.exp(-dt * 9));
     cam.quaternion.copy(g.quaternion).multiply(headQ);
     fov = innerWidth < innerHeight ? 80 : 70;
@@ -1179,7 +1186,7 @@ function hud(dt) {
   $('strain').classList.toggle('bad', me.stress > 0.75);
   if (touch) $('tthr').value = me.throttle;
   // the enemy you are looking at: the one nearest the middle of the view, unless you are holding Look
-  const foes = run.b.planes.filter(p => p.side !== me.side && !p.crashed && dist(p.pos, me.pos) < 3200);
+  const foes = run.b.planes.filter(p => p.side !== me.side && !p.crashed && dist(p.pos, me.pos) < 3200 && (!run.raid || run.sees(p)));
   if (!foe || foe.out || !foes.includes(foe) || !lookFoe) {
     let low = 1e9,
       f = null;
@@ -1207,7 +1214,8 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   const T = run.target;
-  if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
+  if (T && run.order && !run.close)
+    mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
   for (; i < marks.length; i++) marks[i].hidden = true;
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
@@ -1264,6 +1272,7 @@ const SAY = {
       voss: 'Two S.E.5as below you. More are coming.',
       last: 'The Camel ahead of you, low. Do not follow him too far.',
     })[run.id],
+  Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
   Free: () =>
     touch
       ? 'Throttle to full, keep straight, then pull back gently.'
@@ -1765,8 +1774,12 @@ const go = (kind, make) => {
   };
   again();
 };
+const FLOWN = $('tmoved').textContent,
+  MOVED =
+    'It did not happen here. We fly it behind the British lines near Arras, because that is the ground we have. The men, the machines and the order of events are real; the searchlights, the guns and the exact courses are ours.',
+  MADE_UP = 'This raid is made up from how such nights usually went. Nobody in it is a real person.';
 let tale = null;
-for (const [id, f] of Object.entries(FAMOUS)) {
+for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS })) {
   const b = el('button', f.title);
   b.textContent = '';
   b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
@@ -1776,13 +1789,14 @@ for (const [id, f] of Object.entries(FAMOUS)) {
     set($('ttitle'), f.title);
     set($('ttext'), f.brief);
     set($('tmine'), f.mine);
+    set($('tmoved'), RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
     show('tale');
     music.card('tale');
     $('tfly').focus();
   };
-  $('tales').append(b);
+  $(RAIDS[id] ? 'raids' : 'tales').append(b);
 }
-$('tfly').onclick = () => go('famous', () => new Famous(tale));
+$('tfly').onclick = () => go('famous', () => (RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
@@ -2258,6 +2272,7 @@ function frame(now) {
             .dot(v),
         };
       })
+      .concat(giants.heard(cam.position, me))
       .filter(o => o.d < 1500)
       .sort((a, b) => a.d - b.d);
     sound.tick(me, film && !run.playing, all.slice(0, 4), view === 0, {
@@ -2298,6 +2313,7 @@ function frame(now) {
   specs = a;
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
+  giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
 }
 dress.light = sky.mirror();
 sky.grade(opt.detail);
@@ -2666,6 +2682,18 @@ window.atl = {
   ending,
   opt,
   Pilot,
+  raid: id => {
+    go('famous', () => new Raid(id));
+    paused = true;
+  },
+  seatNow: () => {
+    view = 0;
+    place(me, 0.001, true);
+    for (let i = 0; i < 40; i++) camera(0.1);
+  },
+  get giants() {
+    return giants;
+  },
   west,
   skip: (secs, hand = () => {}) => {
     const m = mode;
