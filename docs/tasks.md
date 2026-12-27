@@ -25,7 +25,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 
 - [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
-- [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. Not yet measured on the RTX 4090.
+- [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. The look was redone the same day (`scraps.js`, `scars.js`, new fire and smoke in `fx.js`, wings that bend and wrecks that crush in `wounds.js`); the new look has not yet been measured on the RTX 4090.
 
 
 ## Only Marc-Andre can answer
