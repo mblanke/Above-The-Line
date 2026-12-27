@@ -11,6 +11,17 @@ const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.122, 1.297], d
 const cast = theirs => ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['aldous', 'dirk', 'bern', 'carl', 'emil'] : ['carl', 'emil', 'dirk', 'aldous', 'bern'] });
 export const ready = theirs => { const c = cast(theirs); return Promise.all([load([c.kit], [c.me, c.co], [0]), load([c.kit, c.crew], c.men, [1])]); };
 
+const DEG = Math.PI / 180;
+// How one man of the line stands: the officers to attention, the mechanics at ease, no two quite alike. Most watch what is going on in front of them, one or two do not
+function bearing(f, i, pilot, n) {
+  const r = k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }, wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5;
+  const slack = pilot ? .35 : 1, side = r(1) < .5 ? -1 : 1, J = f.plan.B.J, foot = o => J[f.id('foot' + (o ? '.L' : '.R'))].clone(), apart = pilot ? .012 : .025 + r(2) * .045; f.move.set(side * .018 * slack * r(3), -apart * apart * .55 - .001, 0);
+  for (const o of [0, 1]) { const to = foot(o); to.x += (o ? 1 : -1) * apart; to.z += (o ? 1 : -1) * (r(4) - .5) * .07 * slack; f.leg(o, to, { toe: 6 + r(5 + o) * 14 * slack, knee: V((o ? 1 : -1) * .18, 0, 1) }); }
+  f.lean(-1 + (r(7) - .5) * 5 * slack, -side * 1.6 * slack * r(8), (r(9) - .5) * 9 * slack);
+  if (!pilot && r(10) < .62) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * .035, .955 + (o ? .02 : 0), -.175), { pole: V((o ? 1 : -1) * 1, -.25, -.45), fingers: V((o ? -1 : 1) * .8, -.55, -.12), palm: V(0, .1, -1), grip: 'clasp' });
+  const to = Math.atan2(3.7 - n * .92, 3.9) / DEG, away = r(11) > .8; f.look(away ? (r(12) - .5) * 40 : to * (pilot ? .35 : .55) + (r(12) - .5) * 9, (r(13) - .6) * 7, (r(14) - .5) * 7 * slack);
+}
+
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
   constructor(w, { at, award, theirs, mine, lead, before = [] }) {
@@ -27,7 +38,7 @@ export class Ceremony {
     const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1 }); wings(co, ...BADGE[side]); if (theirs) { atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else { stars(co, 1, 3); stars(co, -1, 3); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
-    this.men = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[(i * 3 + 1 + row) % 5], lod: 1, tall: .955 + (i * 7 % 5) * .016 }); if (pilot) wings(f, ...BADGE[side]); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); f.group.position.y -= .004; f.look((i * 11 % 7 - 3) * 2.2, (i * 5 % 4 - 1.5) * 1.6); f.apply(); this.men.push(f); }
+    this.men = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[(i * 3 + 1 + row) % 5], lod: 1, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9] }); if (pilot) wings(f, ...BADGE[side]); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); f.group.position.y -= .004; bearing(f, i, pilot, n); f.apply(); this.men.push(f); }
     g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== w.env) { m.envMap = w.env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };

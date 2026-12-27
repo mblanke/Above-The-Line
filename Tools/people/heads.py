@@ -204,7 +204,7 @@ def main() -> None:
             sel = [i for i, q2 in enumerate(fs) if not inside[q2].all()]
             fs, ts = [fs[i] for i in sel], [ts[i] for i in sel]
             pull = np.clip((u[:, 1] + 0.05) / 0.05, 0, 1)[:, None]  # pressed flat by the cap
-            rad = np.hypot(u[:, 0] / (CAP[0] * 0.985), u[:, 2] / (CAP[1] * 0.985))
+            rad = np.hypot(u[:, 0] / (CAP[0] * 0.955), u[:, 2] / (CAP[1] * 0.955))
             rad *= 1 + 0.06 * np.clip((u[:, 1] - 0.004) / 0.03, 0, 1)
             k = np.where(rad > 1, 1 / rad, 1)
             u2 = u.copy()
@@ -213,6 +213,15 @@ def main() -> None:
             g["p"] = u2 @ TILT.T + HEAD
         pp, qq, uu, ww = split(g["p"], fs, g["uv"].astype(float), ts, g["b"])
         parts.append({"m": kind, "p": pp, "f": qq, "uv": uu, "w": ww})
+    for q2 in parts:  # the skull stays inside its hair, and both inside the band of the cap
+        if q2["m"] == "face":
+            q2["p0"] = q2["p"].copy()  # as it grew: the hair takes its light from this
+            u = (q2["p"] - HEAD) @ TILT
+            back = np.clip((-u[:, 2] - 0.02) / 0.025, 0, 1) * np.clip((u[:, 1] + 0.055) / 0.04, 0, 1)
+            pull = np.maximum(back, np.clip((u[:, 1] + 0.002) / 0.012, 0, 1))
+            rad = np.hypot(u[:, 0] / (CAP[0] * 0.915), u[:, 2] / (CAP[1] * 0.915))
+            u[:, [0, 2]] *= (1 - pull * (1 - np.where(rad > 1, 1 / np.maximum(rad, 1e-6), 1)))[:, None]
+            q2["p"] = u @ TILT.T + HEAD
     if look.get("lip"):
         nrm = np.zeros_like(p)
         tri = np.array(q)

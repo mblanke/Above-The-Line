@@ -166,6 +166,8 @@ def share(src: list[dict], want: int, lod: int) -> list[dict]:
     have = np.array([len(q["t"]) for q in src])
     # small pieces keep more for their size; hands most of all
     need = area ** (0.55 if lod == 0 else 0.7 if lod == 1 else 0.85) * np.array([{"skin": 2.4, "face": 1.6, "black": 3, "silver": 3, "red": 3, "brass": 1.6, "button": 1.6}.get(q["m"], 1) for q in src])
+    if lod == 0:  # buttons stay round: the camera comes within a hand's breadth
+        need[[q["m"] == "button" for q in src]] *= 1e4
     give = np.zeros(len(src))
     left = want
     open_ = np.ones(len(src), bool)
@@ -410,9 +412,13 @@ def face(root: Path, work: Path, out: Path, name: str) -> None:
             n = s[inv] / (np.linalg.norm(s[inv], axis=1, keepdims=True) + 1e-12)
         o = shade(p, n, tree, 0.05, 20)[0] if k == "face" else np.full(len(p), 0.9)
         if k in ("hair", "brow", "lash", "whisker"):  # hairs take the light of the skin they grow from
-            fn = normals(f0["p"], tris(f0["f"]))
-            i = cKDTree(f0["p"]).query(p)[1]
-            n = fn[i] * (0.75 if k != "hair" else 0.45) + n * np.sign((n * fn[i]).sum(1, keepdims=True) + 1e-9) * (0.25 if k != "hair" else 0.55)
+            fn = normals(f0["p0"], tris(f0["f"]))
+            i = cKDTree(f0["p0"]).query(p)[1]
+            grow = fn[i]
+            if k == "hair":  # the folds of the ear would darken what lies beside it
+                grow = p - [0, 1.64, 0.04]
+                grow /= np.linalg.norm(grow, axis=1, keepdims=True)
+            n = grow * (0.75 if k != "hair" else 0.6) + n * np.sign((n * grow).sum(1, keepdims=True) + 1e-9) * (0.25 if k != "hair" else 0.4)
             n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
         x, y, w, hh = ATLAS[k]
         uv = np.full((len(p), 2), 0.5) if k == "whisker" else np.clip(q["uv"], 0.001, 0.999)
