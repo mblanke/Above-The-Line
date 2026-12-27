@@ -1,0 +1,47 @@
+# Builds the Windows installer on a real Windows machine, installs it, and flies the installed game with no internet.
+# The machine has no graphics card, so this says nothing about speed.
+name: Windows app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['App/**', '.github/workflows/windows-app.yml']
+  push:
+    branches: [main]
+    paths: ['App/**', 'Prototype/game/**']
+permissions:
+  contents: read
+concurrency:
+  group: windows-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Install it, as a player would
+        run: |
+          $setup = (Get-ChildItem out/AboveTheLines-Setup-*.exe).FullName
+          $p = Start-Process $setup -ArgumentList '/S', "/D=$env:RUNNER_TEMP\AboveTheLines" -Wait -PassThru
+          if ($p.ExitCode) { exit $p.ExitCode }
+          Get-ChildItem "$env:RUNNER_TEMP\AboveTheLines" | Select-Object Name, Length
+      - name: Start it, fly it, restart it
+        run: node test/app.cjs out/test "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe"
+        env:
+          ATL_SOFTWARE: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AboveTheLines
+          path: |
+            App/out/AboveTheLines-Setup-*.exe
+            App/out/test/*.png
