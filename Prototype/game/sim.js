@@ -1074,8 +1074,9 @@ export class Aircraft {
 export const TWIN = { n: 2, y: 0.18, z: -0.55, x: 1.6, rate: 0.06, up: -5 };
 // Slope, up from the nose, of the line from an eye this high to where the bullets are at 120 m. The sight is built on it.
 export function sightline(type, eye, R = 120) {
-  const g = TYPES[type].gun || TWIN,
-    t = ((1 - Math.exp((-0.55 * R) / 745)) / 0.55) * 1.045;
+  const g = TYPES[type].gun || TWIN;
+  if (g.elev) return Math.tan(g.elev);
+  const t = ((1 - Math.exp((-0.55 * R) / 745)) / 0.55) * 1.045;
   return (-g.z - g.up * t - (G * t * t) / 2 - eye) / R;
 }
 
@@ -1100,9 +1101,10 @@ export class Guns {
       return false;
     }
     const s = ac.rounds % 2 ? g.y : -g.y,
-      j = () => (this.rand() - 0.5) * 0.007;
+      j = () => (this.rand() - 0.5) * 0.007,
+      E = g.elev || 0; // elev: how far above the nose the gun points
     const m = toWorld(ac.q, [g.x, s, g.z]),
-      d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 + g.up]);
+      d = toWorld(ac.q, [745 * Math.cos(E), j() * 745 - s * 3, j() * 745 + g.up - 745 * Math.sin(E)]);
     this.shoot(
       m.map((k, i) => k + ac.pos[i]),
       d.map((k, i) => k + ac.v[i]),
@@ -1145,6 +1147,17 @@ export class Guns {
       b.life -= dt;
       for (const ac of planes) {
         if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
+        if (ac.struck) {
+          const p = [ac.local(a), ac.local(b.p)],
+            z = ac.struck(...p, b.by, this.rand);
+          if (z) {
+            b.life = 0;
+            b.by.hitsMade++;
+            hit?.(ac, b.p, z !== 'wing', p, z);
+            break;
+          }
+          continue;
+        } // big machines say for themselves where they are hit (raiders.js)
         const u = ac.local(a),
           w = ac.local(b.p),
           B = ac.t.big || 1;
@@ -1240,6 +1253,7 @@ export class Pilot {
     s.yaw = 0;
   }
   think(foe, dt, floor = 0) {
+    const bulk = Math.max(1, (foe.t?.big || 1) * 0.7); // a heavy bomber is wide: turn away and slow down sooner
     const a = this.ac,
       s = a.stick;
     a.throttle = 1;
@@ -1255,7 +1269,7 @@ export class Pilot {
       this.jink = this.rand() < 0.34 - 0.28 * this.skill ? -this.jink : this.jink;
       const e = (1 - this.skill) * 0.085;
       this.aim = [(this.rand() - 0.5) * e, (this.rand() - 0.5) * e];
-      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 && rel[0] > 0 ? 'break' : 'attack';
+      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 * bulk && rel[0] > 0 ? 'break' : 'attack';
     }
     if (foe !== this.on || R > 330) {
       this.close = false;
@@ -1320,7 +1334,8 @@ export class Pilot {
         g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - 0.5) < 2.6 + (1 - this.skill) * 2 + R * 0.006;
       if (off > 0.14) s.yaw = 0;
-      if (R < 60 + 90 * this.skill && a.speed > foe.speed + (foe.t?.gunner ? R * 0.06 : 2)) a.throttle = 0.25;
+      if (R < (60 + 90 * this.skill) * bulk && a.speed > foe.speed + (foe.t?.gunner || bulk > 1 ? (R - 45 * (bulk - 1)) * 0.06 : 2))
+        a.throttle = 0.25;
     }
     // a good pilot spends speed only when it buys a shot
     if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, 0.65));

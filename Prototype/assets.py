@@ -28,6 +28,11 @@ USED = {
     "fokker_e3": "fokker_e3",
     "lvg": "lvg_c2",
     "morane": "morane_p",
+    "gotha": "gotha_g5",
+    "staaken": "staaken_r6",
+    "sl11": "schutte_lanz_e_class",
+    "l31": "zeppelin_r_class",
+    "be2c_night": "raf_be2c",
     "balloon": "drachen_balloon",
     "caquot": "caquot_balloon",
 }
@@ -41,6 +46,8 @@ french["livery"]["marking"] = "roundel_fr"
 french["livery"].pop("fuselage_mark", None)
 french["armament"] = "1 x synchronised Vickers .303"
 french["guns"] = [{"x": 1.5, "y": 0, "z": 0.5}]
+# The night fighter was flown alone, with the front seat faired over and one Lewis on a fixed upward mounting. Where exactly it sat is an estimate
+specs["be2c_night"] |= {"crew": 1, "cockpits": specs["be2c_night"]["cockpits"][1:], "guns": [{"x": 2.62, "z": 1.02, "kind": "lewis", "elev": 50}]}
 # The British flew Caquots too
 specs["caquot"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.

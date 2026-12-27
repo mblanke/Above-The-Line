@@ -60,6 +60,8 @@ export const FITS = {
   fokker_e3: { tag: 'generated', src: ['dr1rep'], tube: true, stick: 'hgrip', mix: true, low: 'floor', dials: [D(um, -.12, .02, .05), D({ ...hm, slung: true }, .13, .02, .046)] },
   lvg: { tag: 'generated', src: ['d5390'], tube: true, stick: 'horns', pump: true, low: 'right', dials: [D(um, .06, .025, .054), D({ ...hm, slung: true }, -.07, .02, .046), D(ltr, .175, .012, .036)] },
 };
+// The same board as the day machine, with a clock where the pilot of a three-hour patrol wants it: no drawing of the night version has been found (generated)
+FITS.be2c_night = { ...FITS.be2c, dials: [FITS.be2c.dials[2], ...FITS.be2c.dials.slice(0, 2), ...FITS.be2c.dials.slice(3)].map((d, i) => ({ ...d, r: d.r * (i ? 1 : 1.06) })) };
 export const cockpitSources = type => (FITS[type]?.src || ['none']).map(k => SRC[k]);
 
 // ---------- readings ----------

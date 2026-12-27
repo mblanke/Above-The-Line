@@ -129,15 +129,18 @@ export function dress(proto, spec) {
       r2 = ring.clone(),
       bead = new THREE.Mesh(new THREE.SphereGeometry(0.007), black);
     r2.scale.setScalar(0.35);
-    ring.position.set(0, e.y + slope * 1.15, e.z - 1.15);
+    const near = slope > 0.5 ? 0.55 : 1; // the sights of a gun that points upwards ride on the gun itself, over your head
+    ring.position.set(0, e.y + slope * 1.15 * near, e.z - 1.15 * near);
     r2.position.copy(ring.position);
-    bead.position.set(0, e.y + slope * 1.8, e.z - 1.8);
+    bead.position.set(0, e.y + slope * 1.8 * near, e.z - 1.8 * near);
+    if (near < 1) for (const q of [ring, r2]) q.rotation.x = Math.atan(slope);
     const post = (z, y) => {
       const q = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.3), black);
       q.position.set(0, y - 0.15, z);
       return q;
     };
-    g.add(ring, r2, bead, post(e.z - 1.15, ring.position.y - 0.055), post(e.z - 1.8, bead.position.y));
+    g.add(ring, r2, bead);
+    if (near === 1) g.add(post(e.z - 1.15, ring.position.y - 0.055), post(e.z - 1.8, bead.position.y));
   };
   out.update = (ac, dt, full, far = 0) => {
     for (const q of guns) q.update(ac, dt, full, far);

@@ -4,11 +4,11 @@
 //   generated     typical work of that month, not a recorded flight
 import { Battle, Balloon, air, own, front, ground, dist } from './battle.js';
 import { town } from './country.js';
+import { Weather } from './weather.js';
 import { TYPES } from './sim.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, place } from './command.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
-import { Weather } from './weather.js';
 
 export const SOURCES = {
   scott: ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'],
