@@ -1,0 +1,54 @@
+// The career's screens: a page between the parts of the war, and the desk where you give orders. The rules are in command.js.
+import { Mission, fresh } from './campaign.js';
+import { COMMAND, HEIGHTS, LEAD, ORDERS, SECOND, errand, flown, muster, partOf, place, plan, pool, refill, report, DEPUTY, standing, tally, wanted } from './command.js';
+
+const HTML = `<section class="card wide" id="office" hidden><div class="typed"><p class="unit"><b id="ohead"></b><span id="owhen"></span></p><p class="note" id="ohelp"></p><div class="men" id="omen"></div></div><div><fieldset id="oheight"><legend>Height</legend></fieldset><fieldset id="oorders"><legend>Orders to your flight</legend></fieldset><fieldset id="osecond"><legend>The second flight</legend></fieldset><p class="note" id="osay" role="status"></p><p id="owing"></p><div class="row"><button class="go" id="ofly">Take off</button><button id="ostay">Stay down today</button><button id="oback">Back</button></div></div></section>
+<section class="card" id="chapter" hidden><p class="when" id="chwhen"></p><h2 id="chhead"></h2><p id="chtext"></p><p class="note" id="chnote"></p><div class="row"><button class="go" id="chgo">Go on</button><button class="home">Menu</button></div></section>`;
+const START = `<fieldset id="startat"><legend>Start in</legend></fieldset><fieldset id="startas"><legend>Arrive as</legend></fieldset>`;
+
+// g: what the game lends us: $, el, show, camp(), war(), save(), fly(plan), debrief(result), ease(), names of aircraft
+export function career(g) {
+  const { $, el, show } = g, C = g.camp, S = g.war; $('brief').insertAdjacentHTML('beforebegin', HTML); $('whobox').insertAdjacentHTML('beforeend', START); let P = null, busy = 0; const from = { at: 0, as: 0 };
+  const radios = (box, name, list, value, pick) => { const l = $(box).querySelector('legend'); $(box).replaceChildren(l, ...list.map(([v, text, off]) => { const L = el('label'), i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.disabled = !!off; i.onchange = () => pick(v); L.append(i, el('span', text)); return L; })); };
+  const TITLES = () => ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
+  // ---------- starting ----------
+  function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at]), from.as, v => from.as = v); }
+  function begin(name) { const s = fresh(name), at = place(C(), C().parts[from.at].start); s.day = from.as === 2 ? Math.max(at, place(C(), C().vacancy)) : at; s.rank = from.as ? from.as + 1 : 0; s.rep = from.as === 2 ? 6 : 0; s.read = from.at ? from.at - 1 : 0; from.at = from.as = 0; return s; }
+  // ---------- between the parts of the war ----------
+  function chapter(then) {
+    const s = S(), k = partOf(C(), s.day), p = C().parts[k]; if (!p.text || (s.read || 0) >= k) return false; const ride = C().missions[s.day].ride || C().type; s.read = k; $('chwhen').textContent = p.when; $('chhead').textContent = p.title; $('chtext').textContent = p.text; $('chnote').textContent = `You fly the ${g.name(ride)}. The ground and the front line are still those of April 1917.`; show('chapter'); $('chgo').onclick = () => { g.save(); then(); }; $('chgo').focus(); return true;
+  }
+  // ---------- the desk ----------
+  const wide = () => S().rank >= COMMAND, say = t => $('osay').textContent = t;
+  function office() { const s = S(); muster(s, C()); g.save(); P = plan(s, C()); draw(); say(HEIGHTS[P.height][1]); show('office'); $('ofly').focus(); if (!s.pending) return; hold(true);
+    second((t, home) => { if (!home) return say(t); hold(false); P.men = P.men.filter(m => !s.lost[m]); refill(s, C(), P); draw(); say(t || HEIGHTS[P.height][1]); $('ofly').focus(); }); }
+  function draw() {
+    const s = S(), d = C().missions[s.day], all = pool(s, C()), mine = all.filter(m => P.men.includes(m.name)), rest = all.filter(m => !P.men.includes(m.name)), at = document.activeElement?.dataset?.man;
+    $('owhen').textContent = `${d.date}. ${d.title}`; $('ohead').textContent = wide() ? `Your ${C().side === 'A' ? 'squadron' : 'Staffel'}` : `Your ${C().side === 'A' ? 'flight' : 'Kette'}`; $('ohelp').textContent = `Pick up to ${P.seats} to fly with you. The bar is how good a man is. ${wide() ? 'Three flights without a rest and it shows.' : 'Leave a tired man behind and he recovers.'}`;
+    $('omen').replaceChildren(...[...mine, ...rest].map(m => { const on = P.men.includes(m.name), two = P.away.includes(m.name), b = el('button', null, two ? 'two' : ''), bar = el('i'), fill = el('b'); fill.style.width = `${Math.round(m.skill * 100)}%`; bar.append(fill); b.type = 'button'; b.dataset.man = m.name; b.setAttribute('aria-pressed', on); b.append(el('span', on ? '✓' : ''), el('span', m.name), bar, el('small', on && m.worn ? 'Worn out' : on ? 'With you' : two ? 'Second flight' : m.worn ? 'Worn out' : m.tired ? 'Tired' : 'Resting')); b.setAttribute('aria-label', `${m.name}, ${on ? 'with you' : two ? 'second flight' : 'not flying'}${m.worn ? ', worn out' : ''}`); b.onclick = () => { if (on) P.men = P.men.filter(n => n !== m.name); else if (P.men.length < P.seats) P.men.push(m.name); else return say(`You have ${P.seats} places. Leave somebody behind first.`); refill(s, C(), P); say(m.worn && !on ? `${m.name} has flown ${m.tired} times without a rest. His hands shake.` : ''); draw(); }; return b; }));
+    if (at) [...$('omen').children].find(b => b.dataset.man === at)?.focus({ preventScroll: true });
+    const pick = (key, set) => v => { P[key] = v; if (key === 'second') { refill(s, C(), P); draw(); } say(set[v][1]); $(`o${key}`).querySelector('input:checked')?.focus({ preventScroll: true }); }, opts = set => Object.entries(set).map(([k, [t]]) => [k, t]);
+    radios('oheight', 'oheight', opts(HEIGHTS), P.height, pick('height', HEIGHTS)); radios('oorders', 'oorders', opts(ORDERS), P.orders, pick('orders', ORDERS)); $('osecond').hidden = $('ostay').hidden = !wide(); if (wide()) radios('osecond', 'osecond', opts(SECOND), P.second, pick('second', SECOND)); $('ostay').disabled = !P.men.length;
+    $('owing').textContent = wide() ? `${standing(s, C())}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().side === 'A' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
+  }
+  $('oback').onclick = () => g.brief(); $('ofly').onclick = () => { if (!busy) { P.skill = skills(); g.fly(P); } };
+  const skills = () => Object.fromEntries(pool(S(), C()).map(m => [m.name, m.skill]));
+  // Flies something in the background, a few milliseconds at a time
+  function away(job, done, tell) { const id = ++busy; const turn = () => { if (id !== busy) return; const t = performance.now(); let q; do q = job.next(); while (!q.done && performance.now() - t < 14); if (q.done) { busy = 0; done(q.value); } else { tell?.(q.value); setTimeout(turn, 4); } }; setTimeout(turn, 30); }
+  $('ostay').onclick = () => { if (busy) return; const s = S(), [leader, ...men] = P.men; P.skill = skills(); hold(true); away(flown(Mission, C().missions[s.day], C(), { leader, men, skill: P.skill, lost: s.lost, ease: g.ease() * DEPUTY, seed: seed(s), orders: P.orders }), r => { free(); g.debrief({ ...r, absent: true, claims: r.claims }); }, t => say(`${leader} has taken them out. You wait on the grass. ${Math.floor(t / 60)} minutes gone.`)); };
+  const hold = on => { for (const b of ['ofly', 'ostay', 'oback']) $(b).disabled = on; }, free = () => hold(false), seed = s => s.day * 97 + s.flights * 13 + s.name.length + 5;
+  // Leaving a screen stops whatever was being flown for it
+  function stop() { busy = 0; free(); }
+  // ---------- afterwards ----------
+  // Call right after settle(). Tired men, losses, and a second flight that comes home a moment later
+  function after(r, before) {
+    const s = S(), led = before.rank >= LEAD && P, d = C().missions[before.day], mine = r.absent ? P.men : led ? P.men : d.flight.filter(m => !before.lost.includes(m)), two = before.rank >= COMMAND && P; tally(s, C(), mine, r.lost, two ? P.away : []); s.pending = two ? { kind: P.second, asked: before.asked, men: P.away, skill: P.skill || {}, day: before.day, seed: seed(s) } : null; P = null; muster(s, C()); g.save();
+  }
+  // Finishes the second flight and hands over one line about it. Safe to call again after a reload
+  function second(tell) {
+    const s = S(), q = s?.pending; if (!q) return tell(''); const end = two => { if (S() !== s || s.pending !== q) return; const text = report(s, C(), q.kind, q.asked, two); s.pending = null; muster(s, C()); g.save(); tell(text, true); }; if (q.men.length < 2) return end(null); const [leader, ...men] = q.men; tell(`${leader}'s flight is not back yet.`);
+    away(flown(Mission, errand(C(), q.day, q.kind), C(), { leader, men, skill: q.skill, ease: g.ease(), seed: q.seed }), end);
+  }
+  const mark = () => { const s = S(); return { rank: s.rank, day: s.day, lost: Object.keys(s.lost), asked: s.rank >= COMMAND ? wanted(s, C()) : null }; };
+  return { begin, chapter, office, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
+}

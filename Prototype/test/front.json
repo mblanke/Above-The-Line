@@ -1,0 +1,7 @@
+{
+ "trench": { "at": [3000, -1010, 142], "bearing": 350, "pitch": -24, "war": 1, "weather": { "cover": 0.35 } },
+ "bays": { "at": [3000, -1100, 290], "bearing": 20, "pitch": -55, "war": 1, "weather": { "cover": 0.3 } },
+ "gunpits": { "at": [2100, -2832, 121], "bearing": 12, "pitch": -14, "war": 1, "weather": { "cover": 0.3 } },
+ "easter": { "at": [1500, -1500, 700], "bearing": 60, "pitch": -15, "war": 1, "date": "9 April 1917", "weather": { "hour": "early", "cover": 0.6 } },
+ "lines": { "at": [3000, -2600, 700], "bearing": 50, "pitch": -16, "war": 1, "weather": { "cover": 0.3 } }
+}
