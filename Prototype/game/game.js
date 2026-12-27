@@ -425,7 +425,7 @@ class Show {
 }
 
 // Setting up a flight takes a second or two of work that stops the picture. It is done behind a black page that says where you are going, and the page goes when everything is ready to be drawn.
-// A click made by a script (the tests do that) gets its flight at once, without the page
+// Only a real click or key gets the page. A flight started by a script (the tests do that) begins at once
 let behind = 0; // 0: nothing hidden; 1: at work; 2 and up: pictures drawn behind the page
 const curtain = (line = '') => {
   const c = $('curtain');
@@ -434,7 +434,7 @@ const curtain = (line = '') => {
 };
 async function prepare(line, begin) {
   if (behind) return;
-  if (window.event && !window.event.isTrusted) return begin();
+  if (!window.event?.isTrusted) return begin();
   behind = 1;
   curtain(line);
   run.b.t = 0;
