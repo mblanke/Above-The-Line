@@ -23,6 +23,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **11. Mission recorder**, as in the 1990 game: `Prototype/game/recorder.js`, tested by `test/recorder.test.mjs` and `test/film.cjs`.
 - [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
+- [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
 
 ## Only Marc-Andre can answer
 - How does it fly? What felt wrong goes in `docs/feel-log.md`.

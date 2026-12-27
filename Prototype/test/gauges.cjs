@@ -9,7 +9,7 @@ const root = path.join(__dirname, '../game'), out = process.argv[2] || '.', thre
     await p.route('**/cdn.jsdelivr.net/**', r => { const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js'); r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) }); }); await p.route('**/fonts.g*/**', r => r.abort());
     
     await p.goto(`http://localhost:${srv.address().port}/?ground=4`); await p.waitForSelector('body.ready');
-    for (const type of ['nieuport','albatros_d3','camel','albatros','dr1','se5a']) { await p.evaluate(t => { window.atl.opt.mine = t; document.getElementById('duel').click(); document.getElementById('keys').style.display = 'none'; }, type); await p.waitForTimeout(2500); await p.screenshot({ path: `${out}/gauges_${type}_0.png` });
+    for (const type of ['nieuport','albatros_d3','camel','albatros','dr1','se5a','d7']) { await p.evaluate(t => { window.atl.opt.mine = t; document.getElementById('duel').click(); document.getElementById('keys').style.display = 'none'; }, type); await p.waitForTimeout(2500); await p.screenshot({ path: `${out}/gauges_${type}_0.png` });
       await p.evaluate(() => { const m = window.atl.me; m.rpm = 700; m.throttle = .2; m.pos[2] -= 900; m.v = m.v.map(x => x * .7); m.q = [0.7,0,0,0.7]; }); await p.waitForTimeout(6000); await p.screenshot({ path: `${out}/gauges_${type}_1.png` }); console.log(type, errs); }
     await p.close(); } await b.close(); srv.close(); process.exit(bad);
 })().catch(e => { console.error(e); process.exit(1); });

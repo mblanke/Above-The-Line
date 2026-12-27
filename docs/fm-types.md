@@ -10,9 +10,19 @@ Each type was tuned until the flight model matched the speed and climb below. Ha
 | SPAD VII | 705 kg | 150 hp | 193 km/h at sea level | 2,000 m in 6 min 40 s | https://en.wikipedia.org/wiki/SPAD_S.VII |
 | Sopwith 1½ Strutter | 975 kg | 130 hp | 160 km/h at 1,981 m | 1,981 m in 9 min 10 s | https://en.wikipedia.org/wiki/Sopwith_1%C2%BD_Strutter |
 | Fokker Dr.I | 586 kg | 110 hp | 180 km/h at 2,600 m | 5.7 m/s (1,000 m in 2 min 55 s) | https://en.wikipedia.org/wiki/Fokker_Dr.I |
-| S.E.5a | 880 kg | 200 hp | 222 km/h at sea level (height not stated) | 3,000 m in 11 min (estimate) | https://en.wikipedia.org/wiki/Royal_Aircraft_Factory_S.E.5 |
+| S.E.5a | 880 kg | 200 hp | 217 km/h at sea level, 203 km/h at 3,048 m | 3,048 m in 10 min 20 s to 13 min 15 s | sea level and faster climb: Mason; at height and slower climb: Green and Swanborough; both via https://flyingmachines.ru/Site2/Crafts/Craft25441.htm |
+| Fokker D.VII (Mercedes) | 880 kg | 170 to 180 hp | 189 km/h at sea level | 1,000 m in 3 min to 4 min 15 s; 3,000 m in 13 min 49 s | weight: https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/198094/fokker-d-vii/ ; speed: Herris, https://flyingmachines.ru/Site2/Arts/Art62253.htm ; climb: Flugsport 1919 via https://en.wikipedia.org/wiki/Fokker_D7 |
 | D.H.2 | 654 kg | 100 hp | 150 km/h at sea level | 3,000 m in 24 min 45 s | https://en.wikipedia.org/wiki/Airco_DH.2 |
 | Albatros D.II | 888 kg | 160 hp | 170 km/h | 2,000 m in about 9 min (estimate) | speed: https://en.wikipedia.org/wiki/Albatros_D.II |
 | Bristol F.2A | 1,240 kg (estimate) | 190 hp | 177 km/h (estimate) | 1,830 m in 14 min 30 s (estimate) | engine and numbers built: https://en.wikipedia.org/wiki/Bristol_F.2_Fighter |
 
 Two-seaters fly to their work at a cruise of about 120 km/h, which is an estimate too.
+
+## S.E.5a and Fokker D.VII, December 2026
+
+Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea level, 206 km/h at 3,048 m, 3,048 m in 674 s. D.VII 190 km/h at sea level, 3,000 m in 809 s, 1,000 m in 200 s.
+
+- The sources disagree on the Mercedes D.VII. Herris's table gives 3,000 m in 11 min, but its climb figures are the same as those of the V 11 prototype, so the 1919 figures are used. No game figure is taken from the BMW version, which climbed far better.
+- Against the 1919 figures the D.VII is close from 3,000 m up (4,000 m in 1,332 s against 1,368; 5,000 m in 2,379 s against 2,285) and climbs too fast below that (1,000 m in 200 s against 255, though Herris gives 180).
+- S.E.5a guns: Vickers with 400 rounds, Lewis with one drum on the gun and three in the cockpit (King, *Armament of British Aircraft*, via https://flyingmachines.ru/Site2/Crafts/Craft25441.htm). Both fire on one trigger. Estimated: both guns' rate of fire, the 5 seconds to change a drum, and that the Lewis is set to cross the sight line at 120 m. Lewis jams are not modelled.
+- D.VII strength: the prototype's wing failed at about 10.5 times its load in February 1918 (Weyl, via https://flyingmachines.ru/Site2/Crafts/Craft25495.htm). The game's limit of 8 is an estimate below that, for a service machine.

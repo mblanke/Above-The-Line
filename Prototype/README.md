@@ -27,6 +27,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `game/game.js` | Controls, cameras, sound, menus |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
+| `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |
 

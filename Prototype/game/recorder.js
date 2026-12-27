@@ -25,7 +25,7 @@ export class Tape {
     const P = this.planes, B = this.balloons, d = new Float32Array(P.length * F + B.length * Q); let i = 0;
     for (const a of P) {
       const s = a.surf, h = a.hp, m = a.aim || [0, 0, 0], flag = (a.dead ? FLAG.dead : 0) | (a.crashed ? FLAG.crashed : 0) | (a.landed ? FLAG.landed : 0) | (a.burns ? FLAG.burns : 0) | (a.aim ? FLAG.aim : 0);
-      d.set([...a.pos, ...a.q, ...a.v, a.rpm, a.throttle, s.a, s.e, s.r, h.engine, a.fire, a.broken, a.stress, a.rounds, a.drums, a.reload, a.fell || 0, flag, ...m], i); i += F;
+      d.set([...a.pos, ...a.q, ...a.v, a.rpm, a.throttle, s.a, s.e, s.r, h.engine, a.fire, a.broken, a.stress, a.rounds, a.drums, a.reload || a.top?.reload || 0, a.fell || 0, flag, ...m], i); i += F;
     }
     for (const q of B) { d.set([...q.pos, q.burning], i); i += Q; } this.frames.push({ t: this.now, n: P.length, d });
   }
