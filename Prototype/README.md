@@ -51,7 +51,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/rolling.js` | The shapes of troops, horses, wagons, guns, lorries, buses, engines and trucks, at three distances |
 | `game/columns.js` | Draws the traffic, the railway tracks and engine smoke, and what happens when a column is shot at |
 | `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
-| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
+| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py` from photographs by Poly Haven (polyhaven.com, CC0: free for any use); wheat, plough and stubble are grown row by row, because no free photograph has them |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `game/weather.js` | Weather and hour of the day: rules only, no graphics. Clouds, fog and night hide aircraft; ice, wet magnetos, rough air. What is sourced and what is estimated: `docs/weather.md` |

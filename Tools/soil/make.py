@@ -1,10 +1,15 @@
-"""Makes the close-up ground: six tiling pictures, 5 m across, grown blade by blade and clod by clod.
+"""Makes the close-up ground: nine tiling pictures.
 
-Nothing is photographed or copied, so there is no licence to carry. Run: python Tools/soil/make.py
-Writes Prototype/game/ground-skin/: relief.jpg (red, green: slope; blue: brightness) and leaf.jpg (how much is plant, not soil).
-Each holds the layers one above the other: grass, young wheat, plough, stubble, churned mud, chalk.
+Grass, mud, broken earth and the three seen from the air are photographs from Poly Haven (polyhaven.com, CC0: free for any
+use, no credit needed). Wheat, plough and stubble are grown here row by row, over the grain of a photograph.
+Run: python Tools/soil/make.py. Writes Prototype/game/ground-skin/: relief.jpg (red, green: slope; blue: how much is plant,
+not soil) and tone.jpg (colour against the picture's own average; half is average). The layers lie one above the other: grass, wheat,
+plough, stubble, mud, broken earth; then from the air grassland, bare field and churned ground.
 """
 
+import tempfile
+import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +19,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 N, SPAN = 1024, 5.0
 PX = N / SPAN
 rng = np.random.default_rng(1917)
+KEPT = Path(tempfile.gettempdir()) / "ph2k"
 OUT = Path(__file__).parents[2] / "Prototype/game/ground-skin"
 
 
@@ -90,15 +96,6 @@ def rows(gap: float) -> tuple[np.ndarray, np.ndarray]:
     return (x / gap) % 1, np.floor(x / gap)
 
 
-def grass() -> Bed:
-    b, thick = soil(0.05), fbm(7, 5)
-    b.clods(5000, 0.004, 0.015)
-    b.blades(*spots(150000, 0.25 + 0.75 * thick), 0.07, 0.035, 1.0)
-    b.blades(*spots(60000, np.clip(thick * 2 - 0.8, 0, 1)), 0.11, 0.07, 1.0, (0.7, 1.3))
-    b.blades(*spots(9000, 0.3 + 0.7 * fbm(9, 3)), 0.13, 0.06, 0.45, (1.2, 1.7), 1)
-    return b
-
-
 def wheat() -> Bed:
     b = soil(0.03)
     phase, _ = rows(SPAN / 28)
@@ -129,44 +126,68 @@ def stubble() -> Bed:
     return b
 
 
-def mud() -> Bed:
-    lumps = fbm(7, 7, 0.6)
-    b = Bed(lumps**1.3 * 0.24, 0.62 + 0.42 * lumps)
-    b.clods(26000, 0.006, 0.11, (0.72, 1.14), 0.4, np.clip(lumps * 1.6 - 0.2, 0.08, 1))
-    b.blades(*spots(6000, np.clip(fbm(5, 4) * 2.4 - 1.3, 0, 1)), 0.09, 0.04, 0.9, (0.7, 1.1))
-    flat = gaussian_filter(np.percentile(b.h, 22) * np.ones((N, N)), 1)
-    pool = b.h < flat
-    b.h, b.light = np.maximum(b.h, flat), np.where(pool, 0.5, b.light)
-    return b
+def photo(name: str, kind: str) -> np.ndarray:
+    """A picture from Poly Haven (CC0: free for any use). Fetched once and kept out of the repository."""
+    KEPT.mkdir(parents=True, exist_ok=True)
+    f = KEPT / f"{name}_{kind}_2k.jpg"
+    if not f.exists():
+        ask = urllib.request.Request(f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/{name}/{f.name}", headers={"User-Agent": "soil-maker"})
+        with urllib.request.urlopen(ask, timeout=120) as r:
+            f.write_bytes(r.read())
+    return np.asarray(Image.open(f).convert("RGB").resize((N, N), Image.LANCZOS), np.float32) / 255
 
 
-def chalk() -> Bed:
-    b = soil(0.03)
-    b.light += 0.1
-    b.clods(60000, 0.004, 0.05, (0.86, 1.3), 0.45)
-    return b
+def even(c: np.ndarray, broad: float, keep: float, hue: float) -> np.ndarray:
+    """Colour against its own average, 0.5 = average. What is broader than `broad` pixels is held back, or the repeats show."""
+    c = c**2.2
+    wide = np.stack([gaussian_filter(c[..., k], broad, mode="wrap") for k in range(3)], -1)
+    c = c / (wide / wide.mean((0, 1))) ** (1 - keep)
+    c /= c.mean((0, 1))
+    grey = (c @ np.array([0.3, 0.59, 0.11]))[..., None]
+    return (grey + (c - grey) * hue) * 0.5
+
+
+def from_photo(name: str, broad: float = 60, keep: float = 0.25, tilt: float = 1.0, hue: float = 0.7, green: bool = False) -> tuple[np.ndarray, np.ndarray]:
+    c, n = photo(name, "diff"), photo(name, "nor_gl")
+    leaf = np.clip((c[..., 1] - c[..., 0]) * 9 + 0.35, 0, 1) if green else np.zeros((N, N))
+    slope = np.clip((n[..., :2] - 0.5) * tilt + 0.5, 0, 1)
+    return np.concatenate([slope, gaussian_filter(leaf, 0.8, mode="wrap")[..., None]], -1), even(c, broad, keep, hue)
+
+
+def grown(make: Callable[[], Bed], skin: str) -> tuple[np.ndarray, np.ndarray]:
+    """Rows are grown, because no free photograph has them; the earth between them takes its grain from a photograph."""
+    b, (bump, grain) = make(), from_photo(skin)
+    h = gaussian_filter(b.h, 0.7, mode="wrap")
+    hollow = np.clip((h - gaussian_filter(h, 9, mode="wrap")) / 0.035, -1, 1) * 0.3 + np.clip((h - gaussian_filter(h, 40, mode="wrap")) / 0.08, -1, 1) * 0.16
+    light = gaussian_filter(b.light, 0.45, mode="wrap") * (1 + hollow)
+    light /= gaussian_filter(light, 70, mode="wrap") ** 0.8
+    light /= light.mean()
+    leaf = gaussian_filter(b.leaf, 0.6, mode="wrap")
+    dx, dy = ((np.roll(h, -1, a) - np.roll(h, 1, a)) * PX / 2 * (1 - 0.6 * leaf) for a in (1, 0))
+    k = 1 / np.sqrt(1 + dx**2 + dy**2)
+    slope = np.stack([0.5 - dx * k * 0.5, 0.5 + dy * k * 0.5], -1) + (bump[..., :2] - 0.5) * 0.6 * (1 - leaf[..., None])
+    colour = 0.5 * light[..., None] * (1 + (grain * 2 - 1) * 0.8 * (1 - leaf[..., None]))
+    return np.concatenate([slope, leaf[..., None]], -1), colour / colour.mean((0, 1)) * 0.5
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    relief, leaf = [], []
-    for make in (grass, wheat, plough, stubble, mud, chalk):
-        b = make()
-        h = gaussian_filter(b.h, 0.7, mode="wrap")
-        hollow = np.clip((h - gaussian_filter(h, 9, mode="wrap")) / 0.035, -1, 1) * 0.3 + np.clip((h - gaussian_filter(h, 40, mode="wrap")) / 0.08, -1, 1) * 0.16
-        light = gaussian_filter(b.light, 0.45, mode="wrap") * (1 + hollow)
-        light /= gaussian_filter(light, 70, mode="wrap") ** 0.8  # nothing broad may stand out, or the repeats show
-        light *= 0.5 / light.mean()
-        dx, dy = ((np.roll(h, -1, a) - np.roll(h, 1, a)) * PX / 2 for a in (1, 0))
-        soft = 1 - 0.6 * gaussian_filter(b.leaf, 0.6, mode="wrap")
-        dx, dy = dx * soft, dy * soft
-        k = 1 / np.sqrt(1 + dx**2 + dy**2)
-        relief.append(np.stack([0.5 - dx * k * 0.5, 0.5 + dy * k * 0.5, light], -1))
-        leaf.append(gaussian_filter(b.leaf, 0.6, mode="wrap"))
-        print(make.__name__, "leaf", round(float(b.leaf.mean()), 2), "slope", round(float(np.hypot(dx, dy).mean()), 2))
-    for name, layers in (("relief", relief), ("leaf", leaf)):
-        a = (np.clip(np.concatenate(layers), 0, 1) * 255 + 0.5).astype(np.uint8)
-        Image.fromarray(a).save(OUT / f"{name}.jpg", quality=86, subsampling=0)
+    layers = [
+        from_photo("grass_ground", green=True, tilt=1.2),
+        grown(wheat, "farm_soil"),
+        grown(plough, "brown_mud_02"),
+        grown(stubble, "withered_grass"),
+        from_photo("brown_mud_03"),
+        from_photo("brown_mud_02"),
+        # seen from the air: 15 to 20 m across
+        from_photo("aerial_grass_rock", 160, 0.55, 1.5, 0.25),
+        from_photo("dirt_aerial_02", 160, 0.55, 1.5, 0.25),
+        from_photo("aerial_ground_rock", 160, 0.55, 1.5, 0.25),
+    ]
+    for name, part in (("relief", 0), ("tone", 1)):
+        a = (np.clip(np.concatenate([x[part] for x in layers]), 0, 1) * 255 + 0.5).astype(np.uint8)
+        Image.fromarray(a).save(OUT / f"{name}.jpg", quality=84, subsampling=0 if name == "relief" else 2)
+        print(name, a.shape, (OUT / f"{name}.jpg").stat().st_size // 1024, "kB")
 
 
 if __name__ == "__main__":
