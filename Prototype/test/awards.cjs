@@ -11,7 +11,7 @@ const root = path.join(__dirname, '../game'), out = process.argv[2] || '.', thre
   const ids = await p.evaluate(() => [...window.atl.camp().steps, ...window.atl.camp().medals].map(q => q.id)), want = (process.argv[4] || ids.join()).split(','), times = (process.argv[5] || '3,7.6,12,21').split(',').map(Number);
   for (const id of want) {
     await p.evaluate(i => { const C = window.atl.camp(); window.atl.honour([...C.steps, ...C.medals], () => {}, { trial: true, i }); }, ids.indexOf(id)); await p.waitForFunction(() => window.atl.shown, null, { polling: 200 }); await p.evaluate(() => { window.atl.hold = true; });
-    for (const t of times) { await p.evaluate(t => { const A = window.atl, S = A.shown; S.settled = 8; S.t = t; for (let i = 0; i < 9; i++) A.awardFrame(1 / 60); document.getElementById('afade').style.display = 'none'; }, t); await p.waitForTimeout(1000); await p.screenshot({ path: `${out}/${id}_${t}.png` }); }
+    for (const t of times) { await p.evaluate(t => { const A = window.atl, S = A.shown; S.settled = 8; S.t = t; for (let i = 0; i < 9; i++) A.awardFrame(1 / 60); for (const k of ['afade', 'atext', 'ashade']) document.getElementById(k).style.transition = 'none'; }, t); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${id}_${t}.png` }); }
     console.log(id, errs.splice(0).join('\n') || 'no errors');
   }
   await b.close(); srv.close();
