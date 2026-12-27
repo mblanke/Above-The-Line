@@ -18,5 +18,5 @@ Game/Saved/
 Models/out/
 Models/package-lock.json
 __pycache__/
-node_modules/
+node_modules
 Prototype/smoke*.png

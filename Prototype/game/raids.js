@@ -76,7 +76,7 @@ export class Raid {
   // What the marker points at, once you can see it
   get target() { const p = this.her || (this.prey || []).filter(p => !p.out && !p.left && this.b.sees(this.me, p)).sort((a, b) => Math.hypot(a.pos[0] - this.me.pos[0], a.pos[1] - this.me.pos[1]) - Math.hypot(b.pos[0] - this.me.pos[0], b.pos[1] - this.me.pos[1]))[0]; return p && !p.crashed ? p.pos : null; }
   get foesLeft() { return [...(this.her && !this.her.burning ? [this.her] : []), ...(this.prey || []).filter(p => !p.out)]; }
-  get close() { return !!this.her && this.her.gap(this.me.pos) < 900; }                  // near enough to need no pointer
+  get close() { const s = this.her, m = this.me; return !!s && s.gap(m.pos) < 900 && m.alt < s.alt; }    // near enough to need no pointer, and not hidden under your own nose
   sees(p) { return p.crashed || this.b.sees(this.me, p); }
   end(how, head, text) { this.result ||= { how, head, text }; }
   step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', this.me.landed ? 'Down in one piece' : 'Killed in action', ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 4) this.done = true; if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }

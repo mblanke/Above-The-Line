@@ -10,8 +10,8 @@ const root = path.join(__dirname, '../game'), out = process.argv[2] || '.', thre
   await p.goto(`http://localhost:${srv.address().port}/?ground=${process.env.DETAIL || 2}`); await p.waitForSelector('body.ready');
   const ids = await p.evaluate(() => [...window.atl.camp().steps, ...window.atl.camp().medals].map(q => q.id)), want = (process.argv[4] || ids.join()).split(','), times = (process.argv[5] || '3,7.6,12,21').split(',').map(Number);
   for (const id of want) {
-    await p.evaluate(i => { const C = window.atl.camp(); window.atl.honour([...C.steps, ...C.medals], () => {}, { trial: true, i }); }, ids.indexOf(id)); await p.waitForFunction(() => window.atl.shown, null, { polling: 200 }); await p.evaluate(() => { window.atl.hold = true; });
-    for (const t of times) { await p.evaluate(t => { const A = window.atl, S = A.shown; S.settled = 8; S.t = t; for (let i = 0; i < 9; i++) A.awardFrame(1 / 60); for (const k of ['afade', 'atext', 'ashade']) document.getElementById(k).style.transition = 'none'; }, t); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${id}_${t}.png` }); }
+    await p.evaluate(i => { const C = window.atl.camp(); window.atl.honour([...C.steps, ...C.medals], () => {}, { trial: true, i }); }, ids.indexOf(id)); await p.waitForFunction(() => window.atl.shown, null, { polling: 200 }); await p.evaluate(async () => { const A = window.atl; A.hold = true; for (let i = 0; i < 400 && A.shown.settled < 9; i++) { A.awardFrame(1 / 60); await new Promise(r => setTimeout(r, 5)); } if (A.shown.settled < 9) console.error('the ground never settled'); });
+    for (const t of times) { await p.evaluate(t => { const A = window.atl, S = A.shown; S.settled = 9; S.t = t; for (let i = 0; i < 9; i++) A.awardFrame(1 / 60); for (const k of ['afade', 'atext', 'ashade']) document.getElementById(k).style.transition = 'none'; }, t); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${id}_${t}.png` }); }
     console.log(id, errs.splice(0).join('\n') || 'no errors');
   }
   await b.close(); srv.close();

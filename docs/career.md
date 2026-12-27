@@ -1,6 +1,6 @@
 # The career
 
-Two careers, April 1917 to 1918: 60 Squadron (21 missions) and Jasta 11 (25). You can start in any part, as a new pilot,
+Three careers: 60 Squadron (21 missions) and Jasta 11 (25), April 1917 to 1918, and the Escadrille Lafayette (19), May 1916 to December 1917, see `docs/lafayette.md`. You can start in any part, as a new pilot,
 a flight leader, or in command from the second part on.
 
 | Post | How you get it | What you decide |
@@ -9,7 +9,7 @@ a flight leader, or in command from the second part on.
 | Flight leader | Flights, victories and a good name | Which men fly with you, the height, how freely they may attack |
 | In command | 10 flights and 5 victories, once the post falls vacant | All of that, a second flight, who rests, and whether you go yourself |
 
-The post falls vacant on 5 August 1917 for 60 Squadron and 14 May 1917 for Jasta 11.
+The post falls vacant on 5 August 1917 for 60 Squadron and 14 May 1917 for Jasta 11. In the Escadrille Lafayette, Captain Thenault keeps the command and you lead in the air from 26 June 1917.
 
 ## How command works
 - Men get tired. After three flights without a rest they fly worse. A day down takes off two flights. Men who live get better.
