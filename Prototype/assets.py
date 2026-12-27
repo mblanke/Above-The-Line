@@ -1,5 +1,6 @@
 """Copies the model kit and the specs the game uses into Prototype/game. Run from anywhere after changing Models/."""
 
+import copy
 import json
 import shutil
 from pathlib import Path
@@ -23,6 +24,10 @@ USED = {
     "d7": "fokker_d7",
     "dh2": "airco_dh2",
     "albatros_d2": "albatros_d2",
+    "nieuport11": "nieuport_11",
+    "fokker_e3": "fokker_e3",
+    "lvg": "lvg_c2",
+    "morane": "morane_p",
     "balloon": "drachen_balloon",
     "caquot": "caquot_balloon",
 }
@@ -30,6 +35,12 @@ models = HERE.parent / "Models"
 specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
 # 19 Squadron's SPADs were French-built and wore British roundels
 specs["spad"]["livery"]["marking"] = "roundel_gb"
+# The French Nieuport 17: same airframe, French cockades, and one synchronised Vickers in place of the Lewis on its rail
+french = specs["nieuport_fr"] = copy.deepcopy(specs["nieuport"])
+french["livery"]["marking"] = "roundel_fr"
+french["livery"].pop("fuselage_mark", None)
+french["armament"] = "1 x synchronised Vickers .303"
+french["guns"] = [{"x": 1.5, "y": 0, "z": 0.5}]
 # The British flew Caquots too
 specs["caquot"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.

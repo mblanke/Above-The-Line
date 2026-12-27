@@ -10,6 +10,7 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 ## The men
 - `Tools/people` makes them, once, on any machine with Blender's Python module; the game only loads the results in `Prototype/game/people`. The bodies, skin and bones start from MakeHuman (CC0, taken from the npm package `ara3d-data` 1.4.0). `garments.py` cuts coat, breeches and boots and lets them hang as real cloth; `sew.py` and `dress.py` add collars, pockets, belts, straps and caps; `heads.py` makes five faces; `export.py` writes three sizes of each man: about 72,000, 11,000 and 2,000 triangles, plus leather-coated airmen for the cockpits (15,000 and 2,200).
 - Remake: `python export.py <MakeHuman assets> <work folder> Prototype/game/people <name>` after `garments.py`, `dress.py` and `heads.py`; each file starts with what it needs.
+- The French: `french.py` cuts the tunic, képi and cuff stripes. The stripes are small meshes of their own (`galon_sergent.bin` and so on), so one uniform serves every rank: `load(kits, faces, lods, extra)` and `new Figure(kit, { extra: ['galon_sergent'] })`.
 - `people.js`: `await load(kits, faces, lods)`, then `new Figure(kit, { face, lod, tall, shadow })`. Pose it with `rest`, `lean`, `look`, `arm`, `leg`, `turn` and `salute`, then `apply()`. `wear(at)` gives a group that rides on the cloth. `frozen(figure)` bakes a pose into a plain mesh for crowds. `flyer(theirs, gunner)` gives the man in a cockpit, near and far.
 - The scene is prepared, and each camera view drawn once, while the screen is still black (`rehearse`). Before that it waits until the fine ground has loaded, at most 6 seconds: the coarse ground lies up to 20 cm too high and would hide the men's feet.
 
@@ -20,5 +21,9 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 - Military Cross, 46 by 44 mm, crowns, white-purple-white ribbon; Distinguished Service Order, 41 mm, white enamel, crown in a green wreath, red ribbon edged blue (Wikipedia, after the Medal Yearbook).
 - Officers' stars: one, two and three, the star of the Order of the Bath, in gilding metal, on the shoulder as an allowed alternative from 1917 (Western Front Association).
 
+- France: Croix de guerre with palm, Médaille militaire, Légion d'honneur, knight. Lufbery had the Médaille militaire after four victories and the Légion d'honneur after seven (sources in `lafayette.js`); the game uses those two numbers.
+
 ## What is invented
+In the Escadrille Lafayette: the cuff stripes, the képi, the cut and collar patches of the horizon-blue tunic and the pilot's badge are from general knowledge, not checked against a source (source_ref: UNSOURCED), and one victory for the Croix de guerre is our choice.
+
 The parade, who hands over each award, the uniforms in detail (cut, pockets, belts, caps and piping are modelled from general knowledge and are UNSOURCED), the flying clothing, the faces (no real person is shown), the airfield layout, and the victories each award needs in the game (only the Pour le Mérite figure has a source). In Jasta 11 the two "promotions" are roles, not ranks.

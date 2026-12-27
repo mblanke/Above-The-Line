@@ -20,7 +20,8 @@ const read = f => once(f, async () => {
 const picture = f => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
 const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
-export const load = (kits = KITS, faces = FACES, lods = [0, 1]) => Promise.all([bones(), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
+// extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance
+export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
 
 // ---------- cloth, leather, metal, skin and hair: one material for a whole uniform, one for a head ----------
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
@@ -83,13 +84,13 @@ function planned() {
   return plan;
 }
 export class Figure {
-  constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true } = {}) {
+  constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true, extra = [] } = {}) {
     const P = planned(), B = P.B, g = this.group = new THREE.Group(); g.scale.setScalar(tall); this.kit = kit; this.theirs = kit.startsWith('german'); this.plan = P;
 this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(B.J[i]); b.updateMatrixWorld(true); return b; });
     // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
     const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
-    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
+    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
     this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
   // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point

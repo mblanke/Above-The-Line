@@ -6,9 +6,9 @@ import { town } from './country.js';
 
 // side: whose machine it was. ceil: height in metres where this game's version still climbs half a metre a second, measured with test/ceiling.mjs, not a historical figure
 export const MACHINES = {
-  nieuport: { side: 'A', ceil: 5800 }, dh2: { side: 'A', ceil: 3600 }, spad: { side: 'A', ceil: 5500 }, triplane: { side: 'A', ceil: 6400 }, camel: { side: 'A', ceil: 5900 }, se5a: { side: 'A', ceil: 5300 },
-  albatros_d2: { side: 'C', ceil: 5200 }, albatros_d3: { side: 'C', ceil: 4400 }, albatros: { side: 'C', ceil: 4400 }, dr1: { side: 'C', ceil: 6100 }, d7: { side: 'C', ceil: 4900 },
-  bristol: { side: 'A', ceil: 6000 }, strutter: { side: 'A', ceil: 5800 }, fe2b: { side: 'A', ceil: 3100 }, be2c: { side: 'A', ceil: 2300 }, re8: { side: 'A', ceil: 2600 }, dfw: { side: 'C', ceil: 3500 },
+  nieuport: { side: 'A', ceil: 5800 }, dh2: { side: 'A', ceil: 3600 }, spad: { side: 'A', ceil: 5500 }, triplane: { side: 'A', ceil: 6400 }, camel: { side: 'A', ceil: 5900 }, se5a: { side: 'A', ceil: 5300 }, nieuport11: { side: 'A', ceil: 4900 }, nieuport_fr: { side: 'A', ceil: 5800 },
+  albatros_d2: { side: 'C', ceil: 5200 }, albatros_d3: { side: 'C', ceil: 4400 }, albatros: { side: 'C', ceil: 4400 }, dr1: { side: 'C', ceil: 6100 }, d7: { side: 'C', ceil: 4900 }, fokker_e3: { side: 'C', ceil: 3600 },
+  bristol: { side: 'A', ceil: 6000 }, strutter: { side: 'A', ceil: 5800 }, fe2b: { side: 'A', ceil: 3100 }, be2c: { side: 'A', ceil: 2300 }, re8: { side: 'A', ceil: 2600 }, dfw: { side: 'C', ceil: 3500 }, morane: { side: 'A', ceil: 5300 }, lvg: { side: 'C', ceil: 2500 },
 };
 export const SKILLS = [['.25', 'Green'], ['.6', 'Veteran'], ['.97', 'Ace']];
 export const HEIGHTS = [['500', '500 m'], ['1300', '1,300 m'], ['2500', '2,500 m'], ['4000', '4,000 m'], ['5000', '5,000 m']];

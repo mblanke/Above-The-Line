@@ -3,6 +3,7 @@ import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js'
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
+import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { Sky } from './sky.js';
@@ -80,8 +81,8 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta' },
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
+  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -153,6 +154,11 @@ const protos = {},
   gas = [];
 // An aircraft in one man's colours: the spec with its paint changed
 function painted(spec, v) {
+  if (v.marking) {
+    const s = structuredClone(spec);
+    Object.assign(s.livery, { marking: v.marking, badge: v.badge && ((...q) => v.badge(spec.slug, ...q)) });
+    return s;
+  }
   const s = structuredClone(spec),
     col = q => ({ ...q, color: q.color ? v.all : q.color });
   Object.assign(s.livery, { fuselage: v.all, tail: v.tail, rudder: v.rudder });
@@ -173,7 +179,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS);
+Object.assign(LIVERIES, PAINTS, FRENCH);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -252,6 +258,7 @@ class Quick {
     const british = !/^(Albatros|Fokker)/.test(TYPES[mine].name),
       met = {
         nieuport: ['albatros_d3'],
+        nieuport11: ['fokker_e3'],
         camel: ['albatros', 'dr1', 'd7'],
         albatros_d3: ['nieuport'],
         albatros: ['se5a', 'camel'],
@@ -1587,22 +1594,13 @@ function brief() {
   $('fly').focus();
 }
 $('fly').onclick = () => (war.rank >= 2 ? office.office() : takeOff(null));
+const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = camp().missions[war.day];
   start(
     'mission',
-    () =>
-      new Mission(
-        d,
-        Math.random,
-        war.lost,
-        war.rank >= 2,
-        opt.foes === 'easy' ? 0.55 : 1,
-        camp(),
-        camp().id === 'jasta' ? 'me_' + opt.mark : '',
-        plan,
-      ),
+    () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
   );
   say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
 };
@@ -1647,7 +1645,7 @@ function finish() {
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
-  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().side), day: war.day, result: r, shot: null });
+  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().paper || camp().side), day: war.day, result: r, shot: null });
   if (press.on && !r.absent)
     try {
       press.shot = photograph(r.claims);
@@ -1781,7 +1779,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   music.scene(null, false, 0.8);
   music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)];
-  set($('awhen'), `${theirs ? 'La Brayelle' : 'Filescamp Farm'}${trial ? '' : ', evening of ' + day.date}`);
+  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial ? '' : ', evening of ' + day.date}`);
   set($('aname'), a.name);
   set(
     $('awhy'),
@@ -1794,14 +1792,14 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     $('anext'),
     trial
       ? 'A look ahead: you have not been given this. ' +
-          (/^(role|command)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
+          (/^(role|command|galon)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
       : onward(s, a, C),
   );
   $('anext').hidden = !$('anext').textContent;
   $('aprev').hidden = !trial || i === 0;
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
-  ready(theirs)
+  ready(theirs, C.id === 'lafayette')
     .then(() => new Promise(r => setTimeout(r, 60)))
     .then(() => {
       if (!party || party.list !== list || party.i !== i) return;
@@ -1814,9 +1812,10 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           at,
           award: a,
           theirs,
+          french: C.id === 'lafayette',
           before,
-          mine: { type: rideNow(C), livery: locker.livery(C.type) || (theirs ? 'me_' + opt.mark : '') },
-          lead: theirs ? 'baron' : '',
+          mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
+          lead: theirs ? 'baron' : C.livery?.Lufbery || '',
         },
       );
       S.settled = 0;
@@ -2148,7 +2147,7 @@ function news() {
     !drawPaper(document.querySelector('.press'), {
       missions: C.missions,
       day: press.day,
-      side: C.side,
+      side: C.paper || C.side,
       result: press.result,
       war,
       photo: press.shot?.photo,

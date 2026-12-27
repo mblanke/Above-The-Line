@@ -14,6 +14,7 @@ import bpy  # isort: skip  (bmesh and mathutils only exist once this is loaded)
 import bmesh
 import numpy as np
 from dress import BELT, HEAD
+from french import BLUE, PAINT as FRENCH
 from heads import LOOKS, subdivide
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -31,6 +32,7 @@ PAINT = {
     "british_officer": BRITISH,
     "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)},
     "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)},
+    **FRENCH,
 }
 WANT = {0: 72000, 1: 11000, 2: 1900}  # triangles, by distance
 
@@ -464,11 +466,23 @@ def bones(root: Path, out: Path) -> None:
     (out / "bones.json").write_text(json.dumps(d, separators=(",", ":")), encoding="utf-8")
 
 
+def galon(work: Path, out: Path, name: str) -> None:
+    """Stripes for the cuffs, thin enough to keep whole at every distance."""
+    made = []
+    for q in pickle.loads((work / f"{name}.pkl").read_bytes())["parts"]:
+        p, t = q["p"], tris(q["f"])
+        hexa, r, me, we = BLUE[q["m"]]
+        made.append({"p": p, "t": t, "n": normals(p, t), "c": np.tile(rgb(hexa), (len(p), 1)), "l": np.tile([r, me, we, 1.0], (len(p), 1)), "w": q["w"]})
+    print(name, pack(out / f"{name}.bin", made), "triangles", round((out / f"{name}.bin").stat().st_size / 1e3), "kB")
+
+
 if __name__ == "__main__":
     root, work, out, what = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
     out.mkdir(parents=True, exist_ok=True)
     if what == "bones":
         bones(root, out)
+    elif what.startswith("galon"):
+        galon(work, out, what)
     elif what.endswith("flyer"):
         flyer(root, work, out, what.startswith("german"))
     elif what in LOOKS:
