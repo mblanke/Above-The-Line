@@ -14,7 +14,7 @@ export function setupMenu({ opt, touch, save, name, say }) {
 
   // the keyboard is drawn on the Controls page, on the pause screen and on the card the briefing opens
   $('keys').replaceChildren(...strip()); listen(); const others = [...document.querySelectorAll('.kbdhere')];
-  const board = () => { const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('two'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
+  const board = () => { const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
   const words = () => {
     const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = opt.side === 'jasta' ? 'C' : 'A';
     say($('say-pilot'), opt.side === 'jasta' ? `${who}, ${one('mark').toLowerCase()} nose` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);
