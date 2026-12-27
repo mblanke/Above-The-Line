@@ -110,7 +110,7 @@ export class Fight {
   report() {
     const m = this.me, foes = this.enemies, down = foes.filter(p => p.out).length, left = foes.length - down, mates = this.b.planes.filter(p => p.side === this.us && p !== m), won = !m.crashed, was = n => n === 1 ? 'is' : 'are', all = foes.length;
     const rows = [['They lost', `${down} of ${all}`], ...(mates.length ? [['Your side lost', `${mates.filter(p => p.out).length + (m.out ? 1 : 0)} of ${mates.length + 1}`]] : [])]; if (this.waves > 1) rows.push(['Flights met', `${this.wave} of ${this.waves}`]);
-    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: `${this.why}, with ${NUM[this.foesLeft.length]} of them still flying.`, rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : `All ${NUM[all] || all} are down.`, rows };
+    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: `${this.why}, with ${NUM[this.foesLeft.length]} of them still flying.`, rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : all === 2 ? 'Both are down.' : `All ${NUM[all] || all} are down.`, rows };
   }
 }
 const pace = type => clamp(TYPES[type].vne * .58, 115, 165);

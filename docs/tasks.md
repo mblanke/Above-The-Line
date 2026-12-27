@@ -23,9 +23,10 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **11. Mission recorder**, as in the 1990 game: `Prototype/game/recorder.js`, tested by `test/recorder.test.mjs` and `test/film.cjs`.
 - [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
+- [x] **15. A longer career, with command**: April 1917 to 1918 on both sides, 23 more missions, and a third promotion that gives you the squadron. `docs/career.md`, tested by `test/command.test.mjs`, `test/campaign.test.mjs` and `test/command-flow.cjs`.
 
 - [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
-- [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. Not yet measured on the RTX 4090.
+- [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. The look was redone the same day (`scraps.js`, `scars.js`, new fire and smoke in `fx.js`, wings that bend and wrecks that crush in `wounds.js`); the new look has not yet been measured on the RTX 4090.
 
 
 ## Only Marc-Andre can answer

@@ -1,87 +1,323 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
 import { Aircraft, Guns, Pilot, air, clamp, dist, toWorld } from './sim.js';
 import { ground, front, torn, SIZE } from './country.js';
+import { Flak } from './flak.js';
 
-export const west = p => p[1] < front(p[0]);          // on the British side of the lines
+export const west = p => p[1] < front(p[0]); // on the British side of the lines
 export const own = (p, side) => west(p) === (side === 'A');
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export class Balloon {
-  constructor(n, e, alt, side) { this.home = [n, e]; this.pos = [n, e, -alt]; this.side = side; this.burning = 0; this.hits = 0; this.winch = 0; this.balloon = true; }
-  get out() { return this.burning > 0; }
-  hit(p, rand) { const x = (p[0] - this.pos[0]) / 11, y = (p[1] - this.pos[1]) / 6, z = (p[2] - this.pos[2]) / 5; if (x * x + y * y + z * z > 1 || this.burning > 8) return false; this.hits++; this.winch ||= 1; if (!this.burning && rand() < .02 + this.hits * .0016) this.burning = .01; return true; }
-  step(dt) { if (this.burning) { this.burning += dt; if (this.burning > 1.5) this.pos[2] = Math.min(-ground(...this.home), this.pos[2] + (6 + this.burning * 2) * dt); } else if (this.winch) this.pos[2] = Math.min(-ground(...this.home) - 30, this.pos[2] + 4.5 * dt); }
+  constructor(n, e, alt, side) {
+    this.home = [n, e];
+    this.pos = [n, e, -alt];
+    this.side = side;
+    this.burning = 0;
+    this.hits = 0;
+    this.winch = 0;
+    this.balloon = true;
+  }
+  get out() {
+    return this.burning > 0;
+  }
+  hit(p, rand) {
+    const x = (p[0] - this.pos[0]) / 11,
+      y = (p[1] - this.pos[1]) / 6,
+      z = (p[2] - this.pos[2]) / 5;
+    if (x * x + y * y + z * z > 1 || this.burning > 8) return false;
+    this.hits++;
+    this.winch ||= 1;
+    if (!this.burning && rand() < 0.02 + this.hits * 0.0016) this.burning = 0.01;
+    return true;
+  }
+  step(dt) {
+    if (this.burning) {
+      this.burning += dt;
+      if (this.burning > 1.5) this.pos[2] = Math.min(-ground(...this.home), this.pos[2] + (6 + this.burning * 2) * dt);
+    } else if (this.winch) this.pos[2] = Math.min(-ground(...this.home) - 30, this.pos[2] + 4.5 * dt);
+  }
 }
 
 export class Battle {
-  constructor(rand = Math.random) { this.rand = rand; this.guns = new Guns(rand); this.planes = []; this.brains = []; this.balloons = []; this.bursts = []; this.events = []; this.t = 0; this.archie = 0; this.player = null; }
+  constructor(rand = Math.random) {
+    this.rand = rand;
+    this.guns = new Guns(rand);
+    this.planes = [];
+    this.brains = [];
+    this.balloons = [];
+    this.kites = [];
+    this.bursts = [];
+    this.events = [];
+    this.t = 0;
+    this.archie = 0;
+    this.player = null;
+  }
   // o: type, side, pilot, skill, at [n,e,alt], heading, lead, slot, route, job
   add(o) {
-    const a = new Aircraft(o.type, [o.at[0], o.at[1], -o.at[2]], o.heading || 0, o.kmh || 145); a.side = o.side; a.pilot = o.pilot || ''; a.job = o.job || 'fight'; a.livery = o.livery || ''; if (o.weak) { a.hp.spar = o.weak; a.weak = true; }
-    this.planes.push(a); if (o.player) { this.player = a; return a; }
-    const b = new Pilot(a, o.skill ?? .5, this.rand); Object.assign(b, { lead: o.lead, slot: o.slot || [0, 0, 0], route: (o.route || []).map(p => [...p]), look: this.rand() * 1.2, foe: null, sees: o.sees || 1500, timid: o.timid ?? .0 }); a.brain = b; this.brains.push(b); return a;
+    const a = new Aircraft(o.type, [o.at[0], o.at[1], -o.at[2]], o.heading || 0, o.kmh || 145);
+    a.side = o.side;
+    a.pilot = o.pilot || '';
+    a.job = o.job || 'fight';
+    a.livery = o.livery || '';
+    if (o.weak) {
+      a.hp.spar = o.weak;
+      a.weak = true;
+    }
+    this.planes.push(a);
+    if (o.player) {
+      this.player = a;
+      return a;
+    }
+    const b = new Pilot(a, o.skill ?? 0.5, this.rand);
+    Object.assign(b, {
+      lead: o.lead,
+      slot: o.slot || [0, 0, 0],
+      route: (o.route || []).map(p => [...p]),
+      look: this.rand() * 1.2,
+      foe: null,
+      sees: o.sees || 1500,
+      timid: o.timid ?? 0.0,
+    });
+    a.brain = b;
+    this.brains.push(b);
+    return a;
   }
-  foes(a) { return this.planes.filter(p => p.side !== a.side && !p.out); }
+  foes(a) {
+    return this.planes.filter(p => p.side !== a.side && !p.out);
+  }
   choose(b) {
-    const a = b.ac; let best = null, low = 1e9;
+    const a = b.ac;
+    let best = null,
+      low = 1e9;
     for (const f of this.foes(a)) {
-      const R = dist(a.pos, f.pos); if (R > b.sees) continue; if (!this.open && a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue;      // they seldom crossed the lines
-      const busy = this.brains.filter(x => x !== b && x.foe === f && x.ac.side === a.side).length, onMe = f.brain?.foe === a || (f === this.player && R < 300 && f.local(a.pos)[0] > 0);
-      const s = R + busy * 420 - (onMe ? 300 : 0) - (f.job !== 'fight' && a.job === 'fight' ? 250 : 0) - (f === b.foe ? 160 : 0); if (s < low) { low = s; best = f; }
+      const R = dist(a.pos, f.pos);
+      if (R > b.sees) continue;
+      if (!this.open && a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue; // they seldom crossed the lines
+      const busy = this.brains.filter(x => x !== b && x.foe === f && x.ac.side === a.side).length,
+        onMe = f.brain?.foe === a || (f === this.player && R < 300 && f.local(a.pos)[0] > 0);
+      const s = R + busy * 420 - (onMe ? 300 : 0) - (f.job !== 'fight' && a.job === 'fight' ? 250 : 0) - (f === b.foe ? 160 : 0);
+      if (s < low) {
+        low = s;
+        best = f;
+      }
     }
     return best;
   }
   // Look ahead: if a friend and I will pass too close in the next few seconds, the higher one climbs, the lower one eases down, and both turn away
   dodge(a) {
     for (const p of this.planes) {
-      if (p === a || p.crashed || p.side !== a.side) continue; const d = p.pos.map((k, i) => k - a.pos[i]), v = p.v.map((k, i) => k - a.v[i]), R = Math.hypot(...d), vv = v[0] ** 2 + v[1] ** 2 + v[2] ** 2; if (R > 260) continue;
-      const t = vv < 1 ? 0 : clamp(-(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / vv, 0, 4), miss = Math.hypot(...d.map((k, i) => k + v[i] * t)); if (miss > 26 || (t === 0 && R > 22)) continue;
-      const over = Math.abs(d[2]) > 1 ? d[2] > 0 : this.planes.indexOf(a) < this.planes.indexOf(p), away = a.local(p.pos)[1] > 0 ? 1 : -1; return [a.pos[0] + a.v[0] * 3 + away * Math.sin(a.psi) * 90, a.pos[1] + a.v[1] * 3 - away * Math.cos(a.psi) * 90, a.pos[2] + (over ? -50 : 35)];
-    } return null;
+      if (p === a || p.crashed || p.side !== a.side) continue;
+      const d = p.pos.map((k, i) => k - a.pos[i]),
+        v = p.v.map((k, i) => k - a.v[i]),
+        R = Math.hypot(...d),
+        vv = v[0] ** 2 + v[1] ** 2 + v[2] ** 2;
+      if (R > 260) continue;
+      const t = vv < 1 ? 0 : clamp(-(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / vv, 0, 4),
+        miss = Math.hypot(...d.map((k, i) => k + v[i] * t));
+      if (miss > 26 || (t === 0 && R > 22)) continue;
+      const over = Math.abs(d[2]) > 1 ? d[2] > 0 : this.planes.indexOf(a) < this.planes.indexOf(p),
+        away = a.local(p.pos)[1] > 0 ? 1 : -1;
+      return [
+        a.pos[0] + a.v[0] * 3 + away * Math.sin(a.psi) * 90,
+        a.pos[1] + a.v[1] * 3 - away * Math.cos(a.psi) * 90,
+        a.pos[2] + (over ? -50 : 35),
+      ];
+    }
+    return null;
   }
   think(b, dt) {
-    const a = b.ac, fl = ground(a.pos[0], a.pos[1]); if (a.dead || a.crashed) return;
-    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.spent && !a.t.gunner?.front)) b.quit = true; } }
+    const a = b.ac,
+      fl = ground(a.pos[0], a.pos[1]);
+    if (a.dead || a.crashed) return;
+    if ((b.look -= dt) <= 0) {
+      b.look = 0.7 + this.rand() * 0.8;
+      if (a.job === 'fight') {
+        const f = this.choose(b);
+        if (f && !b.foe && a.side !== this.player?.side && !this.met) {
+          this.met = true;
+          this.events.push({ kind: 'contact' });
+        }
+        b.foe = f;
+        if (a.hp.pilot < 0.5 || a.hp.engine < 0.45 || (a.spent && !a.t.gunner?.front)) b.quit = true;
+      }
+    }
     const homeE = a.side === 'A' ? -1 : 1;
-    if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0)) return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
+    if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0))
+      return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
     if (this.avoid(a, fl)) return;
-    if (!(b.foe && dist(a.pos, b.foe.pos) < 350)) { const p = this.dodge(a); if (p) return b.go(p, dt, fl); }
-    if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null;                              // homeward bound: fight only what is on top of you
+    if (!(b.foe && dist(a.pos, b.foe.pos) < 350)) {
+      const p = this.dodge(a);
+      if (p) return b.go(p, dt, fl);
+    }
+    if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null; // homeward bound: fight only what is on top of you
     if (b.foe && !b.foe.out) return b.think(b.foe, dt, fl);
-    if (b.lead && !b.lead.out) { const w = toWorld([Math.cos(b.lead.psi / 2), 0, 0, Math.sin(b.lead.psi / 2)], b.slot); return b.go(b.lead.pos.map((k, i) => k + w[i] + b.lead.v[i] * 1.2), dt, fl, b.lead.speed); }
-    if (b.route.length) { const p = b.route[0]; if (away(a.pos, p) < 260) { b.route.push(b.route.shift()); b.laps = (b.laps || 0) + 1; } b.go([p[0], p[1], -p[2]], dt, fl); if (a.job !== 'fight') a.throttle = clamp(.6 + (34 - a.speed) * .08, .15, 1); return; }     // two-seaters at work go at a cruise
+    if (b.lead && !b.lead.out) {
+      const w = toWorld([Math.cos(b.lead.psi / 2), 0, 0, Math.sin(b.lead.psi / 2)], b.slot);
+      return b.go(
+        b.lead.pos.map((k, i) => k + w[i] + b.lead.v[i] * 1.2),
+        dt,
+        fl,
+        b.lead.speed,
+      );
+    }
+    if (b.route.length) {
+      const p = b.route[0];
+      if (away(a.pos, p) < 260) {
+        b.route.push(b.route.shift());
+        b.laps = (b.laps || 0) + 1;
+      }
+      b.go([p[0], p[1], -p[2]], dt, fl);
+      if (a.job !== 'fight') a.throttle = clamp(0.6 + (34 - a.speed) * 0.08, 0.15, 1);
+      return;
+    } // two-seaters at work go at a cruise
     b.go([a.pos[0], a.pos[1] + homeE * 3000, a.pos[2]], dt, fl);
   }
-  avoid(a, fl) {                                                       // a collision is coming: one goes over, the other under
-    const near = this.closing(a); if (near) { const l = near.l, up = Math.abs(l[2]) < 2 ? near.first : l[2] > 0; a.stick.roll = Math.abs(l[1]) < 1 ? .5 : l[1] > 0 ? -.8 : .8; a.stick.pitch = up ? .8 : a.alt - fl > 150 ? -.45 : 0; a.trigger = false; return true; } return false;
+  avoid(a, fl) {
+    // a collision is coming: one goes over, the other under
+    const near = this.closing(a);
+    if (near) {
+      const l = near.l,
+        up = Math.abs(l[2]) < 2 ? near.first : l[2] > 0;
+      a.stick.roll = Math.abs(l[1]) < 1 ? 0.5 : l[1] > 0 ? -0.8 : 0.8;
+      a.stick.pitch = up ? 0.8 : a.alt - fl > 150 ? -0.45 : 0;
+      a.trigger = false;
+      return true;
+    }
+    return false;
   }
   // The aircraft this one is about to hit, and which way it will pass
   closing(a) {
-    const me = this.planes.indexOf(a); for (let i = 0; i < this.planes.length; i++) { const p = this.planes[i]; if (p === a || p.crashed) continue; const d = p.pos.map((k, j) => k - a.pos[j]), R = Math.hypot(...d); if (R > 260) continue;
-      const v = p.v.map((k, j) => k - a.v[j]), vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], t = vv > 1 ? -(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / vv : 0; if (R > 15 && (t < 0 || t > 1.7)) continue; const c = d.map((k, j) => k + v[j] * Math.max(0, t)); if (Math.hypot(...c) < 13 || R < 15) return { l: a.local(c.map((k, j) => k + a.pos[j])), first: me < i }; } return null;
+    const me = this.planes.indexOf(a);
+    for (let i = 0; i < this.planes.length; i++) {
+      const p = this.planes[i];
+      if (p === a || p.crashed) continue;
+      const d = p.pos.map((k, j) => k - a.pos[j]),
+        R = Math.hypot(...d);
+      if (R > 260) continue;
+      const v = p.v.map((k, j) => k - a.v[j]),
+        vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2],
+        t = vv > 1 ? -(d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / vv : 0;
+      if (R > 15 && (t < 0 || t > 1.7)) continue;
+      const c = d.map((k, j) => k + v[j] * Math.max(0, t));
+      if (Math.hypot(...c) < 13 || R < 15) return { l: a.local(c.map((k, j) => k + a.pos[j])), first: me < i };
+    }
+    return null;
   }
   // Observers with a gun that swings
   gunner(a, dt) {
-    const g = a.t.gunner; if (!g || a.out) return; if (a.mark && !a.mark.crashed) { const l = a.local(a.mark.pos), d = Math.hypot(...l) || 1; a.aim = d < 600 ? [(l[0] - g.x) / d, l[1] / d, (l[2] - g.z) / d] : null; } a.gt = (a.gt ?? this.rand() * 2) - dt; if (a.gt > 0) return; let f = null, R = 260;
-    for (const p of this.foes(a)) { const d = dist(p.pos, a.pos), l = a.local(p.pos); if (d < R && (g.front ? (l[0] > -d * .1 ? l[2] < d * .6 : l[2] < -d * .25) : l[0] < d * g.arc && l[2] < d * .35)) { R = d; f = p; } } a.mark = f; if (!f) { a.aim = null; a.gt = .4; return; }
-    a.gb = (a.gb || 0) + 1; a.gt = a.gb % 9 ? .11 : 1.1 + this.rand() * 1.4; const m = toWorld(a.q, [g.x, 0, g.z]).map((k, i) => k + a.pos[i]), t = R / 700, aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)), L = Math.hypot(...aim), j = () => (this.rand() - .5) * 2 * g.spread * 745;
-    this.guns.shoot(m, aim.map((k, i) => k / L * 745 + a.v[i] + j()), a, a.gb % 3 === 0); a.flash = .03; this.events.push({ kind: 'shot', by: a, swung: true });
+    const g = a.t.gunner;
+    if (!g || a.out) return;
+    if (a.mark && !a.mark.crashed) {
+      const l = a.local(a.mark.pos),
+        d = Math.hypot(...l) || 1;
+      a.aim = d < 600 ? [(l[0] - g.x) / d, l[1] / d, (l[2] - g.z) / d] : null;
+    }
+    a.gt = (a.gt ?? this.rand() * 2) - dt;
+    if (a.gt > 0) return;
+    let f = null,
+      R = 260;
+    for (const p of this.foes(a)) {
+      const d = dist(p.pos, a.pos),
+        l = a.local(p.pos);
+      if (d < R && (g.front ? (l[0] > -d * 0.1 ? l[2] < d * 0.6 : l[2] < -d * 0.25) : l[0] < d * g.arc && l[2] < d * 0.35)) {
+        R = d;
+        f = p;
+      }
+    }
+    a.mark = f;
+    if (!f) {
+      a.aim = null;
+      a.gt = 0.4;
+      return;
+    }
+    a.gb = (a.gb || 0) + 1;
+    a.gt = a.gb % 9 ? 0.11 : 1.1 + this.rand() * 1.4;
+    const m = toWorld(a.q, [g.x, 0, g.z]).map((k, i) => k + a.pos[i]),
+      t = R / 700,
+      aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)),
+      L = Math.hypot(...aim),
+      j = () => (this.rand() - 0.5) * 2 * g.spread * 745;
+    this.guns.shoot(
+      m,
+      aim.map((k, i) => (k / L) * 745 + a.v[i] + j()),
+      a,
+      a.gb % 3 === 0,
+    );
+    a.flash = 0.03;
+    this.events.push({ kind: 'shot', by: a, swung: true });
   }
-  // Anti-aircraft fire over the enemy's side
+  // Everything the ground throws at aircraft: flak.js
   flak(dt) {
-    if ((this.archie -= dt) > 0) return; this.archie = .9 + this.rand() * 1.8; const seen = this.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && !this.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
-    const p = seen[this.rand() * seen.length | 0], wild = (70 + p.alt * .03) * (this.wild || 1), at = p.pos.map((k, i) => k + p.v[i] * .4 + (this.rand() - .5) * wild * (i === 2 ? 1.2 : 2)), R = dist(at, p.pos); this.bursts.push(at); this.events.push({ kind: 'archie', at, side: p.side, near: R });
-    if (R < 14) { this.events.push({ kind: 'torn', a: p, from: p.local(at) }); p.lean += Math.sign(p.local(at)[1]) * 5; p.hp.spar = Math.max(0, p.hp.spar - .25); p.hp.controls *= .8; if (this.rand() < .3) p.hp.engine *= .6; if (R < 6) p.kill('Direct hit by anti-aircraft fire'); }
+    (this.aa ||= new Flak(this)).step(dt);
   }
   step(dt) {
-    this.t += dt; const was = this.planes.map(p => p.out);
+    this.t += dt;
+    const was = this.planes.map(p => p.out);
     for (const b of this.brains) this.think(b, dt);
-    for (const a of this.planes) { if (a.crashed) continue; const br = a.broken, was = [...a.v]; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } if (this.guns.fireTop(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a, top: true }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a, how: a.how }); if (a.gear) { const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500)); if (w) this.events.push({ kind: w, a, over: w === 'landed' && a.cause.startsWith('Nosed'), was, at: [...a.pos] }); } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] }); }
-    for (let i = 0; i < this.planes.length; i++) for (let j = i + 1; j < this.planes.length; j++) { const a = this.planes[i], b = this.planes[j]; if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2) for (const [x, y] of [[a, b], [b, a]]) if (!x.broken) { x.snap(Math.sign(x.local(y.pos)[1]) || 1, 'Collided in the air', 'cut'); x.downedBy = y; this.events.push({ kind: 'snap', a: x, how: 'cut' }); } }
-    this.guns.step(dt, this.planes, (ac, p, body, path, zone) => this.events.push({ kind: 'hit', a: ac, p, body, path, zone }), this.balloons);
-    for (const q of this.balloons) { const b = q.burning; q.step(dt); if (q.burning && !b) this.events.push({ kind: 'balloon', q }); if (!q.lit && q.burning) { q.lit = true; this.events.push({ kind: 'balloon', q }); } }
-    this.flak(dt); this.planes.forEach((p, i) => { if (!was[i] && p.out) { p.downAt = [...p.pos]; const d = p.downedBy || (p.lastHit && !p.lastHit.balloon ? p.lastHit : null); p.creditTo = d; p.witness = own(p.pos, d ? d.side : 'A') || this.planes.some(q => d && q !== d && q.side === d.side && !q.out && dist(q.pos, p.pos) < 1800); this.events.push({ kind: 'down', a: p, by: d }); } });
+    for (const a of this.planes) {
+      if (a.crashed) continue;
+      const br = a.broken,
+        was = [...a.v];
+      a.step(dt);
+      if (this.guns.fire(a)) {
+        a.flash = 0.03;
+        this.events.push({ kind: 'shot', by: a });
+      }
+      if (this.guns.fireTop(a)) {
+        a.flash = 0.03;
+        this.events.push({ kind: 'shot', by: a, top: true });
+      }
+      this.gunner(a, dt);
+      if (!br && a.broken) this.events.push({ kind: 'snap', a, how: a.how });
+      if (a.gear) {
+        const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500));
+        if (w) this.events.push({ kind: w, a, over: w === 'landed' && a.cause.startsWith('Nosed'), was, at: [...a.pos] });
+      } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] });
+    }
+    for (let i = 0; i < this.planes.length; i++)
+      for (let j = i + 1; j < this.planes.length; j++) {
+        const a = this.planes[i],
+          b = this.planes[j];
+        if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2)
+          for (const [x, y] of [
+            [a, b],
+            [b, a],
+          ])
+            if (!x.broken) {
+              x.snap(Math.sign(x.local(y.pos)[1]) || 1, 'Collided in the air', 'cut');
+              x.downedBy = y;
+              this.events.push({ kind: 'snap', a: x, how: 'cut' });
+            }
+      }
+    this.guns.step(dt, this.planes, (ac, p, body, path, zone) => this.events.push({ kind: 'hit', a: ac, p, body, path, zone }), [
+      ...this.balloons,
+      ...this.kites,
+    ]);
+    for (const q of [...this.balloons, ...this.kites]) {
+      const b = q.burning;
+      q.step(dt);
+      if (q.burning && !b) this.events.push({ kind: 'balloon', q });
+      if (!q.lit && q.burning) {
+        q.lit = true;
+        this.events.push({ kind: 'balloon', q });
+      }
+    }
+    this.flak(dt);
+    this.planes.forEach((p, i) => {
+      if (!was[i] && p.out) {
+        p.downAt = [...p.pos];
+        const d = (p.downedBy?.nest ? null : p.downedBy) || (p.lastHit && !p.lastHit.balloon ? p.lastHit : null);
+        p.creditTo = d;
+        p.witness =
+          own(p.pos, d ? d.side : 'A') || this.planes.some(q => d && q !== d && q.side === d.side && !q.out && dist(q.pos, p.pos) < 1800);
+        this.events.push({ kind: 'down', a: p, by: d });
+      }
+    });
   }
-  take() { const e = this.events; this.events = []; return e; }
+  take() {
+    const e = this.events;
+    this.events = [];
+    return e;
+  }
 }
 export { air, clamp, dist, ground, front, SIZE };
