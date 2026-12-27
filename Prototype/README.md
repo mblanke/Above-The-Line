@@ -15,6 +15,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
+| `game/sound-worker.js` | Makes them in the background while the menu shows |
 | `game/sound.js` | Mixes them: distance, side, passing pitch, wind and wires |
 | `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
