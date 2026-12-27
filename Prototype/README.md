@@ -6,12 +6,15 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | File | Holds |
 |---|---|
 | `game/sim.js` | Flight, engine, guns, damage, structural failure, enemy pilot |
+| `game/handling.js` | The wings in strips: roll damping, wing drop, stall, spin; rigging, slipstream on the tail, rough air. Used by `sim.js` |
+| `test/handling.mjs` | Prints how each type turns, rolls, stalls and spins (a few seconds) |
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js` | The ten missions of April 1917, their sources, and the running month |
 | `game/country.js` | The shape of the land and the front line |
 | `game/models.js` | Cockpits, countryside and sky |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
+| `game/sound-worker.js` | Makes them in the background while the menu shows |
 | `game/sound.js` | Mixes them: distance, side, passing pitch, wind and wires |
 | `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
@@ -35,7 +38,12 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
-| `game/game.js` | Controls, cameras, sound, menus |
+| `game/game.js` | Controls, cameras, sound, what the menus do |
+| `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
+| `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
+| `game/map.js` | The briefing map, drawn from the game's own ground |
+| `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
+| `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
