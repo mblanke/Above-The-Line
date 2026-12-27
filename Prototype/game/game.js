@@ -9,6 +9,7 @@ import { Sky } from './sky.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
+import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { TOWNS, FIELDS, RIVERS, hash } from './country.js';
 import { sound } from './sound.js';
@@ -74,7 +75,7 @@ class Free extends Quick {
 class Show { constructor() { const b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: .8, at: [0, -300, 800], heading: .4, sees: 9e3 }); b.add({ type: 'nieuport', side: 'A', skill: .7, at: [230, -130, 820], heading: .7, sees: 9e3 }); } get foesLeft() { return []; } step(dt) { this.b.step(dt); if (this.b.planes.some(p => p.out)) { this.wait = (this.wait || 0) + dt; if (this.wait > 7) this.done = true; } } }
 
 function start(kind, make) {
-  if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView; clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
+  if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView; clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); sticks.begin(); stickLook = 0; hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * .7 + me.pos[1] * .3); { const d = run.def || {}; sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: .25, cloud: .55, grey: .8 }[d.sky] ?? .42, haze: d.haze, grey: d.grey }); }
   for (const a of run.b.planes) body(a); if (kind !== 'menu') { seat(me); me.assist = opt.assist === 'yes'; if (kind !== 'film') stand(me); } if (run.home && run.way) lineUp(); if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
   if (run.late) { const more = run.def.foes.map(([type]) => body({ type, livery: '' })); for (const m of more) { m.used = false; m.group.visible = false; } }     // those who come later in the mission, built now so the flight does not stop for them
@@ -107,7 +108,7 @@ function say(t, s = 3) { $('say').textContent = t; $('say').classList.add('on');
 // hand: what is flying at this moment. Pressing a flying key takes the stick from the mouse until you click
 const FLYKEY = /^(Arrow|Key[WASDQE]$)/; let hand = 'keys', keysOn = 0; const keyStick = new KeyStick();
 // Looking around with the keys: left, right, behind
-const glance = () => keys.KeyB ? Math.PI * .86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
+const glance = () => stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * .86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
 addEventListener('keydown', e => { if (document.body.dataset.mode !== 'fly' || e.target.matches('select,input')) return; keys[e.code] = true; if (FLYKEY.test(e.code)) hand = 'keys'; if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.code === 'KeyC') nextView(); if (e.code === 'KeyT') lookFoe = true; if (e.code === 'KeyJ') clearJam(); if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10; if (e.code === 'KeyH') { keysOn = $('keys').hidden ? 1e9 : 0; } if (e.code === 'KeyP' || e.code === 'Escape') pause(); 
   if (e.code === 'KeyG') { me.assist = !me.assist; me.trim = 0; opt.assist = me.assist ? 'yes' : 'no'; say(me.assist ? 'Assisted: your feet handle the rudder' : 'Full control: you fly every surface'); } });
@@ -122,12 +123,12 @@ V.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && docume
 V.addEventListener('wheel', e => { if (mode !== 'film') me.throttle = clamp(me.throttle - Math.sign(e.deltaY) * .06, 0, 1); }, { passive: true });
 { const z = $('stickpad'); let id = null, ox, oy; z.addEventListener('pointerdown', e => { id = e.pointerId; z.setPointerCapture(id); ox = e.clientX; oy = e.clientY; }); z.addEventListener('pointermove', e => { if (e.pointerId === id) { pad.x = clamp((e.clientX - ox) / 70); pad.y = clamp((e.clientY - oy) / 70); $('nub').style.transform = `translate(${pad.x * 38}px,${pad.y * 38}px)`; } }); const up = () => { id = null; pad.x = pad.y = 0; $('nub').style.transform = ''; }; z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
   const hold = (el, f) => { el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); f(true); }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => f(false)); }; hold($('tfire'), v => pad.fire = v); hold($('tlook'), v => lookFoe = v); $('tview').onclick = nextView; $('tthr').oninput = e => me.throttle = +e.target.value; $('tjam').onclick = clearJam; $('tpause').onclick = () => pause(); }
-// Gamepad or flight stick. Axes are learned by moving them once.
-let learn = null; const gp = () => { try { return [...navigator.getGamepads()].filter(Boolean).find(g => g.axes.length > 1); } catch { return null; } };
-const STEPS = [['roll', 'Push the stick fully right'], ['pitch', 'Pull the stick fully back'], ['yaw', 'Push the right pedal, or twist right'], ['thr', 'Move the throttle to full']];
-$('learn').onclick = () => { const g = gp(); if (!g) { $('learnsay').textContent = 'No stick found. Plug it in, press any button on it, then try again.'; return; } learn = { i: 0, base: [...g.axes], out: {}, wait: 0 }; $('learnsay').textContent = STEPS[0][1]; };
-$('skip').onclick = () => { if (learn) advance(); }; function advance() { const g = gp(); learn.i++; learn.wait = 1; if (learn.i >= STEPS.length) { opt.axes = learn.out; store.set(opt); learn = null; $('learnsay').textContent = `Set for ${(g?.id || 'your stick').slice(0, 40)}.`; } else $('learnsay').textContent = STEPS[learn.i][1] + (learn.i > 1 ? ' (or Skip)' : ''); }
-function learning(dt) { if (!learn) return; const g = gp(); if (!g) return; if (learn.wait > 0) { learn.wait -= dt; if (learn.wait <= 0) learn.base = [...g.axes]; return; } g.axes.forEach((v, i) => { if (learn && Math.abs(v - learn.base[i]) > .7) { learn.out[STEPS[learn.i][0]] = [i, Math.sign(v - learn.base[i])]; advance(); } }); }
+// Flight stick or gamepad: which control does what is in stick.js
+const sticks = new Sticks(opt.binds, opt.axes); let stickLook = 0; const tellStick = t => { if (t) $('learnsay').textContent = t; };
+$('learn').onclick = () => tellStick(sticks.teach()); $('skip').onclick = () => { tellStick(sticks.skip()); keepStick(); };
+const keepStick = () => { if (!sticks.learn && sticks.saved && opt.binds !== sticks.saved) { opt.binds = sticks.saved; store.set(opt); } };
+function learning(dt) { if (sticks.learn) { tellStick(sticks.lesson(dt)); keepStick(); } }
+for (const k of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(k, () => { if (!sticks.learn) tellStick(sticks.describe()); if (sticks.known() && !opt.stickMet) { opt.stickMet = 1; $('control').querySelector('[value=stick]').click(); store.set(opt); } });     // an X56 is used as soon as it is first seen
 
 function steer(dt) {
   let x = 0, y = 0, yaw = 0, fire = pad.fire || keys.Space; const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
@@ -135,7 +136,7 @@ function steer(dt) {
   const thr = k('KeyR', 'KeyF') || k('Equal', 'Minus'); if (thr) me.throttle = clamp(me.throttle + thr * dt * .7, 0, 1);
   const shape = v => { const a = Math.max(0, Math.abs(v) - .05) / .95; return Math.sign(v) * a * (.45 + .55 * a); };
   if (opt.control === 'mouse' && hand === 'mouse') { x = shape(mx); y = shape(my); } else if (opt.control === 'touch') { x = shape(pad.x); y = shape(pad.y); }
-  else if (opt.control === 'stick') { const g = gp(); if (g) { const A = opt.axes || { roll: [0, 1], pitch: [1, 1], yaw: [2, 1] }, r = n => A[n] ? (g.axes[A[n][0]] || 0) * A[n][1] : 0; x = shape(r('roll')); y = shape(r('pitch')); yaw = clamp(yaw + shape(r('yaw'))); if (A.thr) me.throttle = clamp((r('thr') + 1) / 2, 0, 1); fire ||= g.buttons[0]?.pressed || g.buttons[7]?.pressed; lookFoe = lookFoe && keys.KeyT || g.buttons[1]?.pressed || g.buttons[4]?.pressed || false; if (g.buttons[3]?.pressed) { if (!pad.v) nextView(); pad.v = true; } else pad.v = false; if (g.buttons[2]?.pressed) clearJam(); } }
+  else if (opt.control === 'stick') { const q = sticks.read(); x = shape(q.roll); y = shape(q.pitch); yaw = clamp(yaw + shape(q.yaw)); if (q.thr !== null) me.throttle = q.thr; if (q.nudge) me.throttle = clamp(me.throttle + q.nudge * dt * .7, 0, 1); fire ||= q.fire; lookFoe = !!(keys.KeyT || q.look); stickLook = q.glance; if (q.view) nextView(); if (q.jam) clearJam(); }
   const byKeys = opt.control === 'keys' || hand === 'keys' && opt.control === 'mouse', [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead); if (byKeys || kx) x = hx; if (byKeys || ky) y = hy; if (!yaw) yaw = hz;
   const rate = Math.min(1, dt * 14); stick[0] += (x - stick[0]) * rate; stick[1] += (y - stick[1]) * rate;
   me.stick.roll = stick[0]; me.stick.pitch = stick[1]; me.stick.yaw += (yaw - me.stick.yaw) * Math.min(1, dt * 6); me.trigger = !!fire;

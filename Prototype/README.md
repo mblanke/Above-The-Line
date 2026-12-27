@@ -17,6 +17,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/fx.js` | Fire, smoke, crashes, shell bursts |
+| `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
