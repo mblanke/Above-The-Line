@@ -31,7 +31,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/fx.cjs` | Photographs each effect |
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
-| `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
+| `game/towns.js`, `buildings.js` | Street plans, how badly each house is hit, churches, wire |
+| `game/ruins.js` | Every house, whole or shelled: four stages of ruin, drawn brick by brick within about 500 m. Sources and guesses: `docs/ground-life.md` |
 | `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
 | `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
