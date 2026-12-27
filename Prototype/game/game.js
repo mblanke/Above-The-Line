@@ -1131,8 +1131,7 @@ const proj = new THREE.Vector3(),
   };
 function mark(d, pos, cls, text, edge) {
   proj.copy(P3(pos)).project(cam);
-  const W = $('view').clientWidth,
-    H = $('view').clientHeight,
+  const [W, H] = wide,
     ahead = proj.z < 1;
   let x = ahead ? proj.x : -proj.x,
     y = ahead ? proj.y : -proj.y;
@@ -1965,10 +1964,12 @@ async function rate(frames = 90, only = null) {
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
 let ui = 1; // how much larger the words are on a big screen
+let wide = [1, 1]; // the picture's size on the page, kept here because asking the page for it between markers makes it lay itself out again each time
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
+  wide = [w, h];
   ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
   document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
