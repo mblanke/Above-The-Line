@@ -13,6 +13,9 @@ test('fights end, with a report that adds up', () => {
 });
 // Two against one, veterans hit you about as often as aces do (18.5 and 18.1 a minute here): only one against one are aces clearly better, which sim.test.mjs checks.
 // What this page has to get right is that the choice reaches the pilots
+test('fights at night and in bad weather end too', () => {
+  const how = []; for (const [hour, weather, height] of [['night', 'clear', '1300'], ['dark', 'clear', '1300'], ['noon', 'rain', '1300'], ['dusk', 'snow', '500'], ['morning', 'fog', '500'], ['evening', 'storm', '4000']]) { const { m } = fly({ ...START, hour, weather, height }, 70, 1200); how.push(`${hour} ${weather}: ${m.me.crashed ? 'down, ' + m.me.cause : m.report().text} ${Math.round(m.b.t)} s, ${m.b.planes.reduce((n, a) => n + a.hitsMade, 0)} hits`); assert.ok(m.done, how.at(-1)); } console.log(how.join('\n'));
+});
 test('green pilots are a far gentler fight than veterans or aces', () => {
   const N = 24, hits = skill => { let n = 0, t = 0; for (let s = 0; s < N; s++) { const { m } = fly({ ...START, ours: [], theirs: [{ type: 'dr1', n: 2, skill }] }, 300 + s, 240); n += m.enemies.reduce((k, a) => k + a.hitsMade, 0); t += m.b.t; } return n / t * 60; }, l = ['.25', '.6', '.97'].map(hits); console.log(`hits you take in a minute, alone against two: green ${l[0].toFixed(1)}, veterans ${l[1].toFixed(1)}, aces ${l[2].toFixed(1)}`); assert.ok(Math.min(l[1], l[2]) > l[0] * 2);
 });

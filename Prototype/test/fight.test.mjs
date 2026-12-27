@@ -23,3 +23,12 @@ test('from behind, they fly on until you come close or fire', () => {
 });
 test('a surprise is always a fair ask', () => { for (let s = 0; s < 300; s++) { const p = surprise(rng(s)); assert.deepEqual(tidy(p), p); assert.ok(!unarmed(p.mine)); assert.deepEqual(warnings(p), []); } });
 test('every choice has words, and new hours and weathers need only a row', () => { for (const l of [HOURS, WEATHERS]) for (const q of l) { assert.equal(q.length, 4); assert.equal(typeof q[3], 'object'); } for (const l of [SKILLS, HEIGHTS, PLACES, STARTS, WAVES]) for (const q of l) assert.ok(q[1]); });
+
+const at = (hour, weather, more = {}) => ({ ...START, hour, weather, ...more });
+test('at night the sides start close, clear of each other, and by moonlight they find each other', () => {
+  for (const [hour] of HOURS) for (const [weather] of WEATHERS) for (const [start] of STARTS) { const m = new Fight(at(hour, weather, { start, ours: [{ type: 'camel', n: 5, skill: '.6' }], theirs: [{ type: 'dr1', n: 6, skill: '.6' }] }), rng(7)), P = m.b.planes; for (const a of P) for (const b of P) if (a !== b) assert.ok(dist(a.pos, b.pos) > 25, `${hour} ${weather} ${start}: ${dist(a.pos, b.pos).toFixed(0)} m apart`); assert.equal(m.def.hour, hour === 'dark' ? 'night' : hour); }
+  const m = new Fight(at('night', 'clear'), rng(8)), R = dist(m.me.pos, m.foesLeft[0].pos); assert.ok(R < 530, `${R} m apart`); let met = false; for (let i = 0; i < 20 * 120 && !met; i++) { m.step(1 / 120); met = m.b.brains.some(b => b.foe); } assert.ok(met, 'nobody found anybody in 20 seconds of moonlight');
+});
+test('the page says when the fight is in the cloud, above it or in the dark, and is right', () => {
+  for (const [weather] of WEATHERS) for (const [height] of HEIGHTS) for (const [start] of STARTS) { const p = at('noon', weather, { height, start }), m = new Fight(p, rng(9)), W = m.b.weather.now, h = m.me.alt, w = warnings(p).join(' '); assert.equal(/inside it/.test(w), W.cover > 1 && h > W.foot && h < W.top, `${weather} ${height} ${start}: ${w}`); } assert.match(warnings(at('night', 'clear')).join(), /At night/); assert.match(warnings(at('dark', 'clear')).join(), /look for each other/);
+});
