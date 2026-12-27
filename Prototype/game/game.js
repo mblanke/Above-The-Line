@@ -2668,6 +2668,19 @@ menu();
 tellCard();
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
+// While the menu shows, the aircraft you are likely to take next is built, cockpit and all, and the graphics card gets its programs. Otherwise the first fight starts with a stop
+for (const [i, type] of [...new Set([opt.mine, rideNow(camp())])].entries())
+  setTimeout(
+    () => {
+      if (mode !== 'menu') return;
+      const a = { type, livery: '' },
+        m = body(a);
+      seat(a);
+      m.used = m.group.visible = false;
+      sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
+    },
+    1500 + i * 1200,
+  );
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
