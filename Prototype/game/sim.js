@@ -238,7 +238,7 @@ export class Aircraft {
   local(p) { return toBody(this.q, [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]]); }
 }
 
-const TWIN = { n: 2, y: .18, z: -.55, x: 1.6, rate: .06, up: -5 };
+export const TWIN = { n: 2, y: .18, z: -.55, x: 1.6, rate: .06, up: -5 };
 // Slope, up from the nose, of the line from an eye this high to where the bullets are at 120 m. The sight is built on it.
 export function sightline(type, eye, R = 120) { const g = TYPES[type].gun || TWIN, t = (1 - Math.exp(-.55 * R / 745)) / .55 * 1.045; return (-g.z - g.up * t - G * t * t / 2 - eye) / R; }
 

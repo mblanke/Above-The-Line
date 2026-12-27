@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
+import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
 function level(type, alt, secs = 120) {
@@ -85,4 +86,11 @@ test('villages stand on the side that held them on 8 April 1917, and the ridge i
   for (const v of ['Lens', 'Liévin', 'Givenchy-en-Gohelle', 'Thélus', 'Tilloy-lès-Mofflaines', 'Neuville-Vitasse', 'Héninel', 'Bullecourt', 'Vimy', 'Monchy-le-Preux']) { const [n, e] = town(v); assert.ok(e > front(n), v + ' was German'); }
   const top = height(...place(50.3795, 2.7735)), foot = height(...place(50.383, 2.80)); assert.ok(Math.abs(top - 145) < 8, 'Hill 145 is ' + top); assert.ok(top - foot > 55, 'the drop to the plain is ' + (top - foot));
   for (const m of MISSIONS) for (const [n] of m.points) assert.ok(Math.abs(n) < 12000, m.id);
+});
+
+test('keys: a tap is small, holding goes to the stop, and the help settles on an enemy near the sight', () => {
+  const me = new Aircraft('nieuport', [0, 0, -1200], 0, 150), K = new KeyStick(); let x = 0; for (let i = 0; i < 6; i++) [x] = K.step(1, 0, me, null, DT); assert.ok(x > .05 && x < .25, 'tap'); for (let i = 0; i < 60; i++) [x] = K.step(1, 0, me, null, DT); assert.equal(x, 1);
+  const miss = help => { const a = new Aircraft('nieuport', [0, 0, -1200], 0, 150), f = new Aircraft('albatros_d3', [170, 14, -1206], 0, 146), k = new KeyStick(); a.assist = f.assist = true; let s = 0, n = 0; for (let t = 0; t < 10; t += DT) { const [r, p, y] = k.step(0, 0, a, f, DT, help); a.stick.roll = r; a.stick.pitch = p; a.stick.yaw = y; a.throttle = f.throttle = .8; a.step(DT); f.step(DT); if (t > 4) { const q = aimAt(a, f); s += q.off * q.R; n++; } } return s / n; };
+  assert.ok(miss(true) < 3 && miss(false) > 5, `${miss(true)} ${miss(false)}`);
+  const back = new Aircraft('albatros_d3', [-150, 0, -1200], 0, 150); assert.deepEqual(new KeyStick().step(0, 0, me, back, DT, true), [0, 0, 0], 'never turns towards one behind');
 });

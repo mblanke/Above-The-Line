@@ -8,6 +8,7 @@ import { dress, skyLight, canvas } from './models.js';
 import { Sky } from './sky.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
+import { KeyStick } from './keys.js';
 import { setHouses } from './towns.js';
 import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
@@ -60,7 +61,7 @@ class Free extends Quick { constructor(mine) { super(mine, 0, .5); this.b.planes
 class Show { constructor() { const b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: .8, at: [0, -300, 800], heading: .4, sees: 9e3 }); b.add({ type: 'nieuport', side: 'A', skill: .7, at: [230, -130, 820], heading: .7, sees: 9e3 }); } get foesLeft() { return []; } step(dt) { this.b.step(dt); if (this.b.planes.some(p => p.out)) { this.wait = (this.wait || 0) + dt; if (this.wait > 7) this.done = true; } } }
 
 function start(kind, make) {
-  clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; held.fill(0); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
+  clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * .7 + me.pos[1] * .3); { const d = run.def || {}; sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: .25, cloud: .55, grey: .8 }[d.sky] ?? .42, haze: d.haze, grey: d.grey }); }
   for (const a of run.b.planes) body(a); if (kind !== 'menu') { seat(me); me.assist = opt.assist === 'yes'; } if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
   if (run.late) { const more = run.def.foes.map(([type]) => body({ type, livery: '' })); for (const m of more) { m.used = false; m.group.visible = false; } }     // those who come later in the mission, built now so the flight does not stop for them
@@ -73,10 +74,7 @@ function say(t, s = 3) { $('say').textContent = t; $('say').classList.add('on');
 
 // ---------- controls ----------
 // hand: what is flying at this moment. Pressing a flying key takes the stick from the mouse until you click
-const FLYKEY = /^(Arrow|Key[WASDQE]$)/; let hand = 'keys', keysOn = 0; const held = [0, 0];
-// A key is all or nothing and a stick is not: a tap moves it a little, holding brings it to the stop in a third of a second, letting go centres it at once. With an enemy near the sight it moves half as far, for aiming
-function press(i, want, dt) { const fine = want && sighted() ? .5 : 1, to = want * fine, back = !want || held[i] * want < 0 || Math.abs(held[i]) > fine, step = dt * (back ? 8 : 3); held[i] += clamp(to - held[i], -step, step); return held[i]; }
-function sighted() { if (!foe || foe.crashed || !foe.pos) return false; const d = foe.pos.map((v, i) => v - me.pos[i]), R = Math.hypot(...d), n = toW(me, [1, 0, 0]); return R < 500 && R > 1 && (d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / R > .975; }
+const FLYKEY = /^(Arrow|Key[WASDQE]$)/; let hand = 'keys', keysOn = 0; const keyStick = new KeyStick();
 // Looking around with the keys: left, right, behind
 const glance = () => keys.KeyB ? Math.PI * .86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
 addEventListener('keydown', e => { if (document.body.dataset.mode !== 'fly' || e.target.matches('select,input')) return; keys[e.code] = true; if (FLYKEY.test(e.code)) hand = 'keys'; if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault(); if (e.repeat) return;
@@ -107,7 +105,7 @@ function steer(dt) {
   const shape = v => { const a = Math.max(0, Math.abs(v) - .05) / .95; return Math.sign(v) * a * (.45 + .55 * a); };
   if (opt.control === 'mouse' && hand === 'mouse') { x = shape(mx); y = shape(my); } else if (opt.control === 'touch') { x = shape(pad.x); y = shape(pad.y); }
   else if (opt.control === 'stick') { const g = gp(); if (g) { const A = opt.axes || { roll: [0, 1], pitch: [1, 1], yaw: [2, 1] }, r = n => A[n] ? (g.axes[A[n][0]] || 0) * A[n][1] : 0; x = shape(r('roll')); y = shape(r('pitch')); yaw = clamp(yaw + shape(r('yaw'))); if (A.thr) me.throttle = clamp((r('thr') + 1) / 2, 0, 1); fire ||= g.buttons[0]?.pressed || g.buttons[7]?.pressed; lookFoe = lookFoe && keys.KeyT || g.buttons[1]?.pressed || g.buttons[4]?.pressed || false; if (g.buttons[3]?.pressed) { if (!pad.v) nextView(); pad.v = true; } else pad.v = false; if (g.buttons[2]?.pressed) clearJam(); } }
-  const hx = press(0, kx, dt), hy = press(1, ky, dt); if (hx) x = hx; if (hy) y = hy;
+  const byKeys = opt.control === 'keys' || hand === 'keys' && opt.control === 'mouse', [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead); if (byKeys || kx) x = hx; if (byKeys || ky) y = hy; if (!yaw) yaw = hz;
   const rate = Math.min(1, dt * 14); stick[0] += (x - stick[0]) * rate; stick[1] += (y - stick[1]) * rate;
   me.stick.roll = stick[0]; me.stick.pitch = stick[1]; me.stick.yaw += (yaw - me.stick.yaw) * Math.min(1, dt * 6); me.trigger = !!fire;
 }
