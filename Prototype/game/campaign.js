@@ -8,7 +8,8 @@ import { Weather } from './weather.js';
 import { SUN } from './tactics.js';
 import { TYPES } from './sim.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
-import { COMMAND, place } from './command.js';
+import { COMMAND, hurt } from './command.js';
+import { ready } from './patrols.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
 
 export const SOURCES = {
@@ -801,7 +802,8 @@ export function settle(s, r, war = SIXTY) {
     won = (news.won = []),
     gone = r.absent,
     good = gone ? 0 : r.claims.filter(c => c.ok).length,
-    day = war.missions[s.day];
+    made = r.sortie, // a patrol the game made up: the date does not move, and no real man dies in it
+    day = made || war.missions[s.day];
   if (!gone) {
     s.flights++;
     s.claims += r.claims.length;
@@ -812,24 +814,36 @@ export function settle(s, r, war = SIXTY) {
     news.push(`${r.leader} led in your place.`);
     s.scold = 0;
   }
-  for (const m of r.lost) s.lost[m] = day.id;
-  s.log.push({ id: day.id, fate: r.fate, ok: r.ok, claims: r.claims, lost: r.lost, wards: r.wards });
-  s.day++;
+  for (const m of r.lost) made ? hurt(s, m) : (s.lost[m] = day.id);
+  if (made) s.sorties = (s.sorties || 0) + 1;
+  else s.log.push({ id: day.id, fate: r.fate, ok: r.ok, claims: r.claims, lost: r.lost, wards: r.wards });
+  if (!made) s.day++;
+  s.sortie = null;
+  s.rode = day.ride || war.type;
   if (!gone && (r.fate === 'killed' || r.fate === 'prisoner')) {
     s.past.push({ rank: s.rank, victories: s.victories, flights: s.flights, fate: r.fate, on: day.date, medals: s.medals });
     Object.assign(s, { rank: 0, victories: 0, claims: 0, flights: 0, medals: [], rep: 0, scold: 0 });
     news.push('another');
     return news;
   }
-  if (s.rank === 0 && s.flights >= 3) {
+  if (r.fate === 'wounded') {
+    s.wounds = (s.wounds || 0) + 1;
+    news.push(
+      r.taken
+        ? 'You got away from your guards and came back through the lines. You keep your rank and everything you have earned.'
+        : 'They got you out alive. After a spell in hospital you are back, with your rank and everything you have earned.',
+    );
+  }
+  const up = !gone && ready(s, war);
+  if (up && s.rank === 0) {
     s.rank = 1;
     news.push(war.promoted[0]);
     won.push(war.steps[0]);
-  } else if (s.rank === 1 && s.flights >= 6 && s.victories >= 3) {
+  } else if (up && s.rank === 1) {
     s.rank = 2;
     news.push(war.promoted[1]);
     won.push(war.steps[1]);
-  } else if (s.rank === 2 && s.day >= place(war, war.vacancy) && s.day < war.missions.length && s.flights >= 10 && s.victories >= 5) {
+  } else if (up && s.rank === 2) {
     s.rank = COMMAND;
     news.push(war.promoted[2]);
     won.push(war.steps[2]);
@@ -838,7 +852,7 @@ export function settle(s, r, war = SIXTY) {
     news.push('Wing has written again: squadron commanders are not to cross the lines.');
   }
   for (const m of war.medals)
-    if (!s.medals.includes(m.name) && m.when(s, r, s.day - 1)) {
+    if (!s.medals.includes(m.name) && m.when(s, r, Math.max(0, s.day - 1))) {
       s.medals.push(m.name);
       news.push(`You are awarded the ${m.name}.`);
       won.push(m);

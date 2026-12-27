@@ -24,6 +24,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 - [x] **15. A longer career, with command**: April 1917 to 1918 on both sides, 23 more missions, and a third promotion that gives you the squadron. `docs/career.md`, tested by `test/command.test.mjs`, `test/campaign.test.mjs` and `test/command-flow.cjs`.
+  - [x] **Patrols between the missions**: as many as you like, counting for rank; being shot down no longer ends a career. `game/patrols.js`, `test/patrols.test.mjs`, `test/patrol-flow.cjs`.
 
 - [x] **16. Escadrille Lafayette** (27 December): third campaign, 19 missions, five new aircraft. `docs/lafayette.md`, tested by `test/lafayette.test.mjs` and `test/campaign.test.mjs`. Nobody has flown it by hand yet.
 - [x] **Flying school** (27 December): nine lessons from the controls to a first fight, with an instructor who reacts to how you fly. `Prototype/game/school.js`, tested by `test/school.test.mjs` and `test/school.cjs`. Flown by a stand-in pupil only. Pass marks and the wording of the flying advice are ours; quotations carry their source.

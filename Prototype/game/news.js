@@ -105,5 +105,5 @@ export function told(def, r, war) {
   out.push(r.ok ? `${def.title}: the job was done.` : `${def.title}: the job was not done.`);
   if (n) out.push(`${words[n] || n} ${n === 1 ? 'victory is' : 'victories are'} confirmed: ${good.map(c => c.what).join(', ')}.`); else out.push(r.claims.length ? 'A claim was made, but nobody saw it fall.' : 'No victory was claimed.');
   out.push(r.lost.length ? `Lost from the flight: ${r.lost.join(', ')}.` : 'Everyone else in the flight came home.');
-  if (r.fate === 'killed') out.push('One pilot was killed.'); if (r.fate === 'prisoner') out.push('One pilot is a prisoner.'); if (r.fate === 'landed') out.push('One machine came down on our own side.'); return out;
+  if (r.fate === 'killed') out.push('One pilot was killed.'); if (r.fate === 'prisoner') out.push('One pilot is a prisoner.'); if (r.fate === 'wounded') out.push('One pilot was wounded.'); if (r.fate === 'landed') out.push('One machine came down on our own side.'); return out;
 }

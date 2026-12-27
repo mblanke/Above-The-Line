@@ -26,6 +26,7 @@ import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
 import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
+import { today } from './patrols.js';
 import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { RAIDS, Raid } from './raids.js';
@@ -66,6 +67,7 @@ const store = { set: v => write('atl', v) },
       size: '1',
       skill: '.6',
       foes: 'real',
+      life: 'again',
       control: touch ? 'touch' : 'keys',
       assist: 'yes',
       detail: touch ? '4' : '2',
@@ -1557,7 +1559,7 @@ function drawMenu() {
   set(
     $('campsay'),
     on
-      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}.`
+      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -1572,6 +1574,7 @@ const TAG = {
   documented: 'Documented: this happened',
   reconstructed: 'Reconstructed: real people and losses, our flying',
   generated: 'Generated: typical of the month, not a recorded flight',
+  made: 'Made up: an ordinary day invented by the game. It counts for your rank and medals',
 };
 const wanted = def =>
   def.prey
@@ -1610,13 +1613,14 @@ function brief() {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
     save();
   }
-  if (war.day >= camp().missions.length) return ending();
-  if (office.chapter(brief)) {
+  if (war.day >= camp().missions.length && !war.sortie) return ending();
+  if (war.day < camp().missions.length && office.chapter(brief)) {
     music.card('brief', camp().id);
     return;
   }
+  office.choose(brief);
   const boss = war.rank >= 2,
-    d = camp().missions[war.day],
+    d = today(camp(), war),
     gone = d.flight.filter(m => war.lost[m]),
     men = d.flight.filter(m => !war.lost[m]),
     lead = boss ? 'You' : men.includes(d.lead) ? d.lead : men[0];
@@ -1625,7 +1629,10 @@ function brief() {
   set($('btext'), d.brief);
   set($('btag'), TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
   set($('fly'), boss ? 'Give your orders' : 'Take off');
-  $('bunit').replaceChildren(el('b', camp().name), el('span', `Mission ${war.day + 1} of ${camp().missions.length}`));
+  $('bunit').replaceChildren(
+    el('b', camp().name),
+    el('span', d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`),
+  );
   show('brief');
   map(d);
   pairs($('bmen'), [
@@ -1645,8 +1652,8 @@ $('fly').onclick = () => (war.rank >= 2 ? office.office() : takeOff(null));
 const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
-  const d = camp().missions[war.day];
-  prepare(d.date ? `${d.title}, ${d.date}` : d.title, () => {
+  const d = today(camp(), war);
+  prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
     start(
       'mission',
       () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
@@ -1695,14 +1702,32 @@ function finish() {
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
-  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().paper || camp().side), day: war.day, result: r, shot: null });
+  // Unless you asked for one life only, nobody is killed or locked up for good: you lose the day, not the career
+  const down = r.fate === 'killed' || r.fate === 'prisoner',
+    kept = JSON.stringify(war);
+  if (down && opt.life !== 'one' && !r.absent) r = { ...r, taken: r.fate === 'prisoner', fate: 'wounded' };
+  r.sortie = war.sortie || null;
+  $('refly').hidden = r.absent || opt.life === 'one' || (r.ok && !down);
+  $('refly').onclick = () => {
+    office.stop();
+    war = JSON.parse(kept);
+    save();
+    brief();
+  };
+  Object.assign(press, {
+    made: !!r.sortie,
+    on: !r.sortie && !!edition(camp().missions, war.day, camp().paper || camp().side),
+    day: war.day,
+    result: r,
+    shot: null,
+  });
   if (press.on && !r.absent)
     try {
       press.shot = photograph(r.claims);
     } catch (e) {
       console.warn('No photograph:', e.message);
     }
-  const d = camp().missions[war.day],
+  const d = today(camp(), war),
     was = office.mark(),
     news = settle(war, r, camp()),
     wards = d.wardName || camp().wards;
@@ -1716,6 +1741,7 @@ function debrief(r) {
       landed: 'Down on our side',
       prisoner: 'Prisoner of war',
       killed: 'Killed in action',
+      wounded: r.taken ? 'Shot down, and caught for a while' : 'Shot down, but alive',
     }[r.fate],
   );
   if (r.absent) set($('dt'), r.ok ? 'They are back, job done' : 'They are back, job not done');
@@ -1747,7 +1773,8 @@ function debrief(r) {
         ]
       : news.map(n => el('li', n))),
   );
-  $('dn').hidden = !news.length;
+  if (office.ahead()) $('dn').append(el('li', office.ahead()));
+  $('dn').hidden = !$('dn').children.length;
   set($('dfact'), d.fact);
   $('dsrc').replaceChildren(
     ...d.src.map(k => {
@@ -1768,7 +1795,16 @@ function debrief(r) {
       $('dn').hidden = false;
     }
   });
-  set($('next'), press.on ? 'Read the paper' : war.day >= camp().missions.length ? 'The end' : 'Next: ' + camp().missions[war.day].date);
+  set(
+    $('next'),
+    press.on
+      ? 'Read the paper'
+      : war.day >= camp().missions.length
+        ? 'The end'
+        : press.made
+          ? 'Go on'
+          : 'Next: ' + camp().missions[war.day].date,
+  );
   const then = () => {
     show('debrief');
     music.card('debrief', '', r.fate === 'home' || r.fate === 'landed');
@@ -1781,7 +1817,7 @@ function debrief(r) {
 let party = null,
   shown = null;
 const rideNow = C => {
-  const t = C.missions[clamp((war?.day || 1) - 1, 0, C.missions.length - 1)].ride;
+  const t = war?.rode || C.missions[clamp((war?.day || 1) - 1, 0, C.missions.length - 1)].ride;
   return t && TYPES[t] ? t : t ? 'albatros' : C.type;
 };
 function honour(list, then, { trial = false, i = 0 } = {}) {
@@ -1829,7 +1865,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   music.scene(null, false, 0.8);
   music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)];
-  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial ? '' : ', evening of ' + day.date}`);
+  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial || press.made ? '' : ', evening of ' + day.date}`);
   set($('aname'), a.name);
   set(
     $('awhy'),
@@ -2034,6 +2070,12 @@ function ending() {
     }),
   );
   show('ending');
+  $('eon').onclick = () => {
+    office.extra();
+    save();
+    brief();
+  };
+  $('eon').hidden = all.at(-1)?.fate !== 'survived';
   music.card('ending');
   $('ehome').focus();
 }
@@ -2059,7 +2101,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'foes', 'control', 'detail', 'assist', 'sound', 'music']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'foes', 'life', 'control', 'detail', 'assist', 'sound', 'music']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
