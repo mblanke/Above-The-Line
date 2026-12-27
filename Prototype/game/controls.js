@@ -1,7 +1,7 @@
 // Every control in the game, in one place. The strip at take-off, the pause screen and the Controls page are all drawn from this list,
 // so a new key is added here and nowhere else (besides the code that acts on it).
 //   key: KeyboardEvent.code   cap: what is printed on the key   word: one or two words, drawn on the key   does: the full sentence
-export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', look: 'Looking', other: 'Other' };
+export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', flight: 'Your flight', look: 'Looking', other: 'Other' };
 export const KEYS = [
   { keys: ['ArrowUp', 'KeyW'], group: 'fly', word: 'nose down', does: 'Stick forward, nose down' },
   { keys: ['ArrowDown', 'KeyS'], group: 'fly', word: 'nose up', does: 'Stick back, nose up' },
@@ -14,6 +14,12 @@ export const KEYS = [
   { keys: ['KeyR'], group: 'engine', word: 'more', does: 'More throttle' },
   { keys: ['KeyF'], group: 'engine', word: 'less', does: 'Less throttle' },
   { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle straight to 10 %, up to full on 0' },
+  // orders to your flight, once you lead one: what they do is in signals.js
+  { keys: ['KeyU'], group: 'flight', word: 'at will', does: 'Signal: attack at will' },
+  { keys: ['KeyI'], group: 'flight', word: 'attack him', does: 'Signal: attack the enemy I am looking at' },
+  { keys: ['KeyO'], group: 'flight', word: 'cover me', does: 'Signal: cover me, and drive off whoever comes for me' },
+  { keys: ['KeyK'], group: 'flight', word: 'close up', does: 'Signal: break off and close up on me' },
+  { keys: ['KeyL'], group: 'flight', word: 'go home', does: 'Signal: go home' },
   { keys: ['KeyT'], group: 'look', word: 'the enemy', does: 'Hold to keep your eyes on the enemy' },
   { keys: ['KeyZ'], group: 'look', word: 'look left', does: 'Look left' },
   { keys: ['KeyX'], group: 'look', word: 'look right', does: 'Look right' },
@@ -25,7 +31,7 @@ export const KEYS = [
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys while flying' },
 ];
 // The one-line reminder shown at take-off
-export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['P', 'pause'], ['H', 'these keys']];
+export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
 export const OTHERS = {
   mouse: ['Mouse', [['Move', 'Steer: the further from the middle of the screen, the harder she turns'], ['Left button', 'Fire'], ['Right button', 'Hold to keep your eyes on the enemy'], ['Wheel', 'Throttle'], ['Any flying key', 'Takes the stick back from the mouse until you click']]],
   stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam'], ['Hat', 'Look around'], ['The keyboard', 'Every key still works']]],
