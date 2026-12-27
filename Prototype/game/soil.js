@@ -69,9 +69,9 @@ const HEAD = /* glsl */`
     vec2 n = vec2(k.r, 1. - k.g) * 2. - 1.; lean += (side * n.x + way * n.y) * much; return vec4(1. + (c * 2. - 1.) * much, layer < .5 ? .5 + k.b * .5 : k.b);
   }
   // The same ground as an airman sees it: a photograph from the air, 34 m across, laid over itself turned and larger
-  vec3 above(vec2 p, float layer, vec2 dx, vec2 dy, float much) {
-    if (much < .01) return vec3(1.); mat2 M = mat2(.8, .6, -.6, .8) / 34., T = mat2(.35, -.94, .94, .35) / 79.; vec3 a = textureGrad(grain, vec3(M * p, layer), M * dx, M * dy).rgb, b = textureGrad(grain, vec3(T * p, layer), T * dx, T * dy).rgb; vec2 n = textureGrad(skin, vec3(M * p, layer), M * dx, M * dy).rg * 2. - 1.; n.y = -n.y;
-    lean += vec2(.8 * n.x + .6 * n.y, -.6 * n.x + .8 * n.y) * much * .7; return max(1. + (a * 2. - 1.) * much + (b * 2. - 1.) * much * .7, .2);
+  vec3 above(vec2 p, float layer, float px, float much) {
+    if (much < .01) return vec3(1.); float lod = log2(max(px, .01) * 30.1); mat2 M = mat2(.8, .6, -.6, .8) / 34., T = mat2(.35, -.94, .94, .35) / 79.; vec3 a = textureLod(grain, vec3(M * p, layer), lod).rgb, b = textureLod(grain, vec3(T * p, layer), lod - 1.2).rgb;
+    if (px < 3.) { vec2 n = textureLod(skin, vec3(M * p, layer), lod).rg * 2. - 1.; n.y = -n.y; lean += vec2(.8 * n.x + .6 * n.y, -.6 * n.x + .8 * n.y) * much * .7; } return max(1. + (a * 2. - 1.) * much + (b * 2. - 1.) * much * .7, .2);
   }`;
 const COLOUR = /* glsl */`
   vec2 at = (vMapUv - .5) * ${SIZE.toFixed(1)}, dx = dFdx(at), dy = dFdy(at), q = (at - box.xy) / box.z + .5, lim = min(q, 1. - q); float px = sqrt(length(dx) * length(dy)), inbox = smoothstep(0., .04, min(lim.x, lim.y)), sharp = 1. - smoothstep(2.6, 6.5, px);
@@ -92,7 +92,7 @@ const COLOUR = /* glsl */`
     float streak = (ns(vec2(run.x / 1.9, run.y / 80.) + seed * 90.) - .5) * smoothstep(1.6, .5, px) * .5 + (ns(vec2(run.x / 7.3, run.y / 210.) + seed * 70.) - .5) * .7; if (layer < .5) streak *= .3;
     vec4 k = close(o + seed * 40., layer, way, dx, dy, smoothstep(.9, .12, px)); float thin = clamp(1. + (mott * 1.7 + streak * .7) * (layer < .5 ? .55 : 1.3), 0., 1.25), cover = min(k.a * thin, 1.); earth *= 1. - (m1 - .5) * .5 + (m3 - .5) * .25; if (layer < .5) leaf = mix(leaf, leaf * vec3(1.14, 1.05, .9), smoothstep(.45, .75, ns(at / 23. + 7.) * .6 + m3 * .4));
     vec3 field = mix(earth, leaf * (1. + mott * .5), cover) * (1. + streak * .42);
-    float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec4 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.rgb, balk * .85); } field *= k.rgb * above(at + seed * 50., layer < .5 ? 6. : 8., dx, dy, (layer < .5 ? .5 : layer < 1.5 ? .34 : .5) * smoothstep(6.5, 3., px)); leafy = cover;
+    float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec4 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.rgb, balk * .85); } field *= k.rgb * above(at + seed * 50., layer < .5 ? 6. : 8., px, bare * (layer < .5 ? .5 : layer < 1.5 ? .34 : .5) * smoothstep(6.5, 3., px)); leafy = cover;
     vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec4 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.rgb; }
     field = mix(field, what * (1. + mott * .5), on.a); wet = mix(wet, smoothstep(.02, .05, what.b - what.r) * on.a, inbox); ground = mix(ground, field, sharp * inbox + sharp * (1. - inbox) * step(on.a, -1.));
   }
@@ -105,7 +105,7 @@ const COLOUR = /* glsl */`
   }
   { // churned earth, with weeds holding on between the holes
     float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y), slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(.5, .6, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
-    if (torn1 * bare > .01) { float n = torn1 * mix(1., bare, sharp); if (px < .9) { lean *= 1. - n; dirt *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, n * smoothstep(.9, .12, px)).rgb; } if (px < 6.5) dirt *= above(at, 8., dx, dy, n * .75 * smoothstep(6.5, 3., px)); ground = mix(ground, dirt * (1. + mott * .6), n * .92); float belt = abs(at.x - fl.x); belt = smoothstep(16., 4., min(abs(belt - 60.), abs(belt - 150.)) + (m3 - .5) * 18.) * smoothstep(.3, .6, m4 * .5 + m2 * .5); ground = mix(ground, vec3(.085, .055, .036), belt * n * .6);        // rust and trodden grass under the wire
+    if (torn1 * bare > .01) { float n = torn1 * mix(1., bare, sharp); if (px < .9) { lean *= 1. - n; dirt *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, n * smoothstep(.9, .12, px)).rgb; } if (px < 6.5) dirt *= above(at, 8., px, n * .75 * smoothstep(6.5, 3., px)); ground = mix(ground, dirt * (1. + mott * .6), n * .92); float belt = abs(at.x - fl.x); belt = smoothstep(16., 4., min(abs(belt - 60.), abs(belt - 150.)) + (m3 - .5) * 18.) * smoothstep(.3, .6, m4 * .5 + m2 * .5); ground = mix(ground, vec3(.085, .055, .036), belt * n * .6);        // rust and trodden grass under the wire
       vec2 pw = at + (vec2(ns(at / 1.9), ns(at.yx / 1.9 + 7.)) - .5) * 3.; wet = max(wet, smoothstep(.735, .76, ns(pw / 6.1) * .42 + ns(pw / 19. + 4.) * .3 + m2 * .28 + slick * .07 - white * .1) * n * smoothstep(.98, .995, vUp) * smoothstep(4., 1.5, px) * .95); }
     // every shell hole: a bowl with a broken rim, earth thrown out in rays, damp or water at the bottom, weeds in the old ones
     if (px < 5. && reach < 3.) { vec2 w = at + (vec2(m4, ns(at.yx / 2.3 + 3.)) - .5) * 1.5; ivec2 c0 = ivec2(floor(at / ${PIT}.)); float fade = smoothstep(5., 1.6, px);
@@ -126,7 +126,7 @@ const TILT = /* glsl */`#include <normal_fragment_maps>
   { vec2 l = lean * (1. - wet); normal = normalize(normal * sqrt(max(.12, 1. - min(dot(l, l), .88))) + (viewMatrix * vec4(l.x, 0., -l.y, 0.)).xyz); }`;
 
 export function buildSoil() {
-  const blank = (...c) => Object.assign(new THREE.DataArrayTexture(new Uint8Array(9 * 4).map((_, i) => c[i % 4]), 1, 1, 9), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, unpackAlignment: 1, needsUpdate: true }), skin = blank(128, 128, 90, 255), grain = blank(128, 128, 128, 255);
+  const blank = (...c) => Object.assign(new THREE.DataArrayTexture(new Uint8Array(9 * 4).map((_, i) => c[i % 4]), 1, 1, 9), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, unpackAlignment: 1, needsUpdate: true }), skin = blank(128, 128, 90, 255), grain = blank(128, 128, 128, 255);
   const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
   const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
   return {
