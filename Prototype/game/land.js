@@ -7,6 +7,7 @@ import { plan, reach, ruined } from './towns.js';
 import { buildSoil, paintFields } from './soil.js';
 import { forest } from './trees.js';
 import { landmarks } from './landmarks.js';
+import { weathered } from './wet.js';
 import { yards } from './yards.js';
 import { walls, roof as roofShape, shell, wire, wallMap, roofMap } from './buildings.js';
 const NEAR = 15000, seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647, mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .95, ...o });
@@ -49,7 +50,7 @@ export function buildLand(scene, low, stream) {
   const make = (cell, own = {}) => soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, { photoTile: { value: none }, tileBox: { value: new THREE.Vector3() }, cell: { value: cell }, ...own });
   stream.materials = [0, 1, 2, 3].map(k => make(2 ** k * .5 * stream.st)); stream.material = make(0); scene.add(stream.group);
   stream.pictured = (tex, west, south, size) => make(size / 256 * stream.st, { photoTile: { value: tex }, tileBox: { value: new THREE.Vector3(west, south, size) } });
-  let jobs = [], at = [0, 0, false], fine = -1; const O = new THREE.Object3D(), inst = (home, geom, material, list, put, tint) => { const I = new THREE.InstancedMesh(geom, material, list.length), c = new THREE.Color(); list.forEach((t, i) => { O.rotation.set(0, 0, 0); put(O, t); O.updateMatrix(); I.setMatrixAt(i, O.matrix); if (tint) I.setColorAt(i, tint(c, t, i)); }); home.add(I); jobs.push({ I, list, put, stay: home === scene }); return I; };
+  let jobs = [], at = [0, 0, false], fine = -1; const O = new THREE.Object3D(), inst = (home, geom, material, list, put, tint) => { if (material.isMeshStandardMaterial) weathered(material); const I = new THREE.InstancedMesh(geom, material, list.length), c = new THREE.Color(); list.forEach((t, i) => { O.rotation.set(0, 0, 0); put(O, t); O.updateMatrix(); I.setMatrixAt(i, O.matrix); if (tint) I.setColorAt(i, tint(c, t, i)); }); home.add(I); jobs.push({ I, list, put, stay: home === scene }); return I; };
   const wall = new THREE.BoxGeometry(1, 1, 1);
   // pit heaps, winding towers, airfields
   inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => { o.position.set(e, height(n, e) + h / 2 - 1, -n); o.scale.set(h * 1.75, h, h * 1.75); }); inst(scene, wall, mat(0x4b423a), HEAPS, (o, { at: [n, e], h }) => { o.position.set(e + h * 2.4, height(n, e) + 11, -n); o.scale.set(5, 24, 5); }); inst(scene, wall, mat(0x8d5b45), HEAPS, (o, { at: [n, e], h }) => { o.position.set(e + h * 2.4 + 18, height(n, e) + 5, -n + 6); o.scale.set(26, 11, 16); });

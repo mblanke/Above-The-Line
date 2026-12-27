@@ -4,17 +4,17 @@
 import { clamp } from './sim.js';
 
 const R = Math.PI / 180, ARRAS = { lat: 50.29 * R, lon: 2.78 };
-// cover: 0 to 1, over 1 for an unbroken layer. base: height of the cloud's foot in metres. deep: how thick the layer is. mist: 0 to 15, fog lying on the ground up to `lid` metres above the sea.
-// rain, snow: how hard it falls. lying: snow on the ground. temp: at the ground, degrees. rough: how much the air is thrown about, 1 is an ordinary day
+// cover: 0 to 1, over 1 for an unbroken layer. base: height of the cloud's foot in metres. deep: how thick the layer is. mist: 0 to 15, fog lying on the ground, up to 20 + 12.5 x mist metres above the sea.
+// gloom: how dark the day is, 1 for a bright one. rain, snow: how hard it falls. lying: snow on the ground. temp: at the ground, degrees. rough: how much the air is thrown about, 1 is an ordinary day
 export const WEATHERS = {
   clear:    { name: 'Clear', cover: .25, haze: 1, grey: 0, rough: 1, temp: 9, wind: 5 },
   cloud:    { name: 'Broken cloud', cover: .55, haze: 1, grey: 0, rough: 1.15, temp: 8, wind: 7 },
-  overcast: { name: 'Overcast', cover: 1.15, haze: 2, grey: .8, base: 950, deep: 520, rough: 1.1, temp: 6, wind: 8 },
-  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, rough: 1.5, temp: 6, wind: 10 },
-  storm:    { name: 'Thunderstorm', cover: 1.05, haze: 6, grey: .9, base: 800, deep: 2300, rain: 1, wet: 1, rough: 2.8, temp: 11, wind: 14, bolts: 1 },
-  snow:     { name: 'Snow', cover: 1.3, haze: 11, grey: .85, base: 620, deep: 800, snow: .8, lying: .85, rough: 1.4, temp: -1, wind: 11 },
-  mist:     { name: 'Morning mist', cover: .2, haze: 2.6, grey: .05, mist: 6, lid: 95, rough: .3, temp: 4, wind: 1 },
-  fog:      { name: 'Fog', cover: .15, haze: 3, grey: .1, mist: 12, lid: 170, rough: .15, temp: 3, wind: 0 },
+  overcast: { name: 'Overcast', cover: 1.15, haze: 2, grey: .8, base: 950, deep: 520, gloom: .82, rough: 1.1, temp: 6, wind: 8 },
+  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, gloom: .6, rough: 1.5, temp: 6, wind: 10 },
+  storm:    { name: 'Thunderstorm', cover: 1.05, haze: 6, grey: .9, base: 800, deep: 2300, rain: 1, wet: 1, gloom: .5, rough: 2.8, temp: 11, wind: 14, bolts: 1 },
+  snow:     { name: 'Snow', cover: 1.3, haze: 11, grey: .85, base: 620, deep: 800, snow: .8, lying: .85, gloom: .78, rough: 1.4, temp: -1, wind: 11 },
+  mist:     { name: 'Morning mist', cover: .2, haze: 2.6, grey: .05, mist: 6, rough: .3, temp: 4, wind: 1 },
+  fog:      { name: 'Fog', cover: .15, haze: 3, grey: .1, mist: 12, rough: .15, temp: 3, wind: 0 },
 };
 // Bearing in turns from north, and height in radians, of the sun over Arras in April at the hours a mission may name. Below the horizon it still lights the sky
 export const HOURS = {
@@ -48,8 +48,8 @@ export function conditions(d = {}) {
   const down = clamp(-sun[1] / (12 * R), 0, 1), night = sun[1] >= 0 ? 0 : down, up = clamp((moonAt[1] + .01) / .16, 0, 1), light = night >= .95 ? moon ** 1.6 * up : 0;
   const W = {
     settled: true, kind, name: P.name || '', hour, clock, sun, night, moon, moonAt, waxing: d.moonAt || d.moon !== undefined ? true : real.waxing, moonlight: light, star: real.star,
-    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: P.lid || 0,
-    rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, wind: d.wind ?? P.wind ?? 0,
+    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: 20 + 12.5 * (P.mist || 0),
+    rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, gloom: P.gloom || 1, wind: d.wind ?? P.wind ?? 0,
   };
   if (d.sky === 'grey') W.cover = d.cloud ?? .8; W.foot = W.base || 1650 + W.grey * 60; W.top = W.foot + (W.deep || 750 + Math.min(W.cover, 1) * 700 - W.grey * 60);
   // How far a man picks out an aircraft that shows no light. By day the haze decides; at night the moon does, and even a full one gives only a few hundred metres

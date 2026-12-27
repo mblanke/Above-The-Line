@@ -3,6 +3,7 @@
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
 import { hash, noise, SIZE, front, torn, PIT, pit } from './country.js';
+import { LAND } from './wet.js';
 
 const F = 470, G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
@@ -52,7 +53,7 @@ async function skins(t, renderer) {
 }
 
 const HEAD = /* glsl */`
-  precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell; uniform vec3 box;
+  precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell, snowy, soaked; uniform vec3 box;
   float hs(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
   vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 open(float v) { return lin(vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.); }
@@ -110,6 +111,8 @@ const COLOUR = /* glsl */`
   { float pool = smoothstep(.86, .97, -vMark), trod = smoothstep(.12, .5, -vMark), up = smoothstep(.06, .62, vMark), lime = smoothstep(.42, .78, ns(at / 27.) * .45 + ns(at / 240. + 7.) * .55) * smoothstep(9800., 7600., at.y);          // what the digging left: chalk or brown earth thrown up, mud trodden down, water
     float g = 1.; if (px < .9 && up + trod > .02) g = close(at - box.xy, lime > .4 ? 5. : 4., vec2(.28, .96), dx, dy, max(up, trod) * .6 * smoothstep(.9, .12, px)).x; ground = mix(ground, mix(vec3(.19, .135, .085), vec3(.44, .4, .32), lime) * (.8 + m4 * .4) * g, up * .62); ground = mix(ground, mix(vec3(.075, .055, .036), vec3(.2, .185, .15), lime * .6) * g, trod * .8 * (1. - pool)); wet = max(wet, pool); }
   float cut = smoothstep(.93, .72, vUp); if (cut > .01) { float chalk = ns(at / 5.) * .5 + ns(at / 31.) * .5, coal = smoothstep(9200., 10600., at.y); ground = mix(ground, mix(mix(vec3(.17, .125, .08), vec3(.5, .47, .4), smoothstep(.3, .75, chalk)), vec3(.07, .063, .058) * (.7 + chalk * .7), coal), cut * .8); }        // turned earth and chalk on steep cuts
+  if (soaked > 0.) { float low = smoothstep(.56, .72, m2 * .5 + m3 * .35 + m4 * .15) * smoothstep(.985, .998, vUp) * (.35 + .65 * max(mud, 1. - bare)); ground *= 1. - .4 * soaked; wet = max(wet, low * soaked * .85); }          // rain: darker earth, puddles in ruts and on roads
+  if (snowy > 0.) { float s = smoothstep(.12, .5, snowy * .72 + mott * .75 + (m4 - .5) * .22 - leafy * .08 - mud * .24 - length(lean) * .34 - smoothstep(.95, .75, vUp) * .5 - (1. - bare) * .1); ground = mix(ground, vec3(.7, .745, .82) * (.93 + mott * .18), s * .95); lean *= 1. - s * .7; }          // snow: blown thin on ridges of plough, trodden and torn away at the front
   ground = mix(vec3(dot(ground, vec3(.3, .59, .11))) * vec3(1.05, 1., .88), ground, .66); ground = mix(ground, ground * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(ground, vec3(.045, .058, .055), wet);`;
 const TILT = /* glsl */`#include <normal_fragment_maps>
   if (wet > 0.) { float a = ns(at / 2.3) + ns(at.yx / 5.1) * .6, b = ns(at.yx / 2.1 + 9.) + ns(at / 4.7) * .6; normal = normalize(mix(normal, (viewMatrix * vec4((a - .8) * .035, 1., (b - .8) * .035, 0.)).xyz, wet)); }          // ripples
@@ -125,9 +128,9 @@ export function buildSoil() {
     focus(n) { pitRow.value = holes(pits, n); },
     // Turns a plain material into ground. own: uniforms of this one material
     dress(m, shared, own) {
-      m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own);
+      m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own, LAND);
         s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${SIZE.toFixed(1)} + .5;`);
-        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .16, wet);'); };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .16, wet);'); };
       m.customProgramCacheKey = () => 'ground'; return m;
     },
   };
