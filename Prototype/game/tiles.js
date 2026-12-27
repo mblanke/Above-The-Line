@@ -38,7 +38,7 @@ function dig(z, k, S, c, north, west) {
 // Vertex positions and normals for a tile, thinned by `st`, with a skirt round the edge
 export const rimOf = m => { const r = []; for (let x = 0; x < m; x++) r.push(x); for (let y = 1; y < m; y++) r.push(y * m + m - 1); for (let x = m - 2; x >= 0; x--) r.push((m - 1) * m + x); for (let y = m - 2; y > 0; y--) r.push(y * m); return r; };
 export function meshOf(h, k, st) {
-  const S = sizeOf(k), m = 256 / st + 1, c = S / 256 * st, rim = rimOf(m), N = m * m + rim.length, P = new Float32Array(N * 3), Q = new Int8Array(N * 4), drop = Math.max(2, S / 60), lift = k < 4 ? 1.25 : 2.4; let lo = 1e9, hi = -1e9;
+  const S = sizeOf(k), m = 256 / st + 1, c = S / 256 * st, rim = rimOf(m), N = m * m + rim.length, P = new Float32Array(N * 3), Q = new Int8Array(N * 4), drop = Math.max(6, S / 60), lift = k < 4 ? 1.25 : 2.4; let lo = 1e9, hi = -1e9;
   for (let y = 0, o = 0; y < m; y++) for (let x = 0; x < m; x++, o++) {
     const g = y * st * FULL + x * st, z = h[g] / 100 - 100; if (z < lo) lo = z; if (z > hi) hi = z; P[o * 3] = x * c; P[o * 3 + 1] = z; P[o * 3 + 2] = y * c;
     const xl = x ? g - st : g, xr = x < m - 1 ? g + st : g, yu = y ? g - st * FULL : g, yd = y < m - 1 ? g + st * FULL : g, dx = (h[xl] - h[xr]) / 100 * lift / (c * (xr - xl) / st), dz = (h[yu] - h[yd]) / 100 * lift / (c * (yd - yu) / st / FULL), L = 127 / Math.hypot(dx, 1, dz); Q[o * 4] = dx * L; Q[o * 4 + 1] = L; Q[o * 4 + 2] = dz * L;

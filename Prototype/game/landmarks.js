@@ -42,8 +42,8 @@ const BUILD = {
   },
   townhall(s) { const j = k => (f, i) => 2 + hash(i + k, 5.1) ** 2 * 13; s.wall(-22, 8, 22, 8, { bay: 5.5, sill: 2, head: 6.5, thick: 1.4, top: j(1) }); s.wall(-22, -8, 22, -8, { bay: 5.5, sill: 2, head: 6.5, thick: 1.4, top: j(30) }); s.wall(-22, -8, -22, 8, { bay: 5.3, sill: 2, head: 6.5, top: j(60) }); s.wall(22, -8, 22, 8, { bay: 5.3, sill: 2, head: 6.5, top: j(90) }); s.box(-6, 4, -3, [15, 9, 6, 12], -17, -8); s.rubble(-1, -12, 15, 11, 7, 60); s.rubble(0, 0, 22, 9, 2.6, 46); },
   abbey(s) {
-    [[-12, [[13, .42], [13, .25], [18, .28]], [44, 40, 42, 38]], [12, [[13, .42], [13, .25], [16.5, .28]], [39, 42.5, 38.5, 41]]].forEach(([z, floors, top], k) => { let i = 0; s.tower(0, z, 9.5, floors, { thick: 1.7, pier: .27, top: () => top[(i++) % 4] - (hash(i, k) < .3 ? 3 : 0) }); for (const [x, y] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) s.box(x * 4.9 - 1.1, x * 4.9 + 1.1, -3, 26 + hash(x + y, k) * 13, z + y * 4.9 - 1.1, z + y * 4.9 + 1.1); });
-    s.wall(0, -7, 0, 7, { bay: 4.7, sill: 1, head: 9, thick: 2, top: f => 15 - 3 * Math.sin(f * 3.1) }); s.rubble(-9, 0, 8, 12, 1.6, 26);
+    [[-10.6, [[13, .42], [13, .25], [18, .28]], [44, 40, 42, 38]], [10.6, [[13, .42], [13, .25], [16.5, .28]], [39, 42.5, 38.5, 41]]].forEach(([z, floors, top], k) => { let i = 0; s.tower(0, z, 9.5, floors, { thick: 1.7, pier: .27, top: () => top[(i++) % 4] - (hash(i, k) < .3 ? 3 : 0) }); for (const [x, y] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) s.box(x * 4.9 - 1.1, x * 4.9 + 1.1, -3, 26 + hash(x + y, k) * 13, z + y * 4.9 - 1.1, z + y * 4.9 + 1.1); });
+    s.wall(0, -5.8, 0, 5.8, { bay: 4.7, sill: 1, head: 9, thick: 2, top: f => 15 - 3 * Math.sin(f * 3.1) }); s.rubble(-9, 0, 8, 12, 1.6, 26);
   },
   belfry(s, slate) {
     const y = s.tower(0, 0, 10, [[11, .4], [10, .3], [9, .3]], { thick: 1.8, pier: .32, top: () => 30 }); s.box(-6, 6, y - .6, y + 1.6, -6, 6);

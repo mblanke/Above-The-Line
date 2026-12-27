@@ -2,8 +2,8 @@
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
 import { TOWNS, hash, front, torn, place } from './country.js';
 // Landmarks drawn one by one in landmarks.js. church: it stands in place of the town's church; clear: half length and half width kept free of houses.
-// The cathedral's place is structurae's, the Douai belfry's Wikipedia's; the town hall is read off the 1950s photo, and the abbey towers are placed to within about 100 m
-export const SIGHTS = [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3188, -1659], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.3508, 2.6942), turn: .1, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.3678, 3.0806), turn: .152, clear: [42, 12], color: 0xcfc3aa }];
+// Places and directions are measured: the abbey towers and Arras belfry from IGN laser heights, the rest from IGN BD TOPO
+export const SIGHTS = [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3206, -1636], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.34972, 2.69282), turn: -.826, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.367717, 3.080497), turn: -.264, clear: [42, 14], color: 0xcfc3aa }];
 const covered = h => SIGHTS.some(q => { const n = h.n - q.at[0], e = h.e - q.at[1], c = Math.cos(q.turn), s = Math.sin(q.turn); return Math.abs(e * c + n * s) < q.clear[0] + 4 && Math.abs(n * c - e * s) < q.clear[1] + 4; });
 export const reach = t => 130 + t.size * 170, ruined = t => { if (t.name === 'Arras' || t.name === 'Lens') return .18; const x = Math.abs(t.at[1] - front(t.at[0])) / (900 + 2400 * torn(t.at[0])); return x < 1 ? 1 - .5 * x : 0; };
 const plans = new Map(); let real = {};

@@ -13,6 +13,7 @@ import { TOWNS, FIELDS, RIVERS } from './country.js';
 import { sound } from './sound.js';
 import { Effects } from './fx.js';
 import { Tape, Replay } from './recorder.js';
+import { FAMOUS, Famous, PAINTS } from './famous.js';
 
 const $ = id => document.getElementById(id), DT = 1 / 120, touch = matchMedia('(pointer:coarse)').matches;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
@@ -35,8 +36,8 @@ const puff = (...q) => fx.puff(...q);
 const flash = new THREE.PointLight(0xffc36a, 0, 9); scene.add(flash);
 let land, specs, stream = null; const protos = {}, pool = {}, wrecks = [], gas = [];
 // An aircraft in one man's colours: the spec with its paint changed
-function painted(spec, v) { const s = structuredClone(spec), col = q => ({ ...q, color: q.color ? v.all : q.color }); Object.assign(s.livery, { fuselage: v.all, tail: v.tail, rudder: v.rudder }); s.bodies = s.bodies.map(b => b.main ? { ...b, finish: v.all === '#b98444' ? 'ply' : b.finish, paint: [...[].concat(b.paint || []), ...(v.paint || []).map(([from, to, color]) => ({ from, to, color }))] } : col(b)); s.props = s.props.map(q => q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q); return s; }
-const proto = (k, v = '') => protos[k + v] ||= build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root;
+function painted(spec, v) { const s = structuredClone(spec), col = q => ({ ...q, color: q.color ? v.all : q.color }); Object.assign(s.livery, { fuselage: v.all, tail: v.tail, rudder: v.rudder }); if (v.wings) { Object.assign(s.livery, { upper: v.wings, lower: v.wings, belly: v.wings }); delete s.livery.camo; delete s.livery.fuselage_camo; } s.bodies = s.bodies.map(b => b.main ? { ...b, finish: v.all === '#b98444' ? 'ply' : b.finish, paint: [...[].concat(b.paint || []), ...(v.paint || []).map(([from, to, color]) => ({ from, to, color }))] } : col(b)); s.props = s.props.map(q => q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q); return s; }
+Object.assign(LIVERIES, PAINTS); const proto = (k, v = '') => protos[k + v] ||= build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root;
 function body(a) { const list = pool[a.type + a.livery] ||= []; let m = list.find(x => !x.used); if (!m) { m = dress(proto(a.type, a.livery), specs[a.type]); list.push(m); scene.add(m.group); } m.used = true; m.group.visible = true; a.look3d = m; return m; }
 const seat = a => { if (!a.look3d.ready) { a.look3d.cockpit(sightline(a.type, a.look3d.eye.y)); a.look3d.ready = true; } };
 function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); fx.clear(); }
@@ -46,7 +47,7 @@ let run = null, me = null, mode = 'menu', view = 0, paused = false, foe = null, 
 const keys = {}, pad = { fire: false, x: 0, y: 0 };
 class Quick {                                                               // a fight with no story
   constructor(mine, n, skill) {
-    const british = mine === 'nieuport' || mine === 'camel', theirs = { nieuport: 'albatros_d3', camel: 'albatros', albatros_d3: 'nieuport', albatros: 'camel' }[mine], b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; const S = british ? 'A' : 'C', X = british ? 'C' : 'A';
+    const british = TYPES[mine].name[0] !== 'A' && mine !== 'dr1', theirs = { nieuport: 'albatros_d3', camel: mine === opt.mine && Math.random() < .5 ? 'dr1' : 'albatros', albatros_d3: 'nieuport', albatros: 'se5a', dr1: 'camel', se5a: 'albatros', dh2: 'albatros_d2', albatros_d2: 'dh2' }[mine], b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; const S = british ? 'A' : 'C', X = british ? 'C' : 'A';
     this.me = b.add({ type: mine, side: S, player: true, pilot: 'You', at: [-1500, -900, 1300], heading: .55, kmh: 160 }); const L = Math.PI + .1; let lead = null;
     for (let i = 1; i < n; i++) b.add({ type: mine, side: S, pilot: '', skill: .5, at: [-1500 - 40 * i, -900 + 45 * i, 1300], heading: .55, lead: this.me, slot: [-45 * i, 40 * (i % 2 ? 1 : -1), -8], sees: 4000 });
     for (let i = 0; i < n; i++) { const a = b.add({ type: theirs, side: X, pilot: '', skill: skill - i * .08, at: [100 + 50 * i, 250 - 60 * i, 1400], heading: L, lead, slot: [-45 * i, 45, -8], sees: 4000 }); lead ||= a; }
@@ -123,7 +124,7 @@ function tick(dt) {
     else if (e.kind === 'balloon') { if (e.q.burning > 0) { if (!film) say('The balloon is alight!', 4); const p = P3(e.q.pos); fx.blast(p, 2.4); if (!quiet) sound.shell(far(p) * .7, side(p)); } }
     else if (quiet) continue;
     else if (film) { if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3); }
-    else if (e.kind === 'contact') say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5); else if (e.kind === 'scouts') say('Scouts coming down on you!', 4); else if (e.kind === 'seen') say('Seen and noted.', 2.5); else if (e.kind === 'home') say(run.b.met || run.def.job === 'balloon' ? 'That will do. Home.' : 'Time to go home.', 4);
+    else if (e.kind === 'contact') run.story || say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5); else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4); else if (e.kind === 'seen') say('Seen and noted.', 2.5); else if (e.kind === 'home') say(run.b.met || run.def.job === 'balloon' ? 'That will do. Home.' : 'Time to go home.', 4);
     else if (e.kind === 'down' && a !== me) { const own = a.side === me.side, who = a.pilot || TYPES[a.type].name; if (e.by === me) say(`${a.pilot ? a.pilot + ', ' : ''}${TYPES[a.type].name} down. ${a.cause}.`, 5); else if (own && a.pilot && a.landed) say(`${who} is down in a field.`, 4); else if (own && a.pilot) say(`${who} is going down.`, 4); }
   }
   if (clearing > 0 && (clearing -= dt) <= 0) { clearing = 0; me.jam = 0; me.heat = .3; say('Guns clear', 1.5); }
@@ -181,7 +182,7 @@ function hud(dt) {
   once('fire', me.fire, 'You are on fire', 4); once('snap', me.broken, 'A wing is gone', 4); once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3); once('eng', me.hp.engine < .3, `Engine failing. Glide ${me.side === 'A' ? 'west' : 'east'} and land in a field.`, 5);
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1])); once('edge', far > SIZE * .46, 'You are leaving the front. Turn back.', 4); if (far < SIZE * .42) seen.edge = 0;
 }
-const SAY = { Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`, Free: () => 'The sky is yours. Try a hard right turn, then a hard left.' };
+const SAY = { Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`, Famous: () => ({ hawker: 'He is right there. Keep your height.', voss: 'Two S.E.5as below you. More are coming.', last: 'The Camel ahead of you, low. Do not follow him too far.' })[run.id], Free: () => 'The sky is yours. Try a hard right turn, then a hard left.' };
 
 // ---------- screens ----------
 const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, pairs = (box, rows) => box.replaceChildren(...rows.flatMap(([a, b]) => [el('dt', a), el('dd', b)])), show = id => { for (const c of document.querySelectorAll('.card')) c.hidden = c.id !== id; document.body.dataset.mode = 'card'; if (sound.ctx) sound.tick(me, true); };
@@ -205,7 +206,8 @@ function brief() {
 }
 $('fly').onclick = () => { const d = camp().missions[war.day]; start('mission', () => new Mission(d, Math.random, war.lost, war.rank === 2, opt.foes === 'easy' ? .55 : 1, camp(), camp().id === 'jasta' ? 'me_' + opt.mark : '')); say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6); };
 function finish() {
-  if (mode === 'mission') return debrief(run.done); const won = me && !me.crashed, n = run.b.planes.filter(p => p.side !== me.side && p.creditTo === me).length; set($('endt'), mode === 'free' ? 'Back to earth' : won ? 'The sky is yours' : me.landed ? 'Down in one piece' : 'Struck off strength'); set($('endc'), won ? 'Every one of them is down.' : me.cause + '.');
+  if (mode === 'mission') return debrief(run.done); const tale = run.story, told = run.result; $('endfact').hidden = !tale; $('endsrc').hidden = !tale; const won = me && !me.crashed, n = run.b.planes.filter(p => p.side !== me.side && p.creditTo === me).length; set($('endt'), mode === 'free' ? 'Back to earth' : won ? 'The sky is yours' : me.landed ? 'Down in one piece' : 'Struck off strength'); set($('endc'), won ? 'Every one of them is down.' : me.cause + '.');
+  if (tale) { set($('endt'), told.head); set($('endc'), told.text || me.cause + '.'); set($('endfact'), tale.fact); $('endsrc').textContent = tale.src[0]; $('endsrc').href = tale.src[1]; }
   pairs($('endr'), [['Shot down by you', String(n)], ['Time', clock(run.b.t)], ['Hits', String(me.hitsMade)], ['Hardest pull', best.g.toFixed(1) + ' g'], ['Top speed', Math.round(best.v) + ' km/h']]); show('end'); $('again').focus();
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
@@ -223,6 +225,7 @@ function ending() {
 $('camp').onclick = brief; $('next').onclick = brief; $('newc').onclick = () => { if ($('newc').dataset.sure) { war = null; save(); try { localStorage.removeItem(SLOT[camp().id]); } catch { /* fine */ } delete $('newc').dataset.sure; set($('newc'), 'Start again'); $('whobox').hidden = false; drawMenu(); } else { $('newc').dataset.sure = 1; set($('newc'), 'Sure? This erases the month'); } };
 for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'foes', 'control', 'detail', 'assist']) { const box = $(id), sync = () => { for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id]; if (id === 'control') $('stickset').hidden = opt.control !== 'stick'; }; sync(); box.addEventListener('change', e => { opt[id] = e.target.value; store.set(opt); sync(); if (id === 'detail') reground(); if (id === 'side') { war = read(SLOT[camp().id], null); delete $('newc').dataset.sure; set($('newc'), 'Start again'); drawMenu(); } }); }
 let again = null; const go = (kind, make) => { again = () => { start(kind, make); say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6); }; again(); };
+let tale = null; for (const [id, f] of Object.entries(FAMOUS)) { const b = el('button', f.title); b.title = `${f.date}, ${f.where}`; b.onclick = () => { tale = id; set($('tdate'), `${f.date}, ${f.where}`); set($('ttitle'), f.title); set($('ttext'), f.brief); set($('tmine'), f.mine); show('tale'); $('tfly').focus(); }; $('tales').append(b); } $('tfly').onclick = () => go('famous', () => new Famous(tale));
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill)); $('free').onclick = () => go('free', () => new Free(opt.mine)); $('again').onclick = () => again(); $('resume').onclick = () => pause(false); for (const b of document.querySelectorAll('.home')) b.onclick = menu;
 // Draws nine hard scenes as fast as the card can, waiting for each frame to finish, so the screen's own refresh rate does not hide the answer
 async function rate(frames = 90, only = null) {

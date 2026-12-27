@@ -84,6 +84,31 @@ export const TYPES = {
     D: 2.59, rotor: 17.6, spins: true, hpPerRpm: .1053, idle: .18,
     gUlt: 5.8, gNeg: -2.5, vne: 270, rounds: 500, gun: { n: 1, y: 0, z: -.6, x: 1.5, rate: .11, up: -5 }, qMax: 1.15, pMax: 1.8,
   },
+  // For the famous fights
+  dr1: {
+    name: 'Fokker Dr.I', S: 18.7, b: 7.19, c: 1, m: 586, I: [430, 460, 780],
+    cd0: .0357, ki: .812, cma: -.09, cmq: -8.5, cmde: -.75, cnb: .012, clda: .125, clp: -.42,
+    D: 2.6, rotor: 14.5, spins: true, hpPerRpm: .0917, idle: .18,
+    gUlt: 6.6, gNeg: -3, vne: 275, rounds: 1000, qMax: 1.3, pMax: 1.75,
+  },
+  se5a: {
+    name: 'S.E.5a', S: 22.7, b: 8.1, c: 1.52, m: 880, I: [820, 1080, 1720],
+    cd0: .0306, ki: 1.25, cma: -.3, cmq: -11, cmde: -.85, cnb: .05, clda: .115, clp: -.44,
+    D: 2.55, rotor: 9, spins: false, hpPerRpm: .131, idle: .22,
+    gUlt: 7.2, gNeg: -3.2, vne: 350, rounds: 400, qMax: .92, pMax: 1.35, gun: { n: 1, y: .17, z: -.6, x: 1.6, rate: .075, up: -5 },
+  },
+  dh2: {
+    name: 'D.H.2', S: 23.1, b: 8.61, c: 1.45, m: 654, I: [640, 620, 1080], pusher: true,
+    cd0: .0498, ki: 1.177, cma: -.15, cmq: -9, cmde: -.75, cnb: .02, clda: .11, clp: -.44,
+    D: 2.5, rotor: 14.5, spins: true, hpPerRpm: .0835, idle: .18,
+    gUlt: 5.8, gNeg: -2.5, vne: 235, rounds: 47, drums: 5, gun: { n: 1, y: 0, z: -.45, x: 2.1, rate: .11, up: -5 }, qMax: 1.05, pMax: 1.5,
+  },
+  albatros_d2: {
+    name: 'Albatros D.II', S: 24.5, b: 8.5, c: 1.6, m: 888, I: [1050, 1300, 2100],
+    cd0: .046, ki: .6, cma: -.3, cmq: -11, cmde: -.85, cnb: .045, clda: .115, clp: -.44,
+    D: 2.7, rotor: 9, spins: false, hpPerRpm: .115, idle: .25,
+    gUlt: 6.2, gNeg: -2.6, vne: 260, rounds: 1000, qMax: .95, pMax: 1.4,
+  },
 };
 
 export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;

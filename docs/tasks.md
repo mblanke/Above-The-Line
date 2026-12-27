@@ -21,6 +21,8 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [ ] **9. Real trenches**, traced from the 1917 maps (National Library of Scotland, CC-BY; want edition 6A of sheet 51B.NW).
 - [x] **10. Streets that match the 1950s photos**: `Prototype/game/houses.json`, 148,678 houses dated before 1932 in 255 places. It includes some rebuilding of the 1920s, so mining towns are larger than in 1917.
 - [x] **11. Mission recorder**, as in the 1990 game: `Prototype/game/recorder.js`, tested by `test/recorder.test.mjs` and `test/film.cjs`.
+- [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
+- [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 
 ## Only Marc-Andre can answer
 - How does it fly? What felt wrong goes in `docs/feel-log.md`.

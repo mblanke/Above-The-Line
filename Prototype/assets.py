@@ -18,6 +18,10 @@ USED = {
     "re8": "raf_re8",
     "spad": "spad_vii",
     "triplane": "sopwith_triplane",
+    "dr1": "fokker_dr1",
+    "se5a": "raf_se5a",
+    "dh2": "airco_dh2",
+    "albatros_d2": "albatros_d2",
     "balloon": "drachen_balloon",
 }
 models = HERE.parent / "Models"
