@@ -4,17 +4,17 @@
 import { clamp } from './sim.js';
 
 const R = Math.PI / 180, ARRAS = { lat: 50.29 * R, lon: 2.78 };
-// cover: 0 to 1, over 1 for an unbroken layer. base: height of the cloud's foot in metres. deep: how thick the layer is. mist: 0 to 15, fog lying on the ground up to `lid` metres above the sea.
-// rain, snow: how hard it falls. lying: snow on the ground. temp: at the ground, degrees. rough: how much the air is thrown about, 1 is an ordinary day
+// cover: 0 to 1, over 1 for an unbroken layer. base: height of the cloud's foot in metres. deep: how thick the layer is. mist: 0 to 15, fog lying on the ground, up to 20 + 12.5 x mist metres above the sea.
+// gloom: how dark the day is, 1 for a bright one. rain, snow: how hard it falls. lying: snow on the ground. temp: at the ground, degrees. rough: how much the air is thrown about, 1 is an ordinary day
 export const WEATHERS = {
   clear:    { name: 'Clear', cover: .25, haze: 1, grey: 0, rough: 1, temp: 9, wind: 5 },
   cloud:    { name: 'Broken cloud', cover: .55, haze: 1, grey: 0, rough: 1.15, temp: 8, wind: 7 },
-  overcast: { name: 'Overcast', cover: 1.15, haze: 2, grey: .8, base: 950, deep: 520, rough: 1.1, temp: 6, wind: 8 },
-  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, rough: 1.5, temp: 6, wind: 10 },
-  storm:    { name: 'Thunderstorm', cover: 1.05, haze: 6, grey: .9, base: 800, deep: 2300, rain: 1, wet: 1, rough: 2.8, temp: 11, wind: 14, bolts: 1 },
-  snow:     { name: 'Snow', cover: 1.3, haze: 11, grey: .85, base: 620, deep: 800, snow: .8, lying: .85, rough: 1.4, temp: -1, wind: 11 },
-  mist:     { name: 'Morning mist', cover: .2, haze: 2.6, grey: .05, mist: 6, lid: 95, rough: .3, temp: 4, wind: 1 },
-  fog:      { name: 'Fog', cover: .15, haze: 3, grey: .1, mist: 12, lid: 170, rough: .15, temp: 3, wind: 0 },
+  overcast: { name: 'Overcast', cover: 1.15, haze: 2, grey: .8, base: 950, deep: 520, gloom: .82, rough: 1.1, temp: 6, wind: 8 },
+  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, gloom: .6, rough: 1.5, temp: 6, wind: 10 },
+  storm:    { name: 'Thunderstorm', cover: 1.05, haze: 6, grey: .9, base: 800, deep: 2300, rain: 1, wet: 1, gloom: .5, rough: 2.8, temp: 11, wind: 14, bolts: 1 },
+  snow:     { name: 'Snow', cover: 1.3, haze: 11, grey: .85, base: 620, deep: 800, snow: .8, lying: .85, gloom: .78, rough: 1.4, temp: -1, wind: 11 },
+  mist:     { name: 'Morning mist', cover: .2, haze: 2.6, grey: .05, mist: 6, rough: .3, temp: 4, wind: 1 },
+  fog:      { name: 'Fog', cover: .15, haze: 3, grey: .1, mist: 12, rough: .15, temp: 3, wind: 0 },
 };
 // Bearing in turns from north, and height in radians, of the sun over Arras in April at the hours a mission may name. Below the horizon it still lights the sky
 export const HOURS = {
@@ -48,8 +48,8 @@ export function conditions(d = {}) {
   const down = clamp(-sun[1] / (12 * R), 0, 1), night = sun[1] >= 0 ? 0 : down, up = clamp((moonAt[1] + .01) / .16, 0, 1), light = night >= .95 ? moon ** 1.6 * up : 0;
   const W = {
     settled: true, kind, name: P.name || '', hour, clock, sun, night, moon, moonAt, waxing: d.moonAt || d.moon !== undefined ? true : real.waxing, moonlight: light, star: real.star,
-    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: P.lid || 0,
-    rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, wind: d.wind ?? P.wind ?? 0,
+    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: 40 + 8 * (P.mist || 0),
+    rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, gloom: P.gloom || 1, wind: d.wind ?? P.wind ?? 0,
   };
   if (d.sky === 'grey') W.cover = d.cloud ?? .8; W.foot = W.base || 1650 + W.grey * 60; W.top = W.foot + (W.deep || 750 + Math.min(W.cover, 1) * 700 - W.grey * 60);
   // How far a man picks out an aircraft that shows no light. By day the haze decides; at night the moon does, and even a full one gives only a few hundred metres
@@ -73,9 +73,9 @@ const read = (m, x, y) => { x = x * N - .5; y = y * N - .5; const i = Math.floor
 export class Weather {
   constructor(def = {}) { this.now = conditions(def); this.drift = [0, 0]; this.t = 0; this.seen = new Map(); this.bolt = null; this.next = 6; }
   // How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
-  amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1); return k * k * (3 - 2 * k); }
+  amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1), s = clamp((this.now.cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
   // How deep in cloud a point is, 0 in the clear
-  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = (.2 + .8 * c) * .85; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
+  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = c * .8; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog
   through(a, b) {
     const W = this.now, za = -a[2], zb = -b[2], L = Math.hypot(b[0] - a[0], b[1] - a[1], zb - za); let od = 0;
@@ -86,10 +86,10 @@ export class Weather {
   sight(a, p) {
     let m = this.seen.get(a); if (!m) this.seen.set(a, m = new Map()); let s = m.get(p); if (!s) m.set(p, s = { at: -9, last: -9, yes: false }); if (this.t - s.at < .4) return s.yes; s.at = this.t;
     const W = this.now, R = Math.hypot(a.pos[0] - p.pos[0], a.pos[1] - p.pos[1], a.pos[2] - p.pos[2]), glow = p.lit || (p.fire || p.burns ? 1 : p.trigger ? .5 : 0), far = W.sees + (W.day - W.sees) * clamp(glow, 0, 1);
-    if (R < far && this.through(a.pos, p.pos) > .06) { s.last = this.t; s.where = [...p.pos]; } return s.yes = this.t - s.last < 2.5;
+    if (R < far && this.through(a.pos, p.pos) > .06) { s.last = this.t; s.where = R < 1500 ? [...p.pos] : null; } return s.yes = this.t - s.last < 2.5;
   }
-  // Where a pilot who has lost his man goes to look: the last place anyone was seen, for half a minute
-  lost(a) { const m = this.seen.get(a); if (!m) return null; let best = null; for (const s of m.values()) if (s.where && this.t - s.last < 30 && (!best || s.last > best.last)) best = s; return best?.where || null; }
+  // Where a pilot who has lost his man goes to look: the last place where someone close by went out of sight, for half a minute
+  lost(a) { const m = this.seen.get(a); if (!m) return null; let best = null; for (const s of m.values()) if (!s.yes && s.where && this.t - s.last < 30 && (!best || s.last > best.last)) best = s; return best?.where || null; }
   // A gunner on the ground needs to see what he is shooting at
   spotted(p) { const W = this.now; if (W.night > .5 && !(p.lit > .2)) return -p.pos[2] < W.sees * 2; return this.through([p.pos[0], p.pos[1] + 900, -90], p.pos) > .1; }
   step(dt, planes, rand = Math.random) {

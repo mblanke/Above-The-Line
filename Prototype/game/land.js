@@ -30,6 +30,7 @@ import { plan, reach, ruined } from './towns.js';
 import { buildSoil, paintFields } from './soil.js';
 import { forest } from './trees.js';
 import { landmarks } from './landmarks.js';
+import { weathered } from './wet.js';
 import { yards } from './yards.js';
 import { walls, roof as roofShape, shell, wire, wallMap, roofMap } from './buildings.js';
 const NEAR = 15000,
@@ -267,6 +268,7 @@ export function buildLand(scene, low, stream) {
     fine = -1;
   const O = new THREE.Object3D(),
     inst = (home, geom, material, list, put, tint) => {
+      if (material.isMeshStandardMaterial) weathered(material);
       const I = new THREE.InstancedMesh(geom, material, list.length),
         c = new THREE.Color();
       list.forEach((t, i) => {
