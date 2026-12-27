@@ -30,7 +30,7 @@ Tags as in `.claude/rules/history.md`. Wikipedia is a lead, not a source: rows m
 - The look and size of each kind of burst.
 
 ## Difficulty
-Every mission flown 20 times by the stand-in pilot, against the version without this work: 247 wins of 460, against 270. That is within chance. The balloon attack of 8 April (`gasbag`) is truly harder: 14 of 44, against 25.
+Every mission flown 20 times by the stand-in pilot, against main at 0fc3762 (before the new stall and spin model): 247 wins of 460, against 270. That is within chance. The balloon attack of 8 April (`gasbag`) is truly harder: 14 of 44, against 25.
 
 ## Known to be wrong
 - The front line does not move. After 9 April the British were up to several kilometres further east, so later missions are flown over the line of 8 April.
