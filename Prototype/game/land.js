@@ -124,11 +124,11 @@ export function buildLand(scene, low, stream) {
     for (; at[0] < jobs.length; at = [at[0] + 1, 0, false]) {
       const { I, list, put, yard: Y } = jobs[at[0]], a = Y ? Y.geometry.attributes.position : I.instanceMatrix, y = a.array, n = Y ? a.count : list.length;
       for (let i = at[1]; i < n; i++) {
-        if (i % 64 === 0 && performance.now() - t0 > ms) { at[1] = i; return; }
+        if (i % 64 === 0 && performance.now() - t0 > ms) { at[1] = i; if (at[2]) { a.addUpdateRange(at[2][0], at[2][1] - at[2][0] + 1); a.needsUpdate = true; at[2] = false; } return; }
         let o, h; if (Y) { o = i * 3 + 1; h = height(-y[o + 1], y[o - 1]) + Y.userData.lift; } else { put(O, list[i]); o = i * 16 + 13; h = O.position.y; }
-        if (Math.abs(h - y[o]) > .04) { y[o] = h; at[2] = true; }
+        if (Math.abs(h - y[o]) > .04) { y[o] = h; if (!at[2]) at[2] = [o, o]; at[2][1] = o; }
       }
-      if (at[2]) a.needsUpdate = true;
+      if (at[2]) { a.addUpdateRange(at[2][0], at[2][1] - at[2][0] + 1); a.needsUpdate = true; }
     } at = [0, 0, false];
   }
   let last = [], key = ''; return { focus, refit, town, tall: () => { const k = [grove?.id, streets?.id].join(); if (k !== key) { key = k; last = [grove, streets, sights]; } return last; } };

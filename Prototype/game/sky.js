@@ -110,6 +110,8 @@ export class Sky {
   shadows() { const t = this.tall, e = this.cam.position; if (!this.G.tall || e.y > 1400) { this.mix.uniforms.tallOn.value = 0; return; } const f = this.cam.getWorldDirection(new THREE.Vector3()); f.y = 0; f.normalize(); const at = new THREE.Vector3(e.x + f.x * 560, 0, e.z + f.z * 560); let draw = false;
     if (!this.tallFor || at.distanceTo(this.tallFor) > 160 || this.casters() !== this.tallFrom) { this.tallFor = at; this.tallFrom = this.casters(); t.target.position.copy(at); t.position.copy(at).addScaledVector(this.sunDir, 2600); t.updateMatrixWorld(); t.target.updateMatrixWorld(); t.shadow.needsUpdate = draw = true; }
     for (const g of this.tallFrom || []) g?.traverse(o => { if (o.isMesh) o.castShadow = draw; }); this.mix.uniforms.tallOn.value = 1; }
+  // Gets everything ready to draw that is still hidden (muzzle flash, smoke, flying cases), so that the first shot does not stop the picture
+  warm() { this.size(); this.renderer.setRenderTarget(this.A); this.renderer.compile(this.scene, this.cam); this.renderer.setRenderTarget(null); }
   render() {
     const { renderer: R, cam } = this, U = this.mix.uniforms; this.size(); this.count++; cam.updateMatrixWorld(); this.shadows(); this.dome.position.copy(cam.position); this.eye.copy(cam.position); const V = cam.matrixWorldInverse.clone().setPosition(0, 0, 0); this.back.multiplyMatrices(cam.projectionMatrix, V).invert(); this.shared.thick.value = this.fog.density;
     R.setRenderTarget(this.A); R.render(this.scene, cam); this.triangles = R.info.render.triangles; this.shared.depth.value = this.A.depthTexture; if (this.tall.shadow.map) { U.tall.value = this.tall.shadow.map.texture; U.tallAt.value.copy(this.tall.shadow.matrix); } else U.tallOn.value = 0;
