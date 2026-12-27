@@ -461,6 +461,14 @@ export class Sky {
       ((Math.max(0, this.night - 0.85) / 0.15) * (1 - W.moonlight) ** 3 * (1 - grey) * 0.016) / (1 + (W.haze - 1) * (1 - k));
     this.heaven.veil(grey, 1 + (W.haze - 1) * (1 - k));
   }
+  // The same without holding everything up: done when the graphics card has them all
+  warmLater() {
+    this.size();
+    this.renderer.setRenderTarget(this.A);
+    const done = this.renderer.compileAsync(this.scene, this.cam);
+    this.renderer.setRenderTarget(null);
+    return done;
+  }
   render() {
     const { renderer: R, cam } = this,
       U = this.mix.uniforms;
