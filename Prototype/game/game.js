@@ -117,6 +117,15 @@ const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
 const flash = new THREE.PointLight(0xffc36a, 0, 9);
 scene.add(flash);
+// The light of a shot, half a metre beyond the muzzle so that it falls on the aircraft and does not burn out what is next to it. In daylight there is little of it
+function lit(a) {
+  const q = a.look3d.guns.find(q => q.lit > 0);
+  if (q) q.muzzle(flash.position);
+  else flash.position.copy(P3(a.pos)).add(P3(toW(a, [1.6, 0, -0.9])));
+  flash.position.add(P3(toW(a, [0.5, 0, -0.12])));
+  flash.distance = 5;
+  return 0.7;
+}
 let land,
   lines,
   specs,
@@ -2249,12 +2258,7 @@ function frame(now) {
   land.refit(stream.stats.made);
   land.near(-cam.position.z, cam.position.x, stream.stats.made);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);
-  flash.intensity = f ? ((flash.distance = 9), 14) : fx.light(flash);
-  if (f) {
-    const q = f.look3d.guns.find(q => q.lit > 0);
-    if (q) q.muzzle(flash.position);
-    else flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -0.9])));
-  }
+  flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
   sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
   sky.drift.x -= now3 * 6;
@@ -2571,10 +2575,7 @@ function showGun(type, what, from) {
   }
   sun.target.position.copy(at);
   sun.position.copy(at).addScaledVector(sunDir, 60);
-  if (what === 'fire') {
-    flash.intensity = 14;
-    a.look3d.guns.find(q => q.lit > 0)?.muzzle(flash.position);
-  }
+  if (what === 'fire') flash.intensity = lit(a);
   for (let i = 0; i < 400 && stream.update(-cam.position.z, cam.position.x, cam.position.y, 60); i++);
   sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
