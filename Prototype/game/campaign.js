@@ -557,7 +557,8 @@ export class Mission {
       else if (j === 'balloon') {
         this.home = b.balloons.some(q => q.burning) && (b.balloons.every(q => q.burning) || T > 260);
       } else if (j === 'intercept')
-        this.home = this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > 560;
+        this.home =
+          this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > (this.def.until || 560);
       else if (j === 'escort') this.home = (!fighters.length && T > 60) || T > 270;
       else this.home = (b.met && !fighters.length) || this.timer > 170 || T > 330;
       if (this.home) {

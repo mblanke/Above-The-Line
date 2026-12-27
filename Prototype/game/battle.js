@@ -268,13 +268,13 @@ export class Battle {
     } // two-seaters at work go at a cruise
     b.go([a.pos[0], a.pos[1] + homeE * 3000, a.pos[2]], dt, fl);
   }
-  // A two-seater alone with somebody behind it swings from side to side: harder to hit, and the observer sees past the tail. In formation they keep station and cover each other
+  // A two-seater alone with somebody behind it swings from side to side: harder to hit, and the observer sees past the tail. Only a practised crew does it (EST). In formation they keep station and cover each other
   swerve(b, dt) {
     const a = b.ac,
       f = this.trouble.get(a);
     if (
       !f ||
-      b.skill < 0.4 ||
+      b.skill < 0.5 ||
       !b.habits ||
       this.brains.some(x => x !== b && !x.ac.out && x.ac.job === a.job && x.ac.side === a.side && dist(x.ac.pos, a.pos) < 400)
     )
