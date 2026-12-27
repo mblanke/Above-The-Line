@@ -3,9 +3,15 @@
 After a mission that earns one, the game cuts to your own airfield at evening: your aircraft, the men drawn up, the award given, then a close look at it. The menu entry "Medals and promotions" shows every award of the chosen campaign without earning it, and says so.
 
 - `campaign.js` / `jasta.js`: `medals` and `steps` (promotions) hold id, name, goal, text and rule. `settle()` returns its text lines as before; the list also has `.won`, the awards in the order to show.
-- `awards.js`: the scene and its camera. `medals.js`: the awards in 3D. `figures.js`: the men. `game.js`: `honour(list, then, { trial })`.
+- `awards.js`: the scene and its camera. `medals.js`: the awards in 3D. `people.js` and `people/`: the men (see below). `game.js`: `honour(list, then, { trial })`.
 - `sky.lens = { sharp, blur }` turns on depth of field in `sky.js`.
 - Tests: `test/awards.cjs` (pictures), `test/award-flow.cjs` (through the debrief and the menu, by keyboard).
+
+## The men
+- `Tools/people` makes them, once, on any machine with Blender's Python module; the game only loads the results in `Prototype/game/people`. The bodies, skin and bones start from MakeHuman (CC0, taken from the npm package `ara3d-data` 1.4.0). `garments.py` cuts coat, breeches and boots and lets them hang as real cloth; `sew.py` and `dress.py` add collars, pockets, belts, straps and caps; `heads.py` makes five faces; `export.py` writes three sizes of each man: about 72,000, 11,000 and 2,000 triangles, plus leather-coated airmen for the cockpits (15,000 and 2,200).
+- Remake: `python export.py <MakeHuman assets> <work folder> Prototype/game/people <name>` after `garments.py`, `dress.py` and `heads.py`; each file starts with what it needs.
+- `people.js`: `await load(kits, faces, lods)`, then `new Figure(kit, { face, lod, tall, shadow })`. Pose it with `rest`, `lean`, `look`, `arm`, `leg`, `turn` and `salute`, then `apply()`. `wear(at)` gives a group that rides on the cloth. `frozen(figure)` bakes a pose into a plain mesh for crowds. `flyer(theirs, gunner)` gives the man in a cockpit, near and far.
+- The scene is prepared, and each camera view drawn once, while the screen is still black (`rehearse`).
 
 ## What is sourced
 - Pour le Mérite: blue Maltese cross, gold edge and eagles, crowned F, "Pour le Mérite" over three arms, black ribbon with silver stripes, worn at the neck; about 16 victories early in 1917 (Wikipedia; Australian War Memorial C146668; Warfare History Network, which also gives 12 January 1917 for Richthofen's).
@@ -17,6 +23,6 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 - France: Croix de guerre with palm, Médaille militaire, Légion d'honneur, knight. Lufbery had the Médaille militaire after four victories and the Légion d'honneur after seven (sources in `lafayette.js`); the game uses those two numbers.
 
 ## What is invented
-In the Escadrille Lafayette: the cuff stripes, the képi, the horizon-blue tunic and the pilot's badge are from general knowledge, not checked against a source (source_ref: UNSOURCED), and one victory for the Croix de guerre is our choice.
+In the Escadrille Lafayette: the cuff stripes, the képi, the cut and collar patches of the horizon-blue tunic and the pilot's badge are from general knowledge, not checked against a source (source_ref: UNSOURCED), and one victory for the Croix de guerre is our choice.
 
-The parade, who hands over each award, the uniforms in detail, the faces, the airfield layout, and the victories each award needs in the game (only the Pour le Mérite figure has a source). In Jasta 11 the two "promotions" are roles, not ranks.
+The parade, who hands over each award, the uniforms in detail (cut, pockets, belts, caps and piping are modelled from general knowledge and are UNSOURCED), the flying clothing, the faces (no real person is shown), the airfield layout, and the victories each award needs in the game (only the Pour le Mérite figure has a source). In Jasta 11 the two "promotions" are roles, not ranks.

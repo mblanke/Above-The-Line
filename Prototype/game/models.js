@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { hash } from './country.js';
 import { buildCockpit } from './cockpits.js';
+import { flyer } from './people.js';
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -21,6 +22,35 @@ export function eyeLevel(spec, pilot) {
   const up = pilot.z + 0.37,
     z = Math.max(-9, ...(spec.wings || []).filter(q => !q.tailplane && q.x < pilot.x).map(q => q.z));
   return z > up - 0.2 ? Math.min(up, z - 0.1) : up;
+}
+
+// Puts properly made airmen where the kit has its plain ones. Gives [near, far] meshes for each man; the kit's stay until the men are loaded
+function seatMen(body, spec) {
+  const theirs = /^cross/.test(spec.livery?.marking || ''),
+    out = [],
+    sit = (node, gunner, x, y, z, aft) => {
+      const men = flyer(theirs, gunner);
+      if (!men) return;
+      for (const m of men) {
+        m.position.set(x, y, z);
+        if (aft) m.rotation.y = Math.PI;
+        node.add(m);
+      }
+      out.push(men);
+    };
+  if (!flyer(theirs)) return out;
+  const plain = body.children.filter(c => /^(crew|gunner_)/.test(c.name));
+  for (const c of plain) c.clear();
+  const crew = plain.find(c => c.name === 'crew'),
+    guns = plain.filter(c => c.name !== 'crew');
+  for (const q of spec.cockpits || []) {
+    if (q.crew === false) continue;
+    const y = q.y || 0,
+      gun = guns.find(c => Math.hypot(c.position.x - y, c.position.y - q.z, c.position.z - q.x) < 0.01);
+    if (gun) sit(gun, true, 0, 0.27, 0.03, q.faces === 'aft');
+    else if (crew) sit(crew, false, y, q.z + 0.27, q.x + 0.03, q.faces === 'aft');
+  }
+  return out;
 }
 
 // Dresses a kit model for flying: centre of gravity at the origin, moving parts found, cockpit fitted.
@@ -50,7 +80,8 @@ export function dress(proto, spec) {
   const props = part('propeller'),
     engs = part('engine_'),
     valves = part('motor_'),
-    crew = part('crew');
+    crew = part('crew'),
+    men = seatMen(body, spec);
   const discs = (spec.props || []).map(q => {
     const d = new THREE.Mesh(new THREE.CircleGeometry(q.d / 2, 40), DISC());
     d.position.set(q.y || 0, q.z || 0, q.x - cg);
@@ -123,6 +154,10 @@ export function dress(proto, spec) {
     }
     for (const d of discs) d.visible = fast;
     for (const q of crew) q.visible = !full;
+    for (const [near, away] of men) {
+      near.visible = far < 45;
+      away.visible = !near.visible;
+    }
     pit?.show(full);
     for (const f of flaps) {
       const to = f.kind === 'a' ? -ac.surf.a * 0.36 : f.kind === 'e' ? ac.surf.e * 0.42 : -ac.surf.r * 0.42;
@@ -141,6 +176,7 @@ const FLASH = (() => {
     (m ||= ['long', 'star'].map(
       k =>
         new THREE.MeshBasicMaterial({
+          color: new THREE.Color().setScalar(3.2),
           transparent: true,
           depthWrite: false,
           side: THREE.DoubleSide,

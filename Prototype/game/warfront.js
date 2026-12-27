@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { AIR } from './sky.js';
 import { VEIL, veil } from './veil.js';
-import { front, ground, hash, WORKS, works, ROADS, TOWNS } from './country.js';
+import { front, ground, hash, WORKS, works, TOWNS } from './country.js';
 import { BATTERIES, POSTS, KITES, Barrage, barrel, dayOf } from './batteries.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
 
@@ -56,8 +56,6 @@ const SHAPES = {
   heavy: c => forge([...pit(5), [wheel(.8, .28), 0x4a3a28, [-.95, .8, 0]], [wheel(.8, .28), 0x4a3a28, [.95, .8, 0]], [rod(.26, 2.6, 10, .2), c, [0, 2, -.75], [-Math.PI / 2 + .7, 0, 0]], [box(.9, .5, 3.4), c, [0, .7, 1.3], [.16, 0, 0]], [box(.7, .7, .9), c, [0, 1.35, .1]]]),
   flak: c => forge([[box(2, .16, 5.4), c, [0, 1, 0]], ...[-1.7, 1.7].flatMap(z => [-.95, .95].map(x => [wheel(.5, .2), 0x26231f, [x, .5, z]])), [box(1.9, 1.1, 1), c, [0, 1.6, -2.1]], [rod(.3, .9), 0x4c4d42, [0, 1.5, .9]], [rod(.11, 2.6, 8, .08), 0x4c4d42, [0, 2.75, .35], [-.55, 0, 0]], [bank(5, .7), 0x5c5342]]),
   winch: c => forge([[box(2.1, .2, 5.6), c, [0, 1, 0]], ...[-1.8, 1.8].flatMap(z => [-1, 1].map(x => [wheel(.52, .22), 0x26231f, [x, .52, z]])), [box(2, 1.3, 1.3), c, [0, 1.7, -2.1]], [wheel(.62, 1.1), 0x5a5348, [0, 1.7, .6]], [box(1.6, .5, 1), 0x4c4a40, [0, 1.35, 1.9]]]),
-  lorry: c => forge([[box(2, .2, 5.6), 0x4a4436, [0, .95, 0]], ...[-1.8, 1.8].flatMap(z => [-.95, .95].map(x => [wheel(.5, .2), 0x26231f, [x, .5, z]])), [box(1.7, .9, 1.1), c, [0, 1.45, -2.3]], [new THREE.CylinderGeometry(1.05, 1.05, 3.7, 10, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), 0xa3987a, [0, 1.8, .85]], [box(2.05, .8, 3.7), c, [0, 1.4, .85]]]),
-  wagon: c => forge([...[-.45, .45].flatMap(x => [[box(.44, .62, 1.55), 0x4b3322, [x, 1.25, -2.9]], [box(.22, .62, .3), 0x4b3322, [x, 1.75, -3.75], [.5, 0, 0]], [box(.2, .24, .55), 0x4b3322, [x, 2, -4], [-.35, 0, 0]], ...[-3.5, -2.3].flatMap(z => [-.13, .13].map(d => [box(.1, .95, .12), 0x38261a, [x + d, .48, z]]))]), [box(.08, .08, 3), 0x5a4a34, [0, .85, -2]], [box(1.5, .6, 2.7), c, [0, 1.25, .5]], [box(1.3, .35, 2.4), 0x9b8c69, [0, 1.65, .5]], ...[-.45, 1.4].flatMap(z => [-.85, .85].map(x => [wheel(z < 0 ? .5 : .62, .09), 0x5a4a34, [x, z < 0 ? .5 : .62, z]]))]),
   man: c => forge([[box(.17, .8, .2), c, [-.11, .4, 0]], [box(.17, .8, .2), c, [.11, .4, 0]], [box(.44, .62, .25), c, [0, 1.1, 0]], [box(.12, .6, .15), c, [-.29, 1.1, -.08], [.4, 0, 0]], [box(.12, .6, .15), c, [.29, 1.1, -.08], [.4, 0, 0]], [new THREE.SphereGeometry(.12, 6, 5), 0xb98a6c, [0, 1.54, 0]]]),
   bowl: () => forge([[new THREE.CylinderGeometry(.08, .22, .1, 9), 0x5b5a3c, [0, 1.65, 0]], [new THREE.CylinderGeometry(.22, .22, .02, 9), 0x5b5a3c, [0, 1.6, 0]]]),
   pot: () => forge([[new THREE.SphereGeometry(.17, 8, 5, 0, 6.3, 0, 1.75), 0x4a5048, [0, 1.55, 0]]]),
@@ -66,7 +64,7 @@ const COAT = { A: 0x625c44, C: 0x5b5f58 }, STEEL = { A: 0x50523f, C: 0x50565a },
 
 export class Warfront {
   constructor(scene, fx, sun, sky, low) {
-    this.scene = scene; this.fx = fx; this.low = low; this.smoke = new Smoke(scene, fx.mesh.material.uniforms.map.value, sun, sky, low ? 1800 : 9000); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); this.O = new THREE.Object3D(); this.shape = {}; this.jobs = []; this.at = null; this.crowd = null; this.made = -1; this.job = [0, 0]; this.traffic = []; this.chutes = []; this.todo = []; this.heard = () => {}; this.loud = 0; this.hush = 0;
+    this.scene = scene; this.fx = fx; this.low = low; this.smoke = new Smoke(scene, fx.mesh.material.uniforms.map.value, sun, sky, low ? 1800 : 9000); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); this.O = new THREE.Object3D(); this.shape = {}; this.jobs = []; this.at = null; this.crowd = null; this.made = -1; this.job = [0, 0]; this.chutes = []; this.todo = []; this.heard = () => {}; this.loud = 0; this.hush = 0;
     const silk = new THREE.SphereGeometry(3.6, 14, 6, 0, 6.3, 0, 1.35); silk.scale(1, .8, 1); this.silk = forge([[silk, 0xd9d3bf, [0, 6.6, 0]], ...Array.from({ length: 8 }, (_, i) => [rod(.015, 7.4, 3), 0x8f8973, [Math.cos(i * .785) * 1.75, 3.95, Math.sin(i * .785) * 1.75], [Math.sin(i * .785) * .47, 0, -Math.cos(i * .785) * .47]])]);
   }
   mesh(kind, color, list, place, home) { const I = new THREE.InstancedMesh(this.shape[kind + color] ||= SHAPES[kind](color), this.mat, Math.max(1, list.length)); I.count = list.length; I.frustumCulled = false; const j = { I, list, place }; home.group.add(I); home.jobs.push(j); home.fresh.push(j); return I; }
@@ -89,14 +87,8 @@ export class Warfront {
       this.mesh('winch', STEEL[side], KITES.filter(k => k.side === side && inn(k)).map(k => [k.n, k.e]), put, H); for (const k of KITES) if (k.side === side && inn(k)) for (let m = 0; m < 14; m++) crews.push([k.n + (hash(m, k.n) - .5) * 40, k.e + (hash(k.e, m) - .5) * 40, m]); this.mesh('man', COAT[side], crews, put, H);
     }
     yield;
-    // columns on the roads behind each side: wagons mostly, some lorries
-    const traffic = [], roads = ROADS.map(p => { let L = 0; const s = [0]; for (let i = 1; i < p.length; i++) s.push(L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, s, L }; }), N = this.low ? 60 : 340, rows = { A: { lorry: [], wagon: [] }, C: { lorry: [], wagon: [] } }; let made = 0;
-    for (let i = 0; i < 900 && made < N; i++) { const r = roads[Math.floor(hash(i, 301) * roads.length)], s = hash(i, 302) * r.L, [a, b] = this.along(r, s), d = b - front(a); if (Math.abs(d) < 1800 || Math.hypot(a - n, b - e) > FULL * .8) continue; const side = d < 0 ? 'A' : 'C', kind = hash(i, 303) < .3 ? 'lorry' : 'wagon', way = hash(i, 304) < .5 ? 1 : -1, len = 4 + Math.floor(hash(i, 305) * 9), v = way * (kind === 'lorry' ? 5 : 1.4); for (let k = 0; k < len; k++) { rows[side][kind].push({ r, s: s - way * k * (kind === 'lorry' ? 17 : 11), v, h: null }); made++; } }
-    for (const side of ['A', 'C']) for (const kind of ['lorry', 'wagon']) { const list = rows[side][kind]; if (!list.length) continue; const j = { list, I: null, place: (o, w) => this.drive(o, w) }; j.I = this.mesh(kind, side === 'A' ? 0x6a6344 : 0x5f665a, list, j.place, H); H.jobs.pop(); traffic.push(j); }
-    yield* this.settle(H); this.drop(this.still); this.still = H; this.traffic = traffic; this.scene.add(H.group); this.job = [0, 0]; this.made = -1;
+    yield* this.settle(H); this.drop(this.still); this.still = H; this.scene.add(H.group); this.job = [0, 0]; this.made = -1;
   }
-  along(r, s) { s = ((s % r.L) + r.L) % r.L; let i = 1; while (i < r.s.length - 1 && r.s[i] < s) i++; const a = r.p[i - 1], b = r.p[i], t = (s - r.s[i - 1]) / (r.s[i] - r.s[i - 1] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; }
-  drive(o, w) { let [n, e, t] = this.along(w.r, w.s); if (w.v < 0) t += Math.PI; n -= Math.sin(t) * 2; e += Math.cos(t) * 2; const h = ground(n, e); w.h = w.h == null || Math.abs(h - w.h) > 3 ? h : w.h + (h - w.h) * .2; const d = 3, up = (ground(n + Math.cos(t) * d, e + Math.sin(t) * d) - ground(n - Math.cos(t) * d, e - Math.sin(t) * d)) / (2 * d); o.position.set(e, w.h + .05, -n); o.rotation.set(Math.atan(up), -t, 0, 'YXZ'); }
   // Men in the trenches, only round where you are
   muster(n, e) { this.camp = [n, e]; this.todo.push(this.line(n, e)); }
   *line(n, e) {
@@ -131,12 +123,11 @@ export class Warfront {
     if (!this.barrage) return; this.eye = cam.position; const n = -cam.position.z, e = cam.position.x; if (!this.at || Math.hypot(this.at[0] - n, this.at[1] - e) > 3500) this.focus(n, e); if (!this.low && (!this.camp || Math.hypot(this.camp[0] - n, this.camp[1] - e) > 700) && cam.position.y - ground(n, e) < 900) this.muster(n, e); this.work(this.hot ? ms : 1e4); if (this.crowd) this.crowd.group.visible = cam.position.y - ground(n, e) < 900; this.refit(made, ms);
     if (!this.hot) { this.hot = true; for (let t = 0; t < 90; t += .25) { this.smoke.t += .25; this.barrage.step(.25); } }          // the guns have been at it since before you came
     if (dt) { this.barrage.step(dt); this.loud *= Math.exp(-dt * .5); this.hush -= dt;
-      for (const j of this.traffic) { const t = this.turn = (this.turn || 0) + 1; j.list.forEach((w, i) => { w.s += w.v * dt; const near = w.x != null && Math.hypot(w.x - e, w.z + n) < 900; if (near || (i + t) % 12 === 0) { this.set(j, i); w.x = this.O.position.x; w.z = this.O.position.z; } }); j.I.instanceMatrix.needsUpdate = true; }
       for (const c of this.chutes) { c.t += dt; const p = c.m.position, open = Math.min(1, Math.max(.15, (c.t - .8) / 1.2)), g = ground(-p.z, p.x); c.m.scale.set(open, 1, open); c.m.children[1].scale.x = c.m.children[1].scale.z = 1 / open; if (p.y > g) { p.y = Math.max(g, p.y - (open < .9 ? 16 : 5.5) * dt); p.x += wind[1] * dt; p.z -= wind[0] * dt; c.m.rotation.set(Math.sin(c.t * 1.3 + c.sway) * .12, c.sway, Math.cos(c.t * 1.1 + c.sway) * .12); } else { c.m.children[0].visible = false; c.m.rotation.x = c.m.rotation.z = 0; } }
       // a pall of dust and smoke that never quite clears
       this.pall = (this.pall ?? 0) - dt; if (this.pall < 0) { const heavy = this.day === 40; this.pall = heavy ? .5 : 1.6; const a = n + R(6000), b = front(a) + R(900); this.smoke.add(b, ground(a, b) + 45, -a, heavy ? 0x8d867a : 0xa39c8c, { size: 110 + Math.random() * 90, grow: .8, life: 70, alpha: .13, vel: [0, .4, 0], drag: .3 }); } }
     this.smoke.update(dt, wind); this.smoke.mat.uniforms.px.value = Math.tan(cam.fov * Math.PI / 360) / 540;
   }
   // Test aid: let the guns fire for a while before the picture is taken
-  warm(secs, cam, wind) { for (let t = 0; t < secs; t += .1) this.update(.1, cam, wind, this.made, 50); }
+  warm(secs, cam, wind, also = () => {}) { for (let t = 0; t < secs; t += .1) also(.1), this.update(.1, cam, wind, this.made, 50); }
 }

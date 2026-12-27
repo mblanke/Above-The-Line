@@ -769,13 +769,18 @@ export class Aircraft {
           Math.max(0, soft) *
           (1 - Math.abs(s.pitch));
       const gGuard = this.gLimit ? clamp((this.gLimit * (0.45 + 0.55 * this.hp.spar) - this.nz) / 1.2, 0, 1) : 1;
-      // out of a spin with the stick let go: bring the nose back to the horizon and the wings level, then hand over
+      // out of a spin with the stick let go: bring the nose back to the horizon and the wings level, then hand over. Pointing almost straight down there is no right way up: pull first
+      if (this.falling && !kick && Math.abs(s.pitch) < 0.05 && Math.abs(s.roll) < 0.05) this.kicked = false; // the stick takes a moment to come back to the middle; only what you do after that takes over
       let level = 0;
-      if (this.falling && !this.spin) {
-        if (s.pitch || s.roll || (this.th > -0.04 && Math.abs(this.phi) < 0.1)) this.falling = false;
+      if (this.falling && !this.spin && !kick) {
+        if ((!this.kicked && Math.max(Math.abs(s.pitch), Math.abs(s.roll)) > 0.1) || (this.th > -0.04 && Math.abs(this.phi) < 0.1))
+          this.falling = false;
         else {
           level = clamp(-this.phi * 1.5, -1, 1);
-          q = Math.abs(this.phi) < 1 ? clamp(-this.th * 1.6, 0.1, Math.min(t.qMax, (2.4 * G) / this.speed)) * Math.max(0, soft) : 0;
+          q =
+            Math.abs(this.phi) < 1 || this.th < -0.95
+              ? clamp(-this.th * 1.6, 0.1, Math.min(t.qMax, (2.4 * G) / this.speed)) * Math.max(0, soft)
+              : 0;
         }
       }
       if (q > 0) q *= gGuard;
@@ -795,6 +800,9 @@ export class Aircraft {
         f.r = -Math.sign(s.yaw);
         f.a = 0;
         if (this.alpha > 0.7) f.e = -0.4;
+        if (this.spin) {
+          this.falling = this.kicked = true;
+        }
       } // full back and full pedal: a spin on purpose
       else if (this.spin) {
         f.r = this.spin;
@@ -830,7 +838,7 @@ export class Aircraft {
       bi = t.b / (2 * V),
       ci = t.c / (2 * V),
       [p, q, y] = this.w;
-    const W = wings(t, vb[0], vb[2], p, y, V, this.broken ? 0.42 : 1, this.broken ? 0.12 : 0),
+    const W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, this.broken ? 0.42 : 1, this.broken ? 0.12 : 0),
       CY = -0.45 * be;
     this.gone = W.gone;
     this.drag = (W.yaw * (1 - W.gone)) / (0.045 * 0.44);

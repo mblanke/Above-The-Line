@@ -1,13 +1,10 @@
 // The French side of the award scene: horizon blue, the képi, stripes on the cuff, and the three awards. Medals are in millimetres, y = 0 is where they hang from.
 // What each shape is based on, and what is only general knowledge, is in docs/lafayette.md
 import * as THREE from 'three';
-import { Figure, KIT, skin, stuff, metal } from './figures.js';
 import { MAKE, TOOLS, pin } from './medals.js';
 
 const { arm, turned, cross, inset, beads, slabOf, put, link, relief, face, type, wreath, ribbon, stripes, silk, wrap, enamel, mat, pol, TAU, GOLD, SILVER } = TOOLS;
-Object.assign(KIT, {
-  french: { coat: '#74859a', legs: '#74859a', boot: '#3a2417', cap: '#74859a', band: '#74859a', peak: '#1a1512', belt: '#5a3319', button: '#a08548' },
-  mecano: { coat: '#4c5a70', legs: '#4c5a70', boot: '#2a1d12', cap: '#74859a', band: '#74859a', peak: '#1a1512', belt: '#3f2718', button: '#7d7a70' } });
+const metal = (color, roughness) => mat('french' + color, { color, metalness: 1, roughness });
 
 // ---------- the awards ----------
 const BRONZE = () => mat('florence', { color: '#8a6440', metalness: .9, roughness: .4, emissive: '#170e06' }), SILK = {
@@ -43,23 +40,12 @@ MAKE.legion = () => {
   const W = new THREE.Group(); W.position.y = -11.4; W.scale.set(1.12, .92, 1); G.add(W); wreath(W, leaf, 6.2, 11, 3.6, 1.05, .2, { from: Math.PI, to: TAU }); wreath(W, leaf, 6.2, 11, 3.6, 1.3, .2, { from: 0, to: Math.PI, oak: true }); link(G, s, -3, 2.9, .5); ribbon(G, SILK.legion(), 37, DROP); return G;
 };
 // The pilot's badge: a silver wreath with a star, a wing laid across it
-function brevet(fig, x, y) { const G = new THREE.Group(), s = metal('#b9b9b4', .32); wreath(G, s, 17, 22, 5, 1.4, 1, { from: 0, to: TAU }); const P = Array.from({ length: 10 }, (_, i) => pol(i % 2 ? 1.5 : 3.6, i * Math.PI / 5)); put(G, slabOf(P, 1.6, .5), metal('#c39a4a', .3), 1.4, 0, 17); for (let i = 0; i < 9; i++) for (const o of [-1, 1]) { const q = put(G, slabOf([[0, 0], [9.5 - i * .5, -1.6], [10 - i * .5, -.2], [1, 1.7]], 1.2, .4), s, 1.5 - i * .05, o * (1.5 + i * 2.1), 1.8 - Math.pow(i / 8, 2) * 3.2, 0); if (o < 0) q.rotation.y = Math.PI; q.rotation.z = (o > 0 ? -1 : 1) * .5; } return pin(fig, G, x, y, { lift: .007 }); }
+export function brevet(fig, x = -.098, y = 1.24) { const G = new THREE.Group(), s = metal('#b9b9b4', .32); wreath(G, s, 17, 22, 5, 1.4, 1, { from: 0, to: TAU }); const P = Array.from({ length: 10 }, (_, i) => pol(i % 2 ? 1.5 : 3.6, i * Math.PI / 5)); put(G, slabOf(P, 1.6, .5), metal('#c39a4a', .3), 1.4, 0, 17); for (let i = 0; i < 9; i++) for (const o of [-1, 1]) { const q = put(G, slabOf([[0, 0], [9.5 - i * .5, -1.6], [10 - i * .5, -.2], [1, 1.7]], 1.2, .4), s, 1.5 - i * .05, o * (1.5 + i * 2.1), 1.8 - Math.pow(i / 8, 2) * 3.2, 0); if (o < 0) q.rotation.y = Math.PI; q.rotation.z = (o > 0 ? -1 : 1) * .5; } return pin(fig, G, x, y, { lift: .001, long: .02 }); }
 
-// ---------- the men ----------
-const oval = (P, rx = .0905, rz = .11, z0 = -.008) => { const g = new THREE.LatheGeometry(P.map(([a, b]) => new THREE.Vector2(a, b)), 64), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * rx, p.getY(i), p.getZ(i) * rz + z0); g.computeVertexNormals(); return g; }, made = {};
-const visor = () => made.visor ||= skin((x, y, z) => { const r = Math.hypot(x / .0905, (z + .008) / .11), out = Math.hypot(x / .086, (z - .018) / .118), drop = .05 - Math.max(0, z - .07) * .5 - x * x * 1.6; return Math.max((out - 1) * .086, (.97 - r) * .0905, Math.abs(y - drop) - .0016, .02 - z); }, [-.1, .0, .0, .1, .07, .15], .0024);
-function kepi(fig, officer) {
-  const hat = new THREE.Group(), cloth = stuff('#74859a'), gold = metal('#b98f3e', .4), add = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; hat.add(o); return o; }; hat.position.y = .006; hat.rotation.set(-.03, 0, -.03); fig.head.add(hat);
-  add(made.body ||= oval([[.975, .04], [1, .042], [1.004, .062], [.985, .1], [.95, .132], [.935, .138], [.9, .14], [.6, .137], [0, .1355]]), cloth); const v = add(visor(), stuff('#15110e', 'leather', { clearcoat: 1, clearcoatRoughness: .12 })); v.castShadow = true; add(made.cord ||= oval([[1.01, .054], [1.028, .057], [1.028, .061], [1.01, .064]]), stuff('#241a13', 'leather'));
-  for (const o of [-1, 1]) { const b = add(new THREE.SphereGeometry(.0062, 14, 10), gold); b.position.set(o * .0875, .059, .02); } if (officer) for (let i = 0; i < officer; i++) add(oval([[.99 - i * .008, .09 + i * .011], [1.003 - i * .009, .092 + i * .011], [1.001 - i * .009, .096 + i * .011], [.985 - i * .008, .098 + i * .011]]), gold);
-}
-// Stripes on both cuffs. kind: caporal, sergent, adjudant, officer; n: how many
-const RANK = { caporal: ['#2c3446', 2, .5], sergent: ['gold', 1, .5], adjudant: ['silver', 1, 0], officer: ['gold', 1, 0] };
-function galons(fig, kind, n) { const [c, k, slant] = RANK[kind], m = c === 'gold' ? metal('#c79a45', .42) : c === 'silver' ? metal('#c9c8c2', .4) : stuff(c); for (const { f, o } of fig.arms) for (let i = 0; i < (n || k); i++) { const g = new THREE.LatheGeometry([[.0494, -.0036], [.0506, -.003], [.0509, 0], [.0506, .003], [.0494, .0036]].map(([a, b]) => new THREE.Vector2(a, b)), 48); const t = new THREE.Mesh(g, m); t.position.set(0, -.19 + i * .0125, .005); t.rotation.set(slant * .6, 0, 0); t.scale.z = 1 / Math.cos(slant * .6); t.castShadow = t.receiveShadow = true; f.add(t); void o; } }
-// pilot: true for one with a badge; rank: see RANK
-export function frenchman({ look, fine = false, tall = 1, pilot = true, rank = 'sergent', n = 0 } = {}) { const f = new Figure(pilot ? 'french' : 'mecano', { fine, look, tall, officer: false, cap: 'none' }); kepi(f, rank === 'officer' ? n || 1 : 0); if (pilot) { brevet(f, -.09, 1.236); galons(f, rank, n); } return f; }
 // What you wear by now. ORDER is the order on the chest, starting from the middle
 const ORDER = ['legion', 'militaire', 'croix'];
+// The stripes, as extra meshes for a Figure. Made by Tools/people/french.py
+export const GALONS = ['caporal', 'sergent', 'adjudant', 'officer', 'captain'].map(r => 'galon_' + r);
 export const rankOf = (id, before) => { const k = [...before, id]; return k.includes('galon3') ? 'officer' : k.includes('galon2') ? 'adjudant' : k.includes('galon1') ? 'sergent' : 'caporal'; };
-export function decorate(me, id, before) { const list = ORDER.filter(k => k === id || before.includes(k)), gap = .0405, x0 = .1 - (list.length - 1) * gap / 2; let thing = null; list.forEach((k, i) => { const G = pin(me, k, x0 + i * gap, 1.318, { lift: .0085, k: .96 }); if (k === id) thing = G; }); return thing; }
+export function decorate(me, id, before) { const list = ORDER.filter(k => k === id || before.includes(k)), gap = .0405, x0 = .1 - (list.length - 1) * gap / 2; let thing = null; list.forEach((k, i) => { const G = pin(me, k, x0 + i * gap, 1.318, { lift: .002, long: .05, k: .96 }); if (k === id) thing = G; }); return thing; }
 export const LOW = { croix: -.008, militaire: -.014, legion: -.016 };
