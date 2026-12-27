@@ -111,8 +111,28 @@ class Work:
                 p[i] -= m * over * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
         return p
 
+    def tuck(self) -> None:
+        """The legs of the breeches go down into the boots and move with them: hung outside, their hem stood open behind a bent knee."""
+        g, b = self.g["breeches"], self.g["boots"]
+        p, q = g["p"].astype(float), b["p"]
+        i = np.flatnonzero(p[:, 1] < 0.52)
+        shaft = np.flatnonzero(q[:, 1] > 0.36)
+        _, k = cKDTree(q[shaft]).query(p[i], k=8)
+        near = shaft[k]
+        t = np.clip((0.515 - p[i, 1]) / 0.045, 0, 1)
+        t = (t * t * (3 - 2 * t))[:, None]
+        mid = np.array([[np.sign(x) * q[shaft][np.sign(q[shaft][:, 0]) == np.sign(x), 0].__abs__().mean(), 0, q[shaft][:, 2].mean()] for x in p[i, 0]])
+        out = (p[i] - mid) * [1, 0, 1]
+        far = np.linalg.norm(out, axis=1, keepdims=True)
+        rim = np.linalg.norm((q[near] - mid[:, None]) * [1, 0, 1], axis=2).min(1)[:, None] - 0.005
+        g["p"] = p.copy()
+        g["p"][i] = p[i] + out / far * (np.minimum(far, rim) - far) * t
+        g["w"] = g["w"].copy()
+        g["w"][i] = g["w"][i] * (1 - t) + b["w"][near].mean(1) * t
+
     def base(self, coat: str, legs: str, boot: str) -> None:
         self.g["breeches"] = {**self.g["breeches"], "p": self.under(self.g["breeches"]["p"])}
+        self.tuck()
         for n, mat in (("tunic", coat), ("breeches", legs), ("boots", boot)):
             g = self.g[n]
             self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})

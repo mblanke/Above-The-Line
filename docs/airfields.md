@@ -22,6 +22,7 @@ Pictures: `cd Prototype; node test/airfield.cjs out nieuport` or `albatros_d3`; 
 - The German sheds and tents: size, planking and daubed colours. The German lorry. All paint and canvas colours.
 - How many men there are, what each of them does and the tender's rounds.
 - The engine drill: a man at the propeller, one at each wheel chock and one at a wing tip, chocks away when the throttle opens. This is the usual practice of the time, but no source is cited for these fields. Its timing is chosen for play.
+- The half-covered wing on trestles and the spanner and rag in the mechanics' hands: section, rib spacing, shapes and sizes are invented (UNSOURCED), made to look typical.
 - A surveyed road runs through the square that the game uses for Filescamp. It is painted over with grass there, because the true outline of the field is not known.
 
 ## Starting the engine

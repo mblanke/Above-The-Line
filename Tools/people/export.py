@@ -458,13 +458,15 @@ def face(root: Path, work: Path, out: Path, name: str) -> None:
             if k == "hair":  # the folds of the ear would darken what lies beside it
                 grow = p - [0, 1.64, 0.04]
                 grow /= np.linalg.norm(grow, axis=1, keepdims=True)
-            own = 0.45 if k == "hair" else 0.3
+            own = 0.2 if k == "hair" else 0.3
             n = grow * (1 - own) + n * np.sign((n * grow).sum(1, keepdims=True) + 1e-9) * own
             n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
         if "each" in q and k != "lash":  # darker at the root
             o = np.tile(np.linspace(0.55, 1, q["each"] // 2).repeat(2), len(p) // q["each"])
         uv = np.tile(white, (len(p), 1)) if "each" in q else q["uv"]
         rough, kind = KIND[k]
+        if k == "hair":  # white hairs one by one are specks of light on a dark head: each goes halfway to the shade of the whole
+            q["c"] = q["c"].mean(0) + (q["c"] - q["c"].mean(0)) * 0.6
         src.append({"m": k, "p": p, "t": t, "n": n, "uv": uv / skin.SHEET, "c": q.get("c", np.ones((len(p), 3))), "l": np.stack([np.full(len(p), rough), np.zeros(len(p)), np.full(len(p), kind), o], 1), "w": q["w"], "move": q["move"], "each": q.get("each")})
     say = [pack(out / f"head_{name}_0.bin", src)]
     # further off: a third of the corners, no lashes, and one hair in five, thicker
@@ -478,15 +480,38 @@ def face(root: Path, work: Path, out: Path, name: str) -> None:
             v = (pick[:, None] * q["each"] + np.array([0, 1, 2, 3, 4, 5] if q["each"] == 6 else [0, 1, 4, 5, 6, 7])).ravel()
             p = q["p"][v].reshape(-1, 3, 2, 3)
             mid = p.mean(2, keepdims=True)
+            calm = 0.3 if q["m"] == "hair" else 1  # one broad hair stands for seven, and has their shade
+            q = {**q, "c": q["c"].mean(0) + (q["c"] - q["c"].mean(0)) * calm}
+            if q["m"] == "hair":  # nor may its root show as a dark dash
+                q["l"] = q["l"] * [1, 1, 1, 0.3] + [0, 0, 0, 0.7]
             one = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]])
             made.append({**{a: q[a][v] for a in ("n", "uv", "c", "l", "w")}, "move": {k: m[v] for k, m in q["move"].items()}, "p": (mid + (p - mid) * wide).reshape(-1, 3), "t": (one[None] + np.arange(len(pick))[:, None, None] * 6).reshape(-1, 3)})
             continue
         p, t = thin(q["p"], q["t"], 7000 if q["m"] == "face" else 460)
         vals = carry(q["p"], [q["n"], q["c"], q["l"], q["w"], *q["move"].values()], p)
-        i = cKDTree(q["p"]).query(p)[1]  # the picture must not be averaged across its seams
-        made.append({"p": p, "t": t, "n": vals[0] / (np.linalg.norm(vals[0], axis=1, keepdims=True) + 1e-12), "uv": q["uv"][i], "c": vals[1], "l": vals[2], "w": vals[3], "move": dict(zip(q["move"], vals[4:]))})
+        i, uv = sides(q["p"], q["uv"], q["t"], p, t)
+        t = np.arange(len(i)).reshape(-1, 3)
+        _, first, back = np.unique(np.c_[i, np.round(uv * 1e5)], axis=0, return_index=True, return_inverse=True)
+        i, uv, t = i[first], uv[first], back.ravel()[t]
+        vals = [v[i] for v in vals]
+        if q["m"] == "face":  # six hairs in seven are left out: the skin between the rest takes on their shade
+            hair = next(h for h in src if h["m"] == "hair")
+            roots = hair["p"][:: hair["each"]]
+            thick = np.clip(cKDTree(roots).query_ball_point(p[i], 0.006, return_length=True) / np.pi / 6**2 / 0.25, 0, 1)[:, None] ** 0.7
+            vals[1] = vals[1] * (1 - thick * 0.66 * (1 - np.clip(hair["c"].mean(0) / [0.80, 0.60, 0.49], 0, 1)))
+        made.append({"p": p[i], "t": t, "n": vals[0] / (np.linalg.norm(vals[0], axis=1, keepdims=True) + 1e-12), "uv": uv, "c": vals[1], "l": vals[2], "w": vals[3], "move": dict(zip(q["move"], vals[4:]))})
     say.append(pack(out / f"head_{name}_1.bin", made))
     print(name, say, [round((out / f"{k}_{name}{e}").stat().st_size / 1e3) for k, e in (("face", ".webp"), ("relief", ".webp"), ("head", "_0.bin"), ("head", "_1.bin"))], "kB")
+
+
+def sides(p0: np.ndarray, uv0: np.ndarray, t0: np.ndarray, p: np.ndarray, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """For each corner of each triangle its place in the picture, on the same side of a seam as the middle of the triangle. A triangle over a seam would show the whole picture in between, as a torn line."""
+    mid = uv0[t0].mean(1)[cKDTree(p0[t0].mean(1)).query(p[t].mean(1))[1]].repeat(3, 0)
+    i = t.ravel()
+    d, k = cKDTree(p0).query(p[i], k=16)
+    off = np.linalg.norm(uv0[k] - mid[:, None], axis=2)
+    best = (d + np.maximum(off - 0.03, 0)).argmin(1)
+    return i, uv0[k[np.arange(len(i)), best]]
 
 
 def one_normal(p: np.ndarray, t: np.ndarray) -> np.ndarray:

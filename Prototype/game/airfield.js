@@ -76,7 +76,7 @@ class Start {
     // a wedge of wood in front of each wheel, with the cord that pulls it away
     const wx = this.wx = hub - (W.x - (prop.x || 0)) + W.d * .42, wy = W.y; this.wedges = [-1, 1].map(o => { const s = new Shop(), g = new THREE.Group(); s.at(0, 0, 0, 0); s.box('plank', .46, .17, .2, 0, 0, 0, ['#b9a37c', .95], { rx: .14 }); s.tube('cloth', [o * .2, .1, 0], [o * .85, .16, .1], .011, '#cfc7ae', { n: 4 }); s.close(); for (const m of s.meshes(w.env)) { m.castShadow = m.receiveShadow = true; g.add(m); } const [a1, b1] = at(wx, o * wy); g.position.set(b1, w.ground(a1, b1) - .01, -a1); g.rotation.y = -a; crew.group.add(g); return g; });
     const q = o => ({ ...o, rate: 1 });
-    this.swinger = crew.add(kit, at(hub + .62 * this.back, .12), this.back > 0 ? a + PI : a, 'swing', q({ mix: 0, tall: 1 })); this.chock = [-1, 1].map(o => crew.add(kit, at(wx + .12, o * (wy + .72)), a - o * 1.72, 'kneel', { rate: .4 })); this.holder = crew.add(kit, at(hub - 1.4, tip + .42), a - PI / 2, 'hold', {}); this.men = [this.swinger, ...this.chock, this.holder];
+    this.swinger = crew.add(kit, at(hub + .62 * this.back, .12), this.back > 0 ? a + PI : a, 'swing', q({ mix: 0, tall: 1 })); this.chock = [-1, 1].map(o => crew.add(kit, at(wx + .12, o * (wy + .72)), a - o * 1.72, 'chock', { rate: .4 })); this.holder = crew.add(kit, at(hub - 1.4, tip + .42), a - PI / 2, 'hold', {}); this.men = [this.swinger, ...this.chock, this.holder];
   }
   // since: [seconds since the swing, seconds since the chocks went], or null for not yet
   step(dt, swung, let_) {
