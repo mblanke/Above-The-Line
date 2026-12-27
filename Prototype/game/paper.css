@@ -91,7 +91,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 @media(max-width:900px){#menu{display:block;overflow-y:auto;pointer-events:auto;padding:28vh 12px 12px}#cover,#sheet{max-height:none;zoom:1}#cover{padding:20px 18px}#cover h1{font-size:68px}#sheet{margin-top:12px;padding:20px 18px}
 .card.wide,#brief{grid-template-columns:1fr;gap:16px;padding:18px;max-height:calc(100% - 16px);overflow-y:auto}#brief{padding:0;width:calc(100% - 16px);align-items:start}#brief .sheet{max-height:none;overflow:visible}.fact{border-left:0;border-top:1.5px solid;padding:16px 0 0}
 #paper{padding:16px}.press h1,.press[data-side=C] h1{font-size:44px}.columns{grid-template-columns:1fr}.columns>*,.columns figure{grid-column:1!important;grid-row:auto!important;border-left:0;padding:0}.dateline{font-size:14px}#paper .press h2{font-size:46px}.columns .own{margin:0!important;padding:10px 14px}}
-@media(max-width:480px){.entry span,#cover .entry .change{font-size:13.5px}#cover .entry button:first-child{font-size:20px}}
+@media(max-width:480px){.entry span,#cover .entry .change{font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cover .entry button:first-child{font-size:20px;white-space:nowrap;flex:none;text-align:left}}
 
 /* the medal scenes keep their dark cinema look; only the lettering of the buttons follows */
 #award button{font:400 20px/1 var(--type);padding:4px 18px 0;border-radius:0}#award button.go{background:var(--crayon);color:#fff6e4}
