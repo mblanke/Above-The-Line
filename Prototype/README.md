@@ -29,7 +29,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
-| `game/land.js` | Paints it; towns, woods, pit heaps |
+| `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
+| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
+| `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
+| `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `game/game.js` | Controls, cameras, sound, menus |

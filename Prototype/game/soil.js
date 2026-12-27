@@ -61,7 +61,7 @@ const HEAD = /* glsl */`
   vec2 knot(ivec2 c) { return texelFetch(fields, ivec2(c.x * ${WIDE}, c.y), 0).xy; }
   // Close-up of one kind of ground. way: the direction its rows run. Gives brightness (1 is average) and leaf; tips the surface
   vec2 close(vec2 p, float layer, vec2 way, vec2 dx, vec2 dy, float much) {
-    vec2 side = vec2(way.y, -way.x); mat2 M = mat2(side.x, way.x, side.y, way.y) / 5.; vec4 k = textureGrad(skin, vec3(M * p, layer), M * dx, M * dy);
+    if (much < .004) return vec2(1., layer < .5 ? .86 : layer < 1.5 ? .66 : layer > 2.5 && layer < 3.5 ? .3 : 0.); vec2 side = vec2(way.y, -way.x); mat2 M = mat2(side.x, way.x, side.y, way.y) / 5.; vec4 k = textureGrad(skin, vec3(M * p, layer), M * dx, M * dy);
     // two turned copies in patches, so nothing repeats
     if (layer < .5 || layer > 3.5) { float o = smoothstep(.38, .62, ns(p / 2.6)); mat2 T = mat2(.62, .53, -.53, .62) * M; vec4 b = textureGrad(skin, vec3(T * p + .37, layer), T * dx, T * dy); vec2 t = mat2(.76, -.65, .65, .76) * (b.rg - .5) + .5; k = mix(k, vec4(t, b.ba), o); }
     vec2 n = vec2(k.r, 1. - k.g) * 2. - 1.; lean += (side * n.x + way * n.y) * much; return vec2(1. + (k.b * 2. - 1.) * much, k.a);
