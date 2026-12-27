@@ -4,6 +4,7 @@ import { NightBattle } from './raiders.js';
 import { ground, front } from './battle.js';
 import { air } from './sim.js';
 import { place } from './country.js';
+import { Weather } from './weather.js';
 
 const WIKI = 'https://en.wikipedia.org/wiki/', TOWN = place(50.349, 2.592), mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;      // Aubigny, behind the British lines, stands in for every target
 const by = (p, dn, de, h) => [p[0] + dn, p[1] + de, h];
@@ -15,7 +16,7 @@ export const RAIDS = {
     title: 'The first one down', date: '3 September 1916, a quarter past two', where: 'over Cuffley in Hertfordshire', mine: 'B.E.2c with one gun pointing up', moon: .2, moonAt: [285, 9], cloud: .22, wind: 3, foes: [], tag: 'reconstructed',
     brief: 'You are Lieutenant Leefe Robinson of 39 Squadron. Sixteen airships have come over tonight, more than ever before. In two years nobody has shot one down over Britain. You have been up for three hours, you have already lost one in the cloud, and now the lights have found another. Your gun fires upwards, so you must fly beneath her. You have three drums of a new mixture, and nobody is sure that it works.',
     fact: 'Robinson flew along under her and spread one drum from bow to stern. Nothing happened. He gave her a second along the side. Nothing. Then he went in close behind and put the whole of the third into one place under the tail. "I had hardly finished the drum before I saw the part fired at glow." She was the wooden-framed SL 11. All sixteen of her crew died. Half of London was awake and saw her fall. He was given the Victoria Cross two days later.', src: ['RAF Museum: Destruction of a "baby killer"', 'https://www.rafmuseum.org.uk/blog/destruction-of-a-baby-killer/'],
-    set(r) { const p = by(TOWN, 900, -3800, 3500); defend(r.b, 9); r.her = r.b.ship('sl11', p, 1.35, [by(TOWN, 200, 300), [TOWN[0] - 700, TOWN[1] + 6000], [TOWN[0] - 200, front(TOWN[0]) + 6000]]); r.her.bags.forEach(b => b.holes = 2); r.me = r.b.add({ type: 'be2c_night', side: 'A', player: true, pilot: 'You', at: by(p, -420, -260, 3270), heading: 1.2, kmh: 112 }); },
+    set(r) { const p = by(TOWN, 900, -3800, 3500); defend(r.b, 9); r.her = r.b.ship('sl11', p, 1.35, [by(TOWN, 200, 300), [TOWN[0] - 700, TOWN[1] + 6000], [TOWN[0] - 200, front(TOWN[0]) + 6000]]); r.her.bags.forEach(b => b.holes = 2); r.me = r.b.add({ type: 'be2c_night', side: 'A', player: true, pilot: 'You', at: by(p, -640, -560, 3680), heading: 1.0, kmh: 118 }); },
     tick: hunt,
   },
   l31: {
@@ -70,7 +71,7 @@ function chase(r) {
 }
 
 export class Raid {
-  constructor(id, rand = Math.random) { const s = this.story = RAIDS[id]; this.id = id; this.raid = true; this.def = { hour: 'night', moon: s.moon, moonAt: s.moonAt, cloud: s.cloud, haze: s.haze ?? 1, foes: s.foes, prey: 'the raider' }; this.late = s.foes.length; this.b = new NightBattle(rand); this.b.moon = s.moon; this.b.def = this.def; this.order = ''; air.wind = [0, s.wind]; s.set(this); }
+  constructor(id, rand = Math.random) { const s = this.story = RAIDS[id]; this.id = id; this.raid = true; this.def = { hour: 'night', moon: s.moon, moonAt: s.moonAt, cloud: s.cloud, haze: s.haze ?? 1, wind: s.wind, foes: s.foes, prey: 'the raider' }; this.late = s.foes.length; this.b = new NightBattle(rand); this.b.moon = s.moon; this.b.def = this.def; this.b.weather = new Weather(this.def); this.order = ''; air.wind = [0, s.wind]; s.set(this); }
   // What the marker points at, once you can see it
   get target() { const p = this.her || (this.prey || []).filter(p => !p.out && !p.left && this.b.sees(this.me, p)).sort((a, b) => Math.hypot(a.pos[0] - this.me.pos[0], a.pos[1] - this.me.pos[1]) - Math.hypot(b.pos[0] - this.me.pos[0], b.pos[1] - this.me.pos[1]))[0]; return p && !p.crashed ? p.pos : null; }
   get foesLeft() { return [...(this.her && !this.her.burning ? [this.her] : []), ...(this.prey || []).filter(p => !p.out)]; }
