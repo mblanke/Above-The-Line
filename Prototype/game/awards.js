@@ -2,6 +2,7 @@
 // The airfields, the aircraft and the medals are real. The parade itself is staged for the game.
 import * as THREE from 'three';
 import { Figure, load, light } from './people.js';
+import { LIFT } from './soil.js';
 import { MAKE, pin, stars, atThroat, wings } from './medals.js';
 import { GALONS, LOW, brevet, decorate, rankOf } from './french.js';
 
@@ -46,7 +47,7 @@ export class Ceremony {
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
     this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
-    w.scene.add(g); this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
+    w.scene.add(g); LIFT.value = 2.3; this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
     this.length = 23; this.role = /^(role|command|galon)/.test(id);
   }
   p(a, b, c) { return this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b).add(V(0, c, 0)); }
@@ -88,5 +89,5 @@ export class Ceremony {
     from.y = Math.max(from.y, this.w.ground(-from.z, from.x) + .35); if (cam.aspect < 1.2) fov *= 1.45; cam.position.copy(from); cam.up.set(0, 1, 0); cam.lookAt(to); if (cam.fov !== fov || cam.near !== .04) { cam.fov = fov; cam.near = .04; cam.updateProjectionMatrix(); }
     const lit = this.w.flash; if (i === 2 && !this.role || i === 4 && !this.role) { lit.color.set(0xffe6c8); lit.intensity = /^star/.test(this.award.id) ? 1.5 : .5; const star = /^star/.test(this.award.id); lit.position.copy(mid).addScaledVector(this.F, star ? .2 : .34).addScaledVector(this.L, star ? .28 : -.36).add(V(0, star ? .42 : .3, 0)); } else lit.intensity = 0; sky.lens = blur ? { sharp, blur: blur * .012 } : null; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); if (this.lamp.box !== box) { this.lamp.box = box; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = box < 1 ? .0009 : box < 3 ? .004 : .02; sun.shadow.bias = box < 3 ? -.00004 : -.0004; }
   }
-  close() { const { scene, cam, sun, sky, flash } = this.w; flash.intensity = 0; flash.color.set(0xffc36a); scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const f of [this.me, this.co, ...this.men]) f.skeleton.dispose(); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = this.lamp.normal; sun.shadow.bias = this.lamp.bias; cam.near = .12; cam.updateProjectionMatrix(); sky.lens = null; }
+  close() { const { scene, cam, sun, sky, flash } = this.w; flash.intensity = 0; LIFT.value = 1; flash.color.set(0xffc36a); scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const f of [this.me, this.co, ...this.men]) f.skeleton.dispose(); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = this.lamp.normal; sun.shadow.bias = this.lamp.bias; cam.near = .12; cam.updateProjectionMatrix(); sky.lens = null; }
 }

@@ -62,7 +62,7 @@ async function skins(t, name) {
 
 const spot = i => { const [n, e] = Object.values(FIELDS)[i]; return `vec2(${e.toFixed(1)}, ${n.toFixed(1)})`; };
 const HEAD = /* glsl */`
-  precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin, grain; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell, snowy, soaked; uniform vec3 box;
+  precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin, grain; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell, snowy, soaked, lift; uniform vec3 box;
   float hs(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
   vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 open(float v) { return lin(vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.); }
@@ -88,7 +88,7 @@ const COLOUR = /* glsl */`
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
   float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet);
-  float leafy = 0., bare = 1.;          // bare: 0 on roads, streets and water, where no field shows
+  float leafy = 0., bare = 1., sunk = 0.;          // bare: 0 on roads, streets and water, where no field shows
   if (sharp > 0.) {
     vec2 p = at + vec2(ns(at / 17.) - .5, ns(at.yx / 17. + 40.) - .5) * 3.4 + vec2(ns(at / 4.1 + 9.) - .5, ns(at.yx / 4.1) - .5) * .9; ivec2 c = ivec2(floor(p.x / ${F}.), floor(p.y / ${F}.)) + ${G}; vec2 A, B, C, D;
     for (int i = 0; i < 4; i++) { A = knot(c); B = knot(c + ivec2(1, 0)); C = knot(c + 1); D = knot(c + ivec2(0, 1)); ivec2 go = ivec2(0); if (cr(B - A, p - A) < 0.) go.y--; else if (cr(D - C, p - C) < 0.) go.y++; if (cr(C - B, p - B) < 0.) go.x++; else if (cr(A - D, p - D) < 0.) go.x--; if (go == ivec2(0)) break; c += go; }
@@ -109,9 +109,10 @@ const COLOUR = /* glsl */`
   ground *= 1. + mott * .5 * (1. - wet);
   if (photoOn > .5 && at.x > photoBox.x && at.x < photoBox.y && at.y > photoBox.z && at.y < photoBox.w) {        // the old air photo, tinted for April
     vec2 pa = vec2((at.x - photoBox.x) / (photoBox.y - photoBox.x), (at.y - photoBox.z) / (photoBox.w - photoBox.z)), pt = (at - tileBox.xy) / tileBox.z; float v = tileBox.z > 0. ? texture2D(photoTile, pt).r : texture2D(photoAll, pa).r;
-    float crop = ns(at / 260.) * .6 + ns(at / 90.) * .4; vec3 lo = vec3(.05, .058, .028), mid = mix(vec3(.17, .125, .075), vec3(.095, .125, .045), smoothstep(.35, .6, crop)), hi = mix(vec3(.42, .37, .25), vec3(.3, .33, .17), smoothstep(.4, .65, crop)); vec3 tint = v < .46 ? mix(lo, mid, smoothstep(.12, .46, v)) : mix(mid, hi, smoothstep(.46, .85, v));
+    float crisp = smoothstep(7., 2., px); if (crisp > 0.) { float lod = log2(max(px, .01) * 51.2); v += crisp * ((textureLod(grain, vec3(at / 20., 8.), lod).g - .5) * .3 + (textureLod(grain, vec3(at.yx / 7.3, 0.), lod + 1.45).g - .5) * .26 + (m4 - .5) * .07); }          // the photo knows nothing finer than a metre or two: grain decides where one kind of ground ends and the next begins
+    float crop = ns(at / 260.) * .6 + ns(at / 90.) * .4; vec3 lo = vec3(.05, .058, .028), mid = mix(vec3(.17, .125, .075), vec3(.095, .125, .045), smoothstep(.35, .6, crop)), hi = mix(vec3(.34, .295, .2), vec3(.225, .255, .115), smoothstep(.4, .65, crop)); vec3 tint = v < .46 ? mix(lo, mid, smoothstep(.12, .46, v)) : mix(mid, hi, smoothstep(.46, .85, v));
     vec2 edge = min(pa, 1. - pa); float show = (1. - mud * .9) * (1. - texture2D(built, vMapUv).r * .85) * smoothstep(0., .02, min(edge.x, edge.y)) * .94 * (1. - wet);
-    if (px < .9 && show > .01) { lean *= 1. - show; float grass = smoothstep(-.004, .012, tint.g - tint.r); vec4 g = close(at - box.xy, grass > .5 ? 0. : 3., vec2(.8, .6), dx, dy, show * smoothstep(.9, .12, px)); tint *= mix(vec3(1.), g.rgb, .85) * (1. + mott * .35); } ground = mix(ground, tint, show);
+    if (px < .9 && show > .01) { lean *= 1. - show; float grass = smoothstep(-.004, .012, tint.g - tint.r); vec4 g = close(at - box.xy, grass > .5 ? 0. : 3., vec2(.8, .6), dx, dy, show * smoothstep(.9, .12, px)); tint *= mix(vec3(1.), g.rgb, .85) * (1. + mott * .35); } if (show > .01) tint *= above(at + 31., tint.g > tint.r ? 6. : 8., px, .5 * crisp); ground = mix(ground, tint, show);
   }
   { // churned earth, with weeds holding on between the holes
     float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y), slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(.5, .6, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
@@ -122,25 +123,35 @@ const COLOUR = /* glsl */`
       for (int y = -1; y < 2; y++) { int row = c0.y + y - int(pitRow); if (row < 0 || row >= ${ROWS}) continue; vec2 z = texelFetch(pits, ivec2(0, row), 0).xy * 255.; int j0 = int(z.x * 256. + z.y + .5) - 32768;
         for (int x = -1; x < 2; x++) { int col = c0.x + x - j0; if (col < 0 || col >= ${ACROSS}) continue; vec4 k = texelFetch(pits, ivec2(col + 1, row), 0); if (k.a < .3) continue; float r = k.b * 9.107; vec2 m = (vec2(c0.x + x, c0.y + y) + k.rg) * ${PIT}., v = w - m; float turn = atan(v.y, v.x) + r * 9., d = length(v) / r / (1. + .13 * sin(turn * 2.) + .08 * sin(turn * 3. + 2.)); if (d > 2.4) continue;
           float id = hs(m), show = fade * smoothstep(.35, 1.1, r / px), old = smoothstep(.45, .75, id), a = atan(v.y, v.x), ray = ns(vec2(a * 3.2 + id * 40., d * 1.3 + id * 9.)), flung = smoothstep(2.4, 1., d + (ray - .5) * 1.3) * smoothstep(.75, 1.05, d), bowl = 1. - smoothstep(.78, 1.04, d), here = cell > 0. ? smoothstep(.9, 1.6, r / cell) : 0.;
-          vec3 spoil = mix(vec3(.2, .155, .1), vec3(.36, .32, .25), smoothstep(.45, .8, m1 * .6 + id * .4)); ground = mix(ground, mix(spoil, weed, old * .6) * (.8 + m4 * .4), flung * show * (.62 - old * .34)); ground = mix(ground, mix(mix(vec3(.085, .064, .043), spoil * .8, smoothstep(.2, 1., d)), weed * .8, old * .55), bowl * show * .85);
+          vec3 spoil = mix(vec3(.2, .155, .1), vec3(.36, .32, .25), smoothstep(.45, .8, m1 * .6 + id * .4)); ground = mix(ground, mix(spoil, weed, old * .6) * (.8 + m4 * .4), flung * show * (.62 - old * .34)); ground = mix(ground, mix(mix(vec3(.085, .064, .043), spoil * .8, smoothstep(.2, 1., d)), weed * .8, old * .55), bowl * show * .85); sunk = max(sunk, (1. - smoothstep(.25, 1.02, d)) * fade * smoothstep(.35, 1.1, r / px));
           if (k.a > .8 && r > 2.) wet = max(wet, (1. - smoothstep(.5, .6, d)) * fade * smoothstep(1.6, 3.6, r / px)); vec2 dir = v / max(length(v), .01); lean -= dir * show * (1. - here) * (d < 1. ? .95 * smoothstep(0., .5, d) * (1. - smoothstep(.86, 1., d)) : -.42 * smoothstep(1., 1.12, d) * (1. - smoothstep(1.2, 1.9, d))); } } }
   }
   { float pool = smoothstep(.86, .97, -vMark), trod = smoothstep(.12, .5, -vMark), up = smoothstep(.06, .62, vMark), lime = smoothstep(.42, .78, ns(at / 27.) * .45 + ns(at / 240. + 7.) * .55) * smoothstep(9800., 7600., at.y);          // what the digging left: chalk or brown earth thrown up, mud trodden down, water
     vec3 g = vec3(1.); if (px < .9 && up + trod > .02) g = close(at - box.xy, lime > .4 ? 5. : 4., vec2(.28, .96), dx, dy, max(up, trod) * .6 * smoothstep(.9, .12, px)).rgb; ground = mix(ground, mix(vec3(.19, .135, .085), vec3(.44, .4, .32), lime) * (.8 + m4 * .4) * g, up * .62); ground = mix(ground, mix(vec3(.075, .055, .036), vec3(.2, .185, .15), lime * .6) * g, trod * .8 * (1. - pool)); wet = max(wet, pool); }
   float cut = smoothstep(.93, .72, vUp); if (cut > .01) { float chalk = ns(at / 5.) * .5 + ns(at / 31.) * .5, coal = smoothstep(9200., 10600., at.y); ground = mix(ground, mix(mix(vec3(.17, .125, .08), vec3(.5, .47, .4), smoothstep(.3, .75, chalk)), vec3(.07, .063, .058) * (.7 + chalk * .7), coal), cut * .8); }        // turned earth and chalk on steep cuts
+  ground *= 1. - sunk * .6 * (1. - wet);          // little sky reaches the bottom of a hole, whichever side the sun is on
   if (soaked > 0.) { float low = smoothstep(.56, .72, m2 * .5 + m3 * .35 + m4 * .15) * smoothstep(.985, .998, vUp) * (.5 + .5 * mud); ground *= 1. - .4 * soaked; wet = max(wet, low * soaked * .85); }          // rain: darker earth, puddles in ruts and on roads
+  ground *= lift;
   if (snowy > 0.) { float s = smoothstep(.12, .5, snowy * .72 + mott * .75 + (m4 - .5) * .22 - leafy * .08 - mud * .24 - length(lean) * .34 - smoothstep(.95, .75, vUp) * .5 - (1. - bare) * .1); ground = mix(ground, vec3(.7, .745, .82) * (.93 + mott * .18), s * .95); lean *= 1. - s * .7; }          // snow: blown thin on ridges of plough, trodden and torn away at the front
   ground = mix(vec3(dot(ground, vec3(.3, .59, .11))) * vec3(1.05, 1., .88), ground, .66); ground = mix(ground, ground * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(ground, vec3(.045, .058, .055), wet);`;
 const TILT = /* glsl */`#include <normal_fragment_maps>
   if (wet > 0.) { float a = ns(at / 2.3) + ns(at.yx / 5.1) * .6, b = ns(at.yx / 2.1 + 9.) + ns(at / 4.7) * .6; normal = normalize(mix(normal, (viewMatrix * vec4((a - .8) * .035, 1., (b - .8) * .035, 0.)).xyz, wet)); }          // ripples
-  { vec2 l = lean * (1. - wet); normal = normalize(normal * sqrt(max(.12, 1. - min(dot(l, l), .88))) + (viewMatrix * vec4(l.x, 0., -l.y, 0.)).xyz); }`;
+  { vec2 l = lean * (1. - wet); normal = normalize(normal * sqrt(max(.12, 1. - min(dot(l, l), .88))) + (viewMatrix * vec4(l.x, 0., -l.y, 0.)).xyz); }
+#if NUM_DIR_LIGHTS > 0
+  { vec3 s = directionalLights[0].direction; float high = dot(s, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize(normal + s * leafy * (1. - wet) * .5 * smoothstep(.5, .12, high)); }          // blades stand up: a low sun shines on their sides, though it only grazes the ground
+#endif`;
 
+// How much lighter the ground is drawn, for a scene staged on it in low light
+export const LIFT = { value: 1 };
+// The ground pictures, for other things made of earth: gun pits and banks
+export const PICTURES = { skin: { value: null }, grain: { value: null } };
 export function buildSoil() {
   const blank = (...c) => Object.assign(new THREE.DataArrayTexture(new Uint8Array(9 * 4).map((_, i) => c[i % 4]), 1, 1, 9), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, unpackAlignment: 1, needsUpdate: true }), skin = blank(128, 128, 90, 255), grain = blank(128, 128, 128, 255);
+  PICTURES.skin.value = skin; PICTURES.grain.value = grain;
   const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
   const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
   return {
-    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow },
+    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT },
     ready: Promise.all([skins(skin, 'relief'), skins(grain, 'tone')]).catch(e => console.warn('ground close-ups missing: ' + e.message)),
     focus(n) { pitRow.value = holes(pits, n); },
     // Turns a plain material into ground. own: uniforms of this one material

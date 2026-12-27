@@ -56,7 +56,8 @@ function skin(m, finish, rib) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       #if NUM_DIR_LIGHTS > 0
         if (wear.y > 0.) reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(1.05, .95, .7) * max(0., -dot(normal, directionalLights[0].direction)) * wear.y * .3 * (1. - ribbed * .75) * (rib.y > 0. ? 1. - .6 * max(1. - smoothstep(.012, .03, abs(vOn.y - .86)), 1. - smoothstep(.012, .03, abs(vOn.y - .33))) : 1.);          // sun through the cloth, with ribs and spars dark against it
-      #endif`); };
+      #endif
+        { float glare = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)), most = wear.z < .5 ? .2 : 1.1; reflectedLight.directSpecular *= most / (most + glare); }          // doped cloth shines, but never like a mirror`); };
   m.customProgramCacheKey = () => 'skin'; return m;
 }
 

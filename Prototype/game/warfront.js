@@ -1,5 +1,6 @@
 // The front line as you see it from the air: guns flashing, shells landing, smoke drifting, gun pits, men in the trenches,
 // wagons on the roads, winches under the balloons. What fires and when comes from batteries.js and flak.js.
+import { PICTURES } from './soil.js';
 import * as THREE from 'three';
 import { AIR } from './sky.js';
 import { VEIL, SOFT, veil } from './veil.js';
@@ -41,20 +42,22 @@ ${VEIL}
 }
 
 // ---------- shapes, each one mesh with its own colours ----------
-const paint = new THREE.Color();
+const paint = new THREE.Color(), BANK = 0x5c5342, FLOOR = 0x37302a;
 function forge(parts) {
-  const P = [], N = [], C = []; for (const [g, color, at = [0, 0, 0], turn = [0, 0, 0]] of parts) { const q = g.index ? g.toNonIndexed() : g; q.applyMatrix4(new THREE.Matrix4().compose(new V3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new V3(1, 1, 1))); paint.set(color); const p = q.attributes.position, n = q.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(paint.r, paint.g, paint.b); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
+  const P = [], N = [], C = [], E = []; for (const [g, color, at = [0, 0, 0], turn = [0, 0, 0]] of parts) { const q = g.index ? g.toNonIndexed() : g; q.applyMatrix4(new THREE.Matrix4().compose(new V3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new V3(1, 1, 1))); paint.set(color); const p = q.attributes.position, n = q.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(paint.r, paint.g, paint.b); E.push(color === BANK || color === FLOOR ? 1 : 0); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('earth', new THREE.Float32BufferAttribute(E, 1)); return g;
 }
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), rod = (r, h, n = 8, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n), wheel = (r, w = .12) => new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2);
 // Everything faces -z. Sizes are of the usual types: 18-pounder and 7.7 cm field guns, 6-inch and 15 cm howitzers
 // A bank of thrown-up earth, open at the back
-const bank = (r, h) => { const g = new THREE.TorusGeometry(r + h * .5, h, 6, 26, 4.9), p = g.attributes.position; g.rotateX(-Math.PI / 2); g.rotateY(-.877); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.hypot(x, z) || 1, out = q - r - h * .5, k = 1 + (hash(Math.round(x * 9), Math.round(z * 9)) - .5) * .5, s = q > r + h * .5 ? 2.1 : 1.15; p.setXYZ(i, x / q * (r + h * .5 + out * s * k), y * k * .95 - .1, z / q * (r + h * .5 + out * s * k)); } g.computeVertexNormals(); return g; };
-const pit = r => [[bank(r, .8), 0x5c5342], [new THREE.CircleGeometry(r + .3, 14).rotateX(-Math.PI / 2), 0x37302a, [0, .07, 0]], [box(1.6, .5, .8), 0x5f5a48, [r * .5, .3, r * .55]], [box(.9, .35, .7), 0x85754f, [-r * .55, .22, r * .4]]];
+const bank = (r, h) => { const g = new THREE.TorusGeometry(r + h * .5, h, 8, 40, 4.9), p = g.attributes.position; g.rotateX(-Math.PI / 2); g.rotateY(-.877); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.hypot(x, z) || 1, out = q - r - h * .5, w = Math.atan2(z, x), k = 1 + (Math.sin(w * 5 + r) * .5 + Math.sin(w * 11 + 2) * .3 + (hash(Math.round(x * 9), Math.round(z * 9)) - .5) * .35) * .22, s = q > r + h * .5 ? 2.7 : 1.1; p.setXYZ(i, x / q * (r + h * .5 + out * s * k), y * k * .95 - .1, z / q * (r + h * .5 + out * s * k)); } g.computeVertexNormals(); return g; };
+// Two courses of filled sandbags along the inside of the bank
+const bags = r => [0, 1].flatMap(row => { const n = Math.floor(4.6 * r / .66); return Array.from({ length: n }, (_, i) => { const a = -.72 + (i + row * .5) / n * 4.6, k = hash(i, row + r); return [new THREE.SphereGeometry(.5, 6, 4).scale(.74, .34, .42), [0x7d7053, 0x6f6549, 0x8a7c5e][Math.floor(k * 3)], [Math.cos(a) * (r + .12 + row * .1), .5 + row * .27 + k * .05, -Math.sin(a) * (r + .12 + row * .1)], [0, a + Math.PI / 2 + (k - .5) * .3, (k - .5) * .2]]; }); });
+const pit = r => [[bank(r, .8), BANK], ...bags(r), [new THREE.CylinderGeometry(r + .3, r + .5, 1.2, 20), FLOOR, [0, -.42, 0]], [box(1.6, .5, .8), 0x5f5a48, [r * .5, .3, r * .55]], [box(.9, .35, .7), 0x85754f, [-r * .55, .22, r * .4]]];
 const SHAPES = {
   field: c => forge([...pit(3.6), [wheel(.67), 0x4a3a28, [-.76, .67, 0]], [wheel(.67), 0x4a3a28, [.76, .67, 0]], [box(1.5, .95, .06), c, [0, 1, -.3]], [rod(.1, 2.4, 8, .075), c, [0, 1.35, -1.1], [-Math.PI / 2 + .28, 0, 0]], [box(.2, .16, 2.3), c, [0, .4, 1.25], [.2, 0, 0]]]),
   heavy: c => forge([...pit(5), [wheel(.8, .28), 0x4a3a28, [-.95, .8, 0]], [wheel(.8, .28), 0x4a3a28, [.95, .8, 0]], [rod(.26, 2.6, 10, .2), c, [0, 2, -.75], [-Math.PI / 2 + .7, 0, 0]], [box(.9, .5, 3.4), c, [0, .7, 1.3], [.16, 0, 0]], [box(.7, .7, .9), c, [0, 1.35, .1]]]),
-  flak: c => forge([[box(2, .16, 5.4), c, [0, 1, 0]], ...[-1.7, 1.7].flatMap(z => [-.95, .95].map(x => [wheel(.5, .2), 0x26231f, [x, .5, z]])), [box(1.9, 1.1, 1), c, [0, 1.6, -2.1]], [rod(.3, .9), 0x4c4d42, [0, 1.5, .9]], [rod(.11, 2.6, 8, .08), 0x4c4d42, [0, 2.75, .35], [-.55, 0, 0]], [bank(5, .7), 0x5c5342]]),
+  flak: c => forge([[box(2, .16, 5.4), c, [0, 1, 0]], ...[-1.7, 1.7].flatMap(z => [-.95, .95].map(x => [wheel(.5, .2), 0x26231f, [x, .5, z]])), [box(1.9, 1.1, 1), c, [0, 1.6, -2.1]], [rod(.3, .9), 0x4c4d42, [0, 1.5, .9]], [rod(.11, 2.6, 8, .08), 0x4c4d42, [0, 2.75, .35], [-.55, 0, 0]], [bank(5, .7), BANK], ...bags(5)]),
   winch: c => forge([[box(2.1, .2, 5.6), c, [0, 1, 0]], ...[-1.8, 1.8].flatMap(z => [-1, 1].map(x => [wheel(.52, .22), 0x26231f, [x, .52, z]])), [box(2, 1.3, 1.3), c, [0, 1.7, -2.1]], [wheel(.62, 1.1), 0x5a5348, [0, 1.7, .6]], [box(1.6, .5, 1), 0x4c4a40, [0, 1.35, 1.9]]]),
   man: c => forge([[box(.17, .8, .2), c, [-.11, .4, 0]], [box(.17, .8, .2), c, [.11, .4, 0]], [box(.44, .62, .25), c, [0, 1.1, 0]], [box(.12, .6, .15), c, [-.29, 1.1, -.08], [.4, 0, 0]], [box(.12, .6, .15), c, [.29, 1.1, -.08], [.4, 0, 0]], [new THREE.SphereGeometry(.12, 6, 5), 0xb98a6c, [0, 1.54, 0]]]),
   bowl: () => forge([[new THREE.CylinderGeometry(.08, .22, .1, 9), 0x5b5a3c, [0, 1.65, 0]], [new THREE.CylinderGeometry(.22, .22, .02, 9), 0x5b5a3c, [0, 1.6, 0]]]),
@@ -62,9 +65,19 @@ const SHAPES = {
 };
 const COAT = { A: 0x625c44, C: 0x5b5f58 }, STEEL = { A: 0x50523f, C: 0x50565a }, FULL = 9000, MEN = 1500;
 
+// Thrown-up earth takes its grain and lumps from the ground pictures of soil.js
+function earthy(m) {
+  const before = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { before.call(m, s, r); Object.assign(s.uniforms, PICTURES);
+    s.vertexShader = 'attribute float earth; varying float vEarth; varying vec3 vOnMap;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vEarth = earth; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vOnMap = (modelMatrix * w).xyz; }');
+    s.fragmentShader = 'precision highp sampler2DArray; uniform highp sampler2DArray skin, grain; varying float vEarth; varying vec3 vOnMap;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 lump = vec2(0.); if (vEarth > .5) { vec2 p = vOnMap.xz + vOnMap.y * .6; vec3 a = texture(grain, vec3(p / 2.7, 4.)).rgb, b = texture(grain, vec3(p.yx / 9.1, 8.)).rgb; diffuseColor.rgb *= max(1. + (a * 2. - 1.) * 1.1 + (b * 2. - 1.) * .9, .15); lump = texture(skin, vec3(p / 2.7, 4.)).rg * 2. - 1.; }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vEarth > .5) normal = normalize(normal + (viewMatrix * vec4(lump.x, 0., -lump.y, 0.)).xyz * .9);'); };
+  m.customProgramCacheKey = () => 'earthy'; return m;
+}
+
 export class Warfront {
   constructor(scene, fx, sun, sky, low) {
-    this.scene = scene; this.fx = fx; this.low = low; this.smoke = new Smoke(scene, fx.mesh.material.uniforms.map.value, sun, sky, low ? 1800 : 9000); this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide }); this.O = new THREE.Object3D(); this.shape = {}; this.jobs = []; this.at = null; this.crowd = null; this.made = -1; this.job = [0, 0]; this.chutes = []; this.todo = []; this.heard = () => {}; this.loud = 0; this.hush = 0;
+    this.scene = scene; this.fx = fx; this.low = low; this.smoke = new Smoke(scene, fx.mesh.material.uniforms.map.value, sun, sky, low ? 1800 : 9000); this.mat = earthy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide })); this.O = new THREE.Object3D(); this.shape = {}; this.jobs = []; this.at = null; this.crowd = null; this.made = -1; this.job = [0, 0]; this.chutes = []; this.todo = []; this.heard = () => {}; this.loud = 0; this.hush = 0;
     const silk = new THREE.SphereGeometry(3.6, 14, 6, 0, 6.3, 0, 1.35); silk.scale(1, .8, 1); this.silk = forge([[silk, 0xd9d3bf, [0, 6.6, 0]], ...Array.from({ length: 8 }, (_, i) => [rod(.015, 7.4, 3), 0x8f8973, [Math.cos(i * .785) * 1.75, 3.95, Math.sin(i * .785) * 1.75], [Math.sin(i * .785) * .47, 0, -Math.cos(i * .785) * .47]])]);
   }
   mesh(kind, color, list, place, home) { const I = new THREE.InstancedMesh(this.shape[kind + color] ||= SHAPES[kind](color), this.mat, Math.max(1, list.length)); I.count = list.length; I.frustumCulled = false; const j = { I, list, place }; home.group.add(I); home.jobs.push(j); home.fresh.push(j); return I; }
