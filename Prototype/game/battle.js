@@ -21,7 +21,7 @@ export class Battle {
     this.planes.push(a); if (o.player) { this.player = a; return a; }
     const b = new Pilot(a, o.skill ?? .5, this.rand); Object.assign(b, { lead: o.lead, slot: o.slot || [0, 0, 0], route: (o.route || []).map(p => [...p]), look: this.rand() * 1.2, foe: null, sees: o.sees || 1500, timid: o.timid ?? .0 }); a.brain = b; this.brains.push(b); return a;
   }
-  foes(a) { return this.planes.filter(p => p.side !== a.side && !p.out); }
+  foes(a) { const w = this.weather; return this.planes.filter(p => p.side !== a.side && !p.out && (!w || w.sight(a, p))); }        // only those he can see: cloud, fog and night hide the rest
   choose(b) {
     const a = b.ac; let best = null, low = 1e9;
     for (const f of this.foes(a)) {
@@ -48,6 +48,7 @@ export class Battle {
     if (!(b.foe && dist(a.pos, b.foe.pos) < 350)) { const p = this.dodge(a); if (p) return b.go(p, dt, fl); }
     if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null;                              // homeward bound: fight only what is on top of you
     if (b.foe && !b.foe.out) return b.think(b.foe, dt, fl);
+    { const p = a.job === 'fight' && !b.goHome && this.weather?.lost(a); if (p) return b.go(p, dt, fl); }                            // lost him in the cloud: go and look where he was
     if (b.lead && !b.lead.out) { const w = toWorld([Math.cos(b.lead.psi / 2), 0, 0, Math.sin(b.lead.psi / 2)], b.slot); return b.go(b.lead.pos.map((k, i) => k + w[i] + b.lead.v[i] * 1.2), dt, fl, b.lead.speed); }
     if (b.route.length) { const p = b.route[0]; if (away(a.pos, p) < 260) { b.route.push(b.route.shift()); b.laps = (b.laps || 0) + 1; } b.go([p[0], p[1], -p[2]], dt, fl); if (a.job !== 'fight') a.throttle = clamp(.6 + (34 - a.speed) * .08, .15, 1); return; }     // two-seaters at work go at a cruise
     b.go([a.pos[0], a.pos[1] + homeE * 3000, a.pos[2]], dt, fl);
@@ -69,12 +70,12 @@ export class Battle {
   }
   // Anti-aircraft fire over the enemy's side
   flak(dt) {
-    if ((this.archie -= dt) > 0) return; this.archie = .9 + this.rand() * 1.8; const seen = this.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && !this.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
+    if ((this.archie -= dt) > 0) return; this.archie = .9 + this.rand() * 1.8; const seen = this.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && (!this.weather || this.weather.spotted(p)) && !this.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
     const p = seen[this.rand() * seen.length | 0], wild = (70 + p.alt * .03) * (this.wild || 1), at = p.pos.map((k, i) => k + p.v[i] * .4 + (this.rand() - .5) * wild * (i === 2 ? 1.2 : 2)), R = dist(at, p.pos); this.bursts.push(at); this.events.push({ kind: 'archie', at, side: p.side, near: R });
     if (R < 14) { this.events.push({ kind: 'torn', a: p, from: p.local(at) }); p.lean += Math.sign(p.local(at)[1]) * 5; p.hp.spar = Math.max(0, p.hp.spar - .25); p.hp.controls *= .8; if (this.rand() < .3) p.hp.engine *= .6; if (R < 6) p.kill('Direct hit by anti-aircraft fire'); }
   }
   step(dt) {
-    this.t += dt; const was = this.planes.map(p => p.out);
+    this.t += dt; this.weather?.step(dt, this.planes, this.rand); const was = this.planes.map(p => p.out);
     for (const b of this.brains) this.think(b, dt);
     for (const a of this.planes) { if (a.crashed) continue; const br = a.broken, was = [...a.v]; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } if (this.guns.fireTop(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a, top: true }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a, how: a.how }); if (a.gear) { const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500)); if (w) this.events.push({ kind: w, a, over: w === 'landed' && a.cause.startsWith('Nosed'), was, at: [...a.pos] }); } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] }); }
     for (let i = 0; i < this.planes.length; i++) for (let j = i + 1; j < this.planes.length; j++) { const a = this.planes[i], b = this.planes[j]; if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2) for (const [x, y] of [[a, b], [b, a]]) if (!x.broken) { x.snap(Math.sign(x.local(y.pos)[1]) || 1, 'Collided in the air', 'cut'); x.downedBy = y; this.events.push({ kind: 'snap', a: x, how: 'cut' }); } }

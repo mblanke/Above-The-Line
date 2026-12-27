@@ -188,16 +188,16 @@ export class Aircraft {
   step(dt) {
     if (this.crashed) return;
     this.controls(dt);
-    const t = this.t, rho = density(this.alt), gust = this.rolling ? null : bumps(this.pos, this.age += dt, this.alt, air.rough), vb = toBody(this.q, gust ? this.v.map((k, i) => k - gust[i]) : this.v), V = Math.max(1, Math.hypot(...vb));
+    const t = this.t, rho = density(this.alt), gust = this.rolling ? null : bumps(this.pos, this.age += dt, this.alt, air.rough * (this.shaken ?? 1)), vb = toBody(this.q, gust ? this.v.map((k, i) => k - gust[i]) : this.v), V = Math.max(1, Math.hypot(...vb));
     this.speed = V;
     const al = Math.atan2(vb[2], vb[0]), be = Math.asin(clamp(vb[1] / V)), qS = .5 * rho * V * V * t.S;
     this.alpha = al; this.beta = be;
     const { e, a, r } = this.surf, de = e * .44, da = a * .35, dr = r * .44, bi = t.b / (2 * V), ci = t.c / (2 * V), [p, q, y] = this.w;
-    const W = wings(t, vb[0], vb[2], p, y, V, this.broken ? .42 : 1, this.broken ? .12 : 0), CY = -.45 * be;
+    const ice = this.ice || 0, W = wings(t, vb[0], vb[2], p, y, V, (this.broken ? .42 : 1) * (1 - .18 * ice), (this.broken ? .12 : 0) + .022 * ice), CY = -.45 * be;
     this.gone = W.gone; this.drag = W.yaw * (1 - W.gone) / (.045 * .44); this.buffet = buffet(al, V, t.gentle); this.spin = this.broken ? 0 : spinning(this);
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
-    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1) * (this.dry ? 0 : 1);
+    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1) * (this.dry ? 0 : 1) * (this.choke ?? 1);     // choke: ice in the carburettor or a wet magneto (weather.js)
     const om = n * 2 * Math.PI, Qe = power * 745.7 / om, Qp = look(CP, J) * rD * t.D / (2 * Math.PI);
     this.rpm = Math.max(0, this.rpm + (Qe - Qp) / t.rotor * dt * 9.549);
     this.m = Math.max(this.t.m * .85, this.m - power * 7.06e-5 * dt);   // fuel, 0.56 lb/hp/h
