@@ -1693,6 +1693,7 @@ let shop = null;
 const leaveShop = then => {
   shop?.close();
   shop = null;
+  sky.drift.set(0, 0);
   scrape();
   then();
 };
@@ -1708,6 +1709,8 @@ function openShop(type = opt.mine) {
   run = { b: new Battle(), me };
   land.focus(at[0], at[1]);
   sky.weather({ hour: 'morning', cover: 0.34, haze: 1.1 });
+  // The sky over Filescamp, wherever the shop is, and it stands still: no cloud comes between the sun and the paint
+  sky.drift.set(FIELDS.filescamp[1] - field[1], field[0] - FIELDS.filescamp[0]);
   document.body.dataset.mode = 'shop';
   const names = [...document.querySelectorAll('#mine input')].map(i => [i.value, i.nextElementSibling.textContent]);
   shop = new PaintShop(
@@ -1753,7 +1756,6 @@ function shopFrame(dt) {
   land.refit(stream.stats.made, 4);
   fx.glow = 0;
   effects(dt);
-  sky.drift.x -= dt * 6;
   sky.render();
 }
 $('paint').onclick = () => locker.ready.then(() => openShop());
