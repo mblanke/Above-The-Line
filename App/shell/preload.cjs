@@ -1,2 +1,2 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('atlApp', { state: () => ipcRenderer.invoke('state'), full: v => ipcRenderer.invoke('full', v), ground: () => ipcRenderer.invoke('ground'), quit: () => ipcRenderer.invoke('quit') });
+contextBridge.exposeInMainWorld('atlApp', { state: () => ipcRenderer.invoke('state'), full: v => ipcRenderer.invoke('full', v), ground: () => ipcRenderer.invoke('ground'), auto: v => ipcRenderer.invoke('auto', v), update: () => ipcRenderer.invoke('update'), onNews: f => { ipcRenderer.on('news', (e, s) => f(s)); }, quit: () => ipcRenderer.invoke('quit') });
