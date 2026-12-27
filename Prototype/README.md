@@ -11,16 +11,22 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js` | The shape of the land and the front line |
 | `game/models.js` | Cockpits, countryside and sky |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
-| `game/sound.js` | All sound, synthesised |
+| `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
+| `game/sound.js` | Mixes them: distance, side, passing pitch, wind and wires |
+| `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
 | `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
 | `game/warfront.js` | Draws all that, with gun pits, men, wagons, winches and parachutes. Sources: `docs/front.md` |
 | `game/veil.js` | Keeps far clouds from showing through smoke |
-| `game/fx.js`, `sound.js` | Fire, smoke, crashes, shell bursts; engines, guns and wind. No recordings |
+| `game/fx.js` | Fire, smoke, crashes, shell bursts |
+| `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
+| `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
+| `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
+| `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
 | `game/land.js` | Paints it; towns, woods, pit heaps |
@@ -29,6 +35,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/game.js` | Controls, cameras, sound, menus |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
+| `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |
 

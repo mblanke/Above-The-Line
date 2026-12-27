@@ -3,7 +3,7 @@
 import { Aircraft, G, TYPES, air, clamp } from './sim.js';
 
 const EVERY = 4, F = 27, Q = 4, LONGEST = 25 * 60;                            // a picture of the sky 30 times a second; floats for each aircraft and balloon
-const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32 };
+const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32, dry: 64 };
 
 export class Tape {
   constructor(run) {
@@ -15,7 +15,7 @@ export class Tape {
   // Everything that happened in this step. Aircraft and balloons are kept by number, because the replay has its own
   note(events) {
     if (this.full) return; const t = this.now, who = a => a && (a.balloon ? this.balloons.indexOf(a) - 1000 : this.planes.indexOf(a));
-    for (const e of events) { const k = { ...e, t }; for (const f of ['a', 'by', 'q']) if (e[f]) k[f] = who(e[f]); if (e.kind === 'crash') k.was = [...(e.a.was || e.a.v)]; this.events.push(k); if (e.kind === 'down') this.moments.push({ t, name: `${e.a.pilot ? e.a.pilot + ', ' : ''}${TYPES[e.a.type].name}`, mine: e.by === this.me && e.a !== this.me, me: e.a === this.me }); else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.taped) { e.q.taped = true; this.moments.push({ t, name: 'Balloon', mine: e.q.by === this.me }); } }
+    for (const e of events) { const k = { ...e, t }; for (const f of ['a', 'by', 'q']) if (e[f]) k[f] = who(e[f]); if (e.kind === 'crash') k.was = [...(e.was || e.a.was || e.a.v)]; this.events.push(k); if (e.kind === 'down') this.moments.push({ t, name: `${e.a.pilot ? e.a.pilot + ', ' : ''}${TYPES[e.a.type].name}`, mine: e.by === this.me && e.a !== this.me, me: e.a === this.me }); else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.taped) { e.q.taped = true; this.moments.push({ t, name: 'Balloon', mine: e.q.by === this.me }); } }
   }
   step() {
     if (this.full) return; this.length = this.now; if (this.length > LONGEST) { this.full = true; return; }
@@ -24,8 +24,8 @@ export class Tape {
   sample() {
     const P = this.planes, B = this.balloons, d = new Float32Array(P.length * F + B.length * Q); let i = 0;
     for (const a of P) {
-      const s = a.surf, h = a.hp, m = a.aim || [0, 0, 0], flag = (a.dead ? FLAG.dead : 0) | (a.crashed ? FLAG.crashed : 0) | (a.landed ? FLAG.landed : 0) | (a.burns ? FLAG.burns : 0) | (a.aim ? FLAG.aim : 0);
-      d.set([...a.pos, ...a.q, ...a.v, a.rpm, a.throttle, s.a, s.e, s.r, h.engine, a.fire, a.broken, a.stress, a.rounds, a.drums, a.reload, a.fell || 0, flag, ...m], i); i += F;
+      const s = a.surf, h = a.hp, m = a.aim || [0, 0, 0], flag = (a.dead ? FLAG.dead : 0) | (a.crashed ? FLAG.crashed : 0) | (a.landed ? FLAG.landed : 0) | (a.burns ? FLAG.burns : 0) | (a.aim ? FLAG.aim : 0) | (a.dry ? FLAG.dry : 0);
+      d.set([...a.pos, ...a.q, ...a.v, a.rpm, a.throttle, s.a, s.e, s.r, h.engine, a.fire, a.broken, a.stress, a.rounds, a.drums, a.reload || a.top?.reload || 0, a.fell || 0, flag, ...m], i); i += F;
     }
     for (const q of B) { d.set([...q.pos, q.burning], i); i += Q; } this.frames.push({ t: this.now, n: P.length, d });
   }
@@ -63,7 +63,7 @@ export class Replay {
       a.pos = [0, 1, 2].map(n => jump ? x[o + n] : (2 * k3 - 3 * k2 + 1) * x[o + n] + (k3 - 2 * k2 + k) * h * x[o + 7 + n] + (3 * k2 - 2 * k3) * y[o + n] + (k3 - k2) * h * y[o + 7 + n]); if (f & FLAG.crashed) a.pos = [x[o], x[o + 1], x[o + 2]];
       const q = [3, 4, 5, 6].map(n => x[o + n] * (1 - k) + y[o + n] * sign * k), L = Math.hypot(...q) || 1; a.q = q.map(v => v / L); a.v = [mix(7), mix(8), mix(9)]; a.speed = Math.hypot(...a.v);
       a.rpm = mix(10); a.throttle = x[o + 11]; a.surf.a = mix(12); a.surf.e = mix(13); a.surf.r = mix(14); a.hp.engine = x[o + 15]; a.fire = x[o + 16]; a.broken = x[o + 17]; a.stress = x[o + 18]; a.rounds = x[o + 19]; a.drums = x[o + 20]; a.reload = x[o + 21]; a.fell = x[o + 22];
-      a.dead = !!(f & FLAG.dead); a.crashed = !!(f & FLAG.crashed); a.landed = !!(f & FLAG.landed); a.burns = !!(f & FLAG.burns); a.aim = f & FLAG.aim ? [mix(24), mix(25), mix(26)] : null; a.attitude();
+      a.dead = !!(f & FLAG.dead); a.crashed = !!(f & FLAG.crashed); a.landed = !!(f & FLAG.landed); a.burns = !!(f & FLAG.burns); a.dry = !!(f & FLAG.dry); a.aim = f & FLAG.aim ? [mix(24), mix(25), mix(26)] : null; a.attitude();
     }
     this.bags.forEach((q, j) => { const o = A.n * F + j * Q, p = B.n === A.n ? B.d : A.d; q.pos = [0, 1, 2].map(n => A.d[o + n] + (p[o + n] - A.d[o + n]) * k); q.burning = A.d[o + 3]; });
   }

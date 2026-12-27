@@ -1,0 +1,20 @@
+// Earns a promotion and a medal through the real debrief, then opens the gallery from the menu, and prints what is on screen. node test/award-flow.cjs <outdir>
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../game'), out = process.argv[2] || '.', three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p)), [W, H] = (process.env.SIZE || '1280x720').split('x').map(Number);
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, u === '/' ? 'index.html' : u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.json') ? 'application/json' : 'text/html' }); r.end(fs.readFileSync(f)); }).listen(0);
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined, args: (process.env.GPU ? ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']) });
+  const errs = [], p = await (await b.newContext({ viewport: { width: W, height: H } })).newPage(); p.setDefaultTimeout(240000); p.on('console', m => m.type() === 'error' && !/404|ERR_FAILED/.test(m.text()) && errs.push(m.text().slice(0, 1500))); p.on('pageerror', e => errs.push(e.stack));
+  await p.route('**/cdn.jsdelivr.net/**', r => { const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js'); r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) }); }); await p.route('**/fonts.g*/**', r => r.abort());
+  await p.addInitScript(([side, d]) => localStorage.setItem('atl', JSON.stringify({ side, detail: d, keysFirst: 1, control: 'keys' })), [process.argv[3] || 'jasta', process.env.DETAIL || '2']);
+  await p.goto(`http://localhost:${srv.address().port}/?ground=${process.env.DETAIL || 2}`); await p.waitForSelector('body.ready');
+
+ const st=()=>p.evaluate(()=>({mode:document.body.dataset.mode,name:document.getElementById('aname').textContent,why:document.getElementById('awhy').textContent,next:document.getElementById('anext').textContent,when:document.getElementById('awhen').textContent,shown:!!window.atl.shown,t:window.atl.shown&&window.atl.shown.t,card:document.querySelector('.card:not([hidden])')?.id,focus:document.activeElement.id,near:window.atl.cam.near}));
+ await p.evaluate(()=>{const A=window.atl;A.war={v:1,name:'Test',rank:0,day:2,victories:0,claims:0,flights:2,medals:[],lost:{},past:[],log:[],rep:0};A.brief();A.fly(A.camp().missions[2]);A.debrief({fate:'home',ok:true,claims:[{what:'B.E.2c',ok:true}],lost:[],others:0,wards:null,time:300,fired:200,hits:20})});
+ await p.waitForFunction(()=>window.atl.shown&&window.atl.shown.t>0,null,{polling:300});console.log(await st());
+ await p.keyboard.press('Enter');await p.waitForTimeout(3000);console.log('skip',await st());await p.keyboard.press('Enter');await p.waitForTimeout(500);await p.waitForFunction(()=>window.atl.shown&&window.atl.shown.t>0,null,{polling:300});console.log('second',await st());await p.screenshot({path:out + '/flow.png'});
+ await p.keyboard.press('Escape');await p.waitForTimeout(1500);console.log('esc',await st());await p.click('#debrief .home');await p.waitForTimeout(3000);console.log('menu',await st());await p.screenshot({path:out + '/menu.png'});
+ await p.evaluate(()=>document.getElementById('honours').click());await p.waitForFunction(()=>window.atl.shown&&window.atl.shown.t>0,null,{polling:300});console.log('gallery',await st());await p.click('#amenu');await p.waitForTimeout(2000);console.log('back',await st());
+ await p.evaluate(()=>document.getElementById('free').click());await p.waitForTimeout(6000);console.log('fly',await st(),errs);
+  await b.close(); srv.close();
+})().catch(e => { console.error(e); process.exit(1); });

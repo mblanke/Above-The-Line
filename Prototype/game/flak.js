@@ -21,7 +21,7 @@ export class Flak {
   }
   burst({ at, p }) {
     const b = this.b, floor = -ground(at[0], at[1]) - 60; at[2] = Math.min(at[2], floor); const near = p.crashed ? 1e4 : dist(at, p.pos); b.bursts.push(at); if (b.bursts.length > 50) b.bursts.shift(); b.events.push({ kind: 'archie', at, side: p.side, near });
-    for (const a of b.planes) { if (a.crashed || a.side !== p.side) continue; const R = dist(at, a.pos); if (R >= 14) continue; a.hp.spar = Math.max(0, a.hp.spar - .25); a.hp.controls *= .8; if (b.rand() < .3) a.hp.engine *= .6; if (R < 6) a.kill('Direct hit by anti-aircraft fire'); }
+    for (const a of b.planes) { if (a.crashed || a.side !== p.side) continue; const R = dist(at, a.pos); if (R >= 14) continue; b.events.push({ kind: 'torn', a, from: a.local(at) }); a.lean += Math.sign(a.local(at)[1]) * 5; a.hp.spar = Math.max(0, a.hp.spar - .25); a.hp.controls *= .8; if (b.rand() < .3) a.hp.engine *= .6; if (R < 6) a.kill('Direct hit by anti-aircraft fire'); }
   }
   // Strings of ten burning balls, from the German guns that guarded balloons. They reach about 1,500 m
   onions(dt) {
