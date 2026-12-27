@@ -1,0 +1,11 @@
+The seven tunes in Prototype/game/music were written for this game and belong to it.
+
+They are played by the MuseScore General SoundFont, which may be used, changed and passed on under the MIT licence
+(parts of it are public domain or CC0):
+
+  MuseScore_General: Copyright (c) 2018-2021 S. Christian Collins
+  Fluid (R3) Mono GM: Copyright (c) 2014-2017 Michael Cowgill; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch
+  Fluid (R3) GM: Copyright (c) 2000-2002, 2008 Frank Wen
+  Ensemble strings: Versilian Studios Chamber Orchestra 2 Community Edition (CC0)
+
+Full text: /usr/share/doc/musescore-general-soundfont/copyright in the Debian and Ubuntu package. The SoundFont itself is not in this repository.
