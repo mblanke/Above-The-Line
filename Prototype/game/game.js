@@ -44,7 +44,7 @@ const seat = a => { if (!a.look3d.ready) { a.look3d.cockpit(sightline(a.type, a.
 function clear() { for (const l of Object.values(pool)) for (const m of l) { m.used = false; m.group.visible = false; } for (const w of wrecks.splice(0)) scene.remove(w); for (const g of gas.splice(0)) scene.remove(g); fx.clear(); }
 
 // ---------- what is being flown ----------
-let run = null, me = null, mode = 'menu', view = 0, paused = false, foe = null, seen = {}, best = {}, stick = [0, 0], lookFoe = false, over = 0, sayT = 0, flyby = null, tape = null, mute = false;
+let run = null, me = null, mode = 'menu', view = 0, paused = false, foe = null, seen = {}, best = {}, stick = [0, 0], lookFoe = false, over = 0, sayT = 0, flyby = null, tape = null, mute = false, seatView = 0;   // seatView: the view to go back to after a replay
 const keys = {}, pad = { fire: false, x: 0, y: 0 };
 class Quick {                                                               // a fight with no story
   constructor(mine, n, skill) {
@@ -72,7 +72,7 @@ class Free extends Quick {
 class Show { constructor() { const b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: .8, at: [0, -300, 800], heading: .4, sees: 9e3 }); b.add({ type: 'nieuport', side: 'A', skill: .7, at: [230, -130, 820], heading: .7, sees: 9e3 }); } get foesLeft() { return []; } step(dt) { this.b.step(dt); if (this.b.planes.some(p => p.out)) { this.wait = (this.wait || 0) + dt; if (this.wait > 7) this.done = true; } } }
 
 function start(kind, make) {
-  clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
+  if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView; clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * .7 + me.pos[1] * .3); { const d = run.def || {}; sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: .25, cloud: .55, grey: .8 }[d.sky] ?? .42, haze: d.haze, grey: d.grey }); }
   for (const a of run.b.planes) body(a); if (kind !== 'menu') { seat(me); me.assist = opt.assist === 'yes'; if (kind !== 'film') stand(me); } if (run.home && run.way) lineUp(); if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
   if (run.late) { const more = run.def.foes.map(([type]) => body({ type, livery: '' })); for (const m of more) { m.used = false; m.group.visible = false; } }     // those who come later in the mission, built now so the flight does not stop for them
@@ -292,7 +292,7 @@ function size() { const v = $('view'), w = v.clientWidth, h = v.clientHeight; do
 const orbit = { az: 0, el: .22, r: 17 }, RATES = [.25, .5, 1, 2, 4], VIEWS = ['Cockpit', 'Chase', 'Fly-by', 'Around']; let back = 'end';
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, called = a => a === run.you ? 'You' : a.pilot || TYPES[a.type].name;
 function watch(card) {
-  if (!tape || tape.length < 1) return; back = card; start('film', () => new Replay(tape)); run.you = me; run.playing = true; view = 3; orbit.az = Math.PI - me.psi + .7; orbit.el = .22; orbit.r = 17; $('film').hidden = false; sayT = 0; $('say').classList.remove('on'); $('black').style.opacity = 0; $('order').hidden = true; for (const m of marks) m.hidden = true; $('seek').max = tape.length; $('filmlen').textContent = mmss(tape.length); $('filmview').textContent = VIEWS[view];
+  if (!tape || tape.length < 1) return; back = card; start('film', () => new Replay(tape)); run.you = me; run.playing = true; if (view !== 3) seatView = view; view = 3; orbit.az = Math.PI - me.psi + .7; orbit.el = .22; orbit.r = 17; $('film').hidden = false; sayT = 0; $('say').classList.remove('on'); $('black').style.opacity = 0; $('order').hidden = true; for (const m of marks) m.hidden = true; $('seek').max = tape.length; $('filmlen').textContent = mmss(tape.length); $('filmview').textContent = VIEWS[view];
   $('falls').replaceChildren(...tape.moments.map(m => { const b = el('button', null, m.mine ? 'mine' : m.me ? 'you' : ''); b.style.left = m.t / tape.length * 100 + '%'; b.title = `${m.name} down, ${mmss(m.t)}`; b.setAttribute('aria-label', b.title); b.onclick = () => seek(m.t - 5); return b; })); $('filmnext').hidden = !tape.moments.length; $('filmsay').textContent = tape.full ? 'Only the first 25 minutes were kept.' : '';
   const own = tape.moments.find(m => m.mine) || tape.moments.find(m => m.me); if (own && own.t > 12) seek(own.t - 9);                          // open on the moment that matters
 }
