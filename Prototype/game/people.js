@@ -5,7 +5,7 @@
 //   f.rest(); f.arm(1, new THREE.Vector3(.2, 1.4, .4), { pole, fingers, palm, grip: 'pinch' }); f.look(yaw, pitch); f.apply();
 import * as THREE from 'three';
 
-export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
+export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil', 'fenn', 'gus', 'hob'], MOVES = ['blink', 'smile', 'raise', 'frown', 'speak', 'left', 'up'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
 const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { delete going[k]; throw e; });
 
@@ -15,12 +15,14 @@ const read = f => once(f, async () => {
   const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length);
   for (let i = 0; i < p.length; i++) P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { const v = c[i] / 255; C[i] = (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(get('skinIndex'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get('skinWeight'), 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
+  // what a face can do: for each move the corners it shifts, and how far
+  if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = MOVES.map(k => { const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); return new THREE.BufferAttribute(D, 3); }); }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
 });
-const picture = f => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
+const picture = (f, colour = true) => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
 const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
-export const load = (kits = KITS, faces = FACES, lods = [0, 1]) => Promise.all([bones(), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
+export const load = (kits = KITS, faces = FACES, lods = [0, 1]) => Promise.all([bones(), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
 
 // ---------- cloth, leather, metal, skin and hair: one material for a whole uniform, one for a head ----------
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
@@ -38,7 +40,7 @@ void RE_Direct_Man(const in IncidentLight l, const in vec3 gp, const in vec3 gn,
 #undef RE_Direct
 #define RE_Direct RE_Direct_Man`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (head ? `
-flesh = 1. - smoothstep(.1, .4, vl.z); hair = smoothstep(.6, .9, vl.z); float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.0002, .0009, wide); hh = flesh * seen * (n3(q * 1500.) * .000055 + n3(q * 620.) * .00007); diffuseColor.rgb *= mix(1., .55 + .45 * vl.w, 1. - vl.w * .5);` : `
+flesh = 1. - smoothstep(.1, .4, vl.z); hair = smoothstep(.6, .9, vl.z); float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.0002, .0009, wide); hh = 0.; diffuseColor.rgb *= mix(1., .55 + .45 * vl.w, 1. - vl.w * .5);` : `
 flesh = step(.1, vl.z) * step(vl.z, .3); float cloth = smoothstep(.3, .45, vl.z), leather = (1. - step(.1, vl.z)) * (1. - vl.y); nap = cloth; vec3 qw = pow(abs(normalize(qn)), vec3(8.)); qw /= qw.x + qw.y + qw.z; float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.00012, .00042, wide), near = 1. - smoothstep(.0004, .0025, wide);
 float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0., fz = n3(q * 420.) - .5, m1 = n3(q * 23.) - .5, m2 = n3(q * 7. + 3.) - .5;
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
@@ -54,7 +56,7 @@ hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near *
 const mats = {}; export const light = { env: null, k: 1.1 };       // set env to the sky's reflections before the first man is made
 const lit = m => { m.envMap = light.env; m.envMapIntensity = light.k; return m; };
 export const cloth = () => lit(mats.cloth ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
-const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ map: store[`face_${f}.webp`], alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide }), true));
+const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, map: store[`face_${f}.webp`], bumpMap: store[`relief_${f}.webp`], bumpScale: .0016, side: THREE.DoubleSide }), true));
 
 // ---------- a man ----------
 const SIDE = ['.R', '.L'], X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
