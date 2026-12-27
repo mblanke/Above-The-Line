@@ -7,6 +7,8 @@ Run `node test/handling.mjs` in `Prototype/` to print these again, or add types 
 - **The stall is worked out along the wing.** Each side has three strips with their own angle and speed, so a wing drops, the ailerons fade and a spin follows from the lift and drag curves.
 - **Every fighter can spin.** Assisted: only with full back stick and full pedal together. Let go and it comes out and levels itself. Full control: any careless stall can do it. Opposite pedal, then stick forward.
 - **Full control starts trimmed.** Hands off for ten seconds the Nieuport 17 used to bank 40 degrees; now 9.
+- **Assisted feet lead the stick.** Rolling swings the nose the wrong way (adverse yaw). In Assisted the rudder now cancels about half of it; without that, the computer pilots hit about a third to half as often. Full control leaves it all to you.
+- **Computer pilots roll upright before pulling out** when low, instead of pulling through on their backs.
 - **It shakes before it stalls**, about 3 degrees before, and says so on the screen.
 - **Rough air**, light, strongest near the ground.
 
