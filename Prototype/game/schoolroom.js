@@ -17,7 +17,7 @@ export class Classroom {
   open(l) { return !l.pedals || this.opt.control !== 'touch'; }
   nextUp(from = -1) { const l = LESSONS.filter((q, i) => i > from && this.open(q)); return (l.find(q => !this.book[q.id]) || l[0])?.id; }
   fill() {
-    const done = LESSONS.filter(l => this.book[l.id]).length, up = LESSONS.find(l => l.id === this.nextUp()); set(this.go, done === LESSONS.length ? 'Fly them again' : done ? `Next lesson: ${up.title}` : 'Start with the first lesson'); set($('say-school'), done ? `${done} of ${LESSONS.length} passed` : 'Learn to fly'); set($('schoolplane'), NAMES[this.opt.side] || NAMES.sixty);
+    const done = LESSONS.filter(l => this.book[l.id]).length, up = LESSONS.find(l => l.id === this.nextUp()); set(this.go, done === LESSONS.length ? 'Fly them again' : done ? `Next lesson: ${up.title}` : 'Start with the first lesson'); set($('say-school'), done ? `${done} of ${LESSONS.length} passed` : 'Nine lessons'); set($('schoolplane'), NAMES[this.opt.side] || NAMES.sixty);
     this.list.replaceChildren(...LESSONS.map((l, i) => { const b = el('button'), got = this.book[l.id], can = this.open(l); b.append(el('b', '', `${i + 1}. ${l.title}`), el('em', got ? 'passed' : '', !can ? 'Needs a keyboard or a stick' : got ? got.good ? 'Passed well' : 'Passed' : ''), el('span', '', l.about)); b.disabled = !can; b.dataset.lesson = l.id; b.onclick = () => this.fly(l.id); return b; }));
   }
   caps1(name) { const c = CONTROLS[name], say = c.text || this.opt.control !== 'keys' && c[this.opt.control]; return say ? el('span', 'does', say) : keycap(c.code); }

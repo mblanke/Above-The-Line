@@ -1,7 +1,7 @@
 // Every control in the game, in one place. The strip at take-off, the pause screen and the Controls page are all drawn from this list,
 // so a new key is added here and nowhere else (besides the code that acts on it).
 //   key: KeyboardEvent.code   cap: what is printed on the key   word: one or two words, drawn on the key   does: the full sentence
-export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', flight: 'Your flight', look: 'Looking', other: 'Other' };
+export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', mates: 'Your flight', look: 'Looking', other: 'Other' };
 export const KEYS = [
   { keys: ['ArrowUp', 'KeyW'], group: 'fly', word: 'nose down', does: 'Stick forward, nose down' },
   { keys: ['ArrowDown', 'KeyS'], group: 'fly', word: 'nose up', does: 'Stick back, nose up' },
@@ -13,22 +13,22 @@ export const KEYS = [
   { keys: ['KeyJ'], group: 'gun', word: 'clear jam', does: 'Clear a gun jam' },
   { keys: ['KeyR'], group: 'engine', word: 'more', does: 'More throttle' },
   { keys: ['KeyF'], group: 'engine', word: 'less', does: 'Less throttle' },
-  { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle straight to 10 %, up to full on 0' },
+  { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle, 10 % to full' },
   // orders to your flight, once you lead one: what they do is in signals.js
-  { keys: ['KeyU'], group: 'flight', word: 'at will', does: 'Signal: attack at will' },
-  { keys: ['KeyI'], group: 'flight', word: 'attack him', does: 'Signal: attack the enemy I am looking at' },
-  { keys: ['KeyO'], group: 'flight', word: 'cover me', does: 'Signal: cover me, and drive off whoever comes for me' },
-  { keys: ['KeyK'], group: 'flight', word: 'close up', does: 'Signal: break off and close up on me' },
-  { keys: ['KeyL'], group: 'flight', word: 'go home', does: 'Signal: go home' },
-  { keys: ['KeyT'], group: 'look', word: 'the enemy', does: 'Hold to keep your eyes on the enemy' },
+  { keys: ['KeyU'], group: 'mates', word: 'at will', does: 'Signal: attack at will' },
+  { keys: ['KeyI'], group: 'mates', word: 'attack him', does: 'Signal: attack the one I look at' },
+  { keys: ['KeyO'], group: 'mates', word: 'cover me', does: 'Signal: cover me' },
+  { keys: ['KeyK'], group: 'mates', word: 'close up', does: 'Signal: close up on me' },
+  { keys: ['KeyL'], group: 'mates', word: 'go home', does: 'Signal: go home' },
+  { keys: ['KeyT'], group: 'look', word: 'the enemy', does: 'Hold to watch the enemy' },
   { keys: ['KeyZ'], group: 'look', word: 'look left', does: 'Look left' },
   { keys: ['KeyX'], group: 'look', word: 'look right', does: 'Look right' },
   { keys: ['KeyB'], group: 'look', word: 'look back', does: 'Look behind' },
-  { keys: ['KeyV'], group: 'look', word: 'gauges', does: 'Hold to look down at the instruments' },
-  { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by camera' },
+  { keys: ['KeyV'], group: 'look', word: 'gauges', does: 'Hold to look at the gauges' },
+  { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by' },
   { keys: ['KeyG'], group: 'other', word: 'handling', does: 'Assisted or full control' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
-  { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys while flying' },
+  { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off
 export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
@@ -55,7 +55,7 @@ export function keyboard() {
 // The same thing as a list, for reading and for screen readers
 export function list(kind = 'keys') {
   const dl = el('dl', 'left'); const rows = kind === 'keys' ? KEYS.map(k => [k.keys.length > 3 ? '1 to 0' : k.keys.map(c => ({ Space: 'Space' })[c] || cap(c)).join(' or '), k.does]) : OTHERS[kind][1];
-  for (const [a, b] of rows) dl.append(el('dt', '', a), el('dd', '', b)); return dl;
+  for (const [a, b] of rows) { const row = el('div'); row.append(el('dt', '', a), el('dd', '', b)); dl.append(row); } return dl;
 }
 // Pressing a key lights it up on every picture of the keyboard that is showing
 export function listen() {
