@@ -104,7 +104,7 @@ export const LESSONS = [
     report: r => ({ good: r.lost2 < 120, rows: [['Height lost, Assisted', `${Math.max(0, r.lost)} m`], ['Height lost, Full control', `${Math.max(0, r.lost2)} m`]], line: r.lost2 < 120 ? 'Quickly caught.' : 'Push sooner, and you will lose less than 120 metres.' }),
   },
   {
-    id: 'spin', title: 'The spin', about: 'For years nobody knew the way out. You will do it twice.', from: 2300, pedals: true,
+    id: 'spin', title: 'The spin', about: 'One wing stalls first and she corkscrews down. Get out of it twice.', from: 2300, pedals: true,
     steps: [
       { say: 'Shut the throttle, and hold the nose up until she is slow.', keys: ['less', 'down'], test: r => r.me.throttle < .06 && r.me.speed < 28, bar: r => (42 - r.me.speed) / 14, coach: r => throttled(r, .05) },
       { say: 'Stick right back and full right pedal, together. Hold both.', keys: ['down', '+', 'pedalR'], hold: 1.2, test: r => !!r.me.spin, coach: r => r.me.stick.pitch < .85 ? 'Stick right back too.' : Math.abs(r.me.stick.yaw) < .8 ? 'And the pedal, all the way.' : r.me.speed > 36 ? 'Too fast to spin. Keep pulling.' : '' },

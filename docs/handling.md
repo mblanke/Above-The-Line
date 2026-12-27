@@ -11,6 +11,7 @@ Run `node test/handling.mjs` in `Prototype/` to print these again, or add types 
 - **Computer pilots roll upright before pulling out** when low, instead of pulling through on their backs.
 - **It shakes before it stalls**, about 3 degrees before, and says so on the screen.
 - **Rough air**, light, strongest near the ground.
+- **Letting go in Assisted really recovers** (27 December). On the keys the stick eases back to the middle, and that last bit of movement used to cancel the recovery: a Nieuport 17 lost 618 m and was still in a steep dive. Now 6 types, both ways, with the keys held for 6 different times, came out in 72 to 240 m. 184 mission flights with the same seeds ended exactly as before. Test: `test/sim.test.mjs`.
 
 ## Measured at 1,200 m in the game
 
