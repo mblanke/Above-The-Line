@@ -75,7 +75,7 @@ export class Weather {
   // How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
   amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1), s = clamp((this.now.cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
   // How deep in cloud a point is, 0 in the clear
-  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = (.2 + .8 * c) * .85; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
+  cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = c * .8; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog
   through(a, b) {
     const W = this.now, za = -a[2], zb = -b[2], L = Math.hypot(b[0] - a[0], b[1] - a[1], zb - za); let od = 0;
@@ -86,10 +86,10 @@ export class Weather {
   sight(a, p) {
     let m = this.seen.get(a); if (!m) this.seen.set(a, m = new Map()); let s = m.get(p); if (!s) m.set(p, s = { at: -9, last: -9, yes: false }); if (this.t - s.at < .4) return s.yes; s.at = this.t;
     const W = this.now, R = Math.hypot(a.pos[0] - p.pos[0], a.pos[1] - p.pos[1], a.pos[2] - p.pos[2]), glow = p.lit || (p.fire || p.burns ? 1 : p.trigger ? .5 : 0), far = W.sees + (W.day - W.sees) * clamp(glow, 0, 1);
-    if (R < far && this.through(a.pos, p.pos) > .06) { s.last = this.t; s.where = [...p.pos]; } return s.yes = this.t - s.last < 2.5;
+    if (R < far && this.through(a.pos, p.pos) > .06) { s.last = this.t; s.where = R < 1500 ? [...p.pos] : null; } return s.yes = this.t - s.last < 2.5;
   }
-  // Where a pilot who has lost his man goes to look: the last place anyone was seen, for half a minute
-  lost(a) { const m = this.seen.get(a); if (!m) return null; let best = null; for (const s of m.values()) if (s.where && this.t - s.last < 30 && (!best || s.last > best.last)) best = s; return best?.where || null; }
+  // Where a pilot who has lost his man goes to look: the last place where someone close by went out of sight, for half a minute
+  lost(a) { const m = this.seen.get(a); if (!m) return null; let best = null; for (const s of m.values()) if (!s.yes && s.where && this.t - s.last < 30 && (!best || s.last > best.last)) best = s; return best?.where || null; }
   // A gunner on the ground needs to see what he is shooting at
   spotted(p) { const W = this.now; if (W.night > .5 && !(p.lit > .2)) return -p.pos[2] < W.sees * 2; return this.through([p.pos[0], p.pos[1] + 900, -90], p.pos) > .1; }
   step(dt, planes, rand = Math.random) {

@@ -172,7 +172,7 @@ const seat = a => {
     a.look3d.ready = true;
     wounds?.prepare(a.look3d);
   }
-  a.look3d.pit.hours = { early: 5.6, noon: 12.2, evening: 18.4 }[run?.def?.hour] ?? 8.5;
+  a.look3d.pit.hours = run?.b?.weather?.now.clock ?? 8.5;
 };
 function clear() {
   for (const l of Object.values(pool))
@@ -2249,6 +2249,12 @@ function frame(now) {
     run.b.weather?.bolt,
     run.b.t,
   );
+  if (mode !== 'menu' && mode !== 'film' && !me.crashed) {
+    if (me.ice > 0.2 && !seen.ice) say('Ice on the wings. She is heavy. Go lower, into warmer air.', 5);
+    if (me.cough > 0 && !seen.cough) say('Rain in the magneto. Nurse her, she will pick up.', 4);
+    if (me.ice > 0.2) seen.ice = true;
+    if (me.cough > 0) seen.cough = true;
+  }
   wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
@@ -2623,7 +2629,7 @@ async function look({
     const v = near ? 42 / 60 : 0.02;
     wet.eye.copy(cam.position).sub(new THREE.Vector3(d[1], -d[2], -d[0]).multiplyScalar(v));
     wet.step(1 / 60, cam, [0, sky.W.wind], renderer.domElement.height, false, 42, null, 0);
-    wet.drops = drops;
+    wet.drops = wet.glass.uniforms.much.value = drops;
   }
   for (let i = 0; i < 12; i++) sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);

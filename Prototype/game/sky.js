@@ -92,7 +92,7 @@ const MARCH = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform float thick, tick; unifo
       float n = cloud(p, t < 7000. ? 2. : 1.); if (n <= 0.) { t += small; if (++wide > 5.) coarse = 1.; continue; } wide = 0.;
       float od = 0., q = 22.; vec3 a = p; for (int k = 0; k < LIGHT; k++) { a += s * q; od += cloud(a, k < 2 ? 1. : 0.) * q; q *= float(LIGHT) > 5. ? 1.75 : float(LIGHT) > 3. ? 2.8 : 4.3; } od *= deck.w;
       float h = (p.y - deck.x) / (deck.y - deck.x); vec3 deep = vec3(exp(-od), exp(-od * .33), exp(-od * .06)); float sugar = 1. - .5 * exp(-n * 4.);
-      vec3 c = sunC * dot(ph, deep) * sugar + mix(down * dark, up, .3 + .7 * smoothstep(0., .45, h)) * (.42 + .36 * smoothstep(0., .5, h)) * (1. - .5 * cloud(p + vec3(0., 75., 0.), 1.)) * (1. + wx.r * 1.2); if (bolt.w > .001) c += vec3(.72, .8, 1.) * bolt.w * 7. * exp(-length((p - bolt.xyz) * vec3(1., .6, 1.)) / 1100.);          // lit from inside by lightning
+      vec3 c = sunC * dot(ph, deep) * sugar + mix(down * dark, up, .3 + .7 * smoothstep(0., .45, h)) * (.42 + .36 * smoothstep(0., .5, h)) * (1. - .5 * cloud(p + vec3(0., 75., 0.), 1.)) * (1. + wx.r * 1.2); if (bolt.w > .001) c += vec3(.72, .8, 1.) * bolt.w * 4.5 * exp(-length((p - bolt.xyz) * vec3(1., .6, 1.)) / 1100.);          // lit from inside by lightning
       float e = exp(-n * deck.w * small * 1.15), w = T * (1. - e); L += c * w; where += t * w; sum += w; T *= e; t += small;
     }
     if (sum > 0.) { float far = where / sum, q = clear(d * far, eye.y, fract(thick) * .8); vec3 k = veil(q); L = L * k + hazeAt(d, wx) * sum * (1. - k); } gl_FragColor = vec4(L, T);
