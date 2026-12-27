@@ -318,6 +318,14 @@ export class Sky {
     }
     this.renderer.setRenderTarget(null);
   }
+  // The same without holding everything up: done when the graphics card has them all
+  warmLater() {
+    this.size();
+    this.renderer.setRenderTarget(this.A);
+    const done = this.renderer.compileAsync(this.scene, this.cam);
+    this.renderer.setRenderTarget(null);
+    return done;
+  }
   render() {
     const { renderer: R, cam } = this,
       U = this.mix.uniforms;

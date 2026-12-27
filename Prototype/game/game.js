@@ -19,7 +19,8 @@ import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
 import { Warfront } from './warfront.js';
-import { Ceremony } from './awards.js';
+import { Ceremony, ready } from './awards.js';
+import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { drawMap } from './map.js';
@@ -1737,28 +1738,37 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('aprev').hidden = !trial || i === 0;
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
-  setTimeout(() => {
-    if (!party || party.list !== list || party.i !== i) return;
-    clear();
-    land.focus(at[0], at[1]);
-    sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
-    shown = new Ceremony(
-      { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
-      {
-        at,
-        award: a,
-        theirs,
-        before,
-        mine: { type: rideNow(C), livery: locker.livery(C.type) || (theirs ? 'me_' + opt.mark : '') },
-        lead: theirs ? 'baron' : '',
-      },
-    );
-    shown.settled = 0;
-    shown.step(0);
-    sky.warm();
-    last = performance.now();
-    $('ago').focus({ preventScroll: true });
-  }, 60);
+  ready(theirs)
+    .then(() => new Promise(r => setTimeout(r, 60)))
+    .then(() => {
+      if (!party || party.list !== list || party.i !== i) return;
+      clear();
+      land.focus(at[0], at[1]);
+      sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
+      const S = new Ceremony(
+        { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
+        {
+          at,
+          award: a,
+          theirs,
+          before,
+          mine: { type: rideNow(C), livery: locker.livery(C.type) || (theirs ? 'me_' + opt.mark : '') },
+          lead: theirs ? 'baron' : '',
+        },
+      );
+      S.settled = 0;
+      S.step(0);
+      return sky.warmLater().then(() => {
+        if (!party || party.list !== list || party.i !== i || shown) return S.close();
+        shown = S;
+        last = performance.now();
+        $('ago').focus({ preventScroll: true });
+      });
+    })
+    .catch(e => {
+      console.error(e);
+      if (party?.list === list && party.i === i) onAward();
+    });
 }
 const onAward = () => {
   if (!party) return;
@@ -1861,6 +1871,7 @@ function awardFrame(dt) {
   if (S.settled < 8) {
     S.settled++;
     dt = 0;
+    S.rehearse(S.settled); // each view once while the screen is still black, so that no cut stumbles later
   } else if (S.settled === 8) {
     S.settled++;
     $('afade').classList.remove('on');
@@ -2529,12 +2540,17 @@ function frame(now) {
       fetch(f)
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null),
-    [a, b] = await Promise.all([get('planes.json'), get('houses.json')]);
+    [a, b] = await Promise.all([
+      get('planes.json'),
+      get('houses.json'),
+      loadMen(FLYERS, [], [1, 2]).catch(e => console.warn('The airmen did not load', e)),
+    ]);
   specs = a;
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
 }
 dress.light = skyLight(renderer, sunDir);
+menLight.env = dress.light;
 sky.grade(opt.detail);
 sky.casters = () => land.tall();
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
