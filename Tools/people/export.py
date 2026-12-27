@@ -305,7 +305,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     im = np.asarray(Image.open(root / "textures/skin_middleage_caucasian_male_bare.jpg").convert("RGB")).astype(np.float32) / 255
     place = np.zeros((len(p), 2))
     place[q.ravel()] = uv[qt.ravel()]
-    c = im[((1 - place[:, 1]) * im.shape[0]).astype(int).clip(0, im.shape[0] - 1), (place[:, 0] * im.shape[1]).astype(int).clip(0, im.shape[1] - 1)] * np.array([0.95, 0.85, 0.8])
+    c = im[((1 - place[:, 1]) * im.shape[0]).astype(int).clip(0, im.shape[0] - 1), (place[:, 0] * im.shape[1]).astype(int).clip(0, im.shape[1] - 1)] * np.array([0.74, 0.66, 0.61])  # out in full sun all day
     t = tris(q.tolist())
     # the helmet: the head itself, eased off the ears, open round the face
     eye = 1.642
@@ -352,7 +352,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     hnd = hands(root, body, h, man.rig.w, names)
     hn = normals(hnd["p"], tris(hnd["f"]))
     parts.append({"m": "glove", "p": hnd["p"] + hn * 0.003, "f": hnd["f"], "w": hnd["w"]})
-    LOOK = {"coat": (*coat, 0, 0), "helmet": (dark, 0.4, 0, 0), "metal": ("#6f6a5c", 0.4, 1, 0), "glass": ("#26302f", 0.06, 0.2, 0), "pad": ("#2a1f17", 0.7, 0, 0), "scarf": ("#cfc7b4", 0.85, 0, 0.5), "fur": ("#6d5236" if not theirs else "#4a3a2b", 1.0, 0, 1), "glove": ("#3a2718", 0.55, 0, 0)}
+    LOOK = {"coat": (*coat, 0, 0), "helmet": (dark, 0.4, 0, 0), "metal": ("#6f6a5c", 0.4, 1, 0), "glass": ("#26302f", 0.06, 0.2, 0), "pad": ("#2a1f17", 0.7, 0, 0), "scarf": ("#a59d8a", 0.85, 0, 0.5), "fur": ("#6d5236" if not theirs else "#4a3a2b", 1.0, 0, 1), "glove": ("#3a2718", 0.55, 0, 0)}
     P, T = [x["p"] for x in parts], [tris(x["f"]) for x in parts]
     tree = tree_of(P, T)
     full = []

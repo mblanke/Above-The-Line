@@ -199,7 +199,7 @@ def british_officer(w: Work) -> None:
         return [u * min(0.05, opening(y) + 0.008), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "shirt", shirt, 0.0022, 14, 22, stiff=8))
-    w.add(S.folded_collar(c, "shirt", None, fall=0.027, point=0.024, gap=0.05, neck=(0.0615, 0.066, 0.017), top=(0.059, 0.0625, 0.014), high=(1.482, 1.53, 1.536), spread=0.012, rest=0.13, clear=0.004))
+    w.add(S.folded_collar(c, "shirt", None, fall=0.027, point=0.024, gap=0.05, neck=(0.0635, 0.068, 0.017), top=(0.0615, 0.065, 0.014), high=(1.482, 1.53, 1.536), spread=0.012, rest=0.13, clear=0.004))
 
     def tie(u: float, v: float) -> tuple[list[float], list[float]]:
         y = low - 0.012 + (1.468 - low + 0.012) * (v * 0.5 + 0.5)
@@ -248,7 +248,7 @@ def british_officer(w: Work) -> None:
 
 def turned_collar(w: Work) -> list[dict]:
     """The collar of an open coat: round the neck, meeting the lapels below the throat."""
-    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, neck=(0.078, 0.081, 0.012), top=(0.0735, 0.0765, 0.0105), high=(1.462, 1.513, 1.518))
+    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, neck=(0.079, 0.082, 0.012), top=(0.076, 0.079, 0.0105), high=(1.462, 1.513, 1.518))
     return q
 
 

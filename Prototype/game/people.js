@@ -165,7 +165,10 @@ export function flyer(theirs, gunner = false) {
   const kit = theirs ? 'german_flyer' : 'british_flyer', key = kit + gunner; if (!store[`${kit}_1.bin`] || !store[`${kit}_2.bin`] || !store.bones) return null;
   seated[key] ||= [1, 2].map(lod => {
     const f = new Figure(kit, { lod }); f.lean(gunner ? 8 : -3).look(0, gunner ? 2 : 3); for (const o of [0, 1]) { const s = o ? 1 : -1; gunner ? f.arm(o, V(s * .1, 1.44, .46), { fingers: V(-s * .2, .05, 1), palm: V(-s, -.3, 0), pole: V(s * .8, -1, -.2), grip: 'fist' }) : f.arm(o, V(o ? .17 : .03, o ? 1.12 : 1.08, .36), { fingers: V(-s * .1, -.1, 1), palm: V(-s, -.2, 0), pole: V(s * .12, -1, -.4), grip: 'fist' }); }
-    f.apply(); const g = frozen(f), P = g.attributes.position.array, I = g.index.array, keep = [], low = gunner ? .98 : 1.1; for (let i = 0; i < I.length; i += 3) if (Math.max(P[I[i] * 3 + 1], P[I[i + 1] * 3 + 1], P[I[i + 2] * 3 + 1]) > low) keep.push(I[i], I[i + 1], I[i + 2]); g.setIndex(keep); const h = f.now(V(0, 1.655, .045), 'head'); g.translate(-h.x, -h.y, -h.z); g.rotateY(Math.PI); g.computeBoundingSphere(); f.skeleton.dispose(); return g;
+    f.apply(); const g = frozen(f), P = g.attributes.position.array, I = g.index.array, keep = [], low = gunner ? .98 : 1.1; for (let i = 0; i < I.length; i += 3) if (Math.max(P[I[i] * 3 + 1], P[I[i + 1] * 3 + 1], P[I[i + 2] * 3 + 1]) > low) keep.push(I[i], I[i + 1], I[i + 2]); g.setIndex(keep); const h = f.now(V(0, 1.655, .045), 'head'); g.translate(-h.x, -h.y, -h.z); g.rotateY(Math.PI);
+    // the rim of the cockpit is 27 cm below his eyes: what is lower is drawn in, or the shoulders would come through the side of a narrow aircraft, and left out where nobody can see it
+    for (let i = 0; i < P.length; i += 3) { const k = cl((-.225 - P[i + 1]) / .04, 0, 1), sq = (v, m) => v + (m * Math.tanh(v / m) - v) * k; P[i] = sq(P[i], .16); P[i + 2] = sq(P[i + 2], .2); }
+    g.setIndex(keep.filter((_, i) => { const t = i - i % 3; return Math.max(P[keep[t] * 3 + 1], P[keep[t + 1] * 3 + 1], P[keep[t + 2] * 3 + 1]) > -.31; })); g.computeBoundingSphere(); f.skeleton.dispose(); return g;
   });
   return seated[key].map((g, i) => { const m = new THREE.Mesh(g, cloth()); m.castShadow = m.receiveShadow = true; m.visible = !i; return m; });
 }
