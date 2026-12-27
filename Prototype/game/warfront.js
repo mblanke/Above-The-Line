@@ -27,10 +27,11 @@ class Smoke {
  discard;
 #endif
  float r = length(u), g = max(0., 1. - r); g = g * g * (1. + 5. * smoothstep(.55, 1., g)); gl_FragColor = vec4(k.rgb * g * k.a * (.35 + .65 * f), 0.); return; }
-          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .75, edge * .75 + .55, t.r) * min(1., k.a * 1.5); d = softly(d, u, k.a); if (d < .004) discard;
+          vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .7, edge * .7 + .95, t.r) * min(1., k.a * 1.35) * smoothstep(1., .5, length(u) + (.5 - t.b) * .35); d = softly(d, u, k.a); if (d < .004) discard;
 ${VEIL}
-          float e = .006, gx = texture2D(map, v + vec2(e, 0.)).g - texture2D(map, v - vec2(e, 0.)).g, gy = texture2D(map, v + vec2(0., e)).g - texture2D(map, v - vec2(0., e)).g; vec3 n = normalize(vec3(-gx * 5. + u.x * .5, -gy * 5. + u.y * .5, .75)); vec3 col = k.rgb * (.42 + .78 * max(0., dot(n, lit)));
-          col = mix(hazeAt(ray, wx), col * 1.5 * dimOf(wx), f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
+          float e = .008; vec3 n = normalize(vec3((texture2D(map, v - vec2(e, 0.)).g - texture2D(map, v + vec2(e, 0.)).g) * 2.4 + u.x * .55, (texture2D(map, v - vec2(0., e)).g - texture2D(map, v + vec2(0., e)).g) * 2.4 + u.y * .55, .7));
+          float deep = texture2D(map, v + lit.xy * .05).r; vec3 col = k.rgb * (vec3(1.5, 1.34, 1.1) * max(0., dot(n, lit) * .7 + .3) * mix(1., .45, deep * smoothstep(-.2, .8, dot(-u, lit.xy) + .3)) + vec3(.75, .9, 1.1) * .42) * mix(.7, 1., t.g) * dimOf(wx);          // sunlight that wraps round, and the blue light of the sky in the shade
+          col = mix(hazeAt(ray, wx), col, f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh); veil(this.mesh, scene); this.col = new THREE.Color();
   }
   add(x, y, z, color, o) {
@@ -127,7 +128,8 @@ export class Warfront {
     if (air) { const h = y + 7 + Math.random() * 8; S.add(e, h, z, 0xffc26a, { size: 6, life: .1, flash: 1, alpha: 1, bright: 4 }); for (let i = 0; i < 3; i++) S.add(e + R(2), h + R(1), z + R(2), side === 'A' ? 0xdedad0 : 0xb9b3a2, { size: 3.4, grow: 1.4, life: 10 + Math.random() * 9, vel: [R(7), R(3) + .5, R(7)], drag: 1.8, alpha: .74 }); return; }
     S.add(e, y + 2, z, 0xff9a45, { size: 9 * k, life: .15, flash: 1, alpha: 1, bright: 4 }); const chalk = hash(Math.floor(n / 90), Math.floor(e / 90)) < .4, soil = chalk ? 0x9a917d : 0x4a3b29;
     for (let i = 0; i < 9 * many; i++) { const a = Math.random() * 6.3, w = (1.5 + Math.random() * 4) * k, up = (9 + Math.random() * 17) * Math.sqrt(k); S.add(e + R(1), y + .5, z + R(1), i % 3 ? soil : 0x2a231c, { size: 1.5 * k, grow: 2.8 * k, life: 2 + Math.random() * 1.6 * k, vel: [Math.cos(a) * w, up, Math.sin(a) * w], drag: .7, lift: -9.5, alpha: .95 }); }
-    for (let i = 0; i < (heavy ? 6 : 4); i++) S.add(e + R(3 * k), y + 3 + i * 3 * k, z + R(3 * k), heavy ? 0x1d1a17 : i ? 0xb5ad9d : 0x3a342b, { size: (2.8 + Math.random() * 2) * k, grow: (.9 + Math.random() * .7) * k, life: 16 + Math.random() * 18, vel: [R(4), 5 + Math.max(0, i + R(.6)) * 4 * k, R(4)], drag: .7, lift: .9, alpha: .78 });
+    // the cloud that stays: a dark foot, torn along by the wind and paler as it thins. Far off, fewer and larger puffs
+    for (let i = 0, N = (heavy ? 11 : 7) * (many < 1 ? .7 : 1); i < N; i++) { const h = i / N; S.add(e + R(3.5 * k), y + 2 + h * 17 * k, z + R(3.5 * k), heavy ? [0x3b352e, 0x4b443b, 0x5f574b][i % 3] : i % 3 ? soil : 0x9b9282, { size: (2.2 + Math.random() * 2.6) * k, grow: (1 + Math.random() * 1.1) * k, life: 9 + Math.random() * 17, vel: [R(5 + h * 4), 3 + h * 15 * k + R(2), R(5 + h * 4)], drag: .75, lift: .7 + h * .6, alpha: .6 + Math.random() * .24 }); }
   }
   // What flak.js reports
   event(e) {

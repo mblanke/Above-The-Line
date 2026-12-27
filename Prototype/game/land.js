@@ -38,6 +38,23 @@ const NEAR = 15000,
   seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
   mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
 
+// Is this place clear of the railways, with their banks? Kept as squares of 8 m that a line passes through
+let tracks = null;
+function offRails([n, e]) {
+  const key = (a, b) => a * 1e5 + b;
+  if (!tracks) {
+    tracks = new Set();
+    for (const p of RAILS)
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]],
+          L = Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]));
+        for (let s = 0; s <= L; s += 5)
+          tracks.add(key(Math.round((a[0] + ((b[0] - a[0]) * s) / L) / 8), Math.round((a[1] + ((b[1] - a[1]) * s) / L) / 8)));
+      }
+  }
+  for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) if (tracks.has(key(Math.round(n / 8) + i, Math.round(e / 8) + j))) return false;
+  return true;
+}
 // Fields come from soil.js, worked out from their place on the ground, so the sharp and coarse pictures agree. over: leave them out, and paint only what lies on top
 function paint(g, px, cn, ce, size, fine, over = false) {
   const k = px / size,
@@ -582,7 +599,7 @@ export function buildLand(scene, low, stream) {
         o.scale.set(L, 1.25, 7);
       });
     }
-    forest(grove, inst, height, live, dead, low);
+    forest(grove, inst, height, live.filter(offRails), dead.filter(offRails), low);
   }
   // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
   // made: how many tiles have come in so far; nothing is done while that stays the same
