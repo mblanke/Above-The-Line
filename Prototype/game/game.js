@@ -424,7 +424,39 @@ class Show {
   }
 }
 
+// Setting up a flight takes a second or two of work that stops the picture. It is done behind a black page that says where you are going, and the page goes when everything is ready to be drawn.
+// A click made by a script (the tests do that) gets its flight at once, without the page
+let behind = 0; // 0: nothing hidden; 1: at work; 2 and up: pictures drawn behind the page
+const curtain = (line = '') => {
+  const c = $('curtain');
+  if (line) set(c.firstElementChild, line);
+  c.classList.toggle('on', !!line);
+};
+async function prepare(line, begin) {
+  if (behind) return;
+  if (window.event && !window.event.isTrusted) return begin();
+  behind = 1;
+  curtain(line);
+  run.b.t = 0;
+  try {
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+    begin();
+    placeAll();
+    await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
+    sky.warm(wounds?.warm);
+    behind = 2;
+  } catch (e) {
+    console.error(e);
+    behind = 0;
+    curtain();
+  }
+}
+const placeAll = () => {
+  for (const a of run.b.planes) place(a, 0, a === me && view === 0);
+  camera(0.05);
+};
 function start(kind, make) {
+  if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
@@ -508,7 +540,7 @@ function start(kind, make) {
   }
   music.heat = 0;
   music.scene(kind === 'menu' ? 'theme' : null, false, 3);
-  sky.warm(wounds?.warm);
+  if (!behind) sky.warm(wounds?.warm);
   acc = 0;
 }
 // Where the wheels and the tail skid touch, measured from the model itself
@@ -651,7 +683,7 @@ const nextView = () => {
   say(['Cockpit', 'Chase', 'Fly-by'][view], 1.2);
 };
 const pause = on => {
-  if (document.body.dataset.mode !== 'fly') return;
+  if (document.body.dataset.mode !== 'fly' || (behind && !on)) return;
   paused = on ?? !paused;
   $('pause').hidden = !paused;
   sound.tick(me, paused);
@@ -1606,11 +1638,13 @@ const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = camp().missions[war.day];
-  start(
-    'mission',
-    () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
-  );
-  say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
+  prepare(d.date ? `${d.title}, ${d.date}` : d.title, () => {
+    start(
+      'mission',
+      () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
+    );
+    say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
+  });
 };
 function finish() {
   if (run.lesson) {
@@ -1783,6 +1817,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('award').hidden = false;
   for (const k of ['atext', 'ashade']) $(k).classList.remove('on');
   $('afade').classList.add('on');
+  if (!shown && i === 0) curtain(C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm'));
   if (sound.ctx) sound.tick(me, true);
   music.scene(null, false, 0.8);
   music.scene('honour');
@@ -1838,6 +1873,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       });
     })
     .catch(e => {
+      curtain();
       console.error(e);
       if (party?.list === list && party.i === i) onAward();
     });
@@ -1914,7 +1950,7 @@ function openShop(type = opt.mine) {
         opt.mine = k;
         store.set(opt);
         for (const i of document.querySelectorAll('#mine input')) i.checked = i.value === k;
-        leaveShop(() => $('free').click());
+        leaveShop(() => go('free', () => new Free(opt.mine)));
       },
     },
     $('shop'),
@@ -1947,6 +1983,7 @@ function awardFrame(dt) {
   } else if (S.settled === 8) {
     S.settled++;
     $('afade').classList.remove('on');
+    curtain();
   }
   S.step(dt);
   fx.glow = 0;
@@ -2037,11 +2074,17 @@ sound.setVolume(+opt.sound);
 music.level = opt.music;
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
+const WHERE = {
+  free: () => camp().field || (camp().id === 'jasta' ? 'La Brayelle' : 'Filescamp Farm'),
+  school: () => 'Flying school',
+  famous: () => (FAMOUS[tale] || RAIDS[tale]).title,
+};
 const go = (kind, make) => {
-  again = () => {
-    start(kind, make);
-    if (!run.lesson) say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
-  };
+  again = () =>
+    prepare(WHERE[kind]?.() || 'Over the lines', () => {
+      start(kind, make);
+      if (!run.lesson) say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
+    });
   again();
 };
 const FLOWN = $('tmoved').textContent,
@@ -2525,8 +2568,16 @@ function between(k) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000);
+  let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (behind === 1) return;
+  if (behind) {
+    dt = 0;
+    if (++behind > 6) {
+      behind = 0;
+      curtain();
+    }
+  }
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
