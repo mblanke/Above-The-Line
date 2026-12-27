@@ -78,7 +78,7 @@ export function buildLand(scene, low, stream) {
     float damp = ns(at / 210.) * .6 + ns(at / 53.) * .4; diffuseColor.rgb *= .84 + damp * .32; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.075, .1, .1), wet);`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .16, wet);'); };
   m.onBeforeCompile = fit({ photoTile: { value: none }, tileBox: { value: new THREE.Vector3() } }); stream.material = m; scene.add(stream.group);
   stream.pictured = (tex, west, south, size) => { const q = new THREE.MeshStandardMaterial({ map: far, roughness: 1 }); q.onBeforeCompile = fit({ photoTile: { value: tex }, tileBox: { value: new THREE.Vector3(west, south, size) } }); q.customProgramCacheKey = () => 'ground'; return q; }; m.customProgramCacheKey = () => 'ground';
-  const O = new THREE.Object3D(), inst = (home, geom, material, list, put, tint) => { const I = new THREE.InstancedMesh(geom, material, list.length), c = new THREE.Color(); list.forEach((t, i) => { O.rotation.set(0, 0, 0); put(O, t); O.updateMatrix(); I.setMatrixAt(i, O.matrix); if (tint) I.setColorAt(i, tint(c, t, i)); }); home.add(I); return I; };
+  let jobs = [], at = [0, 0, false], fine = -1; const O = new THREE.Object3D(), inst = (home, geom, material, list, put, tint) => { const I = new THREE.InstancedMesh(geom, material, list.length), c = new THREE.Color(); list.forEach((t, i) => { O.rotation.set(0, 0, 0); put(O, t); O.updateMatrix(); I.setMatrixAt(i, O.matrix); if (tint) I.setColorAt(i, tint(c, t, i)); }); home.add(I); jobs.push({ I, list, put, stay: home === scene }); return I; };
   const wall = new THREE.BoxGeometry(1, 1, 1);
   // pit heaps, winding towers, airfields
   inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => { o.position.set(e, height(n, e) + h / 2 - 1, -n); o.scale.set(h * 1.75, h, h * 1.75); }); inst(scene, wall, mat(0x4b423a), HEAPS, (o, { at: [n, e], h }) => { o.position.set(e + h * 2.4, height(n, e) + 11, -n); o.scale.set(5, 24, 5); }); inst(scene, wall, mat(0x8d5b45), HEAPS, (o, { at: [n, e], h }) => { o.position.set(e + h * 2.4 + 18, height(n, e) + 5, -n + 6); o.scale.set(26, 11, 16); });
@@ -96,7 +96,7 @@ export function buildLand(scene, low, stream) {
     for (const t of TOWNS) { const P = plan(t), d = Math.hypot(t.at[0] - n, t.at[1] - e), c = { ...P.church, n: P.church.at[0], e: P.church.at[1] }, b = c.big; if (!c.hidden) (P.hurt > .3 ? stump : tower).push(c); if (P.hurt <= .3 && !c.hidden) nave.push({ ...c, long: 26 * b, deep: 11 * b, tall: 8 * b, id: t.at[0] }); if (d > reachFar) { P.homes.forEach((h, i) => { if (i % 3 === 0) far.push({ ...h, long: h.long * 1.7, hurt: h.hurt }); }); continue; } for (const h of P.homes) h.hurt ? broken[Math.floor(hash(h.id, 8) * 3)].push(h) : (h.barn ? barns : whole).push(h); }
     inst(streets, kit.wall, wm, whole, stand, from(BRICK)); inst(streets, kit.roof, rm, whole, stand, from(TILE)); inst(streets, kit.wall, wm, barns, stand, from(BRICK)); inst(streets, kit.barnRoof, rm, barns, stand, from(THATCH)); inst(streets, kit.wall, wm, far, stand, from(BRICK)); inst(streets, kit.barnRoof, rm, far, stand, from(TILE)); broken.forEach((l, i) => inst(streets, kit.shells[i], sm, l, stand, from(RUIN)));
     for (const I of streets.children) if (I.material === wm || I.material === rm) I.customDepthMaterial = dark;
-    if (yard) { scene.remove(yard); yard.children.forEach(o => o.geometry.dispose()); } yard = yards(TOWNS.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < (low ? 3500 : 7000)), plan, !low, wetAt); scene.add(yard);
+    if (yard) { scene.remove(yard); yard.children.forEach(o => o.geometry.dispose()); } yard = yards(TOWNS.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < (low ? 3500 : 7000)), plan, !low, wetAt); scene.add(yard); for (const o of yard.children) jobs.push({ yard: o });
     // churches: nave, tower and slate spire; near the lines only a stump is left
     inst(streets, kit.wall, wm, nave, stand, from([0xb8aa90, 0xa8957a])); inst(streets, kit.barnRoof, rm, nave, stand, from([0x5a5653])); const on = (o, c, w, h, y) => { const b = c.big, q = 16 * b; o.position.set(c.e + Math.cos(c.turn) * q, height(c.n, c.e) + y * b, -c.n - Math.sin(c.turn) * q); o.rotation.set(0, c.turn, 0); o.scale.set(w * b, h * b, w * b); };
     inst(streets, wall, mat(0xffffff), tower, (o, c) => on(o, c, 7.5, 24, 10), from([0xb8aa90, 0xa8957a])); inst(streets, spire, mat(0x55524f), tower, (o, c) => on(o, c, 8, 17, 30.4)); inst(streets, kit.shells[1], sm, stump, (o, c) => { on(o, c, 10, 13, 0); }, from(RUIN));
@@ -107,7 +107,7 @@ export function buildLand(scene, low, stream) {
   const bark = new THREE.MeshStandardMaterial({ map: treeMap(), alphaTest: .28, side: THREE.DoubleSide, roughness: 1, alphaToCoverage: true }); const upright = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m; };
   let grove = null, now = null;
   function focus(n, e) {
-    e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e)); if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return; now = [n, e]; paint(sharp.getContext('2d'), big, n, e, NEAR, true); near.needsUpdate = true; U.box.value.set(e, n, NEAR);
+    e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e)); if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return; now = [n, e]; jobs = jobs.filter(j => j.stay); at = [0, 0, false]; fine = -1; paint(sharp.getContext('2d'), big, n, e, NEAR, true); near.needsUpdate = true; U.box.value.set(e, n, NEAR);
     if (grove) { scene.remove(grove); grove.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } }); } grove = new THREE.Group(); scene.add(grove); const live = [], dead = [], r = seeded(77), H = NEAR * .56, inn = (a, b) => Math.abs(a - n) < H && Math.abs(b - e) < H, local = TOWNS.filter(t => inn(...t.at)), put = (a, b, h, s) => { if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * .62))) return; const d = Math.abs(b - front(a)); (s || d < 1100 * torn(a) + 150 ? (r() < .45 ? dead : []) : live).push([a, b, h, r()]); };
     settle(n, e);
     for (const w of WOODS) { const [a, b] = w.at; if (!inn(a, b)) continue; const c = Math.min(low ? 500 : 5200, w.l * w.w / 55); for (let i = 0; i < c; i++) { const t = r() * 6.3, q = Math.sqrt(r()), x = Math.cos(t) * q * w.l, y = Math.sin(t) * q * w.w; put(a + x * Math.sin(w.t) + y * Math.cos(w.t), b + x * Math.cos(w.t) - y * Math.sin(w.t), 9 + r() * 8, w.smashed); } }
@@ -117,5 +117,19 @@ export function buildLand(scene, low, stream) {
     if (!low) { const bays = []; for (const o of [-60, 60, -150, 150]) for (let q = Math.floor((n - 5200) / 9); q < (n + 5200) / 9; q++) { const f = k => front(k) + o + (noise(k / 225, o) - .5) * 26, a = q * 9, x = f(a), y = f(a + 9); if (Math.abs(x - e) > H || hash(q, o) < .22 * torn(a)) continue; bays.push([a + 4.5, (x + y) / 2, Math.atan2(9, y - x), 9.4]); } inst(grove, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => { o.position.set(b, height(a, b), -a); o.rotation.y = t; o.scale.set(L, 1.25, 7); }); }
     for (let k = 0; k < 4; k++) inst(grove, treeShape(k), upright(bark.clone()), live.filter(t => (t[2] > 13 ? t[3] < .8 ? 3 : 1 : Math.floor(t[3] * 3)) === k), (o, [a, b, h, t]) => { const H = h * (k === 3 ? 1.25 : 1.15); o.position.set(b, height(a, b) + H * .49, -a); o.rotation.y = t * 6; o.scale.set(H, H, H); }, (c, t) => c.setHSL(.11 + t[3] * .07, .04 + t[3] * .1, .74 + (t[3] * 7 % 1) * .2, THREE.SRGBColorSpace)); inst(grove, new THREE.CylinderGeometry(.12, .3, 1, 5), mat(0x40372b), dead, (o, [a, b, h, t]) => { o.position.set(b, height(a, b) + h * .28, -a); o.rotation.set((t - .5) * .5, 0, (t * 9 % 1 - .5) * .4); o.scale.set(1.6, h * .6, 1.6); });
   }
-  let last = [], key = ''; return { focus, town, tall: () => { const k = [grove?.id, streets?.id].join(); if (k !== key) { key = k; last = [grove, streets, sights]; } return last; } };
+  // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
+  // made: how many tiles have come in so far; nothing is done while that stays the same
+  function refit(made, ms = .7) {
+    if (at[0] === 0 && at[1] === 0) { if (made === fine) return; fine = made; } const t0 = performance.now();
+    for (; at[0] < jobs.length; at = [at[0] + 1, 0, false]) {
+      const { I, list, put, yard: Y } = jobs[at[0]], a = Y ? Y.geometry.attributes.position : I.instanceMatrix, y = a.array, n = Y ? a.count : list.length;
+      for (let i = at[1]; i < n; i++) {
+        if (i % 64 === 0 && performance.now() - t0 > ms) { at[1] = i; return; }
+        let o, h; if (Y) { o = i * 3 + 1; h = height(-y[o + 1], y[o - 1]) + Y.userData.lift; } else { put(O, list[i]); o = i * 16 + 13; h = O.position.y; }
+        if (Math.abs(h - y[o]) > .04) { y[o] = h; at[2] = true; }
+      }
+      if (at[2]) a.needsUpdate = true;
+    } at = [0, 0, false];
+  }
+  let last = [], key = ''; return { focus, refit, town, tall: () => { const k = [grove?.id, streets?.id].join(); if (k !== key) { key = k; last = [grove, streets, sights]; } return last; } };
 }

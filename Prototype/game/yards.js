@@ -33,7 +33,7 @@ function drape(list, look, lift, cell = 5) {
     for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(a, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(b, j + 1), sx = (y(i1, j) - y(i0, j)) / ((i1 - i0) * dx), sz = (y(i, j1) - y(i, j0)) / ((j1 - j0) * dz), l = Math.hypot(sx, 1, sz), o = (v0 + j * w + i) * 3; nor[o] = -(sx * c + sz * s) / l; nor[o + 1] = 1 / l; nor[o + 2] = (sx * s - sz * c) / l; }
     for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const o = v0 + j * w + i; ix[q++] = o; ix[q++] = o + w; ix[q++] = o + 1; ix[q++] = o + 1; ix[q++] = o + w; ix[q++] = o + w + 1; }
   });
-  const g = new THREE.BufferGeometry(); for (const [k, x, d] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.BufferAttribute(x, d)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return new THREE.Mesh(g, look);
+  const g = new THREE.BufferGeometry(); for (const [k, x, d] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.BufferAttribute(x, d)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, look); m.userData.lift = lift; return m;
 }
 export function yards(towns, plan, gardens, wet = () => false) {
   const look = looks(), lists = { beds: [], grass: [], yard: [] }, runs = [], out = new THREE.Group(), trees = [];
