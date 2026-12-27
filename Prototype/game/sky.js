@@ -111,9 +111,9 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     float body = (1. - exp(-mistAt(r, eye.y, thick))) * exp(-t * fract(thick) * .6) * smoothstep(lid - 20., lid + 30., eye.y); return c + (fog - hazeAt(r, wx)) * body; }
   #include <packing>
   void main() {
-    vec3 c = texture2D(light, u).rgb; if (!(c.r + c.g + c.b < 1e4 && c.r + c.g + c.b > -1.)) { c = vec3(0.); float n = 0.; for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (vec2(i & 1, i >> 1) * 2. - 1.) * 1.5 / vec2(textureSize(light, 0))).rgb; if (k.r + k.g + k.b < 1e4 && k.r + k.g + k.b > -1.) { c += k; n++; } } c /= max(n, 1.); } c = max(c, 0.); float z = texture2D(depth, u).r;
+    vec3 c = texelFetch(light, ivec2(u * vec2(textureSize(light, 0))), 0).rgb; if (!(c.r + c.g + c.b < 1e4 && c.r + c.g + c.b > -1.)) { c = vec3(0.); float n = 0.; for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (vec2(i & 1, i >> 1) * 2. - 1.) * 1.5 / vec2(textureSize(light, 0))).rgb; if (k.r + k.g + k.b < 1e4 && k.r + k.g + k.b > -1.) { c += k; n++; } } c /= max(n, 1.); } c = max(c, 0.); float z = texture2D(depth, u).r;
     if (z >= 1.) { vec2 q = 1. / vec2(textureSize(depth, 0)); vec4 k = vec4(texture2D(depth, u + vec2(q.x, 0.)).r, texture2D(depth, u - vec2(q.x, 0.)).r, texture2D(depth, u + vec2(0., q.y)).r, texture2D(depth, u - vec2(0., q.y)).r); float lone = max(max(k.x, k.y), max(k.z, k.w)); if (lone < 1.) z = lone; }        // sky through a hairline in the ground
-    if (z < 1.) { vec3 m = vec3(0.); float top = 0., g = dot(c, vec3(.3, .6, .1)); for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.)) / vec2(textureSize(light, 0))).rgb; m += k; top = max(top, dot(k, vec3(.3, .6, .1))); } if (g > top * 1.2 && g < 1.5 && top < 1e4) c = m / 4.; }        // a lone pale dot; tracers are far brighter and stay
+    if (z < 1.) { vec3 m = vec3(0.); float top = 0., g = dot(c, vec3(.3, .6, .1)); for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.)) / vec2(textureSize(light, 0))).rgb; m += k; top = max(top, k.r + k.g + k.b > -1. ? dot(k, vec3(.3, .6, .1)) : 1e5); } if (g > top * 1.2 && g < 1.5 && top < 1e4) c = m / 4.; }        // a lone pale dot; tracers are far brighter and stay
     vec3 s = sunAt(wx); bool sky = z >= 1.; float smoke = clamp(1. - texture2D(light, u).a, 0., 1.); vec3 r = rayAt(u, sky ? .5 : z); float L = sky ? 1e6 : length(r);
     if (!sky) { vec3 p = eye + r; float lit = mix(shade(p, s), 1., wx.r * .8);
       if (tallOn > .5 && L > 13. && L < 1500.) { vec4 q = tallAt * vec4(p, 1.); vec3 k = q.xyz / q.w; vec2 rim = min(k.xy, 1. - k.xy); float in1 = smoothstep(0., .06, min(rim.x, rim.y)); if (in1 > 0. && k.z < 1.) { float a = 0., T = float(textureSize(tall, 0).x); for (int i = 0; i < 5; i++) { vec2 o = i < 1 ? vec2(0.) : vec2(i & 1, (i >> 1) & 1) * 2. - 1.; vec2 g = k.xy * T + o * .9 - .5, f = fract(g); g = (floor(g) + .5) / T; float e = 1. / T, b = k.z - .0001; vec4 w = vec4(step(b, unpackRGBAToDepth(texture2D(tall, g))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(e, 0.)))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(0., e)))), step(b, unpackRGBAToDepth(texture2D(tall, g + e)))); a += mix(mix(w.x, w.y, f.x), mix(w.z, w.w, f.x), f.y); } lit *= mix(1., mix(.08, 1., a / 5.), in1 * smoothstep(13., 22., L)); } }
@@ -316,7 +316,7 @@ export class Sky {
       this.lamp.intensity = 0.85 * this.dim * (1 - n);
     } else {
       this.lamp.color.setRGB(1, 0.86 - low * 0.22, 0.68 - low * 0.34, THREE.LinearSRGBColorSpace);
-      this.under = 1 - grey * (W.cover > 1 ? 0.93 : 0.55); // no sunbeam gets through an unbroken layer
+      this.under = 1 - grey * (W.cover > 1 ? 0.98 : 0.55); // no sunbeam gets through an unbroken layer
       this.lamp.intensity = 4.5 - low * 0.5;
     }
     this.fill.color.setRGB(0.58 + low * 0.03, 0.67 - low * 0.05, 0.8 - low * 0.1, THREE.LinearSRGBColorSpace);
