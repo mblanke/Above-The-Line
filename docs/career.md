@@ -28,11 +28,11 @@ documented, reconstructed or generated. Most links are secondary (squadron histo
 - The thresholds for medals and promotions. Yours is not a career anyone had: the real commanders of those months are named in the texts.
 - The ground, the trenches and the front line stay those of April 1917, also in 1918.
 - Three missions happened off our map and say so: `third`, `triplanes`, `fokker`.
-- Stand-ins: Sopwith Strutters, Bristols and S.E.5as for the D.H.5, Bristols for the D.H.9. The Albatros D.V stands in for the Fokker D.VII until that aircraft is in the game.
+- Stand-ins: Sopwith Strutters, Bristols and S.E.5as for the D.H.5, Bristols for the D.H.9.
 - An enemy is 30 % less skilled when a deputy leads in your place (`DEPUTY` in `command.js`).
 - Losses are heavier than in the real war. The computer's pilots fight to the end more often than real ones did.
 
 ## Measured, 27 December 2026
-A stand-in pilot flew every mission 8 times, 16 for the ones changed last. Every mission can be won; the hardest was won 1 time in 8 (`major`).
-In 40 flights each, 60 Squadron's second flight did its job 36 times and lost 35 of 160 men.
+With the new battle damage in the game, a stand-in pilot flew every mission 8 times. Every mission can be won; the hardest was won 1 time in 8 (`major`).
+In 34 flights, 60 Squadron's second flight did its job 26 times and lost 36 of 136 men.
 Nobody has flown these missions by hand yet.

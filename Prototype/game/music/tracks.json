@@ -1,0 +1,37 @@
+{
+ "theme": {
+  "file": "theme.mp3",
+  "length": 126.3158,
+  "loop": true
+ },
+ "sixty": {
+  "file": "sixty.mp3",
+  "length": 97.1429,
+  "loop": true
+ },
+ "jasta": {
+  "file": "jasta.mp3",
+  "length": 113.3333,
+  "loop": true
+ },
+ "fight": {
+  "file": "fight.mp3",
+  "length": 55.6522,
+  "loop": true
+ },
+ "home": {
+  "file": "home.mp3",
+  "length": 73.3333,
+  "loop": true
+ },
+ "lost": {
+  "file": "lost.mp3",
+  "length": 85.7143,
+  "loop": false
+ },
+ "honour": {
+  "file": "honour.mp3",
+  "length": 31.4286,
+  "loop": false
+ }
+}

@@ -20,6 +20,7 @@ USED = {
     "triplane": "sopwith_triplane",
     "dr1": "fokker_dr1",
     "se5a": "raf_se5a",
+    "d7": "fokker_d7",
     "dh2": "airco_dh2",
     "albatros_d2": "albatros_d2",
     "balloon": "drachen_balloon",

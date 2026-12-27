@@ -7,7 +7,7 @@ import { MAKE, pin, stars, atThroat, wings } from './medals.js';
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 const FACES = [{ hair: '#4a3524' }, { hair: '#2a211b', lip: 1, skin: '#b07c5e' }, { hair: '#8a6a42', jaw: .94, nose: .8 }, { hair: '#5d3f28', jaw: 1.06, nose: 1.15, skin: '#bd8c6e' }, { hair: '#6d6257', lip: 1, jaw: 1.04, skin: '#ab765a' }];
 // Where each award is worn: [x, y] on the chest, and what else the wearer already has on
-const WORN = { mc: [.107, 1.3], dso: [.107, 1.3], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+const WORN = { mc: [.107, 1.3], dso: [.107, 1.3], mc2: [.107, 1.3], dso2: [.107, 1.3], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
@@ -17,8 +17,8 @@ export class Ceremony {
     // you
     const me = this.me = stand(new Figure(kit, { fine: true, look: FACES[0] }), 0, 0); wings(me, theirs ? .1 : .107, theirs ? 1.158 : 1.392); const id = award.id, has = k => before.includes(k); this.thing = null;
     if (theirs) { if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { lift: .0015 }); if (id === 'merit') { this.thing = atThroat(me); me.buttons[0].visible = false; this.spot = this.thing.cross; this.low = -.03; } }
-    else { const n = id === 'star3' || has('star3') ? 3 : id === 'star2' || has('star2') ? 2 : 1; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id === 'dso' && has('mc')) { pin(me, 'mc', .122, 1.298, { lift: .0085 }); } }
-    if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id === 'dso' && has('mc') ? .026 : 0), y, { lift: theirs ? .003 : .0085 }); this.low = { mc: -.012, dso: -.012, iron2: -.014, house: -.016, iron1: 0 }[id]; }
+    else { const n = id === 'star3' || has('star3') ? 3 : id === 'star2' || has('star2') ? 2 : 1; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id.startsWith('dso') && has('mc')) { pin(me, has('mc2') ? 'mc2' : 'mc', .122, 1.298, { lift: .0085 }); } }
+    if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .026 : 0), y, { lift: theirs ? .003 : .0085 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     // the man who gives it
     const co = this.co = new Figure(kit, { look: theirs ? FACES[2] : FACES[4], tall: theirs ? .97 : 1 }); if (theirs) { atThroat(co); co.buttons[0].visible = false; pin(co, 'iron1', ...WORN.iron1, { lift: .0015 }); wings(co, .1, 1.158); } else { wings(co, .107, 1.392); stars(co, 1, 1); stars(co, -1, 1); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
@@ -29,7 +29,7 @@ export class Ceremony {
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
     this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, '', -14, -20, .3)])];
     w.scene.add(g); this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
-    this.length = 23; this.role = /^role/.test(id);
+    this.length = 23; this.role = /^(role|command)/.test(id);
   }
   p(a, b, c) { return this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b).add(V(0, c, 0)); }
   // Which picture is being shown at t, and how far through it is
@@ -58,7 +58,7 @@ export class Ceremony {
     else this.role ? planes(1 + Math.sin(s * .16) * .12) : close(.5 - .5 * Math.cos(s * .22));
     // the ground must never cover the lens
     from.y = Math.max(from.y, this.w.ground(-from.z, from.x) + .35); if (cam.aspect < 1.2) fov *= 1.45; cam.position.copy(from); cam.up.set(0, 1, 0); cam.lookAt(to); if (cam.fov !== fov || cam.near !== .04) { cam.fov = fov; cam.near = .04; cam.updateProjectionMatrix(); }
-    const lit = this.w.flash; if (i === 2 && !this.role || i === 4 && !this.role) { lit.color.set(0xffd9a8); lit.intensity = .42; const star = /^star/.test(this.award.id); lit.position.copy(mid).addScaledVector(this.F, star ? .2 : .34).addScaledVector(this.L, star ? .28 : -.36).add(V(0, star ? .42 : .3, 0)); } else lit.intensity = 0; sky.lens = blur ? { sharp, blur: blur * .012 } : null; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); if (this.lamp.box !== box) { this.lamp.box = box; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = box < 1 ? .0009 : box < 3 ? .004 : .02; sun.shadow.bias = box < 3 ? -.00004 : -.0004; }
+    const lit = this.w.flash; if (i === 2 && !this.role || i === 4 && !this.role) { lit.color.set(0xffe6c8); lit.intensity = /^star/.test(this.award.id) ? 1.5 : .5; const star = /^star/.test(this.award.id); lit.position.copy(mid).addScaledVector(this.F, star ? .2 : .34).addScaledVector(this.L, star ? .28 : -.36).add(V(0, star ? .42 : .3, 0)); } else lit.intensity = 0; sky.lens = blur ? { sharp, blur: blur * .012 } : null; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); if (this.lamp.box !== box) { this.lamp.box = box; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = box < 1 ? .0009 : box < 3 ? .004 : .02; sun.shadow.bias = box < 3 ? -.00004 : -.0004; }
   }
   close() { const { scene, cam, sun, sky, flash } = this.w; flash.intensity = 0; flash.color.set(0xffc36a); scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = this.lamp.normal; sun.shadow.bias = this.lamp.bias; cam.near = .12; cam.updateProjectionMatrix(); sky.lens = null; }
 }
