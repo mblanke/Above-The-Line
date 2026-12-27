@@ -36,10 +36,14 @@ export class NightSky {
   // W: from conditions() in weather.js
   set(W) {
     if (!W) return; this.W = W; this.group.visible = W.night > .25; const x = aloft(0, 0, W.star), y = aloft(Math.PI / 2, 0, W.star), z = aloft(0, Math.PI / 2, W.star); this.look.turn.value.set(x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]);
-    this.look.night.value = Math.max(0, W.night - .25) / .75; this.look.veil.value = (1 - .6 * W.moonlight) * (1 - W.grey) / (1 + (W.haze - 1) * .4);
+    this.look.night.value = Math.max(0, W.night - .25) / .75; 
     const [az, el] = W.moonAt, a = az * Math.PI * 2, d = this.at = new THREE.Vector3(Math.cos(el) * Math.sin(a), Math.sin(el), -Math.cos(el) * Math.cos(a)), up = W.night >= .3 && el > -.01; this.moon.visible = up && W.moon > .01;
     // lit edge: towards the west while it grows, the east while it shrinks. Drawn a little over life size, as it looks to the eye
-    const k = Math.acos(Math.max(-1, Math.min(1, 2 * W.moon - 1))), way = W.waxing ? 1 : -1, lean = .55 * Math.sin((az - .5) * Math.PI * 2); this.moon.position.copy(d).multiplyScalar(39000); this.moon.scale.setScalar(39000 * .0072); this.moon.up.set(0, 1, 0); this.moon.lookAt(0, 0, 0); this.moon.rotateZ(lean); this.moon.material.uniforms.sun.value.set(Math.sin(k) * way, 0, Math.cos(k)); this.moon.material.uniforms.red.value = Math.max(0, 1 - Math.max(0, el) / .3); this.moon.material.uniforms.power.value = .95 * (1 - W.grey * .97);
+    const k = Math.acos(Math.max(-1, Math.min(1, 2 * W.moon - 1))), way = W.waxing ? 1 : -1, lean = .55 * Math.sin((az - .5) * Math.PI * 2); this.moon.position.copy(d).multiplyScalar(39000); this.moon.scale.setScalar(39000 * .0072); this.moon.up.set(0, 1, 0); this.moon.lookAt(0, 0, 0); this.moon.rotateZ(lean); this.moon.material.uniforms.sun.value.set(Math.sin(k) * way, 0, Math.cos(k)); this.moon.material.uniforms.red.value = Math.max(0, 1 - Math.max(0, el) / .3); this.veil(W.grey, W.haze);
+  }
+  // What the haze and the grey above the eye take away
+  veil(grey, haze) {
+    if (!this.W) return; this.look.veil.value = (1 - .6 * this.W.moonlight) * (1 - grey) / (1 + (haze - 1) * .4); this.moon.material.uniforms.power.value = .95 * (1 - grey * .97);
   }
   update(cam, high, dt) { if (!this.group.visible) return; this.group.position.copy(cam.position); this.look.size.value = Math.max(1, high / 900); this.look.tick.value = (this.look.tick.value + dt) % 600; }
 }
