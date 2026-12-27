@@ -235,7 +235,7 @@
    -7330,
    205
   ],
-  "bearing": 275,
+  "bearing": 249,
   "pitch": -9,
   "weather": {
    "cover": 0.35
@@ -251,6 +251,18 @@
   "pitch": -10,
   "weather": {
    "cover": 0.3
+  }
+ },
+ "yards": {
+  "at": [
+   -3400,
+   -1250,
+   150
+  ],
+  "bearing": 300,
+  "pitch": -24,
+  "weather": {
+   "cover": 0.25
   }
  }
 }
