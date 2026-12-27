@@ -53,7 +53,7 @@ def officer(w) -> None:
     patches(w)
     c = w.chest
     for s in (-1, 1):
-        D.pocket(w, "coat", s * 0.098, 1.243, 0.112, 0.12, 0.048, "button", False, tilt=s * 0.04)
+        D.pocket(w, "coat", s * 0.090, 1.243, 0.104, 0.12, 0.048, "button", False, tilt=s * 0.04)
     w.add(S.band(c, "belt", D.BELT, 0.05, 0.0095, 0.006))
     D.buckle(w, "brass", 0.0, D.BELT + 0.006, 0.03, 0.031)
     w.add(D.cross_strap(w))

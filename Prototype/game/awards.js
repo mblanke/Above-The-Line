@@ -6,23 +6,32 @@ import { LIFT } from './soil.js';
 import { MAKE, pin, stars, atThroat, wings } from './medals.js';
 import { GALONS, LOW, brevet, decorate, rankOf } from './french.js';
 
-const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, V = (...q) => new THREE.Vector3(...q), FACING = -.82;
+const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 // Where each award is worn: [x, y] on the chest, metres
-const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.122, 1.297], dso: [.122, 1.297], mc2: [.122, 1.297], dso2: [.122, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
-const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['carl', 'emil', 'dirk', 'aldous', 'bern'], extra: GALONS };
-const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['aldous', 'dirk', 'bern', 'carl', 'emil'] : ['carl', 'emil', 'dirk', 'aldous', 'bern'] });
+const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
+const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
 export const ready = (theirs, french = false) => { const c = cast(theirs, french); return Promise.all([load([c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
-const DEG = Math.PI / 180;
-// How one man of the line stands: the officers to attention, the mechanics at ease, no two quite alike. Most watch what is going on in front of them, one or two do not
-function bearing(f, i, pilot, n) {
-  const r = k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }, wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5;
-  const slack = pilot ? .35 : 1, side = r(1) < .5 ? -1 : 1, J = f.plan.B.J, foot = o => J[f.id('foot' + (o ? '.L' : '.R'))].clone(), apart = pilot ? .012 : .025 + r(2) * .045; f.move.set(side * .018 * slack * r(3), -apart * apart * .55 - .001, 0);
-  for (const o of [0, 1]) { const to = foot(o); to.x += (o ? 1 : -1) * apart; to.z += (o ? 1 : -1) * (r(4) - .5) * .07 * slack; f.leg(o, to, { toe: 6 + r(5 + o) * 14 * slack, knee: V((o ? 1 : -1) * .18, 0, 1) }); }
-  f.lean(-1 + (r(7) - .5) * 5 * slack, -side * 1.6 * slack * r(8), (r(9) - .5) * 9 * slack);
-  if (!pilot && r(10) < .62) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * .035, .955 + (o ? .02 : 0), -.175), { pole: V((o ? 1 : -1) * 1, -.25, -.45), fingers: V((o ? -1 : 1) * .8, -.55, -.12), palm: V(0, .1, -1), grip: 'clasp' });
-  const to = Math.atan2(3.7 - n * .92, 3.9) / DEG, away = r(11) > .8; f.look(away ? (r(12) - .5) * 40 : to * (pilot ? .35 : .55) + (r(12) - .5) * 9, (r(13) - .6) * 7, (r(14) - .5) * 7 * slack);
+const DEG = Math.PI / 180, hash = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+// A slow, never quite repeating drift from -1 to 1
+const sway = (t, i, k) => Math.sin(t * (.31 + .17 * hash(i, k)) + 6.3 * hash(i, k + 1)) * .6 + Math.sin(t * (.73 + .3 * hash(i, k + 2)) + 6.3 * hash(i, k + 3)) * .4;
+// How one man of the line stands at t. The officers and every fourth man are at attention: heels together, thumbs on the seams. The others stand easy, each in his own way
+export function bearing(f, i, pilot, n, t = 0) {
+  const r = k => hash(i, k), stiff = pilot || i % 4 === 1, slack = stiff ? .3 : 1, side = r(1) < .5 ? -1 : 1, J = f.plan.B.J, foot = o => J[f.id('foot' + (o ? '.L' : '.R'))].clone(), way = stiff ? 0 : Math.floor(r(10) * 4.999), hip = way >= 3 || way === 0 && r(3) < .5;
+  f.rest(); const shift = sway(t * .5, i, 20), lean = stiff ? shift * .004 : hip ? side * (.030 + .010 * shift) : side * .008 + shift * .014, wide = stiff ? -.052 : hip ? .008 + r(2) * .02 : .02 + r(2) * .05; f.move.set(lean, -(stiff ? .004 : .006 + wide * wide * .5), 0);
+  for (const o of [0, 1]) { const s = o ? 1 : -1, free = hip && s !== side, to = foot(o); to.x += s * wide; if (free) { to.z += .05 + .05 * r(4); to.x += s * .035; } else if (!stiff) to.z += s * (r(4) - .5) * .05; f.leg(o, to, { toe: (stiff ? 18 : 8 + r(5 + o) * 14) + (free ? 9 : 0), knee: V(s * (stiff ? .3 : free ? .32 : .16), 0, 1) }); }
+  const breath = Math.sin(t * (1.35 + .35 * r(6)) + 6 * r(7));
+  f.lean((stiff ? -1.8 : hip ? .6 : -.6) + (r(7) - .5) * 4 * slack + breath * .3, -lean * 62 + shift * .3, (r(9) - .5) * 9 * slack); f.breathe(breath * .8);
+  if (way === 1 || way === 2) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * .035, .95 + (o ? .02 : 0), -.172), { pole: V(o ? 1 : -1, -.25, -.45), fingers: V((o ? -1 : 1) * .8, -.55, -.12), palm: V(0, .1, -1), grip: 'clasp' });
+  else if (way === 3) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * (.055 + .015 * o), .905 + (o ? .012 : 0), .19), { pole: V(o ? 1 : -1, -.7, -.35), fingers: V((o ? -1 : 1) * .75, -.65, .12), palm: V(0, -.15, -1), grip: 'clasp' });
+  else if (way === 4) f.arm(side > 0 ? 1 : 0, V((side > 0 ? 1 : -1) * .175, 1.055, .125), { pole: V(side, -.45, -.6), fingers: V(-side * .72, -.55, .35), palm: V(-side * .3, -.25, -1), grip: 'hold' });
+  else if (stiff) f.hands = ['easy', 'easy'];
+  // most watch what goes on in front of them; now and then one looks at his neighbour, the aircraft or the sky, and his eyes go there before his head does
+  const to = Math.atan2(3.7 - n * .92, 3.9) / DEG, every = 5 + 5 * r(11), c = Math.floor(t / every + r(12)), u = (t / every + r(12) - c) * every, bored = k => hash(i * 7 + k, 31) < (stiff ? .12 : .3) ? [(hash(i + k, 32) - .5) * 70, (hash(i + k, 33) - .35) * 14] : [to, -1.5], a = bored(c - 1), b = bored(c), q = ease(u / .8), e = ease(u / .12), at = j => a[j] + (b[j] - a[j]) * e, neck = stiff ? .3 : .62;
+  const yaw = (a[0] + (b[0] - a[0]) * q) * neck + sway(t, i, 40) * 1.6, up = (a[1] + (b[1] - a[1]) * q) * .6 + (r(13) - .6) * 5 + sway(t, i, 44) * 1.1; f.look(yaw, up, (r(14) - .5) * 7 * slack + sway(t, i, 48) * .8);
+  f.live(t + 9 * r(15), { yaw: cl(at(0) - yaw, -16, 16), up: cl(at(1) - up, -9, 9), smile: r(16) < .3 ? .22 + .1 * sway(t, i, 52) : 0, raise: Math.max(0, sway(t, i, 56) - .72), frown: r(17) < .35 ? .25 : 0 });
 }
 
 export class Ceremony {
@@ -32,17 +41,18 @@ export class Ceremony {
     const stand = (f, a, b, turn = 0) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b); p.y = w.ground(-p.z, p.x); f.group.position.copy(p); f.group.rotation.y = FACING + turn; g.add(f.group); return f; };
     light.env = w.env; const C = cast(theirs, french), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: ['galon_' + r] } : {};
     // you
-    const me = this.me = stand(new Figure(C.kit, { face: C.me, ...galon(rankOf(award.id, before)) }), 0, 0); badge(me); const id = award.id, has = k => before.includes(k); this.thing = null;
+    const me = this.me = stand(new Figure(C.kit, { face: C.me, seed: 1, ...galon(rankOf(award.id, before)) }), 0, 0); badge(me); const id = award.id, has = k => before.includes(k); this.thing = null;
     if (theirs) { if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { long: .02 }); if (id === 'merit') { this.thing = atThroat(me); this.spot = this.thing.cross; this.low = -.031; } }
     else if (french) { this.thing = this.spot = decorate(me, id, before); this.low = LOW[id]; }
-    else { const n = id === 'star3' || has('star3') ? 3 : id === 'star2' || has('star2') ? 2 : 1; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id.startsWith('dso') && has('mc')) pin(me, has('mc2') ? 'mc2' : 'mc', .138, 1.296, { lift: .002 }); }
+    else { const n = id === 'star3' || has('star3') ? 3 : id === 'star2' || has('star2') ? 2 : 1; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id.startsWith('dso') && has('mc')) pin(me, has('mc2') ? 'mc2' : 'mc', .121, 1.296, { lift: .002 }); }
     if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .02 : 0), y, { lift: .002, long: id === 'iron1' ? .02 : id === 'house' ? .055 : .046 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     if (this.thing) { this.place = this.thing.position.clone(); this.hang = this.spot && id === 'merit' ? this.spot.position.clone() : this.place.clone(); }
     // the man who gives it
-    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, ...galon('captain') }); badge(co); if (theirs) { atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) { stars(co, 1, 3); stars(co, -1, 3); }
+    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon('captain') }); badge(co); if (theirs) { atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) { stars(co, 1, 3); stars(co, -1, 3); }
+    if (this.thing) { const m = new THREE.MeshStandardMaterial({ color: 0x2a1512, roughness: .5 }), v = new THREE.MeshStandardMaterial({ color: 0x3a2f5a, roughness: 1 }), q = this.box = new THREE.Group(), part = (a, b, c, m, y, z, turn = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(0, y, z); o.rotation.x = turn; o.castShadow = o.receiveShadow = true; q.add(o); }; part(.064, .016, .088, m, 0, 0); part(.056, .002, .08, v, .0085, 0); part(.064, .009, .088, m, .046, .058, -1.25); part(.056, .002, .08, v, .0445, .0525, -1.25); q.rotation.y = -.5; co.group.add(q); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
-    this.men = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[(i * 3 + 1 + row) % 5], lod: 1, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9], ...(pilot ? galon(['officer', 'adjudant', 'sergent', 'caporal'][n % 4]) : {}) }); if (pilot) badge(f); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); f.group.position.y -= .004; bearing(f, i, pilot, n); f.apply(); this.men.push(f); }
+    this.men = []; this.line = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[pilot ? [0, 3, 1, 5][n] : (i * 3 + 1) % 8], lod: 1, seed: i + 3, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9], ...(pilot ? galon(['officer', 'adjudant', 'sergent', 'caporal'][n % 4]) : {}) }); if (pilot) badge(f); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); const wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5; this.men.push(f); this.line.push([f, i, pilot, n]); }
     g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== w.env) { m.envMap = w.env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
@@ -60,20 +70,30 @@ export class Ceremony {
   rehearse(n) { if (n < 8) this.t = [0, 0, 6.6, 6.6, 12, 12, 20, 20][n]; else { this.t = 0; this.shot = -1; } }
   pose(t) {
     const [i, s] = this.cut(t), { co, me } = this, near = i === 1 || i === 4 && this.role; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
-    co.rest(); me.rest(); const breath = Math.sin(t * 1.55); me.lean(-.6 + breath * .35); co.lean(-.4 + Math.sin(t * 1.3 + 1) * .35); me.look(0, breath * .3); if (this.thing) { this.thing.visible = i > 0 || i < 0; this.thing.position.copy(this.place); }
+    const breath = Math.sin(t * 1.55), his1 = Math.sin(t * 1.3 + 1), after = i > 1 || i === 1 && !this.role && s > 4.1;
+    // you, heels together, chest out; he a little easier, his weight on one leg
+    for (const [f, ease_, b] of [[me, 0, breath], [co, 1, his1]]) { f.rest(); const J = f.plan.B.J, w = sway(t * .6, ease_ + 60, 1); f.move.set(ease_ * .014 + w * .004, -.0045 - ease_ * .002, 0); for (const o of [0, 1]) { const p = J[f.id('foot' + (o ? '.L' : '.R'))].clone(), k = o ? 1 : -1; p.x += k * (ease_ ? -.018 : -.052); if (ease_ && !o) p.z += .045; f.leg(o, p, { toe: ease_ ? 10 : 18, knee: V(k * .28, 0, 1) }); } f.lean((ease_ ? -.8 : -1.7) + b * .35, -w * .35 - ease_ * .5); f.breathe(b); f.look(sway(t, ease_ + 60, 8) * .9, b * .3 + sway(t, ease_ + 60, 12) * .7, sway(t, ease_ + 60, 16) * .7); }
+    if (this.thing) { this.thing.visible = i > 0 || i < 0; this.thing.position.copy(this.place); } if (this.box) this.box.visible = false;
+    for (const q of this.line) if (i !== 2 || this.role) { bearing(...q, t); q[0].apply(); }
+    let mine = { busy: .6, raise: .1 }, face = { busy: .8 };
     me.group.updateMatrixWorld(true); co.group.updateMatrixWorld(true); const his = v => co.group.worldToLocal(v);
     if (near && this.role) {                                                // the handshake
       const k = ease((s - .1) / .9) * (1 - ease((s - 4.6) / .8)), shake = Math.sin(s * 7) * .016 * ease(1 - Math.abs(s - 2.2) / 1.4), m = this.p(.37, 0, 1.06 + shake); for (const f of [co, me]) { const c = f.group.worldToLocal(m.clone()); f.lean(3 * k).look(0, -2 * k); f.arm(0, c.add(V(-.022, .012, -.098)), { fingers: V(.12, -.06, 1), palm: V(1, -.12, -.1), pole: V(-.45, -1, -.5), grip: 'clasp', k }); }
+      face = { busy: .5, smile: .55 * k, speak: s > 1.2 && s < 3.4 ? .28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 }; mine = { busy: .5, smile: .3 * ease((s - 1.4) / .8), raise: .15 };
     } else if (near) {                                                      // he brings it up, sets it in place and takes his hands away
       const star = /^star/.test(this.award.id), throat = this.award.id === 'merit', first = this.award.id === 'iron1', go = ease((s - 0) / 1.35), off = ease((s - 4) / .75), work = Math.sin(s * 3.1) * .004 * go * (1 - off), up = star ? .016 : throat ? -.004 : first ? .012 : .034;
       // the far way: held low in front of him, then carried to its place
-      const goal = his(this.thing.parent.localToWorld(this.hang.clone().add(V(0, up, .006)))), from = V(-.02, 1.13, .34), held = from.clone().lerp(goal, go); held.y += Math.sin(go * Math.PI) * .03; held.x += work; co.lean(2 + 5 * go * (1 - off)).look(star ? -9 * go : -4 * go, -13 * (1 - off * .5)); me.look(star ? 6 : 0, breath * .3);
+      const goal = his(this.thing.parent.localToWorld(this.hang.clone().add(V(0, up, .006)))), from = V(-.02, 1.13, .34), held = from.clone().lerp(goal, go); held.y += Math.sin(go * Math.PI) * .03; held.x += work; const down = -13 * (1 - off), nod = off >= 1 ? -5 * ease((s - 5.1) / .25) * (1 - ease((s - 5.4) / .35)) : 0; co.lean(2 + 5 * go * (1 - off), 0, -3 * go * (1 - off)).breathe(his1).look((star ? -9 : -5) * go * (1 - off), down + nod);
+      // you look past him, down at it for a moment while he works, and then at him
+      const peep = ease((s - 1.7) / .25) * (1 - ease((s - 2.9) / .3)); me.look((star ? 6 : 0) + 3 * peep, breath * .3 - 5 * peep); mine = { busy: .5, yaw: 5 * peep, up: -13 * peep, smile: .38 * ease((s - 4.4) / .7), raise: .15 }; face = { busy: 1 - off * .4, yaw: -3 * (1 - off), up: -9 * (1 - off), frown: .3 * go * (1 - off), smile: .5 * off, speak: s > 4.5 ? .3 * Math.abs(Math.sin(s * 6.3) * Math.sin(s * 2.1)) : 0 };
+      // in his other hand he has the case it came in
+      const R1 = { fingers: V(-.62, .02, .78), palm: V(.1, 1, .12) }, w1 = V(.2, 1.045 + his1 * .002, .2); co.arm(1, w1, { ...R1, pole: V(.7, -1, -.35), grip: 'easy' }); if (this.box) { this.box.visible = true; this.box.position.copy(co.now(co.plan.B.J[co.id('finger3-1.L')].clone(), 'wrist.L')).add(V(-.022, .021, .018)); }
       const R = star ? { fingers: V(.12, -.38, .92), palm: V(.62, -.72, -.3) } : { fingers: V(.2, .06, .97), palm: V(.72, -.66, -.12) };
       co.arm(0, held.clone().add(V(0, 0, -.004)).lerp(V(-.26, 1.02, .22), off), { ...R, grip: 'pinch', hold: true, k: ease((s + .5) / .4) * (1 - ease((s - 4.35) / .7)), pole: V(-.7, -1, -.1), lift: star ? 4 : 0 });
       if (go < 1) { const d = this.thing.parent.worldToLocal(co.group.localToWorld(held.clone())).sub(this.thing.parent.worldToLocal(co.group.localToWorld(goal.clone()))); this.thing.position.copy(this.place).add(d); }
-    } else co.look(0, 0);
+    } else if (after) { mine.smile = .3; face.smile = .25; }
     if (i === 0) { const k = ease((s - 1) / .7) * (1 - ease((s - 3.6) / .7)); co.salute(k); me.salute(ease((s - .6) / .7) * (1 - ease((s - 4) / .7))); } if (i === 3 || i === 4 && !this.role) { const q = i === 4 ? 9 : s; me.salute(ease((q - .5) / .7) * (1 - ease((q - 3.6) / .7))); co.salute(ease((q - .9) / .7) * (1 - ease((q - 3.2) / .7))); }
-    me.apply(); co.apply();
+    me.live(t, mine).apply(); co.live(t, face).apply();
   }
   // Moves the scene on and aims the camera
   step(dt) {

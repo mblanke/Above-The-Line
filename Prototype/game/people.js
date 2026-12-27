@@ -5,7 +5,7 @@
 //   f.rest(); f.arm(1, new THREE.Vector3(.2, 1.4, .4), { pole, fingers, palm, grip: 'pinch' }); f.look(yaw, pitch); f.apply();
 import * as THREE from 'three';
 
-export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
+export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil', 'fenn', 'gus', 'hob'], MOVES = ['blink', 'smile', 'raise', 'frown', 'speak', 'left', 'up'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
 const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { delete going[k]; throw e; });
 
@@ -15,13 +15,15 @@ const read = f => once(f, async () => {
   const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length);
   for (let i = 0; i < p.length; i++) P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { const v = c[i] / 255; C[i] = (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(get('skinIndex'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get('skinWeight'), 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
+  // what a face can do: for each move the corners it shifts, and how far
+  if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = MOVES.map(k => { const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); return new THREE.BufferAttribute(D, 3); }); }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
 });
-const picture = f => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
+const picture = (f, colour = true) => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
 const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
 // extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance
-export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
+export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
 
 // ---------- cloth, leather, metal, skin and hair: one material for a whole uniform, one for a head ----------
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
@@ -39,7 +41,7 @@ void RE_Direct_Man(const in IncidentLight l, const in vec3 gp, const in vec3 gn,
 #undef RE_Direct
 #define RE_Direct RE_Direct_Man`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (head ? `
-flesh = 1. - smoothstep(.1, .4, vl.z); hair = smoothstep(.6, .9, vl.z); float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.0002, .0009, wide); hh = flesh * seen * (n3(q * 1500.) * .000055 + n3(q * 620.) * .00007); diffuseColor.rgb *= mix(1., .55 + .45 * vl.w, 1. - vl.w * .5);` : `
+flesh = 1. - smoothstep(.1, .4, vl.z); hair = smoothstep(.6, .9, vl.z); float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.0002, .0009, wide); hh = 0.; diffuseColor.rgb *= mix(1., .55 + .45 * vl.w, 1. - vl.w * .5);` : `
 flesh = step(.1, vl.z) * step(vl.z, .3); float cloth = smoothstep(.3, .45, vl.z), leather = (1. - step(.1, vl.z)) * (1. - vl.y); nap = cloth; vec3 qw = pow(abs(normalize(qn)), vec3(8.)); qw /= qw.x + qw.y + qw.z; float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.00012, .00042, wide), near = 1. - smoothstep(.0004, .0025, wide);
 float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0., fz = n3(q * 420.) - .5, m1 = n3(q * 23.) - .5, m2 = n3(q * 7. + 3.) - .5;
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
@@ -54,15 +56,17 @@ hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near *
 }
 const mats = {}; export const light = { env: null, k: 1.1 };       // set env to the sky's reflections before the first man is made
 const lit = m => { m.envMap = light.env; m.envMapIntensity = light.k; return m; };
-export const cloth = () => lit(mats.cloth ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
-const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ map: store[`face_${f}.webp`], alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide }), true));
+// lot: no two bolts of cloth come out of the dye alike, nor fade alike
+const LOTS = [[1, 1, 1], [.91, .94, .97], [1.09, 1.05, .98], [.99, 1.01, .92], [1.03, .98, .95]];
+export const cloth = (lot = 0) => lit(mats['cloth' + lot] ||= dress(new THREE.MeshStandardMaterial({ color: new THREE.Color(...LOTS[lot]), vertexColors: true, side: THREE.DoubleSide }), false));
+const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, map: store[`face_${f}.webp`], bumpMap: store[`relief_${f}.webp`], bumpScale: .0016, side: THREE.DoubleSide }), true));
 
 // ---------- a man ----------
 const SIDE = ['.R', '.L'], X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const basis = (a, b) => { const x = a.clone().normalize(), z = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)); };   // x along a, z as near b as it can be
 const bend = (a0, b0, a1, b1) => basis(a1, b1).multiply(basis(a0, b0).invert()), spin = (axis, deg) => Q().setFromAxisAngle(axis, deg * DEG);
 // How each finger closes: degrees at its three joints, index to little finger; thumb: where its tip goes, as a place on the index finger (0 the root, 3 the tip)
-const GRIPS = { easy: { f: [[16, 24, 14], [20, 28, 16], [24, 31, 18], [28, 34, 20]], close: .95, thumb: [.75, .02, .6] }, flat: { f: [[1, 2, 2], [1, 2, 2], [1, 2, 2], [2, 3, 2]], close: 1, lap: 3.5, thumb: [.6, .012, .3] }, pinch: { f: [[42, 48, 22], [50, 52, 26], [54, 56, 30], [58, 58, 32]], thumb: [2.95, .009, 1] }, hold: { f: [[52, 58, 30], [56, 62, 34], [58, 64, 36], [60, 66, 36]], thumb: [2.2, .017, .9] }, clasp: { f: [[26, 34, 20], [30, 38, 22], [34, 40, 24], [38, 42, 24]], thumb: [.9, .035, .5] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
+const GRIPS = { easy: { f: [[16, 24, 14], [20, 28, 16], [24, 31, 18], [28, 34, 20]], close: .95, thumb: [.75, .02, .6] }, flat: { f: [[1, 2, 2], [1, 2, 2], [1, 2, 2], [2, 3, 2]], close: 1, lap: 7, thumb: [.6, .012, 1] }, pinch: { f: [[42, 48, 22], [50, 52, 26], [54, 56, 30], [58, 58, 32]], thumb: [2.95, .009, 1] }, hold: { f: [[52, 58, 30], [56, 62, 34], [58, 64, 36], [60, 66, 36]], thumb: [2.2, .017, .9] }, clasp: { f: [[26, 34, 20], [30, 38, 22], [34, 40, 24], [38, 42, 24]], thumb: [.9, .035, .5] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
 let plan;                                                                   // what can be worked out once for all men: lengths, hinges and grips
 function planned() {
   if (plan) return plan; const B = store.bones, J = n => B.J[B.id[n]], E = n => B.E[B.id[n]]; plan = { B, hand: [], grip: [{}, {}], leg: [] };
@@ -72,7 +76,7 @@ function planned() {
     const hip = J('upperleg01' + s), knee = J('lowerleg01' + s), foot = J('foot' + s); plan.leg[o] = { a: knee.clone().sub(hip), b: foot.clone().sub(knee) };
     for (const [name, G] of Object.entries(GRIPS)) {                        // turns for the finger bones, each on top of its parent's
       const T = {}, pos = {}; const way = n => { const d = E(`finger${n}-3${s}`).clone().sub(J(`finger${n}-1${s}`)); return d.addScaledVector(H.palm, -d.dot(H.palm)).normalize(); }, mid = way(3);
-      G.f.forEach((c, i) => { const d = way(i + 2), open = Math.atan2(V().crossVectors(d, mid).dot(H.palm), d.dot(mid)) / DEG; c.forEach((deg, j) => { const q = spin(H.hinge, deg); if (!j) q.premultiply(spin(H.palm, open * (G.close ?? .78) + Math.sign(i - 1) * k * (G.lap || 0))); T[`finger${i + 2}-${j + 1}${s}`] = q; }); });
+      G.f.forEach((c, i) => { const d = way(i + 2), open = Math.atan2(V().crossVectors(d, mid).dot(H.palm), d.dot(mid)) / DEG; c.forEach((deg, j) => { const q = spin(H.hinge, deg); if (!j) q.premultiply(spin(H.palm, open * (G.close ?? .78) + [-1, 0, .9, 1.7][i] * k * (G.lap || 0))); T[`finger${i + 2}-${j + 1}${s}`] = q; }); });
       const chain = (n, count) => { const R = Q(), out = [J(`finger${n}-1${s}`).clone()]; let p = out[0].clone(); for (let j = 1; j <= count; j++) { const b = `finger${n}-${j}${s}`; if (T[b]) R.multiply(T[b]); const to = j < 3 ? J(`finger${n}-${j + 1}${s}`) : E(b); p = p.clone().add(to.clone().sub(J(b)).applyQuaternion(R)); out.push(p.clone()); } return { out, R }; };
       const idx = chain(2, 3).out; if (G.thumb) {                             // bring the thumb to the finger, a little at each joint
         const [u, off, much] = G.thumb, i = Math.min(2, Math.floor(u)), on = idx[i].clone().lerp(idx[i + 1], u - i), dir = idx[i + 1].clone().sub(idx[i]).normalize(), side = V().crossVectors(H.hinge, dir).normalize(), goal = on.addScaledVector(side, off); if (name === 'flat') goal.copy(idx[0]).lerp(idx[1], .55).addScaledVector(H.palm, .014);
@@ -84,14 +88,14 @@ function planned() {
   return plan;
 }
 export class Figure {
-  constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true, extra = [] } = {}) {
+  constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true, extra = [], seed = 0 } = {}) {
     const P = planned(), B = P.B, g = this.group = new THREE.Group(); g.scale.setScalar(tall); this.kit = kit; this.theirs = kit.startsWith('german'); this.plan = P;
 this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(B.J[i]); b.updateMatrixWorld(true); return b; });
     // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
     const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
-    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
-    this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
+    this.coat = add(store[`${kit}_${lod}.bin`], cloth(seed % LOTS.length)); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
+    this.seed = seed; this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
   // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point
   wear(at) { const g = this.coat.geometry, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let k = 0, m = 1e9; for (let i = 0; i < P.length / 3; i++) { const d = (P[i * 3] - at.x) ** 2 + (P[i * 3 + 1] - at.y) ** 2 + (P[i * 3 + 2] - at.z) ** 2; if (d < m) { m = d; k = i; } } const o = new THREE.Group(); this.group.add(o); this.worn.push({ o, at: at.clone(), i: [0, 1, 2, 3].map(q => I[k * 4 + q]), w: [0, 1, 2, 3].map(q => W[k * 4 + q] / 255) }); return o; }
@@ -102,6 +106,17 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   turn(bone, q) { this.turns[bone] = q instanceof THREE.Quaternion ? q : spin(q[0], q[1]); return this; }
   // Works out where the bones are now
   solve(upto) { const { B } = this.plan; for (let i = 0; i < B.names.length; i++) { const p = B.parent[i], n = B.names[i], w = this.W[i]; if (p < 0) { w.identity(); this.pos[i].copy(B.J[i]).add(this.move); } else { w.copy(this.W[p]); this.pos[i].copy(B.J[i]).sub(B.J[p]).applyQuaternion(this.W[p]).add(this.pos[p]); } if (this.turns[n]) w.copy(this.turns[n]); else if (this.fingers?.[n]) w.multiply(this.fingers[n]); if (n === upto) break; } return this; }
+  // How he feels: blink, smile, raise (his brows), frown, speak, from 0 to 1; left and up: where his eyes look, 1 is 20 degrees
+  feel(q) { const m = this.face?.morphTargetInfluences; if (m) for (const k in q) m[MOVES.indexOf(k)] = q[k]; return this; }
+  // What nobody can help doing: blinking and small steps of the eyes. yaw, up: degrees between his nose and what he looks at. busy: how much his eyes wander
+  live(t, { yaw = 0, up = 0, busy = 1, ...mood } = {}) {
+    if (!this.face) return this; const r = (k, n) => { const x = Math.sin((this.seed + 1) * 12.9898 + k * 78.233 + n * 37.719) * 43758.5453; return x - Math.floor(x); };
+    const every = 2.6 + 2 * r(0, 0), c = Math.floor(t / every), s = t - c * every - (.2 + r(c, 1) * (every - 1.2)), lid = u => u < 0 || u > .27 ? 0 : u < .08 ? u / .08 : u < .12 ? 1 : 1 - (u - .12) / .15, shut = Math.max(lid(s), r(c, 2) < .18 ? lid(s - .34) : 0);
+    const step = .7 + .9 * r(0, 3), at = n => [(r(n, 4) - .5) * (r(n, 5) < .15 ? 16 : 5) * busy, (r(n, 6) - .55) * (r(n, 5) < .15 ? 7 : 3) * busy], j = Math.floor(t / step), q = cl((t - j * step) / .045), a = at(j - 1), b = at(j), eye = i => a[i] + (b[i] - a[i]) * q;
+    return this.feel({ blink: shut, left: cl((yaw + eye(0)) / 20, -1.3, 1.3), up: cl((up + eye(1)) / 20, -1, .8), ...mood });
+  }
+  // Breathing in lifts the shoulders a little; k from -1 to 1. Before the arms are placed
+  breathe(k) { this.solve('clavicle.R'); const b = this.W[this.id('spine01')]; for (const o of [0, 1]) this.turn('clavicle' + SIDE[o], b.clone().multiply(spin(Z, (o ? 1 : -1) * (.35 + .75 * k)))); return this; }
   // Leans the trunk: degrees forward and to his left, spread over the back
   lean(fwd, side = 0, twist = 0) { ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'].forEach((n, i) => { const k = (i + 1) / 5; this.turn(n, Q().setFromEuler(new THREE.Euler(fwd * DEG * k, twist * DEG * k, -side * DEG * k, 'YXZ'))); }); this.back = [fwd, side, twist]; return this; }
   // Turns the head: degrees to his left, and up
