@@ -20,17 +20,124 @@ from scipy.spatial import cKDTree
 
 # None of these is meant to look like a real person. years: how old he looks. skin: its colour in the light. mood: how he holds his face
 LOOKS = {
-    "aldous": {"years": 24, "skin": (0.80, 0.60, 0.49), "brow": "eyebrow001", "eyes": "blue", "tint": (0.17, 0.115, 0.07), "shape": {"age": 0.06, "weight": -0.3}, "detail": {"head/head-oval": 0.5, "chin/chin-width-incr": 0.35, "nose/nose-scale-vert-incr": 0.25, "cheek/cheek-bones-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.5, "eyebrows/eyebrows-trans-down": 0.3}, "beard": 0.22, "ruddy": 0.6, "freckles": 0.05, "mood": {"mouth-corner-puller": 0.12, "eye-slit": 0.18, "mouth-compression": 0.15}},
-    "bern": {"years": 41, "skin": (0.76, 0.55, 0.44), "brow": "eyebrow009", "eyes": "grey", "tint": (0.115, 0.075, 0.05), "shape": {"age": 0.36, "muscle": 0.2, "weight": 0.05}, "detail": {"head/head-rectangular": 0.6, "nose/nose-hump-incr": 0.6, "chin/chin-prominent-incr": 0.4, "nose/nose-scale-depth-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.6, "mouth/mouth-upperlip-volume-decr": 0.4, "eyes/eye-bag-incr": 0.5}, "beard": 0.42, "ruddy": 0.75, "tired": 1.0, "grey": 0.55, "lip": "full", "mood": {"eye-slit": 0.34, "eyebrows-down": 0.3}},
-    "carl": {"years": 20, "skin": (0.84, 0.63, 0.53), "brow": "eyebrow001", "eyes": "lightblue", "tint": (0.40, 0.275, 0.15), "shape": {"age": 0.0, "muscle": -0.1, "weight": -0.5}, "detail": {"head/head-triangular": 0.5, "nose/nose-point-up": 0.35, "ears/ear-wing-incr": 0.5, "mouth/mouth-scale-horiz-incr": 0.3, "forehead/forehead-scale-vert-incr": 0.3, "mouth/mouth-lowerlip-volume-decr": 0.3}, "beard": 0.06, "ruddy": 0.95, "freckles": 0.6, "mood": {"mouth-corner-puller": 0.28, "eye-slit": 0.22, "eyebrows-inner-up": 0.15}},
-    "dirk": {"years": 46, "skin": (0.77, 0.54, 0.44), "brow": "eyebrow008", "eyes": "brown", "tint": (0.15, 0.095, 0.06), "shape": {"age": 0.44, "weight": 0.45}, "detail": {"head/head-square": 0.7, "nose/nose-width2-incr": 0.5, "nose/nose-volume-incr": 0.4, "neck/neck-double-incr": 0.5, "eyes/eye-bag-incr": 0.6, "cheek/cheek-volume-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.4}, "beard": 0.36, "ruddy": 1.1, "tired": 0.9, "grey": 0.4, "lip": "clipped", "mood": {"eye-slit": 0.38, "mouth-depression": 0.12, "eyebrows-down": 0.15}},
-    "emil": {"years": 28, "skin": (0.74, 0.54, 0.42), "brow": "eyebrow009", "eyes": "brownlight", "tint": (0.075, 0.053, 0.04), "shape": {"age": 0.16, "muscle": 0.1, "weight": -0.45}, "detail": {"head/head-diamond": 0.6, "nose/nose-hump-incr": 0.35, "nose/nose-scale-vert-incr": 0.4, "cheek/cheek-bones-incr": 0.6, "chin/chin-height-incr": 0.3, "mouth/mouth-lowerlip-volume-decr": 0.4, "ears/ear-scale-incr": 0.3}, "beard": 0.5, "ruddy": 0.4, "tired": 0.9, "mood": {"eye-slit": 0.28, "mouth-compression": 0.25, "eyebrows-down": 0.2}},
-    "fenn": {"years": 34, "skin": (0.79, 0.57, 0.45), "brow": "eyebrow010", "eyes": "green", "tint": (0.27, 0.135, 0.07), "shape": {"age": 0.24, "muscle": 0.25, "weight": 0.2}, "detail": {"head/head-round": 0.5, "nose/nose-scale-horiz-incr": 0.4, "nose/nose-point-width-incr": 0.4, "chin/chin-cleft-incr": 0.5, "chin/chin-jaw-drop-incr": 0.3, "mouth/mouth-scale-horiz-incr": 0.4, "ears/ear-lobe-incr": 0.5, "mouth/mouth-lowerlip-volume-decr": 0.4}, "beard": 0.28, "ruddy": 1.2, "freckles": 0.9, "mood": {"mouth-corner-puller": 0.4, "eye-slit": 0.35, "eyebrows-extern-up": 0.12}},
-    "gus": {"years": 52, "skin": (0.73, 0.52, 0.41), "brow": "eyebrow012", "eyes": "deepblue", "tint": (0.21, 0.165, 0.125), "shape": {"age": 0.52, "muscle": 0.0, "weight": -0.35}, "detail": {"head/head-rectangular": 0.5, "nose/nose-curve-convex": 0.6, "nose/nose-scale-depth-incr": 0.5, "cheek/cheek-inner-decr": 0.5, "cheek/cheek-volume-decr": 0.5, "ears/ear-scale-incr": 0.6, "eyes/eye-bag-incr": 0.7, "mouth/mouth-upperlip-volume-decr": 0.5, "neck/neck-scale-horiz-decr": 0.3}, "beard": 0.4, "ruddy": 0.9, "tired": 1.1, "grey": 0.75, "lip": "full", "mood": {"eye-slit": 0.42, "eyebrows-inner-up": 0.2}},
-    "hob": {"years": 22, "skin": (0.78, 0.58, 0.47), "brow": "eyebrow002", "eyes": "blackbrown", "tint": (0.12, 0.08, 0.052), "shape": {"age": 0.03, "muscle": 0.1, "weight": 0.35}, "detail": {"head/head-round": 0.6, "cheek/cheek-volume-incr": 0.5, "nose/nose-hump-decr": 0.4, "nose/nose-width3-incr": 0.4, "chin/chin-height-decr": 0.3, "head/head-scale-vert-decr": 0.3, "ears/ear-wing-incr": 0.35, "mouth/mouth-lowerlip-volume-decr": 0.3}, "beard": 0.2, "ruddy": 0.85, "mood": {"eye-slit": 0.25, "mouth-corner-puller": 0.05, "eyebrows-extern-up": 0.1}},
+    "aldous": {
+        "years": 24,
+        "skin": (0.80, 0.60, 0.49),
+        "brow": "eyebrow001",
+        "eyes": "blue",
+        "tint": (0.17, 0.115, 0.07),
+        "shape": {"age": 0.06, "weight": -0.3},
+        "detail": {"head/head-oval": 0.5, "chin/chin-width-incr": 0.35, "nose/nose-scale-vert-incr": 0.25, "cheek/cheek-bones-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.5, "eyebrows/eyebrows-trans-down": 0.3},
+        "beard": 0.22,
+        "ruddy": 0.6,
+        "freckles": 0.05,
+        "mood": {"mouth-corner-puller": 0.12, "eye-slit": 0.18, "mouth-compression": 0.15},
+    },
+    "bern": {
+        "years": 41,
+        "skin": (0.76, 0.55, 0.44),
+        "brow": "eyebrow009",
+        "eyes": "grey",
+        "tint": (0.115, 0.075, 0.05),
+        "shape": {"age": 0.36, "muscle": 0.2, "weight": 0.05},
+        "detail": {"head/head-rectangular": 0.6, "nose/nose-hump-incr": 0.6, "chin/chin-prominent-incr": 0.4, "nose/nose-scale-depth-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.6, "mouth/mouth-upperlip-volume-decr": 0.4, "eyes/eye-bag-incr": 0.5},
+        "beard": 0.42,
+        "ruddy": 0.75,
+        "tired": 1.0,
+        "grey": 0.55,
+        "lip": "full",
+        "mood": {"eye-slit": 0.34, "eyebrows-down": 0.3},
+    },
+    "carl": {
+        "years": 20,
+        "skin": (0.84, 0.63, 0.53),
+        "brow": "eyebrow001",
+        "eyes": "lightblue",
+        "tint": (0.40, 0.275, 0.15),
+        "shape": {"age": 0.0, "muscle": -0.1, "weight": -0.5},
+        "detail": {"head/head-triangular": 0.5, "nose/nose-point-up": 0.35, "ears/ear-wing-incr": 0.5, "mouth/mouth-scale-horiz-incr": 0.3, "forehead/forehead-scale-vert-incr": 0.3, "mouth/mouth-lowerlip-volume-decr": 0.3},
+        "beard": 0.06,
+        "ruddy": 0.7,
+        "freckles": 0.6,
+        "mood": {"mouth-corner-puller": 0.28, "eye-slit": 0.22, "eyebrows-inner-up": 0.15},
+    },
+    "dirk": {
+        "years": 46,
+        "skin": (0.77, 0.54, 0.44),
+        "brow": "eyebrow008",
+        "eyes": "brown",
+        "tint": (0.15, 0.095, 0.06),
+        "shape": {"age": 0.44, "weight": 0.45},
+        "detail": {"head/head-square": 0.7, "nose/nose-width2-incr": 0.5, "nose/nose-volume-incr": 0.4, "neck/neck-double-incr": 0.5, "eyes/eye-bag-incr": 0.6, "cheek/cheek-volume-incr": 0.4, "mouth/mouth-lowerlip-volume-decr": 0.4},
+        "beard": 0.36,
+        "ruddy": 1.1,
+        "tired": 0.9,
+        "grey": 0.4,
+        "lip": "clipped",
+        "mood": {"eye-slit": 0.38, "mouth-depression": 0.12, "eyebrows-down": 0.15},
+    },
+    "emil": {
+        "years": 28,
+        "skin": (0.74, 0.54, 0.42),
+        "brow": "eyebrow009",
+        "eyes": "brownlight",
+        "tint": (0.075, 0.053, 0.04),
+        "shape": {"age": 0.16, "muscle": 0.1, "weight": -0.45},
+        "detail": {"head/head-diamond": 0.6, "nose/nose-hump-incr": 0.35, "nose/nose-scale-vert-incr": 0.4, "cheek/cheek-bones-incr": 0.6, "chin/chin-height-incr": 0.3, "mouth/mouth-lowerlip-volume-decr": 0.4, "ears/ear-scale-incr": 0.3},
+        "beard": 0.5,
+        "ruddy": 0.4,
+        "tired": 0.9,
+        "mood": {"eye-slit": 0.28, "mouth-compression": 0.25, "eyebrows-down": 0.2},
+    },
+    "fenn": {
+        "years": 34,
+        "skin": (0.79, 0.57, 0.45),
+        "brow": "eyebrow010",
+        "eyes": "green",
+        "tint": (0.27, 0.135, 0.07),
+        "shape": {"age": 0.24, "muscle": 0.25, "weight": 0.2},
+        "detail": {"head/head-round": 0.5, "nose/nose-scale-horiz-incr": 0.4, "nose/nose-point-width-incr": 0.4, "chin/chin-cleft-incr": 0.5, "chin/chin-jaw-drop-incr": 0.3, "mouth/mouth-scale-horiz-incr": 0.4, "ears/ear-lobe-incr": 0.5, "mouth/mouth-lowerlip-volume-decr": 0.4},
+        "beard": 0.28,
+        "ruddy": 1.2,
+        "freckles": 0.9,
+        "mood": {"mouth-corner-puller": 0.4, "eye-slit": 0.35, "eyebrows-extern-up": 0.12},
+    },
+    "gus": {
+        "years": 52,
+        "skin": (0.73, 0.52, 0.41),
+        "brow": "eyebrow012",
+        "eyes": "deepblue",
+        "tint": (0.21, 0.165, 0.125),
+        "shape": {"age": 0.52, "muscle": 0.0, "weight": -0.35},
+        "detail": {"head/head-rectangular": 0.5, "nose/nose-curve-convex": 0.6, "nose/nose-scale-depth-incr": 0.5, "cheek/cheek-inner-decr": 0.5, "cheek/cheek-volume-decr": 0.5, "ears/ear-scale-incr": 0.6, "eyes/eye-bag-incr": 0.7, "mouth/mouth-upperlip-volume-decr": 0.5, "neck/neck-scale-horiz-decr": 0.3},
+        "beard": 0.4,
+        "ruddy": 0.9,
+        "tired": 1.1,
+        "grey": 0.75,
+        "lip": "full",
+        "mood": {"eye-slit": 0.42, "eyebrows-inner-up": 0.2},
+    },
+    "hob": {
+        "years": 22,
+        "skin": (0.78, 0.58, 0.47),
+        "brow": "eyebrow002",
+        "eyes": "blackbrown",
+        "tint": (0.12, 0.08, 0.052),
+        "shape": {"age": 0.03, "muscle": 0.1, "weight": 0.35},
+        "detail": {"head/head-round": 0.6, "cheek/cheek-volume-incr": 0.5, "nose/nose-hump-decr": 0.4, "nose/nose-width3-incr": 0.4, "chin/chin-height-decr": 0.3, "head/head-scale-vert-decr": 0.3, "ears/ear-wing-incr": 0.35, "mouth/mouth-lowerlip-volume-decr": 0.3},
+        "beard": 0.2,
+        "ruddy": 0.85,
+        "mood": {"eye-slit": 0.25, "mouth-corner-puller": 0.05, "eyebrows-extern-up": 0.1},
+    },
 }
 # What a face can do while the game runs. Every one is a set of steps from the face at rest: how far each corner moves
-MOVES = {"blink": {"eye-closure": 1.0}, "smile": {"mouth-corner-puller": 1.0, "eye-slit": 0.45, "nose-elevation": 0.15}, "raise": {"eyebrows-up": 0.8, "eyebrows-inner-up": 0.2, "eye-opened-up": 0.25}, "frown": {"eyebrows-down": 0.9, "eye-slit": 0.35, "nose-compression": 0.2}, "speak": {"mouth-parling": 0.7, "mouth-open": 0.12}}
+MOVES = {
+    "blink": {"eye-closure": 1.0},
+    "smile": {"mouth-corner-puller": 1.0, "eye-slit": 0.45, "nose-elevation": 0.15},
+    "raise": {"eyebrows-up": 0.8, "eyebrows-inner-up": 0.2, "eye-opened-up": 0.25},
+    "frown": {"eyebrows-down": 0.9, "eye-slit": 0.35, "nose-compression": 0.2},
+    "speak": {"mouth-parling": 0.7, "mouth-open": 0.12},
+}
 GAZE = 20  # degrees his eyes turn at 1, to his left and up
 TILT = turn([1, 0, 0], -5)
 
@@ -79,7 +186,7 @@ def split(p: np.ndarray, f: list, uv: np.ndarray, ft: list, w: np.ndarray, move:
     for q, t in zip(f, ft):
         out.append([key.setdefault((int(a), int(b)), len(key)) for a, b in zip(q, t)])
     k = np.array(list(key))
-    return p[k[:, 0]], out, uv[k[:, 1]], w[k[:, 0]], {n: d[k[:, 0]] for n, d in move.items()}
+    return (p[k[:, 0]], out, uv[k[:, 1]], w[k[:, 0]], {n: d[k[:, 0]] for n, d in move.items()})
 
 
 def strands(root: np.ndarray, out: np.ndarray, way: np.ndarray, long: np.ndarray, thick: np.ndarray, rng: np.random.Generator, lift: float = 0.25, sag: float = 0.35, parts: int = 3) -> tuple[np.ndarray, list]:
@@ -152,7 +259,7 @@ def lashes(root: Path, p: np.ndarray, f: list, uv: np.ndarray, rng: np.random.Ge
             x, y = to([u, v[0]])[0], to([u, v[1]])[0]
             if np.isnan(x).any() or np.isnan(y).any() or np.linalg.norm(y - x) < 0.0015:
                 continue
-            R.append(x), T.append(y), W.append(0.00017 if upper else 0.0001), C.append(1.0 if upper else 1.8)
+            (R.append(x), T.append(y), W.append(0.00017 if upper else 0.0001), C.append(1.0 if upper else 1.8))
     R, T = np.array(R), np.array(T)
     way = T - R
     long = np.linalg.norm(way, axis=1) * rng.uniform(0.8, 1.05, len(R))
@@ -174,7 +281,7 @@ def ball(c: np.ndarray, r: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     q = P * (r + 0.0007 * np.clip(1 - (s / 0.47) ** 2, 0, 1) * (P[:, 2] > 0))[:, None]
     F = [[0, 0, 1 + j, 1 + (j + 1) % cols] for j in range(cols)]
     F += [[1 + i * cols + j, 1 + (i + 1) * cols + j, 1 + (i + 1) * cols + (j + 1) % cols, 1 + i * cols + (j + 1) % cols] for i in range(rows - 1) for j in range(cols)]
-    return q + c, np.array(F), np.where(P[:, 2:3] > 0, P[:, :2], P[:, :2] / np.maximum(s, 1e-6)[:, None])
+    return (q + c, np.array(F), np.where(P[:, 2:3] > 0, P[:, :2], P[:, :2] / np.maximum(s, 1e-6)[:, None]))
 
 
 def unit(h: Human, moves: dict[str, float]) -> np.ndarray:
@@ -253,12 +360,13 @@ def main() -> None:
         top = np.array([rim[(cell == q2).all(1), 2].max() - np.sqrt(size**2 - ((rim[(cell == q2).all(1), :2].mean(0) - c[:2]) ** 2).sum()) for q2 in np.unique(cell, axis=0)])
         c[2] = np.percentile(top, 12) - 0.0002
         eyes.append((c, float(size)))
-    centre, radius = (eyes[0][0] * [1, 1, 1] + eyes[1][0] * [-1, 1, 1]) / 2, (eyes[0][1] + eyes[1][1]) / 2
+    centre, radius = ((eyes[0][0] * [1, 1, 1] + eyes[1][0] * [-1, 1, 1]) / 2, (eyes[0][1] + eyes[1][1]) / 2)
     ex, ey, ez = centre
     tuv = h.uvs[h.face_uvs.ravel()]
     k = f.ravel()[(np.abs(tuv[:, 1] - skin.MID) < 0.005) & (tuv[:, 0] > 0.9055) & (tuv[:, 0] < 0.912)]
     lips = float(b[k, 1].mean()), float(b[k, 2].max())  # where they meet
-    mark = {"eye": (ex, ey, ez + radius), "mouth": lips, "ear": lambda pos: near_ear(b, r, pos)}
+    lobes = b[ears(h)]
+    mark = {"eye": (ex, ey, ez + radius), "mouth": lips, "ear": lambda pos: near_ear(lobes, pos)}
     colour, relief = skin.picture(Path(root), look, dots, p, mark, rng)
 
     # the skull stays inside the band of the cap
@@ -303,7 +411,7 @@ def main() -> None:
         return t.clip(0, 1)
 
     grey = look.get("grey", 0)
-    ear = lambda at: near_ear(b, r, np.repeat(np.repeat(at[:, None], 4, 0), 4, 1))[::4, 0]
+    ear = lambda at: near_ear(lobes, np.repeat(np.repeat(at[:, None], 4, 0), 4, 1))[::4, 0]
     at, out = scatter(p, q, n, 62000, rng, lambda v: skin.grows(v, ey, 0.0014 * np.sin(v[:, 0] * 900 + 7 * np.sin(v[:, 2] * 500))) ** 1.6 * (ear(v) < 0.05) * (((v - HEAD) @ TILT)[:, 1] < 0.02) * 0.75)
     thick = skin.grows(at, ey)
     long = (0.0022 + 0.010 * step2(ey - 0.045, ey + 0.012, at[:, 1]) * thick) * rng.uniform(0.75, 1.2, len(at))
@@ -348,11 +456,17 @@ def step2(a: float, b: float, v: np.ndarray) -> np.ndarray:
     return t * t * (3 - 2 * t)
 
 
-def near_ear(b: np.ndarray, r: np.ndarray, pos: np.ndarray) -> np.ndarray:
-    k = (r != 255) & (np.abs(b[:, 0]) > 0.0745) & (b[:, 1] > 1.57) & (b[:, 1] < 1.7) & (b[:, 2] > -0.02) & (b[:, 2] < 0.06)
-    if not k.any():
-        return np.zeros(pos.shape[:2], np.float32)
-    q = b[k] * [1, 1, 1]
+def ears(h: Human) -> np.ndarray:
+    """Which corners of the man are his ears: those that move when MakeHuman makes them stand out."""
+    on = np.zeros(len(h.base), bool)
+    for s in "lr":
+        i, d = h.target(f"ears/{s}-ear-wing-incr")
+        far = np.linalg.norm(d, axis=1)
+        on[i[far > 0.2 * far.max()]] = True
+    return on
+
+
+def near_ear(q: np.ndarray, pos: np.ndarray) -> np.ndarray:
     small = pos[::4, ::4]
     d = cKDTree(np.abs(q)).query(np.abs(small).reshape(-1, 3))[0].reshape(small.shape[:2])
     e = np.clip(1 - (d - 0.002) / 0.004, 0, 1).astype(np.float32)

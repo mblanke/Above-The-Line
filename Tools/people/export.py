@@ -12,6 +12,7 @@ from pathlib import Path
 
 import bpy  # isort: skip  (bmesh and mathutils only exist once this is loaded)
 import bmesh
+import folds
 import numpy as np
 import skin
 from dress import BELT, HEAD
@@ -25,15 +26,37 @@ from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
 # colour (as seen on a screen), roughness, metal, weave (0 none, .2 skin, .5 fine cloth, 1 cloth)
-GERMAN = {"coat": ("#6b7061", 0.94, 0, 1), "legs": ("#62655c", 0.95, 0, 1), "cap": ("#6b7061", 0.94, 0, 1), "piping": ("#8c2422", 0.92, 0, 0.6), "board": ("#a9a698", 0.6, 0.25, 0.8), "boot": ("#1c1611", 0.4, 0, 0), "belt": ("#33200f", 0.42, 0, 0), "button": ("#a38a55", 0.36, 1, 0), "black": ("#141416", 0.5, 0, 0), "red": ("#8c2020", 0.5, 0, 0), "silver": ("#bdbcb6", 0.36, 1, 0), "peak": ("#101012", 0.2, 0, 0), "sole": ("#17120d", 0.8, 0, 0)}
-BRITISH = {"coat": ("#77664a", 0.94, 0, 1), "legs": ("#8c7b5c", 0.95, 0, 1), "cap": ("#77664a", 0.94, 0, 1), "shirt": ("#a99a78", 0.85, 0, 0.5), "tie": ("#584a32", 0.8, 0, 0.5), "boot": ("#4c2c18", 0.36, 0, 0), "belt": ("#5a3117", 0.36, 0, 0), "button": ("#8a6a36", 0.4, 1, 0), "brass": ("#a98545", 0.32, 1, 0), "puttee": ("#6f6249", 0.96, 0, 1), "sole": ("#17120d", 0.8, 0, 0), "red": ("#77664a", 0.9, 0, 1)}
-PAINT = {
-    "german_officer": GERMAN,
-    "british_officer": BRITISH,
-    "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)},
-    "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)},
+GERMAN = {
+    "coat": ("#6b7061", 0.94, 0, 1),
+    "legs": ("#62655c", 0.95, 0, 1),
+    "cap": ("#6b7061", 0.94, 0, 1),
+    "piping": ("#8c2422", 0.92, 0, 0.6),
+    "board": ("#a9a698", 0.6, 0.25, 0.8),
+    "boot": ("#1c1611", 0.4, 0, 0),
+    "belt": ("#33200f", 0.42, 0, 0),
+    "button": ("#a38a55", 0.36, 1, 0),
+    "black": ("#141416", 0.5, 0, 0),
+    "red": ("#8c2020", 0.5, 0, 0),
+    "silver": ("#bdbcb6", 0.36, 1, 0),
+    "peak": ("#101012", 0.2, 0, 0),
+    "sole": ("#17120d", 0.8, 0, 0),
 }
-WANT = {0: 72000, 1: 11000, 2: 1900}  # triangles, by distance
+BRITISH = {
+    "coat": ("#77664a", 0.94, 0, 1),
+    "legs": ("#8c7b5c", 0.95, 0, 1),
+    "cap": ("#77664a", 0.94, 0, 1),
+    "shirt": ("#a99a78", 0.85, 0, 0.5),
+    "tie": ("#584a32", 0.8, 0, 0.5),
+    "boot": ("#4c2c18", 0.36, 0, 0),
+    "belt": ("#5a3117", 0.36, 0, 0),
+    "button": ("#8a6a36", 0.4, 1, 0),
+    "brass": ("#a98545", 0.32, 1, 0),
+    "puttee": ("#675d43", 0.96, 0, 1),
+    "sole": ("#17120d", 0.8, 0, 0),
+    "red": ("#77664a", 0.9, 0, 1),
+}
+PAINT = {"german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}}
+WANT = {0: 90000, 1: 15000, 2: 1900}  # triangles, by distance
 
 
 def rgb(h: str) -> np.ndarray:
@@ -154,7 +177,16 @@ def pack(path: Path, parts: list[dict]) -> int:
     t = np.concatenate(T)
     i, w = top4(g["w"])
     lo, hi = g["p"].min(0), g["p"].max(0)
-    a = {"box": np.concatenate([lo, hi]).astype(np.float32), "position": np.round((g["p"] - lo) / (hi - lo) * 65535).astype(np.uint16), "normal": np.round(np.clip(g["n"], -1, 1) * 32767).astype(np.int16), "color": np.round(np.clip(g["c"], 0, 1) * 255).astype(np.uint8), "look": np.round(np.clip(g["l"], 0, 1) * 255).astype(np.uint8), "skinIndex": i, "skinWeight": w, "index": order(t, off)}
+    a = {
+        "box": np.concatenate([lo, hi]).astype(np.float32),
+        "position": np.round((g["p"] - lo) / (hi - lo) * 65535).astype(np.uint16),
+        "normal": np.round(np.clip(g["n"], -1, 1) * 32767).astype(np.int16),
+        "color": np.round(np.clip(g["c"], 0, 1) * 255).astype(np.uint8),
+        "look": np.round(np.clip(g["l"], 0, 1) * 255).astype(np.uint8),
+        "skinIndex": i,
+        "skinWeight": w,
+        "index": order(t, off),
+    }
     if "uv" in parts[0]:
         a["uv"] = np.round(np.clip(np.concatenate([q["uv"] for q in parts]), 0, 1) * 65535).astype(np.uint16)
     if any(q.get("move") for q in parts):  # what a face can do: only the corners that move, and how far, in steps of 2 micrometres
@@ -165,7 +197,7 @@ def pack(path: Path, parts: list[dict]) -> int:
                 if k in q.get("move", {}):
                     d[o : o + len(q["p"])] = q["move"][k]
             on = np.flatnonzero(np.abs(d).max(1) > 2e-5)
-            a["at_" + k], a["by_" + k] = on.astype(np.uint32), np.round(d[on] / 2e-6).clip(-32767, 32767).astype(np.int16)
+            a["at_" + k], a["by_" + k] = (on.astype(np.uint32), np.round(d[on] / 2e-6).clip(-32767, 32767).astype(np.int16))
     write(path, a)
     return len(t)
 
@@ -192,7 +224,7 @@ def share(src: list[dict], want: int, lod: int) -> list[dict]:
         open_ &= ~full_up
     made = []
     for q, g in zip(src, give):
-        p, t = thin(q["p"], q["t"], max(4 if lod == 2 else 8, int(g)))
+        p, t = thin(q["p"], q["t"], max(4 if lod == 2 else 90 if q["m"] in ("button", "brass") else 8, int(g)))
         used = np.unique(t)
         at = np.full(len(p), -1)
         at[used] = np.arange(len(used))
@@ -224,10 +256,10 @@ def hands(root: Path, body: np.ndarray, h: Human, w: np.ndarray, names: list[str
     im = np.stack([gaussian_filter(im[..., c], 1.0) for c in range(3)], -1)
     place = np.zeros((len(p), 2))
     place[q.ravel()] = t[qt.ravel()]
-    x, y = (place[:, 0] * im.shape[1]).astype(int).clip(0, im.shape[1] - 1), ((1 - place[:, 1]) * im.shape[0]).astype(int).clip(0, im.shape[0] - 1)
+    x, y = ((place[:, 0] * im.shape[1]).astype(int).clip(0, im.shape[1] - 1), ((1 - place[:, 1]) * im.shape[0]).astype(int).clip(0, im.shape[0] - 1))
     c = im[y, x]
     m = c[np.unique(q)].mean(0)
-    c = np.clip((m + (c - m) * 1.35) * np.array([0.93, 0.84, 0.79]), 0, 1)
+    c = np.clip((m + (c - m) * 1.5) / m * np.array([0.75, 0.55, 0.45]), 0, 1)  # as brown as the faces
     used = np.unique(q)
     at = np.full(len(p), -1)
     at[used] = np.arange(len(used))
@@ -242,6 +274,7 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     parts = [q for q in d["parts"] if q["m"] != "skin"] + [hands(root, d["body"], h, man.rig.w, man.rig.names)]
     face = next(q for q in head["parts"] if q["m"] == "face")
     paint = PAINT[name]
+    parts = [{**folds.refine(q, ("p", "w")), "m": q["m"]} if q["m"] == "puttee" and q.get("whole") else q for q in parts]
     P, T = [q["p"] for q in parts], [tris(q["f"]) for q in parts]
     tree = tree_of(P + [face["p"]], T + [tris(face["f"])])
     # The arms move: what they shade on the trunk, and it on them, would stay behind like a stain when they are raised
@@ -259,24 +292,27 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
                 own[k], hid = shade(p[k], n[k], apart[side])
                 shut[k] &= hid
         o = 0.2 * o + 0.8 * own
+        if q["m"] == "legs":  # wide breeches let the light into their folds
+            o = 0.4 + 0.6 * o
         if q["m"] == "skin":
             c, look = q["c"], np.tile([0.62, 0, 0.2], (len(p), 1))
         else:
             hexa, r, me, we = paint.get(q["m"], ("#808080", 0.8, 0, 0))
             c, look = np.tile(rgb(hexa), (len(p), 1)), np.tile([r, me, we], (len(p), 1))
-        if q["m"] == "puttee":  # wound from the ankle up, over an ankle boot
+        if q["m"] == "puttee" and q.get("whole"):  # wound from the ankle up, over an ankle boot
             leg = np.sign(p[:, 0])
             turns = p[:, 1] / 0.047 + np.arctan2(p[:, 2] - 0.0, (p[:, 0] - leg * 0.11) * leg) / (2 * np.pi)
             u = turns % 1
             wound = np.clip((p[:, 1] - 0.125) / 0.008, 0, 1)
-            p = p + n * ((0.0032 * (1 - u) - 0.001) * wound)[:, None]
+            lap = np.where(u < 0.16, u / 0.16, 1 - (u - 0.16) / 0.84)  # the edge of each turn stands proud of the one below
+            p = p + n * ((0.0030 * lap - 0.001) * wound)[:, None]
             n = normals(p, t)
-            c = c * (1 - 0.35 * wound * np.clip(1 - np.minimum(u, 1 - u) / 0.09, 0, 1))[:, None]
+            c = c * (1 - 0.45 * wound * np.clip(1 - np.minimum(u, 1 - u) / 0.11, 0, 1))[:, None]
             low = wound < 0.5
             c[low], look[low] = rgb("#3a2415"), [0.5, 0, 0]
         if q["m"] in ("boot", "puttee"):  # dust low down
-            k = np.clip(1 - p[:, 1:2] / 0.09, 0, 1) * 0.4
-            c = c * (1 - k) + rgb("#4a4129") * k
+            k = np.clip(1 - p[:, 1:2] / 0.09, 0, 1) * 0.3
+            c = c * (1 - k) + rgb("#55462a") * k
             look[:, 0] += k[:, 0] * 0.9
         keep = ~shut[t].all(1) | q.get("whole", False)  # the clothes themselves stay whole: more of them shows when a limb is raised
         full.append({"m": q["m"], "p": p, "t": t[keep], "n": n, "c": c, "l": np.concatenate([look, o[:, None]], 1), "w": q["w"], "hat": q.get("hat", False)})
@@ -306,7 +342,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     man = Man(h)
     names = man.rig.names
     d = pickle.loads((work / "british_mechanic.pkl").read_bytes())
-    coat, dark = ("#2b221b", 0.5) if theirs else ("#4d311e", 0.5), "#1d1713" if theirs else "#3a2417"
+    coat, dark = (("#2b221b", 0.5) if theirs else ("#4d311e", 0.5), "#1d1713" if theirs else "#3a2417")
     parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat")]
     head = np.eye(len(names))[names.index("head")]
     neck = np.eye(len(names))[names.index("neck01")]
@@ -375,7 +411,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
             col, look = x["c"], np.tile([0.55, 0, 0.2], (len(p1), 1))
         else:
             hexa, r, me, we = LOOK[x["m"]]
-            col, look = np.tile(rgb(hexa), (len(p1), 1)), np.tile([r, me, we], (len(p1), 1))
+            col, look = (np.tile(rgb(hexa), (len(p1), 1)), np.tile([r, me, we], (len(p1), 1)))
         full.append({"m": x["m"], "p": p1, "t": t1, "n": n1, "c": col, "l": np.concatenate([look, o[:, None]], 1), "w": x["w"]})
     name = "german_flyer" if theirs else "british_flyer"
     say = [pack(out / f"{name}_{lod}.bin", share(full, want, lod)) for lod, want in ((1, 15000), (2, 2200))]
@@ -412,7 +448,7 @@ def face(root: Path, work: Path, out: Path, name: str) -> None:
             o = shade(p, n, tree, 0.05, 28)[0]
         elif k == "eyes":  # the lids and the brow keep the light off it
             lash = [q2 for q2 in d["parts"] if q2["m"] == "lash"]
-            o = shade(p, n, tree_of([q["p"] for q in solid + lash], [tris(q["f"]) for q in solid + lash]), 0.02, 28)[0]
+            o = shade(p, n, tree_of([q["p"] for q in solid + lash], [tris(q["f"]) for q in solid + lash]), 0.02, 28)[0] * 0.4 + 0.6  # they turn, and must not carry the shade of the lids along
         else:
             o = np.full(len(p), 0.9)
         if k in ("hair", "brow", "lash", "whisker"):  # hairs take the light of the skin they grow from
@@ -474,7 +510,7 @@ def bones(root: Path, out: Path) -> None:
 
 
 if __name__ == "__main__":
-    root, work, out, what = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
+    root, work, out, what = (Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4])
     out.mkdir(parents=True, exist_ok=True)
     if what == "bones":
         bones(root, out)

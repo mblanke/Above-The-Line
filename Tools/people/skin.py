@@ -86,7 +86,7 @@ class Pen:
 
     def __init__(self, pos: np.ndarray):
         self.pos = pos
-        self.gx, self.gy = np.gradient(gaussian_filter(pos, (3, 3, 0)), axis=1), np.gradient(gaussian_filter(pos, (3, 3, 0)), axis=0)
+        self.gx, self.gy = (np.gradient(gaussian_filter(pos, (3, 3, 0)), axis=1), np.gradient(gaussian_filter(pos, (3, 3, 0)), axis=0))
 
     def dots(self, density: np.ndarray, count: int, rng: np.random.Generator) -> np.ndarray:
         """Places drawn at random, evenly over the skin itself, thinned by density. count: as many as there would be on the whole head."""
@@ -108,7 +108,7 @@ class Pen:
 
     def stroke(self, at: np.ndarray, way: np.ndarray, long: np.ndarray, thick: float, rng: np.random.Generator, fade: float = 0.5) -> np.ndarray:
         """way: 3D directions; long, thick: metres. Gives how far each dot is covered, 0 to 1."""
-        ix, iy = at[:, 0].astype(int).clip(0, SHEET - 1), at[:, 1].astype(int).clip(0, SHEET - 1)
+        ix, iy = (at[:, 0].astype(int).clip(0, SHEET - 1), at[:, 1].astype(int).clip(0, SHEET - 1))
         a, b = self.gx[iy, ix], self.gy[iy, ix]
         aa, bb, ab = (a * a).sum(1), (b * b).sum(1), (a * b).sum(1)
         det = np.maximum(aa * bb - ab * ab, 1e-14)
@@ -165,8 +165,8 @@ def picture(root: Path, look: dict, dots: np.ndarray, p: np.ndarray, mark: dict,
     lines = np.clip(fold(c3, 14), -0.16, 0.09) * (0.08 + 0.85 * old) + np.clip(fold(b, 14), -0.12, 0.08) * 0.6
     pos = where(dots, p)
     x, y, z = np.abs(pos[..., 0]), pos[..., 1], pos[..., 2]
-    ex, ey, ez = mark["eye"]
-    my, mz = mark["mouth"]
+    ex, ey, _ = mark["eye"]
+    my, _ = mark["mouth"]
     front = step(0.02, 0.06, z)
     ear = mark["ear"](pos)
     head = np.zeros(shape, bool)
@@ -205,7 +205,7 @@ def picture(root: Path, look: dict, dots: np.ndarray, p: np.ndarray, mark: dict,
     # veins: threads of red on nose and cheeks
     vein = np.exp(-((noise(shape, 7, rng) / 0.09) ** 2)) * step(0.3, 1.2, noise(shape, 26, rng)) * np.clip(cheek + tip, 0, 1)
     c *= 1 - vein[..., None] * np.array([0.02, 0.16, 0.14]) * (0.3 + old)
-    c *= 1 + (0.030 * noise(shape, 26, rng) + 0.022 * noise(shape, 9, rng) + 0.022 * noise(shape, 3, rng))[..., None] * np.array([0.8, 1.1, 1.2])
+    c *= 1 + (0.021 * noise(shape, 26, rng) + 0.016 * noise(shape, 9, rng) + 0.022 * noise(shape, 3, rng))[..., None] * np.array([0.8, 1.1, 1.2])
     pen = Pen(pos)
     far = 1 - np.clip(lip + lid * 0.7, 0, 1)
     spots = pen.dots(front * far + 0.05, int(look.get("freckles", 0) * 9000 + 260 * old + 40), rng)

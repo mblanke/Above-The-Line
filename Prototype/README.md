@@ -16,7 +16,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js` | The shape of the land and the front line |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
-| `game/people.js`, `people/` | The men: officers, mechanics and airmen, with five faces. Made by `Tools/people`, see `docs/awards.md` |
+| `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |

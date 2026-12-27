@@ -8,6 +8,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import folds
 import numpy as np
 import sew as S
 from garments import NECK
@@ -51,7 +52,9 @@ class Work:
     def __init__(self, root: str, work: str):
         self.m = Man(Human(Path(root)))
         self.g = {n: np.load(Path(work) / f"{n}.npz", allow_pickle=True) for n in ("tunic", "breeches", "boots")}
-        t = self.g["tunic"] = nape(self.g["tunic"])
+        joint = lambda n: self.m.joint(REST, n)
+        t = self.g["tunic"] = folds.coat(nape(self.g["tunic"]), joint)
+        self.g["breeches"], self.g["boots"] = (folds.breeches(self.g["breeches"], joint), folds.boots(self.g["boots"], joint))
         self.p, self.f = t["p"], [list(q) for q in t["f"]]
         arm = t["sleeve"] > 0.45
         self.chest = S.Cloth(self.p, [q for q in self.f if not arm[q].any()])
@@ -66,7 +69,7 @@ class Work:
         gone = (w[:, pull] * near[:, None]).sum(1)
         w[:, pull] *= 1 - near[:, None]
         w[:, names.index("spine01")] += gone
-        self.soft = smooth(w, self.f, 30)
+        self.soft = smooth(w, self.f, 130)
         self.parts: list[dict] = []
 
     def wrist(self, s: str) -> tuple[np.ndarray, np.ndarray]:
@@ -93,7 +96,7 @@ class Work:
         self.g["breeches"] = {**self.g["breeches"], "p": self.under(self.g["breeches"]["p"])}
         for n, mat in (("tunic", coat), ("breeches", legs), ("boots", boot)):
             g = self.g[n]
-            self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 12)})
+            self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
         self.add([{**q, "on": "seam"} for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat)])
         g = self.g["boots"]
@@ -109,7 +112,7 @@ class Work:
             if "w" not in q:
                 on = q.get("on", "body")
                 d, i = tree[on].query(q["p"], k=14)
-                k = np.exp(-((d - d[:, :1]) / 0.016) ** 2)
+                k = np.exp(-(((d - d[:, :1]) / 0.016) ** 2))
                 q["w"] = (self.soft[where[on][i]] * (k / k.sum(1, keepdims=True))[..., None]).sum(1)
 
 
@@ -153,6 +156,7 @@ def german_officer(w: Work) -> None:
     for y in np.linspace(1.425, 1.09, 6).tolist() + [1.0, 0.925]:
         w.add(S.stud(c, "button", -0.004, y, 0.0098, 0.0046))
     for s in (-1, 1):
+
         def slant(u: float, v: float, s: int = s) -> tuple[float, float]:
             return 0, 0.007 * np.cos(u * np.pi) * (v < 0)
 
@@ -206,10 +210,11 @@ def british_officer(w: Work) -> None:
 
     w.add(S.sheet(c, "tie", tie, 0.0105, 10, 20, stiff=10))
     h, _ = c.near(np.array([0, 1.452, 0.12]))
-    knot = S.lathe("tie", [(0.0003, -0.017), (0.0125, -0.0165), (0.0145, -0.008), (0.0175, 0.004), (0.0185, 0.012), (0.0165, 0.017), (0.0003, 0.018)], 24, 1, 0.62)
-    knot["p"] = knot["p"] @ np.array([[1, 0, 0], [0, 0.94, 0.34], [0, -0.34, 0.94]]).T.T + h + [0, 0.012, 0.012]
+    knot = S.lathe("tie", [(0.0003, -0.0155), (0.0085, -0.015), (0.0098, -0.012), (0.0125, 0.0), (0.0148, 0.0095), (0.0142, 0.0135), (0.0003, 0.0145)], 24, 1, 0.55)
+    knot["p"] = knot["p"] @ np.array([[1, 0, 0], [0, 0.94, 0.34], [0, -0.34, 0.94]]).T.T + h + [0, 0.013, 0.0095]
     w.add(knot)
     for s in (1, -1):
+
         def edge(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:  # the lapel: from its fold line out to its point
             t = v * 0.5 + 0.5
             y = low - 0.012 + (1.452 - low + 0.012) * t
@@ -229,7 +234,7 @@ def british_officer(w: Work) -> None:
     for y in (1.262, 1.19, 1.118, 0.985):
         w.add(S.stud(c, "button", -0.002, y, 0.0105, 0.0052))
     for s in (-1, 1):
-        pocket(w, "coat", s * 0.098, 1.243, 0.112, 0.125, 0.05, "button", tilt=s * 0.04)
+        pocket(w, "coat", s * 0.090, 1.243, 0.104, 0.125, 0.05, "button", tilt=s * 0.04)
         pocket(w, "coat", s * 0.103, 0.9, 0.126, 0.165, 0.062, "button", False, tilt=s * 0.05)
 
         def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
@@ -263,36 +268,63 @@ def cross_strap(w: Work) -> dict:
         r = np.cos(a) * d1 + np.sin(a) * d2
         return mid + r * 0.5 + n * v * 0.0125, -r
 
-    return S.sheet(w.all, "belt", where, 0.0135, 140, 3, True, stiff=14)
+    return S.sheet(w.all, "belt", where, 0.0165, 140, 3, True, stiff=14)
 
 
 def mechanic_coat(w: Work) -> None:
-    """The Royal Flying Corps 'maternity' jacket: a wide buttoned-over front and a stand collar."""
+    """The soldier's service dress: five brass buttons, four pockets with flaps, a stand-and-fall collar and a leather belt."""
     w.base("coat", "legs", "puttee")
     c = w.chest
-    w.add(S.folded_collar(c, "coat", None, fall=0.036, point=0.012, gap=0.012))
+    w.add(S.folded_collar(c, "coat", None, fall=0.04, point=0.018, gap=0.012))
 
-    def plastron(u: float, v: float) -> tuple[list[float], list[float]]:
-        t = v * 0.5 + 0.5
-        y = 1.068 + 0.385 * t
-        right = -0.125 - 0.018 * np.sin(np.pi * t) + 0.09 * np.clip((t - 0.72) / 0.28, 0, 1) ** 1.6
-        left = 0.02
-        return [left + (right - left) * (1 - (u * 0.5 + 0.5)), y, 0.4], [0, 0, -1]
+    def front(u: float, v: float) -> tuple[list[float], list[float]]:
+        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
+        return [-0.03 + 0.054 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
-    w.add(S.sheet(c, "coat", plastron, 0.0042, 16, 40, stiff=6))
-    w.add(S.band(c, "coat", BELT, 0.05, 0.0042, 0.004))
-
-    def skirt(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + 0.24 * (v * 0.5 + 0.5)
-        return [-0.12 + 0.13 * (u * 0.5 + 0.5) - 0.02 * (1 - v) * 0.5, y, 0.4], [0, 0, -1]
-
-    w.add(S.sheet(c, "coat", skirt, 0.004, 14, 20, stiff=4))
+    w.add(S.sheet(c, "coat", front, 0.0036, 8, 80, stiff=4))
+    for y in np.linspace(1.418, 1.098, 5).tolist() + [0.975]:
+        w.add(S.stud(c, "button", -0.003, y, 0.0098, 0.0048))
     for s in (-1, 1):
+        pocket(w, "coat", s * 0.090, 1.248, 0.104, 0.125, 0.046, "button", tilt=s * 0.03)
+        pocket(w, "coat", s * 0.104, 0.91, 0.13, 0.15, 0.052, "button", False, tilt=s * 0.05)
+
         def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
             r = 1 - 0.6 * max(0, -u - 0.75) / 0.25
             return [s * (0.135 + u * 0.045), 1.7, 0.015 - s * v * 0.02 * r], [0, -1, 0]
 
         w.add(S.sheet(w.all, "coat", strap, 0.0042, 14, 8, stiff=16))
+        w.add(S.stud(c, "button", 0, 0, 0.0068, 0.0048, (0, -1, 0), np.array([s * 0.104, 1.7, 0.015])))
+    w.add(S.band(c, "belt", BELT, 0.046, 0.0085, 0.006))
+    buckle(w, "brass", 0.0, BELT + 0.006, 0.026, 0.03)
+    w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.1, lift=0.0035)])
+    laces(w)
+
+
+def laces(w: Work) -> None:
+    """The ankle boot below the puttee: the two flaps over the instep and the laces across them."""
+    g = w.g["boots"]
+    on = S.Cloth(g["p"], [list(q) for q in g["f"]])
+    for s, k in ((".L", 1), (".R", -1)):
+        a = w.m.joint(REST, "foot" + s)
+        way = turn([0, 1, 0], k * REST["foot"]) @ np.array([0, 0, 1.0])
+        side = np.cross([0, 1.0, 0], way)
+
+        def lie(y: float, x: float, high: float, a: np.ndarray = a, way: np.ndarray = way, side: np.ndarray = side) -> np.ndarray | None:
+            h = on.hit(np.array([a[0], y + 0.12, a[2]]) + way * 0.3 + side * x, -way * 0.93 - np.array([0, 0.37, 0]))
+            return None if h is None else h[0] + (h[1] if h[1] @ way > 0 else -h[1]) * high
+
+        first = len(w.parts)
+        for i in range(5):
+            line = [lie(0.07 + 0.0115 * i, x, 0.0011) for x in np.linspace(-0.0155, 0.0155, 9)]
+            if all(q is not None for q in line):
+                w.add(S.tube("sole", line, 0.0013, 5))
+        for x in (-0.019, 0.019):
+            line = [q for q in (lie(y, x, 0.0002) for y in np.linspace(0.058, 0.122, 12)) if q is not None]
+            if len(line) > 3:
+                w.add(S.tube("sole", line, 0.0009, 5))
+        foot = np.eye(len(w.m.rig.names))[w.m.rig.at["foot" + s]]
+        for q in w.parts[first:]:
+            q["w"] = np.tile(foot, (len(q["p"]), 1))
 
 
 def german_mechanic(w: Work) -> None:
