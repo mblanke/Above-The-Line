@@ -94,3 +94,14 @@ export function creak(rate, n = 0) { const r = dice(801 + n * 29), d = new Float
 // Working the cocking handle, or lifting off one drum and seating the next
 export function handle(rate, times) { const r = dice(907), d = new Float32Array(Math.round(rate * (times.at(-1)[0] + .3))); for (const [at, f, v] of times) clank(d, rate, at, f, v, .014, r); return peak(d); }
 export const COCK = [[.02, 900, .6], [.17, 1300, 1], [.62, 880, .6], [.78, 1350, 1]], DRUM = [[.05, 700, .5], [.4, 520, .9], [1.9, 480, .5], [2.35, 620, 1], [2.6, 950, .6], [3.5, 880, .7], [3.68, 1300, 1]];
+
+// ---------- the list of everything there is to make ----------
+// name: [samples a second, one function for each version of it]. LOW is enough for sounds with no edge to them, and four times quicker to make
+export const RATE = 48000, LOW = 12000;
+const some = (n, f) => Array.from({ length: n }, (_, i) => () => f(i));
+export const LIST = {
+  wind: [RATE, [() => wind(RATE, 3), () => wind(RATE, 8)]], buffet: [LOW, [() => buffet(LOW)]], flap: [RATE, [() => flap(RATE)]], roll: [LOW, [() => roll(LOW)]], flames: [RATE, [() => flames(RATE)]], barrage: [LOW, [() => barrage(LOW)]],
+  ...Object.fromEntries(Object.keys(GUNS).map(g => [g, [RATE, some(4, n => shot(RATE, g, n))]])), crack: [RATE, some(4, n => crack(RATE, n))], shell: [RATE, some(3, n => shell(RATE, n))], fragments: [RATE, [() => fragments(RATE)]], strike: [RATE, some(6, n => strike(RATE, n))], smash: [RATE, [() => smash(RATE, 1)]], wreck: [RATE, [() => smash(RATE, 2)]], backfire: [RATE, [() => backfire(RATE)]], creak: [RATE, some(4, n => creak(RATE, n))],
+  cock: [RATE, [() => handle(RATE, COCK)]], drum: [RATE, [() => handle(RATE, DRUM)]], jam: [RATE, [() => handle(RATE, [[.01, 1100, 1], [.05, 640, .6]])]],
+  ...Object.fromEntries(Object.keys(ENGINES).map(k => ['engine ' + k, [RATE, BANDS.map(rpm => () => engine(RATE, k, rpm))]])),
+};
