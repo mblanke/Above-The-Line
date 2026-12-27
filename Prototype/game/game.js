@@ -17,6 +17,7 @@ import { music } from './music.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
+import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony } from './awards.js';
 import { career } from './office.js';
@@ -118,6 +119,7 @@ const flash = new THREE.PointLight(0xffc36a, 0, 9);
 scene.add(flash);
 let land,
   lines,
+  traffic,
   specs,
   stream = null,
   wounds = null;
@@ -362,6 +364,7 @@ function start(kind, make) {
     sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: 0.25, cloud: 0.55, grey: 0.8 }[d.sky] ?? 0.42, haze: d.haze, grey: d.grey });
   }
   lines.begin(run);
+  traffic.begin(run);
   if (kind !== 'film') Warfront.kites(run.b, Balloon);
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
@@ -370,7 +373,7 @@ function start(kind, make) {
     if (kind !== 'film') stand(me);
   }
   if (run.home && run.way) lineUp();
-  if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
+  if (kind !== 'film') tape = kind === 'menu' ? null : Object.assign(new Tape(run), { hour: traffic.late });
   if (run.late) {
     const more = run.def.foes.map(([type]) => body({ type, livery: '' }));
     for (const m of more) {
@@ -751,12 +754,17 @@ function tick(dt) {
     me.landed = me.crashed = true;
     me.cause ||= me.hp.engine < 0.5 ? 'Engine gone, landed in a field' : 'Landed in a field';
   }
+  if (mode !== 'menu') run.b.events.push(...traffic.shoot(run.b.guns.list, film));
   const news = run.b.take();
   if (!film && tape) {
     tape.note(news);
     tape.step();
   }
   for (const e of news) {
+    if (e.kind === 'struck') {
+      if (e.by === me && !film) traffic.tell(e, say);
+      continue;
+    }
     lines.event(e);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
@@ -937,6 +945,7 @@ function effects(dt) {
   shadeAll();
   fx.update(dt, cam);
   lines.update(dt, cam, air.wind, stream.stats.made);
+  traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
     const p = P3(a.pos);
     if (!a.crashed) {
@@ -2302,6 +2311,7 @@ sky.casters = () => land.tall();
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
+traffic = new Columns(scene, lines.smoke, sunDir, touch);
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
     lines.hush = 0.14;
@@ -2597,7 +2607,10 @@ async function look({
   cam.updateProjectionMatrix();
   if (date) lines.begin({ def: { date } });
   air.wind = [0, 5];
-  lines.warm(secs, cam, air.wind);
+  lines.warm(secs, cam, air.wind, dt => {
+    traffic.late += dt;
+    traffic.update(dt, cam, stream.stats.made);
+  });
   sun.target.position.copy(P3(me.pos));
   sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60);
   for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++);
@@ -2607,6 +2620,9 @@ async function look({
 }
 window.atl = {
   look,
+  get traffic() {
+    return traffic;
+  },
   get lines() {
     return lines;
   },
