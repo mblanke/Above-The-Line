@@ -19,6 +19,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
+| `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
+| `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
+| `game/warfront.js` | Draws all that, with gun pits, men, wagons, winches and parachutes. Sources: `docs/front.md` |
+| `game/veil.js` | Keeps far clouds from showing through smoke |
 | `game/fx.js` | Fire, smoke, crashes, shell bursts |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
@@ -28,7 +32,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
-| `game/land.js` | Paints it; towns, woods, pit heaps |
+| `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
+| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
+| `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
+| `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `game/game.js` | Controls, cameras, sound, what the menus do |
@@ -37,6 +44,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/map.js` | The briefing map, drawn from the game's own ground |
 | `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
+| `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (about 10 minutes) |

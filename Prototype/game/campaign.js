@@ -96,7 +96,7 @@ export class Mission {
     else if (T > 900) this.finish();
   }
   finish() {
-    const { b, me, def } = this, wards = this.wards, safe = wards.filter(w => !w.out).length, mine = b.planes.filter(p => p.side === this.foe && p.out && p.creditTo === me), fire = b.balloons.filter(q => q.by === me);
+    const { b, me, def } = this, wards = this.wards, safe = wards.filter(w => !w.out).length, mine = b.planes.filter(p => p.side === this.foe && p.out && p.creditTo === me), fire = [...b.balloons, ...b.kites].filter(q => q.by === me);
     const fate = !me.crashed ? 'home' : me.landed || (!me.dead && !me.broken && me.hp.engine < .5 && me.hp.pilot > 0 && me.speed < 50) ? (own(me.pos, this.side) ? 'landed' : 'prisoner') : 'killed';
     const ok = def.job === 'look' ? this.goals.every(g => g.seen) : def.job === 'balloon' ? b.balloons.some(q => q.burning) : def.job === 'escort' ? safe > 0 : def.job === 'intercept' ? this.prey.some(f => f.out) : this.home;
     this.done = { id: def.id, fate, ok: ok && fate !== 'killed' && fate !== 'prisoner', cause: me.cause, claims: [...mine.map(p => ({ what: p.t.name, who: p.pilot, ok: !!p.witness })), ...fire.map(() => ({ what: 'balloon', ok: true }))], lost: this.men.filter(m => b.planes.some(p => p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side)))), others: b.planes.filter(p => p.side === this.foe && p.out && p.creditTo !== me).length, wards: def.wards ? [safe, wards.length] : null, time: b.t, fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds, hits: me.hitsMade };
