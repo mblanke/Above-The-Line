@@ -13,7 +13,8 @@ const POSE = {
   hips: { arms: both(.2, 1.02, .04, [-1, .1, -.5]) }, hips2: { arms: both(.2, 1.02, .04, [-1, .1, -.5]), turn: .14, lean: .05, look: 16 }, wave: { arms: [[-.36, 1.86, .1, -1, -.2, 0, { grip: 'flat' }], null] }, wave2: { arms: [[-.58, 1.72, .12, -1, -.5, 0, { grip: 'flat' }], null], turn: .05 },
   up: { arms: both(.13, 1.84, .38, [-1, -.3, 0], HOLD), hip: [.2, -.14], knee: [.12, .05], lean: .05, look: 0, nod: 18 }, down: { arms: both(.14, 1.02, .5, [-1, -.3, 0], HOLD), hip: [-.4, .4], knee: [.25, .6], lean: .5, turn: .25 },
   work: { arms: [[-.16, 1.24, .42, -1, -.7, 0, HOLD], [.12, 1.18, .44, 1, -.8, 0, {}]], lean: .16, nod: -18 }, work2: { arms: [[-.06, 1.33, .42, -1, -.7, 0, HOLD], [.15, 1.15, .45, 1, -.8, 0, {}]], lean: .2, turn: .08, nod: -20 }, high: { arms: [[-.15, 1.72, .42, -.6, -1, 0, HOLD], [.12, 1.62, .42, .6, -1, 0, {}]], hip: [.1, -.1], nod: 14 }, high2: { arms: [[-.06, 1.78, .4, -.6, -1, 0, HOLD], [.14, 1.6, .42, .6, -1, 0, {}]], hip: [.1, -.1], turn: .08, nod: 18 },
-  kneel: { arms: [[-.14, .95, .5, -1, -.6, 0, HOLD], [.12, .92, .5, 1, -.6, 0, {}]], hip: [-.02, 1.45], knee: [1.6, 1.5], lean: .32, nod: -14 }, kneel2: { arms: [[-.05, 1.04, .5, -1, -.6, 0, HOLD], [.15, .9, .5, 1, -.6, 0, {}]], hip: [-.02, 1.45], knee: [1.6, 1.5], lean: .38, turn: .1, nod: -14 },
+  // knee, toe and the other sole at one height, to the millimetre in all three uniforms; heel: how far the foot behind him is lifted
+  kneel: { arms: [[-.14, 1.09, .5, -1, -.6, 0, HOLD], [.12, 1.06, .5, 1, -.6, 0, {}]], hip: [-.1, 1.652], knee: [1.832, 1.672], heel: 62, lean: .32, nod: -14 }, kneel2: { arms: [[-.05, 1.18, .5, -1, -.6, 0, HOLD], [.15, 1.04, .5, 1, -.6, 0, {}]], hip: [-.1, 1.652], knee: [1.832, 1.672], heel: 62, lean: .38, turn: .1, nod: -14 },
   hold: { arms: [[-.1, 1.28, .5, -1, -.7, 0, HOLD], [.12, 1.28, .5, 1, -.7, 0, HOLD]], hip: [.14, -.12], knee: [.1, 0] }, sit: { arms: both(.13, 1.0, .36, [-1, -.4, -.3]), hip: [1.45, 1.5], knee: [1.4, 1.62], lean: .1 }, sit2: { arms: [[-.13, 1.0, .36, -1, -.4, -.3, {}], [.05, 1.32, .3, 1, -.6, 0, HOLD]], hip: [1.45, 1.5], knee: [1.4, 1.62], turn: .15, look: 15 },
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['walk' + i, walk(i)])),
 };
@@ -23,7 +24,7 @@ const ROOM = 40;
 
 function strike(f, o) {
   f.rest(); f.move.set(0, 0, 0); if (o.lean || o.turn) f.lean((o.lean || 0) * DEG, 0, (o.turn || 0) * DEG); f.solve();
-  if (o.hip) for (const i of [0, 1]) { const L = f.plan.leg[i], S = f.pos[f.id('upperleg01' + '.R.L'.slice(i * 2, i * 2 + 2))], a = L.a.length(), b = L.b.length(), h = o.hip[i], k = o.knee?.[i] || 0, g = h - k, splay = (i ? 1 : -1) * .035; f.leg(i, V(S.x + splay, S.y - a * Math.cos(h) - b * Math.cos(g), S.z + a * Math.sin(h) + b * Math.sin(g)), { knee: V(splay * 3, .001, 1), toe: 8, heel: Math.max(-14, Math.min(85, g < 0 ? -g * DEG * .8 : -g * DEG * .4)) }); }
+  if (o.hip) for (const i of [0, 1]) { const L = f.plan.leg[i], S = f.pos[f.id('upperleg01' + '.R.L'.slice(i * 2, i * 2 + 2))], a = L.a.length(), b = L.b.length(), h = o.hip[i], k = o.knee?.[i] || 0, g = h - k, splay = (i ? 1 : -1) * .035; f.leg(i, V(S.x + splay, S.y - a * Math.cos(h) - b * Math.cos(g), S.z + a * Math.sin(h) + b * Math.sin(g)), { knee: V(splay * 3, .001, 1), toe: 8, heel: !i && o.heel ? o.heel : Math.max(-14, Math.min(85, g < 0 ? -g * DEG * .8 : -g * DEG * .4)) }); }
   (o.arms || []).forEach((t, i) => t && f.arm(i, V(...t.slice(0, 3)), { pole: V(...t.slice(3, 6)), ...t[6] })); if (o.look || o.nod) f.look(o.look || 0, o.nod || 0); f.apply();
 }
 // Two poses in one shape; how far it is from one to the other is given for each copy

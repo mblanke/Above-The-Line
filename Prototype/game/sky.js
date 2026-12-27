@@ -299,7 +299,7 @@ export class Sky {
       t.shadow.map?.dispose();
       t.shadow.map = null;
     }
-    this.mix.uniforms.nooks.value = G.tall ? 1 : 0;
+    this.nooks = !!G.tall;
     this.tallFor = null;
     this.w = 0;
   }
@@ -527,6 +527,8 @@ export class Sky {
     U.light.value = this.A.texture;
     U.clouds.value = now.texture;
     U.small.value.set(1 / this.K.width, 1 / this.K.height);
+    // held close to a coat, each triangle of the cloth would get a shade of its own; the men carry their own shade in the folds
+    this.mix.uniforms.nooks.value = this.nooks && !(this.lens?.sharp < 1) ? 1 : 0;
     this.draw(this.mix, this.B);
     if (this.lens) {
       const l = (this.blur ||= this.pass(LENS, {
