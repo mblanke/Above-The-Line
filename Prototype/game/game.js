@@ -3,9 +3,12 @@ import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js'
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
+import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
-import { dress, skyLight, canvas } from './models.js';
+import { dress, canvas } from './models.js';
 import { Sky } from './sky.js';
+import { Weather, conditions } from './weather.js';
+import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
@@ -18,9 +21,12 @@ import { music } from './music.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
+import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
-import { Ceremony } from './awards.js';
+import { Ceremony, ready } from './awards.js';
+import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
+import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { drawMap } from './map.js';
 import { edition } from './news.js';
@@ -32,6 +38,7 @@ import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { Signals, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
+import { Lockers, PaintShop } from './paintshop.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -74,8 +81,8 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta' },
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
+  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -112,12 +119,13 @@ const toW = (a, v) => {
 const TB = new Float32Array(300 * 6),
   tracers = new THREE.LineSegments(
     new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9 }),
+    new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9, fog: false }),
   );
 tracers.frustumCulled = false;
 tracers.geometry.setAttribute('position', new THREE.BufferAttribute(TB, 3));
 scene.add(tracers);
 const sky = new Sky(renderer, scene, cam, sunDir, sun, fill);
+const wet = new Wet(sky, scene, touch);
 let shake = 0;
 const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
@@ -136,6 +144,8 @@ function lit(a) {
 }
 let land,
   lines,
+  traffic,
+  fields,
   specs,
   stream = null,
   wounds = null;
@@ -144,6 +154,11 @@ const protos = {},
   gas = [];
 // An aircraft in one man's colours: the spec with its paint changed
 function painted(spec, v) {
+  if (v.marking) {
+    const s = structuredClone(spec);
+    Object.assign(s.livery, { marking: v.marking, badge: v.badge && ((...q) => v.badge(spec.slug, ...q)) });
+    return s;
+  }
   const s = structuredClone(spec),
     col = q => ({ ...q, color: q.color ? v.all : q.color });
   Object.assign(s.livery, { fuselage: v.all, tail: v.tail, rudder: v.rudder });
@@ -164,8 +179,25 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS);
-const proto = (k, v = '') => (protos[k + v] ||= build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
+Object.assign(LIVERIES, PAINTS, FRENCH);
+const proto = (k, v = '') =>
+  (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
+// Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
+const locker = new Lockers(opt, () => store.set(opt), renderer, touch),
+  wear = a => {
+    a.issue = a.livery;
+    a.livery = locker.livery(a.type) || a.livery;
+  };
+function scrape() {
+  for (const k of Object.keys(protos)) {
+    const id = /shop[a-z0-9]+$/.exec(k)?.[0];
+    if (!id || !locker.has(id) || (pool[k] || []).some(m => m.used) || k === me?.type + me?.livery) continue;
+    for (const m of pool[k] || []) scene.remove(m.group);
+    protos[k].userData.scrape?.();
+    delete pool[k];
+    delete protos[k];
+  }
+}
 function body(a) {
   const list = (pool[a.type + a.livery] ||= []);
   let m = list.find(x => !x.used);
@@ -187,7 +219,7 @@ const seat = a => {
     a.look3d.ready = true;
     wounds?.prepare(a.look3d);
   }
-  a.look3d.pit.hours = { early: 5.6, noon: 12.2, evening: 18.4 }[run?.def?.hour] ?? 8.5;
+  a.look3d.pit.hours = run?.b?.weather?.now.clock ?? 8.5;
 };
 function clear() {
   for (const l of Object.values(pool))
@@ -226,6 +258,7 @@ class Quick {
     const british = !/^(Albatros|Fokker)/.test(TYPES[mine].name),
       met = {
         nieuport: ['albatros_d3'],
+        nieuport11: ['fokker_e3'],
         camel: ['albatros', 'dr1', 'd7'],
         albatros_d3: ['nieuport'],
         albatros: ['se5a', 'camel'],
@@ -305,7 +338,7 @@ class Free extends Quick {
     this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle;
     const [n, e] = this.home;
     this.way = a.side === 'A' ? Math.PI / 2 : -Math.PI / 2;
-    const at = [n + 125, e - 250 * Math.sin(this.way)];
+    const at = [n + 152, e - 235 * Math.sin(this.way)];
     a.pos = [...at, -ground(...at) - 2];
     a.v = [0, 0, 0];
     a.q = euler(0, 0.2, this.way);
@@ -313,8 +346,8 @@ class Free extends Quick {
     a.speed = 0;
     a.rolling = true;
     a.throttle = 0;
-    a.rpm = 450;
-    this.still = 0;
+    a.rpm = 0;
+    a.boot = { t: 0 };
   }
   get target() {
     return this.home && [this.home[0], this.home[1], -ground(...this.home) - 12];
@@ -322,7 +355,38 @@ class Free extends Quick {
   get order() {
     return this.home && this.me.flown && !this.me.rolling ? 'Your airfield' : '';
   }
+  // The engine is swung by hand and the chocks hold the wheels until you open the throttle. boot: how far that has come, in seconds; the men in airfield.js keep time with it
+  starting(dt) {
+    const a = this.me,
+      b = a.boot,
+      at = [...a.pos],
+      q = [...a.q];
+    b.t += dt;
+    const open = a.throttle > 0.15;
+    if (!b.swung && b.t > (open ? 0.5 : 2.6)) {
+      b.swung = b.t;
+      this.b.events.push({ kind: 'contact!' });
+    }
+    if (b.swung && !b.lit && b.t > b.swung + 0.34) {
+      b.lit = b.t;
+      a.rpm = 300;
+    }
+    if (b.lit && !b.let && open && b.t > b.lit + 0.5) b.let = b.t;
+    if (b.let && b.t > b.let + 0.8) {
+      a.boot = null;
+      return;
+    }
+    this.b.step(dt);
+    a.pos = at;
+    a.q = q;
+    a.v = [0, 0, 0];
+    a.speed = 0;
+    a.attitude();
+    if (!b.lit) a.rpm = b.swung ? 90 : 0;
+    else a.rpm = Math.max(a.rpm, 380);
+  }
   step(dt) {
+    if (this.me.boot && this.me.rolling && !this.me.crashed) return this.starting(dt);
     this.b.step(dt);
     const a = this.me;
     if (a.crashed) {
@@ -361,6 +425,7 @@ function start(kind, make) {
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
+  if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
   me = run.me;
   mode = kind;
@@ -378,10 +443,16 @@ function start(kind, make) {
   paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * 0.7 + me.pos[1] * 0.3);
   {
-    const d = run.def || {};
-    sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: 0.25, cloud: 0.55, grey: 0.8 }[d.sky] ?? 0.42, haze: d.haze, grey: d.grey });
+    const w = kind === 'film' ? conditions(run.def || {}) : (run.b.weather ||= new Weather(run.def || {})).now;
+    sky.weather(w);
+    wet.begin(w, cam);
+    air.rough *= w.rough;
+    if (run.def?.weather && run.def.wind === undefined && kind !== 'film') air.wind = [0, w.wind];
   }
   lines.begin(run);
+  traffic.begin(run);
+  fields.near(me.pos[0], me.pos[1]);
+  fields.begin();
   if (kind !== 'film') Warfront.kites(run.b, Balloon);
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
@@ -394,7 +465,7 @@ function start(kind, make) {
     }
   }
   if (run.home && run.way) lineUp();
-  if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
+  if (kind !== 'film') tape = kind === 'menu' ? null : Object.assign(new Tape(run), { hour: traffic.late });
   signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
   $('flight').hidden = !signals?.leading;
   if (run.late) {
@@ -471,7 +542,16 @@ function stand(a) {
 // The rest of the flight, parked in front of the sheds
 function lineUp() {
   const [n, e] = run.home;
-  for (let i = 0; i < 4; i++) park(me.type, me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12);
+  const line = [0, 1, 2, 3].map(i =>
+    park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12),
+  );
+  for (const [a, b] of [
+    [209, -124],
+    [208, -80],
+  ])
+    park(me.type, me.issue ?? me.livery, [n + a, e + b], Math.PI + 0.1); // and two in the sheds
+  place(me, 0, false);
+  fields.attend(run.home, line, me.boot ? me : null);
 }
 // One empty aircraft standing on the ground, its nose towards psi
 function park(type, livery, at, psi) {
@@ -492,9 +572,10 @@ function park(type, livery, at, psi) {
     speed: 0,
     nz: 1,
     alt: 0,
-    psi: 0,
+    psi,
     phi: 0,
     th: 0,
+    v: [0, 0, 0],
   };
   body(p);
   stand(p);
@@ -782,12 +863,17 @@ function tick(dt) {
     me.landed = me.crashed = true;
     me.cause ||= me.hp.engine < 0.5 ? 'Engine gone, landed in a field' : 'Landed in a field';
   }
+  if (mode !== 'menu') run.b.events.push(...traffic.shoot(run.b.guns.list, film));
   const news = run.b.take();
   if (!film && tape) {
     tape.note(news);
     tape.step();
   }
   for (const e of news) {
+    if (e.kind === 'struck') {
+      if (e.by === me && !film) traffic.tell(e, say);
+      continue;
+    }
     lines.event(e);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
@@ -871,6 +957,7 @@ function tick(dt) {
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'word') say(e.text, e.s ?? 5);
+    else if (e.kind === 'contact!') say('Contact!', 1.2);
     else if (e.kind === 'contact')
       run.story ||
         mode === 'quick' ||
@@ -978,6 +1065,7 @@ function effects(dt) {
   lights.step(dt, cam);
   fx.update(dt, cam);
   lines.update(dt, cam, air.wind, stream.stats.made);
+  traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
     const p = P3(a.pos);
     if (!a.crashed) {
@@ -1036,6 +1124,7 @@ function effects(dt) {
         cool: 14,
       });
   }
+  fields.step(dt, stream.stats.made);
   let n = 0;
   for (const b of run.b.guns.list)
     if (b.tracer && n < 300) {
@@ -1171,8 +1260,7 @@ const proj = new THREE.Vector3(),
   };
 function mark(d, pos, cls, text, edge) {
   proj.copy(P3(pos)).project(cam);
-  const W = $('view').clientWidth,
-    H = $('view').clientHeight,
+  const [W, H] = wide,
     ahead = proj.z < 1;
   let x = ahead ? proj.x : -proj.x,
     y = ahead ? proj.y : -proj.y;
@@ -1373,6 +1461,10 @@ addEventListener('keydown', e => {
   if ((m === 'fly' && !paused) || m === 'film') return;
   const at = document.activeElement;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
+  if (m === 'shop') {
+    if (e.code === 'Escape') leaveShop(menu);
+    return;
+  }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
   if (e.code === 'Escape' && m === 'card') {
     document.querySelector('.card:not([hidden]) :is(.home, #oback)')?.click();
@@ -1423,6 +1515,10 @@ function drawMenu() {
   office.stop();
   office.drawStart();
   pages?.words();
+  set(
+    $('say-paint'),
+    `${document.querySelector('#mine input:checked')?.nextElementSibling.textContent || ''}, ${locker.livery(opt.mine) ? 'your colours' : 'as issued'}`,
+  );
 }
 const TAG = {
   documented: 'Documented: this happened',
@@ -1498,22 +1594,13 @@ function brief() {
   $('fly').focus();
 }
 $('fly').onclick = () => (war.rank >= 2 ? office.office() : takeOff(null));
+const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = camp().missions[war.day];
   start(
     'mission',
-    () =>
-      new Mission(
-        d,
-        Math.random,
-        war.lost,
-        war.rank >= 2,
-        opt.foes === 'easy' ? 0.55 : 1,
-        camp(),
-        camp().id === 'jasta' ? 'me_' + opt.mark : '',
-        plan,
-      ),
+    () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
   );
   say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
 };
@@ -1558,7 +1645,7 @@ function finish() {
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
-  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().side), day: war.day, result: r, shot: null });
+  Object.assign(press, { on: !!edition(camp().missions, war.day, camp().paper || camp().side), day: war.day, result: r, shot: null });
   if (press.on && !r.absent)
     try {
       press.shot = photograph(r.claims);
@@ -1677,6 +1764,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
             : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
         );
       });
+  fields.near(...at);
+  fields.begin();
   party = { list, then, trial, i };
   paused = false;
   mode = 'award';
@@ -1690,7 +1779,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   music.scene(null, false, 0.8);
   music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)];
-  set($('awhen'), `${theirs ? 'La Brayelle' : 'Filescamp Farm'}${trial ? '' : ', evening of ' + day.date}`);
+  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial ? '' : ', evening of ' + day.date}`);
   set($('aname'), a.name);
   set(
     $('awhy'),
@@ -1703,28 +1792,47 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     $('anext'),
     trial
       ? 'A look ahead: you have not been given this. ' +
-          (/^(role|command)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
+          (/^(role|command|galon)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.')
       : onward(s, a, C),
   );
   $('anext').hidden = !$('anext').textContent;
   $('aprev').hidden = !trial || i === 0;
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
-  setTimeout(() => {
-    if (!party || party.list !== list || party.i !== i) return;
-    clear();
-    land.focus(at[0], at[1]);
-    sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
-    shown = new Ceremony(
-      { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
-      { at, award: a, theirs, before, mine: { type: rideNow(C), livery: theirs ? 'me_' + opt.mark : '' }, lead: theirs ? 'baron' : '' },
-    );
-    shown.settled = 0;
-    shown.step(0);
-    sky.warm();
-    last = performance.now();
-    $('ago').focus({ preventScroll: true });
-  }, 60);
+  ready(theirs, C.id === 'lafayette')
+    .then(() => new Promise(r => setTimeout(r, 60)))
+    .then(() => {
+      if (!party || party.list !== list || party.i !== i) return;
+      clear();
+      land.focus(at[0], at[1]);
+      sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
+      const S = new Ceremony(
+        { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
+        {
+          at,
+          award: a,
+          theirs,
+          french: C.id === 'lafayette',
+          before,
+          mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
+          lead: theirs ? 'baron' : C.livery?.Lufbery || '',
+        },
+      );
+      S.settled = 0;
+      S.step(0);
+      // the coarse ground of the first moments lies up to 20 cm too high: the men would stand in it without feet
+      const fine = stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000);
+      return Promise.all([sky.warmLater(), fine]).then(() => {
+        if (!party || party.list !== list || party.i !== i || shown) return S.close();
+        shown = S;
+        last = performance.now();
+        $('ago').focus({ preventScroll: true });
+      });
+    })
+    .catch(e => {
+      console.error(e);
+      if (party?.list === list && party.i === i) onAward();
+    });
 }
 const onAward = () => {
   if (!party) return;
@@ -1748,6 +1856,77 @@ $('honours').onclick = () => {
   const C = camp();
   honour([...C.steps, ...C.medals], menu, { trial: true });
 };
+// ---------- the paint shop ----------
+let shop = null;
+const leaveShop = then => {
+  shop?.close();
+  shop = null;
+  sky.drift.set(0, 0);
+  scrape();
+  then();
+};
+function openShop(type = opt.mine) {
+  const field = /^(Albatros|Fokker)/.test(TYPES[type].name) ? FIELDS.brayelle : FIELDS.filescamp,
+    at = [field[0] + 172, field[1] - 70];
+  paused = false;
+  mode = 'shop';
+  for (const c of document.querySelectorAll('.card')) c.hidden = true;
+  $('film').hidden = true;
+  if (sound.ctx) sound.tick(me, true);
+  clear();
+  run = { b: new Battle(), me };
+  land.focus(at[0], at[1]);
+  sky.weather({ hour: 'morning', cover: 0.34, haze: 1.1 });
+  // The sky over Filescamp, wherever the shop is, and it stands still: no cloud comes between the sun and the paint
+  sky.drift.set(FIELDS.filescamp[1] - field[1], field[0] - FIELDS.filescamp[0]);
+  document.body.dataset.mode = 'shop';
+  const names = [...document.querySelectorAll('#mine input')].map(i => [i.value, i.nextElementSibling.textContent]);
+  shop = new PaintShop(
+    {
+      cam,
+      sun,
+      sunDir,
+      ground,
+      view: $('view'),
+      locker,
+      names,
+      spec: k => specs[k],
+      /* turned so that the morning sun falls on the side you see first, with the sheds behind */ shape: (k, livery) => {
+        const p = park(k, livery, at, 1.85);
+        for (const o of p.look3d.crew || []) o.visible = false;
+        return p;
+      },
+      away: p => {
+        p.look3d.used = false;
+        p.look3d.group.visible = false;
+        scrape();
+      },
+      leave: () => leaveShop(menu),
+      fly: k => {
+        opt.mine = k;
+        store.set(opt);
+        for (const i of document.querySelectorAll('#mine input')) i.checked = i.value === k;
+        leaveShop(() => $('free').click());
+      },
+    },
+    $('shop'),
+    type,
+  );
+  shop.step(1);
+  sky.warm();
+  sky.fresh = 1;
+  last = performance.now();
+  $('shoptype').focus({ preventScroll: true });
+}
+function shopFrame(dt) {
+  shop.step(dt);
+  stream.update(-cam.position.z, cam.position.x, cam.position.y);
+  land.refit(stream.stats.made, 4);
+  fx.glow = 0;
+  effects(dt);
+  sky.render();
+}
+$('paint').onclick = () => locker.ready.then(() => openShop());
 function awardFrame(dt) {
   if (!shown) return;
   const S = shown,
@@ -1756,6 +1935,7 @@ function awardFrame(dt) {
   if (S.settled < 8) {
     S.settled++;
     dt = 0;
+    S.rehearse(S.settled); // each view once while the screen is still black, so that no cut stumbles later
   } else if (S.settled === 8) {
     S.settled++;
     $('afade').classList.remove('on');
@@ -1967,7 +2147,7 @@ function news() {
     !drawPaper(document.querySelector('.press'), {
       missions: C.missions,
       day: press.day,
-      side: C.side,
+      side: C.paper || C.side,
       result: press.result,
       war,
       photo: press.shot?.photo,
@@ -2080,10 +2260,12 @@ async function rate(frames = 90, only = null) {
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
 let ui = 1; // how much larger the words are on a big screen
+let wide = [1, 1]; // the picture's size on the page, kept here because asking the page for it between markers makes it lay itself out again each time
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
+  wide = [w, h];
   ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
   document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
@@ -2334,6 +2516,7 @@ function frame(now) {
   last = now;
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
+  if (mode === 'shop') return shop && shopFrame(dt);
   if (paused || document.body.dataset.mode === 'card') return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate : 0) : dt;
@@ -2362,14 +2545,32 @@ function frame(now) {
   flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
   sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
-  sky.drift.x -= now3 * 6;
+  if (run.b.weather) sky.drift.set(...run.b.weather.drift);
+  else sky.drift.x = -6 * run.b.t;
+  wet.step(
+    now3,
+    cam,
+    air.wind,
+    renderer.domElement.height,
+    view === 0 && mode !== 'menu' && !me.crashed,
+    me.speed,
+    run.b.weather?.bolt,
+    run.b.t,
+  );
+  if (mode !== 'menu' && mode !== 'film' && !me.crashed) {
+    if (me.ice > 0.2 && !seen.ice) say('Ice on the wings. She is heavy. Go lower, into warmer air.', 5);
+    if (me.cough > 0 && !seen.cough) say('Rain in the magneto. Nurse her, she will pick up.', 4);
+    if (me.ice > 0.2) seen.ice = true;
+    if (me.cough > 0) seen.cough = true;
+  }
+  wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
     const watching = view === 2 || me.crashed,
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
-    const all = run.b.planes
+    const all = [...run.b.planes, ...fields.engines()]
       .filter(p => p !== me && !p.crashed)
       .map(p => {
         const q = P3(p.pos),
@@ -2423,23 +2624,42 @@ function frame(now) {
       fetch(f)
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null),
-    [a, b] = await Promise.all([get('planes.json'), get('houses.json')]);
+    [a, b] = await Promise.all([
+      get('planes.json'),
+      get('houses.json'),
+      loadMen(FLYERS, [], [1, 2]).catch(e => console.warn('The airmen did not load', e)),
+    ]);
   specs = a;
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
 }
-dress.light = skyLight(renderer, sunDir);
+dress.light = sky.mirror();
+menLight.env = dress.light;
 sky.grade(opt.detail);
-sky.casters = () => land.tall();
+sky.casters = () => fields.casters(land.tall());
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
+traffic = new Columns(scene, lines.smoke, sunDir, touch);
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
     lines.hush = 0.14;
     sound.shell(d * 1.3 + 60, gv.set(x, y, z).sub(cam.position).normalize().dot(camRight));
   }
 };
+fields = new Airfields({
+  scene,
+  cam,
+  fx,
+  ground,
+  wind: () => air.wind,
+  env: dress.light,
+  sun: () => sunDir,
+  lamp: sun.target.position,
+  spec: t => specs[t],
+  place: (p, dt) => place(p, dt, false),
+  low: opt.detail === '4' || touch,
+});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
@@ -2448,6 +2668,19 @@ menu();
 tellCard();
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
+// While the menu shows, the aircraft you are likely to take next is built, cockpit and all, and the graphics card gets its programs. Otherwise the first fight starts with a stop
+for (const [i, type] of [...new Set([opt.mine, rideNow(camp())])].entries())
+  setTimeout(
+    () => {
+      if (mode !== 'menu') return;
+      const a = { type, livery: '' },
+        m = body(a);
+      seat(a);
+      m.used = m.group.visible = false;
+      sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
+    },
+    1500 + i * 1200,
+  );
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
@@ -2695,6 +2928,7 @@ async function look({
   livery = '',
   turn = 90,
   bank = 0,
+  drops = 0,
 }) {
   start('free', () => new Free(type, true));
   paused = true;
@@ -2703,7 +2937,7 @@ async function look({
     me.livery = livery;
     body(me);
   }
-  sky.weather(weather);
+  wet.begin(sky.weather(weather), cam);
   land.focus(at[0], at[1]);
   const b = (bearing * Math.PI) / 180,
     q = (pitch * Math.PI) / 180,
@@ -2726,20 +2960,41 @@ async function look({
   cam.updateProjectionMatrix();
   if (date) lines.begin({ def: { date } });
   air.wind = [0, 5];
-  lines.warm(secs, cam, air.wind);
+  lines.warm(secs, cam, air.wind, dt => {
+    traffic.late += dt;
+    traffic.update(dt, cam, stream.stats.made);
+  });
   sun.target.position.copy(P3(me.pos));
   sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60);
   for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++);
   sky.fresh = 1;
+  {
+    const v = near ? 42 / 60 : 0.02;
+    wet.eye.copy(cam.position).sub(new THREE.Vector3(d[1], -d[2], -d[0]).multiplyScalar(v));
+    wet.step(1 / 60, cam, [0, sky.W.wind], renderer.domElement.height, false, 42, null, 0);
+    wet.drops = wet.glass.uniforms.much.value = drops;
+  }
   for (let i = 0; i < 12; i++) sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
 window.atl = {
+  openShop,
+  shopFrame,
+  get shop() {
+    return shop;
+  },
+  locker,
   look,
   desk,
   built: plan => go('quick', () => new Fight(plan)),
+  get traffic() {
+    return traffic;
+  },
   get lines() {
     return lines;
+  },
+  get fields() {
+    return fields;
   },
   honour,
   camp,

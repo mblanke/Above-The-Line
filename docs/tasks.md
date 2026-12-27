@@ -25,9 +25,11 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 - [x] **15. A longer career, with command**: April 1917 to 1918 on both sides, 23 more missions, and a third promotion that gives you the squadron. `docs/career.md`, tested by `test/command.test.mjs`, `test/campaign.test.mjs` and `test/command-flow.cjs`.
 
+- [x] **16. Escadrille Lafayette** (27 December): third campaign, 19 missions, five new aircraft. `docs/lafayette.md`, tested by `test/lafayette.test.mjs` and `test/campaign.test.mjs`. Nobody has flown it by hand yet.
 - [x] **Flying school** (27 December): nine lessons from the controls to a first fight, with an instructor who reacts to how you fly. `Prototype/game/school.js`, tested by `test/school.test.mjs` and `test/school.cjs`. Flown by a stand-in pupil only. Pass marks and the wording of the flying advice are ours; quotations carry their source.
 - [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
 - [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. The look was redone the same day (`scraps.js`, `scars.js`, new fire and smoke in `fx.js`, wings that bend and wrecks that crush in `wounds.js`); the new look has not yet been measured on the RTX 4090.
+- [x] **Paint shop** (27 December): `Prototype/game/paintshop.js`, tested by `test/paint.test.mjs` and `test/paintshop.cjs`. Your paint is worn in the campaign, Quick fight and free flight, not in the Famous fights. No sourced scheme was found for the Nieuport 17 or the S.E.5a, so theirs are invented. Not yet measured on the RTX 4090.
 
 
 ## Only Marc-Andre can answer
