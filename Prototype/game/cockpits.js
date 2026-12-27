@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash } from './country.js';
+import { PANEL } from './wet.js';
 
 // ---------- what was fitted ----------
 // tag: documented (a period report lists the fit), reconstructed (a secondary account, or a sister aircraft), generated (typical of its air force).
@@ -86,7 +87,11 @@ function dialFace(d) {
 function planks(hex) { const c = new THREE.Color(hex), css = k => `rgb(${[c.r, c.g, c.b].map(v => Math.round(Math.min(1, Math.pow(v, 1 / 2.2) * k) * 255))})`; return paint(1024, 512, (g, w, h) => { const b = g.createLinearGradient(0, 0, 0, h); b.addColorStop(0, css(1.12)); b.addColorStop(1, css(.72)); g.fillStyle = b; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { const y = hash(i, 1) * h; g.strokeStyle = `rgba(${hash(i, 2) < .6 ? '30,13,4' : '205,140,84'},${.05 + hash(i, 3) * .15})`; g.lineWidth = .5 + hash(i, 4) * 2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .33, y + hash(i, 5) * 22 - 11, w * .66, y + hash(i, 6) * 22 - 11, w, y + hash(i, 7) * 12 - 6); g.stroke(); } }); }
 
 // ---------- building ----------
-const std = (color, rough, metal, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+// Dials and lamps carry a little light of their own so that they read in the shade of the wing. At night the eye is wide open and needs far less of it
+const std = (color, rough, metal, extra = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra }); let own = m.emissiveIntensity;
+  if (extra.emissive) Object.defineProperty(m, 'emissiveIntensity', { get: () => own * PANEL.light, set: v => { own = v; }, enumerable: true }); return m;
+};
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), tidy = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; };
 const bar = (a, b, r, n = 8) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())); return g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); };
 const tubeOf = (pts, r, n = 20) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, 8), box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), ball = (r, x, y, z) => new THREE.SphereGeometry(r, 14, 10).translate(x, y, z), drumOf = (r, h, x, y, z, n = 20) => new THREE.CylinderGeometry(r, r, h, n).rotateX(Math.PI / 2).translate(x, y, z);

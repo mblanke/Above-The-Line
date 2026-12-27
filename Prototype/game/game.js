@@ -5,8 +5,10 @@ import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
-import { dress, skyLight, canvas } from './models.js';
+import { dress, canvas } from './models.js';
 import { Sky } from './sky.js';
+import { Weather, conditions } from './weather.js';
+import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
@@ -116,12 +118,13 @@ const toW = (a, v) => {
 const TB = new Float32Array(300 * 6),
   tracers = new THREE.LineSegments(
     new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9 }),
+    new THREE.LineBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.9, fog: false }),
   );
 tracers.frustumCulled = false;
 tracers.geometry.setAttribute('position', new THREE.BufferAttribute(TB, 3));
 scene.add(tracers);
 const sky = new Sky(renderer, scene, cam, sunDir, sun, fill);
+const wet = new Wet(sky, scene, touch);
 let shake = 0;
 const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
@@ -214,7 +217,7 @@ const seat = a => {
     a.look3d.ready = true;
     wounds?.prepare(a.look3d);
   }
-  a.look3d.pit.hours = { early: 5.6, noon: 12.2, evening: 18.4 }[run?.def?.hour] ?? 8.5;
+  a.look3d.pit.hours = run?.b?.weather?.now.clock ?? 8.5;
 };
 function clear() {
   for (const l of Object.values(pool))
@@ -407,8 +410,11 @@ function start(kind, make) {
   paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * 0.7 + me.pos[1] * 0.3);
   {
-    const d = run.def || {};
-    sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: 0.25, cloud: 0.55, grey: 0.8 }[d.sky] ?? 0.42, haze: d.haze, grey: d.grey });
+    const w = kind === 'film' ? conditions(run.def || {}) : (run.b.weather ||= new Weather(run.def || {})).now;
+    sky.weather(w);
+    wet.begin(w, cam);
+    air.rough *= w.rough;
+    if (run.def?.weather && run.def.wind === undefined && kind !== 'film') air.wind = [0, w.wind];
   }
   lines.begin(run);
   traffic.begin(run);
@@ -2487,7 +2493,25 @@ function frame(now) {
   flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
   sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
-  sky.drift.x -= now3 * 6;
+  if (run.b.weather) sky.drift.set(...run.b.weather.drift);
+  else sky.drift.x = -6 * run.b.t;
+  wet.step(
+    now3,
+    cam,
+    air.wind,
+    renderer.domElement.height,
+    view === 0 && mode !== 'menu' && !me.crashed,
+    me.speed,
+    run.b.weather?.bolt,
+    run.b.t,
+  );
+  if (mode !== 'menu' && mode !== 'film' && !me.crashed) {
+    if (me.ice > 0.2 && !seen.ice) say('Ice on the wings. She is heavy. Go lower, into warmer air.', 5);
+    if (me.cough > 0 && !seen.cough) say('Rain in the magneto. Nurse her, she will pick up.', 4);
+    if (me.ice > 0.2) seen.ice = true;
+    if (me.cough > 0) seen.cough = true;
+  }
+  wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
     const watching = view === 2 || me.crashed,
@@ -2557,7 +2581,7 @@ function frame(now) {
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
 }
-dress.light = skyLight(renderer, sunDir);
+dress.light = sky.mirror();
 menLight.env = dress.light;
 sky.grade(opt.detail);
 sky.casters = () => land.tall();
@@ -2826,6 +2850,7 @@ async function look({
   livery = '',
   turn = 90,
   bank = 0,
+  drops = 0,
 }) {
   start('free', () => new Free(type, true));
   paused = true;
@@ -2834,7 +2859,7 @@ async function look({
     me.livery = livery;
     body(me);
   }
-  sky.weather(weather);
+  wet.begin(sky.weather(weather), cam);
   land.focus(at[0], at[1]);
   const b = (bearing * Math.PI) / 180,
     q = (pitch * Math.PI) / 180,
@@ -2865,6 +2890,12 @@ async function look({
   sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60);
   for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++);
   sky.fresh = 1;
+  {
+    const v = near ? 42 / 60 : 0.02;
+    wet.eye.copy(cam.position).sub(new THREE.Vector3(d[1], -d[2], -d[0]).multiplyScalar(v));
+    wet.step(1 / 60, cam, [0, sky.W.wind], renderer.domElement.height, false, 42, null, 0);
+    wet.drops = wet.glass.uniforms.much.value = drops;
+  }
   for (let i = 0; i < 12; i++) sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
