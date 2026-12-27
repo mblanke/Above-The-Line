@@ -13,6 +13,27 @@ Run `node test/handling.mjs` in `Prototype/` to print these again, or add types 
 - **Rough air**, strongest near the ground. In a Nieuport at 350 m it rocks the wings through about 7 degrees and shifts the load by about a quarter of a g. Strengthened later that day, with the shake before the stall, because neither showed in the picture at 4K.
 - **Letting go in Assisted really recovers** (27 December). On the keys the stick eases back to the middle, and that last bit of movement used to cancel the recovery: a Nieuport 17 lost 618 m and was still in a steep dive. Now 6 types, both ways, with the keys held for 6 different times, came out in 72 to 240 m. 184 mission flights with the same seeds ended exactly as before. Test: `test/sim.test.mjs`.
 
+## Forgiving, for the player only (27 December, evening)
+Marc-Andre, after a first flight on the new handling: "i couldn't recover from a little stress... that's a little too accurate and unforgiving". A real pilot feels load and speed through the stick and stops in time. A key tells you nothing. So `forgive` (set for the player in `Battle.add`, code at the end of `handling.js`) feels it for you. Computer pilots fly as before.
+
+- **Pulling**: the stick gives at most about three quarters of the load that would break the wings, less when already fast. With the ground coming up it goes to nearly all of it: pulled out of a 45 degree dive at 200 km/h with the key held, 26 to 35 m is enough, and 52 to 75 m with the wings shot to pieces.
+- **Diving**: the push fades out near 60 degrees down. When the dive gets too fast the engine eases back and the nose comes up by itself.
+- **Letting go**: after half a second hands off in a spin, a steep dive or on her back, she flies herself back to level, in Full control too. Touching the stick in Full control takes over again.
+- **Wings** give for 0.7 s of overload before they break, unless it is half as much again as they can carry. Shot-up wings are still weaker, and gunfire can still take them off.
+
+| | Before | Now |
+|---|---|---|
+| Ten keyboard mistakes, 7 types, sound and damaged wings, both settings: broken, still spinning or still diving at the end | 197 of 280 | 0 of 280 |
+| Hands off after 5 s of full dive, Assisted | all 7 types broke | 53 to 215 m lost |
+| Hands off in a spin, Assisted | 62 to 151 m lost | the same |
+| Hands off in a spin, Full control | 6 of 7 types broke | 95 to 141 m lost |
+
+Difficulty, old handling against new, same seeds: a stand-in pilot won 721 and 692 of 1,040 mission flights (all 65 missions, 16 each; the difference could be chance, and it already flies with a careful hand); a pupil on the keys won 39 and 41 of 48 of the flying school's fights.
+
+Found on the way: limiting how fast the nose may come up, and not only the load, halved the wins in the two hardest missions, because a snatched shot came too late. So the limit is loose until the load has built up.
+
+All limits are choices for play, not history. Test: "forgiving" in `test/sim.test.mjs`.
+
 ## Measured at 1,200 m in the game
 
 | Type | Stall | Full circle, left / right | To 60 degrees of bank, left / right | Spin, left / right |

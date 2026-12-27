@@ -130,3 +130,26 @@ test('assisted: letting go of the keys in a spin brings it out, although the sti
     for (let t = 0; t < held; t += DT) go(1, side); const h = a.alt; for (let t = 0; t < 12; t += DT) go(0, 0); assert.ok(!a.broken && !a.spin && Math.abs(a.phi) < .3 && a.th > -.25 && h - a.alt < 350, `${type} ${side} ${held}: ${(h - a.alt).toFixed(0)} m, bank ${a.phi.toFixed(2)}, nose ${a.th.toFixed(2)}`);
   }
 });
+
+test('forgiving: the usual mistakes on the keys never break the player\'s wings, and letting go ends right way up and out of the dive', () => {
+  const pull = (t, from, to) => (t > from && t < to ? 1 : 0), dive = (t, to) => (t < to ? -1 : 0);
+  // seconds since the start to the keys held: roll, pitch, pedals
+  const slips = {
+    'pulls as hard as it goes': t => [0, pull(t, 0, 6), 0],
+    'dives and hauls out': t => [0, dive(t, 9) + pull(t, 9, 14), 0],
+    'dives and never stops': t => [0, dive(t, 24), 0],
+    'rolls while hauling out': t => [t > 5 && t < 10 ? (t % 2 < 1 ? 1 : -1) : 0, dive(t, 5) + pull(t, 5, 10), 0],
+    'rolls over and pulls': t => [t < 2 ? 1 : 0, pull(t, 2, 9), 0],
+    'spins and lets go': t => [0, pull(t, 4, 11), t > 4 && t < 11 ? 1 : 0],
+    'spins and hangs on': t => [0, pull(t, 4, 20), t > 4 && t < 11 ? 1 : 0],
+  };
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'spad', 'dr1', 'se5a', 'd7']) for (const assist of [true, false]) for (const [what, keys] of Object.entries(slips)) {
+    const a = new Aircraft(type, [0, 0, -2500], 0, 155), k = new KeyStick(), s = [0, 0]; a.assist = assist; a.forgive = true;
+    for (let t = 0; t < 36; t += DT) {
+      const [x, y, z] = keys(t), h = k.step(x, y, a, null, DT, assist), r = DT * 14; if (what.startsWith('spins')) a.throttle = t < 7 ? 0 : 1;
+      s[0] += (h[0] - s[0]) * r; s[1] += (h[1] - s[1]) * r; a.stick.roll = s[0]; a.stick.pitch = s[1]; a.stick.yaw += (z - a.stick.yaw) * DT * 6; a.step(DT);
+      assert.ok(!a.broken, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: ${a.cause} at ${t.toFixed(1)} s`);
+    }
+    assert.ok(!a.spin && Math.abs(a.th) < .5 && Math.abs(a.phi) < 1.2, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: ends ${(a.th / D).toFixed(0)} degrees up, ${(a.phi / D).toFixed(0)} of bank`);
+  }
+});

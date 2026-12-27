@@ -3,7 +3,7 @@
 // Camel, Nieuport 17 and Albatros D.III performance mirrors Data/aircraft. Albatros D.V, two-seaters, handling and every
 // structural limit are ESTIMATES.
 
-import { DEEP, buffet, bumps, look, rig, spinning, wash, wings } from './handling.js';
+import { DEEP, buffet, bumps, look, rig, easing, hand, lost, spare, spinning, steady, wash, wings } from './handling.js';
 
 export const G = 9.80665;
 export const air = { wind: [0, 0], rough: 0 }; // metres a second, north and east; everything airborne drifts with it
@@ -687,6 +687,8 @@ export class Aircraft {
     this.dry = false;
     this.trim = 0;
     this.assist = true;
+    this.forgive = false;
+    this.rest = this.worn = 0;
     this.trigger = false;
     this.rounds = this.t.rounds;
     this.drums = this.t.drums || 0;
@@ -750,10 +752,18 @@ export class Aircraft {
       f.r = 0.1;
       return;
     }
-    if (!this.assist) {
+    // the player has let go of everything: count it, and if she is spinning, on her back or pointing steeply down, bring her back to level
+    if (this.forgive) {
+      this.rest = Math.max(Math.abs(s.pitch), Math.abs(s.roll), Math.abs(s.yaw)) < 0.05 ? this.rest + dt : 0;
+      if (!this.rolling && !this.falling && lost(this)) {
+        this.settle();
+        this.falling = true;
+      } else if (!this.assist && this.falling && !this.rest) this.falling = false;
+    }
+    if (!this.assist && !(this.forgive && this.falling)) {
       const g = rig(t);
-      f.e = clamp(g.e - s.pitch);
-      f.a = clamp(g.a + s.roll);
+      f.e = clamp(g.e - (this.forgive ? hand(this, s.pitch) : s.pitch));
+      f.a = clamp(g.a + s.roll + (this.forgive ? steady(this, s.roll) : 0));
       f.r = -s.yaw;
     } else {
       const kick = s.pitch > 0.9 && Math.abs(s.yaw) > 0.8,
@@ -779,11 +789,12 @@ export class Aircraft {
           level = clamp(-this.phi * 1.5, -1, 1);
           q =
             Math.abs(this.phi) < 1 || this.th < -0.95
-              ? clamp(-this.th * 1.6, 0.1, Math.min(t.qMax, (2.4 * G) / this.speed)) * Math.max(0, soft)
+              ? clamp(-this.th * 1.6, this.th > 0.05 ? -0.4 : 0.1, Math.min(t.qMax, (2.4 * G) / this.speed)) * Math.max(0, soft)
               : 0;
         }
       }
       if (q > 0) q *= gGuard;
+      if (this.forgive && !kick) q = spare(this, q);
       const e = q - this.w[1];
       this.trim = clamp(this.trim + e * 2.5 * dt, -0.9, 0.9);
       f.e = clamp(-(1.6 * e + this.trim));
@@ -865,7 +876,7 @@ export class Aircraft {
         this.rpm *
         (1.24 * sig - 0.24) *
         this.hp.engine *
-        (t.idle + (1 - t.idle) * this.throttle) *
+        (t.idle + (1 - t.idle) * this.throttle * easing(this)) *
         (this.dead ? 0.3 : 1) *
         (this.dry ? 0 : 1) *
         (this.choke ?? 1)); // choke: ice in the carburettor or a wet magneto (weather.js)
@@ -924,7 +935,9 @@ export class Aircraft {
     const roll = 1 + (0.12 * Math.abs(this.w[0])) / t.pMax,
       fast = (this.speed * 3.6) / t.vne;
     this.stress = Math.max(over * roll, fast * fast * 0.98 * (1 + 0.1 * Math.max(0, this.nz - 1)));
-    if (!this.broken && this.stress > 1)
+    // wood and wire give a little first. For the player it takes a moment of overload, or a great deal of it at once
+    this.worn = this.stress > 1 ? this.worn + dt : Math.max(0, this.worn - dt * 0.5);
+    if (!this.broken && this.stress > 1 && (!this.forgive || this.worn > 0.7 || this.stress > 1.45))
       this.snap(
         Math.sign(this.lean) || (this.w[0] > 0 ? 1 : -1),
         fast <= over
