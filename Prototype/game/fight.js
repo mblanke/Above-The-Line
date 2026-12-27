@@ -63,6 +63,8 @@ const lift = p => rise(p) * ({ above: .5, below: -.5, hunt: .25, hunted: -.25 }[
 // Where the fight begins, seen from an unbroken layer of cloud, if there is one that day. The heights in the sentence are above the sea, in round figures
 export const skyOf = p => ({ ...row(HOURS, p.hour)[3], ...row(WEATHERS, p.weather)[3] });
 const layer = p => { const now = conditions(skyOf(p)), h = Math.max(0, ground(...town(p.place))) + Math.max(+p.height + lift(p), 250 + Math.max(0, lift(p) * 2)), solid = now.cover > 1, say = m => (Math.round(m / 10) * 10).toLocaleString('en-GB'); return { now, in: solid && h > now.foot && h < now.top, over: solid && h >= now.top, foot: say(now.foot), top: say(now.top) }; };
+// Rain and snow fall under the cloud. Someone who has just chosen them wants to see them, so a fight above it comes down to the highest height below
+export const under = p => { if (!/rain|snow|storm/.test(p.weather) || !layer(p).over && !layer(p).in) return p; const h = HEIGHTS.map(q => q[0]).filter(h => { const l = layer({ ...p, height: h }); return !l.over && !l.in; }).pop(); return h ? { ...p, height: h } : p; };
 // Machines whose only gun is the observer's
 export const unarmed = type => !TYPES[type].rounds;
 // These go on with their work and defend themselves; the rest come after you

@@ -149,6 +149,7 @@ export class Airfields {
   // What throws a long shadow: buildings, trees, lorries and the parked aircraft
   list() { this.tall = Object.values(this.made).flatMap(f => [f.big, f.small, ...f.line?.map(q => q.p.look3d.group) || []]); }
   begin() { for (const f of Object.values(this.made)) f.leave(); this.list(); }
+  manned(n, e) { return Promise.all(Object.values(this.made).filter(f => hypot(f.at[0] - n, f.at[1] - e) < 2500).map(f => f.crew.manned())); }
   at(home) { this.near(...home, 10); return Object.values(this.made).find(f => f.at === home || f.at[0] === home[0] && f.at[1] === home[1]); }
   attend(home, planes, me) { this.at(home).attend(planes, me); this.list(); }
   // Engines running on the ground, for the sound

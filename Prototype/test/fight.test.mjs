@@ -32,3 +32,9 @@ test('at night the sides start close, clear of each other, and by moonlight they
 test('the page says when the fight is in the cloud, above it or in the dark, and is right', () => {
   for (const [weather] of WEATHERS) for (const [height] of HEIGHTS) for (const [start] of STARTS) { const p = at('noon', weather, { height, start }), m = new Fight(p, rng(9)), W = m.b.weather.now, h = m.me.alt, w = warnings(p).join(' '); assert.equal(/inside it/.test(w), W.cover > 1 && h > W.foot && h < W.top, `${weather} ${height} ${start}: ${w}`); } assert.match(warnings(at('night', 'clear')).join(), /At night/); assert.match(warnings(at('dark', 'clear')).join(), /look for each other/);
 });
+
+test('choosing rain, snow or a storm brings a fight above the cloud down to where it falls', async () => {
+  const { under, START } = await import('../game/fight.js');
+  for (const weather of ['rain', 'snow', 'storm']) assert.equal(under({ ...START, weather, height: '2500' }).height, '500');
+  assert.equal(under({ ...START, weather: 'cloud', height: '2500' }).height, '2500');
+});

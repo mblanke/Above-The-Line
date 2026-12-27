@@ -442,6 +442,7 @@ async function prepare(line, begin) {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
     begin();
     placeAll();
+    await fields.manned(me.pos[0], me.pos[1]);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
     behind = 2;
@@ -1808,8 +1809,6 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
             : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
         );
       });
-  fields.near(...at);
-  fields.begin();
   party = { list, then, trial, i };
   paused = false;
   mode = 'award';
@@ -1849,6 +1848,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     .then(() => {
       if (!party || party.list !== list || party.i !== i) return;
       clear();
+      fields.near(...at);
+      fields.begin();
       land.focus(at[0], at[1]);
       sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
       const S = new Ceremony(
@@ -1867,7 +1868,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       S.step(0);
       // the coarse ground of the first moments lies up to 20 cm too high: the men would stand in it without feet
       const fine = stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000);
-      return Promise.all([sky.warmLater(), fine]).then(() => {
+      return Promise.all([fields.manned(...at).then(() => sky.warmLater()), fine]).then(() => {
         if (!party || party.list !== list || party.i !== i || shown) return S.close();
         shown = S;
         last = performance.now();

@@ -48,6 +48,8 @@ export class Crew {
     this.sets[[kit, l, clip, w]] = l === 1 ? [one('coat'), one('face')] : [one('coat')];
   }
   finish() { while (here && this.todo.length) this.make(this.todo.shift()); }
+  // Everything now, for when the picture is hidden anyway. On a slow line it does not wait for the men for ever
+  async manned() { await Promise.race([came, new Promise(r => setTimeout(r, 5000))]); this.finish(); }
   draw(dt, cam, ground) {
     if (!here) return; if (this.todo.length) this.make(this.todo.shift()); const all = Object.values(this.sets); for (const s of all) if (s) for (const I of s) I.count = 0; const M = this.M ||= new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(), s = V(), Y = V(0, 1, 0), c = new THREE.Color(), S = this.shade, sun = S?.sun(); let shades = 0; const long = sun && Math.min(6, 1.7 * Math.hypot(sun.x, sun.z) / Math.max(.05, sun.y)), way = sun && Math.atan2(sun.x, sun.z);
     for (const m of this.men) {

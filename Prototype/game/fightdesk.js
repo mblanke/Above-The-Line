@@ -1,5 +1,5 @@
 // The page where you put a fight together. What the choices mean is in fight.js; this only draws them and hands the finished fight over.
-import { FLIGHTS, HEIGHTS, HOURS, MACHINES, MOST, PLACES, SKILLS, STARTS, WAVES, WEATHERS, describe, surprise, tidy, title, total, warnings } from './fight.js';
+import { FLIGHTS, HEIGHTS, HOURS, MACHINES, MOST, PLACES, SKILLS, STARTS, WAVES, WEATHERS, describe, surprise, tidy, title, total, under, warnings } from './fight.js';
 import { TYPES } from './sim.js';
 
 const KEPT = 6, ORDER = Object.keys(MACHINES), GROUPS = [['British and French fighters', t => MACHINES[t].side === 'A' && !TYPES[t].gunner], ['German fighters', t => MACHINES[t].side === 'C' && !TYPES[t].gunner], ['Two-seaters', t => !!TYPES[t].gunner]];
@@ -33,7 +33,7 @@ export function setupDesk({ box, tally, opt, save, fly, specs }) {
     for (const [name, is] of GROUPS) { const g = el('div', 'group'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); out.append(el('p', 'groupname', name)); for (const t of ORDER.filter(is)) { const b = press(null, 'pick-' + t, () => back(t)); b.setAttribute('aria-pressed', t === now); b.append(shape(t), el('b', '', TYPES[t].name), el('small', '', years(t))); g.append(b); } out.append(g); }
     out.append(el('p', 'note', 'All drawn to one scale. The years are when each was in service. Nothing stops you mixing them.')); return out;
   }
-  function terms() { const out = el('div', 'terms'); for (const [k, name, list] of TERMS) { const f = el('fieldset'); f.append(el('legend', '', name), ...choose(list, 'fight-' + k, plan[k], k, v => plan[k] = v)); out.append(f); } return out; }
+  function terms() { const out = el('div', 'terms'); for (const [k, name, list] of TERMS) { const f = el('fieldset'); f.append(el('legend', '', name), ...choose(list, 'fight-' + k, plan[k], k, v => { plan[k] = v; if (k === 'weather') plan = under(plan); })); out.append(f); } return out; }
   function draw() {
     const sides = el('div', 'sides'); sides.append(side('ours', 'Your side'), side('theirs', 'Their side')); const foot = el('div', 'orders'), row = el('div', 'row'), list = kept(), have = list.some(p => title(p) === title(plan) && describe(p) === describe(plan)), say = el('p', '', describe(plan)); say.setAttribute('role', 'status');
     foot.append(say, ...warnings(plan).map(w => el('p', 'warn', w))); const keep = press(have ? 'Kept' : 'Keep it', 'keep', () => change(() => { opt.fights = [tidy(plan), ...list].slice(0, KEPT); }), '', have ? 'This fight is kept' : 'Keep this fight'); keep.disabled = have;
