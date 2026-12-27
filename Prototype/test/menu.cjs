@@ -10,5 +10,5 @@ const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 't
   await p.goto(`http://localhost:${srv.address().port}/?still`); await p.waitForSelector('body.ready'); await p.waitForTimeout(+process.env.WAIT || 12000);
   let g = await gaps(); say('two seconds of menu without a stop', g[0] < 60, g.join(', ') + ' ms at worst'); if (out) { fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: `${out}/still.png` }); }
   await p.setViewportSize({ width: 1300, height: 800 }); await p.waitForTimeout(8000); say('and after the window changes size', (g = await gaps())[0] < 60, g.join(', ')); if (out) await p.screenshot({ path: `${out}/still-resized.png` });
-  await p.evaluate(() => document.querySelector('#duel').click()); await p.waitForTimeout(6000); say('a fight still moves', await p.evaluate(() => window.atl.run.b.t > .1)); say('no errors', !errs.length, errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad);
+  await p.evaluate(() => document.querySelector('#duel').click()); say('a fight still moves', await p.waitForFunction(() => document.body.dataset.mode === 'fly' && window.atl.run.b.t > .1, null, { timeout: 60000 }).then(() => true, () => false)); say('no errors', !errs.length, errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad);
 })().catch(e => { console.error(e); process.exit(1); });
