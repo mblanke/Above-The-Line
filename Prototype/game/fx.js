@@ -1,5 +1,6 @@
 // Smoke, fire, thrown earth, splinters and scorched ground. One draw call for all the smoke and fire.
 import { AIR } from './sky.js';
+import { VEIL, veil } from './veil.js';
 import * as THREE from 'three';
 import { hash } from './country.js';
 import { canvas } from './models.js';
@@ -15,10 +16,11 @@ export class Effects {
       vertexShader: `attribute vec4 a, b, c; varying vec2 u, v; varying vec4 k; varying vec3 heat; varying vec3 ray; uniform vec3 sun; varying vec3 lit; void main() { float s = sin(b.x), q = cos(b.x); vec2 p = vec2(position.x * q - position.y * s, position.x * s + position.y * q); vec4 w = viewMatrix * vec4(a.xyz, 1.); w.xy += p * a.w; ray = transpose(mat3(viewMatrix)) * w.xyz; gl_Position = projectionMatrix * w; u = position.xy; float t = floor(b.w * 4.); v = (position.xy * .5 + .5 + vec2(mod(t, 2.), floor(t / 2.))) * .5; k = vec4(c.rgb, b.y); heat = vec3(b.z, c.a, 0.); vec3 l = (viewMatrix * vec4(sun, 0.)).xyz; lit = vec3(l.x * q + l.y * s, -l.x * s + l.y * q, l.z); }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick; varying vec2 u, v; varying vec4 k; varying vec3 heat, lit, ray; ${AIR}
         void main() { vec3 t = texture2D(map, v).rgb; float h = heat.x; float edge = 1. - clamp(k.a, 0., 1.); float d = smoothstep(edge * .75, edge * .75 + .55, t.r) * min(1., k.a * 1.5); if (d < .004) discard;
+${VEIL}
           float e = .006, gx = texture2D(map, v + vec2(e, 0.)).g - texture2D(map, v - vec2(e, 0.)).g, gy = texture2D(map, v + vec2(0., e)).g - texture2D(map, v - vec2(0., e)).g; vec3 n = normalize(vec3(-gx * 5. + u.x * .5, -gy * 5. + u.y * .5, .75)); float l = .42 + .78 * max(0., dot(n, lit)); vec3 col = k.rgb * l;
           float f = clear(ray, cameraPosition.y, thick); col = mix(hazeAt(ray, wx), col * 1.5, f); float core = h * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d, d * (1. - min(.85, core * .8))); 
         }` });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; scene.add(this.mesh);
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; scene.add(this.mesh); veil(this.mesh, scene);
     this.chips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .9 }), 420); this.chips.count = 0; this.chips.frustumCulled = false; this.chips.setColorAt(0, new THREE.Color()); scene.add(this.chips);
     const burn = canvas(128, 128, c => { for (let i = 0; i < 90; i++) { const q = Math.random() * 6.3, d = Math.random() ** 1.5 * 44, r = 7 + Math.random() * 15, x = 64 + Math.cos(q) * d, y = 64 + Math.sin(q) * d, z = c.createRadialGradient(x, y, 0, x, y, r); z.addColorStop(0, 'rgba(14,10,7,.4)'); z.addColorStop(1, 'rgba(14,10,7,0)'); c.fillStyle = z; c.fillRect(0, 0, 128, 128); } }); this.burn = new THREE.MeshBasicMaterial({ map: burn, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); this.scene = scene; this.O = new THREE.Object3D(); this.col = new THREE.Color();
   }
