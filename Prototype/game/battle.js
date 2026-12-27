@@ -53,7 +53,7 @@ export class Battle {
     this.archie = 0;
     this.player = null;
     this.sun = SUN.morning;
-    this.gang = 1;
+    this.gang = 2; // measured, two veterans against a lone Camel: 11 hits a minute. With a gang of 1 it was 3
   }
   // o: type, side, pilot, skill, at [n,e,alt], heading, lead, slot, route, job
   add(o) {
@@ -131,7 +131,7 @@ export class Battle {
     }
     return best;
   }
-  // Friends already on the same man: `gang` of them attack, the others stay above as a reserve
+  // Friends already on the same man. With other enemies about, one attacks and the rest stay above as a reserve; a man on his own gets `gang` of them
   before(b) {
     const a = b.ac,
       R = dist(a.pos, b.foe.pos),
@@ -147,7 +147,7 @@ export class Battle {
           !x.ac.out &&
           x.plan === 'attack' &&
           dist(x.ac.pos, b.foe.pos) < Math.min(R, 260),
-      ).length >= this.gang
+      ).length >= (this.planes.some(p => p.side !== a.side && p !== b.foe && near(p)) ? 1 : this.gang)
     );
   }
   choose(b) {
@@ -157,7 +157,7 @@ export class Battle {
     for (const f of this.foes(a)) {
       const R = dist(a.pos, f.pos);
       if (R > b.sees || !this.aware(b, f) || (f.brain?.sham > 0 && b.skill < 0.8)) continue;
-      if (a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue; // they seldom crossed the lines
+      if (!this.open && a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue; // they seldom crossed the lines
       const busy = this.brains.filter(x => x !== b && x.foe === f && x.ac.side === a.side).length,
         onMe = f.brain?.foe === a || (f === this.player && R < 300 && f.local(a.pos)[0] > 0);
       const s =

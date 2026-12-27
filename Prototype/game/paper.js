@@ -1,5 +1,5 @@
 // Draws the newspaper of news.js, and the photograph on its front page: a moment of your own flight, printed in dots.
-import { edition, told, MASTHEAD } from './news.js';
+import { edition, told, credit, MASTHEAD } from './news.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 // A coarse screen of dots at 45 degrees, as newspapers printed photographs
@@ -13,7 +13,7 @@ export function halftone(src, w = 760, h = 410) {
 // Fills the page. Returns false when there is no paper that day
 export function drawPaper(box, { missions, day, side, result, war, photo, caption }) {
   const e = edition(missions, day, side); if (!e) return false; const M = MASTHEAD[side], [lead, ...rest] = e.items;
-  const story = (n, big) => { const s = el('article', big ? 'lead' : ''), h = el(big ? 'h2' : 'h3', '', n.head); if (n.en) h.lang = 'de'; s.append(h); if (n.en) s.append(el('p', 'inenglish', n.en)); s.append(el('p', '', n.text)); const a = el('a', 'credit', n.from); a.href = n.url; a.target = '_blank'; a.rel = 'noopener'; s.append(a); return s; };
+  const story = (n, big) => { const s = el('article', big ? 'lead' : ''), h = el(big ? 'h2' : 'h3', '', n.head); if (n.en) h.lang = 'de'; s.append(h); if (n.en) s.append(el('p', 'inenglish', n.en)); s.append(el('p', '', n.text)); const a = el('a', 'credit', credit(n)); a.href = n.url; a.target = '_blank'; a.rel = 'noopener'; s.append(a); return s; };
   const head = el('header'), name = el('h1', '', M.name); if (side === 'C') name.lang = 'de'; head.append(name); const line = el('p', 'dateline'); line.append(el('span', '', M.sub), el('span', '', e.date), el('span', '', 'Arras front')); head.append(line);
   const body = el('div', `columns n${rest.length}${photo ? '' : ' nophoto'}`), first = story(lead, true), own = el('article', 'own'); own.append(el('h3', '', side === 'C' ? 'From the Staffel' : 'From the squadron'), ...told(missions[day], result, war).map(t => el('p', '', t)));
   if (photo) { const f = el('figure'); photo.setAttribute('role', 'img'); photo.setAttribute('aria-label', caption); f.append(photo, el('figcaption', '', caption)); body.append(first, f, ...(rest.length > 1 ? [own, ...rest.map(n => story(n))] : [...rest.map(n => story(n)), own])); } else body.append(first, ...rest.map(n => story(n)), own);

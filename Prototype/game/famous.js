@@ -18,7 +18,7 @@ export const FAMOUS = {
     fact: 'Voss had chances to leave and did not take them. He put bullets into nearly every S.E.5a that came at him, and two had to go down. After about eight minutes Hoidge and then Rhys-Davids hit him, and he fell north of Frezenberg. McCudden called him the bravest German airman he had ever fought. Rhys-Davids said, "If I only could have brought him down alive."', src: ['Werner Voss', WIKI + 'Werner_Voss'],
     set(r) {
       const n = -2500, e = front(n) + 600, at = (dn, de, h) => [n + dn, e + de, h], se = (pilot, skill, p, lead) => r.b.add({ type: 'se5a', side: 'A', pilot, skill, at: p, heading: 1.4, lead, slot: [-40, 45, -8], sees: 9e3, kmh: 180 });
-      r.me = r.b.add({ type: 'dr1', side: 'C', player: true, pilot: 'You', at: at(0, 0, 1300), heading: -1.3, kmh: 165 }); se('Hamersley', .3, at(150, -500, 1120)); se('Chidlaw-Roberts', .28, at(60, -640, 1130)); r.order = ''; r.b.gang = 2;      // the best there were, and they came at him two at a time
+      r.me = r.b.add({ type: 'dr1', side: 'C', player: true, pilot: 'You', at: at(0, 0, 1300), heading: -1.3, kmh: 165 }); se('Hamersley', .3, at(150, -500, 1120)); se('Chidlaw-Roberts', .28, at(60, -640, 1130)); r.order = '';
       r.wave = [[24, [['McCudden', .62], ['Muspratt', .42]], 500], [42, [['Rhys-Davids', .58], ['Cronyn', .38]], -600], [95, [['Hoidge', .56], ['Maybery', .52], ['Bowman', .52]], 300]]; r.come = se;
     },
     tick(r) {

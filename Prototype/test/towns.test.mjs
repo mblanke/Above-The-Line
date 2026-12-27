@@ -7,3 +7,7 @@ test('towns: no house stands on a street, in another house or on an airfield', (
   const f = FIELDS.filescamp; for (const t of TOWNS) for (const h of plan(t).homes) if (Math.abs(h.n - f[0]) < 200) assert.ok(Math.abs(h.e - f[1]) > 150, t.name + ' is on the airfield'); assert.ok(all > 25000 && all < 60000, String(all));
 });
 test('Neuville-Saint-Vaast is ruined, Filescamp is not', () => { const share = n => { const p = plan(TOWNS.find(t => t.name === n)); return p.homes.filter(h => h.hurt).length / p.homes.length; }; assert.ok(share('Neuville-Saint-Vaast') > .6); assert.equal(share('Izel-lès-Hameau'), 0); });
+test('how badly houses are hit: worst by the line, worse in the squares of Arras than at its western edge, nothing far behind', () => {
+  const t = TOWNS.find(t => t.name === 'Arras'), mean = f => { const l = plan(t).homes.filter(f); return l.reduce((a, h) => a + h.harm, 0) / l.length; }; assert.ok(mean(h => Math.hypot(h.n + 3206, h.e + 1636) < 250) > 2 * mean(h => h.e < -2300));
+  const share = n => { const p = plan(TOWNS.find(t => t.name === n)); return p.homes.filter(h => h.harm > 2).length / p.homes.length; }; assert.ok(share('Souchez') > .7); assert.ok(share('Boyelles') > .7, 'blown up in the German withdrawal'); for (const n of ['Douai', 'Aubigny-en-Artois', 'Carvin']) assert.equal(share(n), 0, n);
+});
