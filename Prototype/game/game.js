@@ -25,6 +25,8 @@ import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
+import { Signals, ORDER_KEYS } from './signals.js';
+import { Lights } from './lights.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -114,6 +116,8 @@ const sky = new Sky(renderer, scene, cam, sunDir, sun, fill);
 let shake = 0;
 const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
+const lights = new Lights(scene, fx);
+let signals = null; // signals: your orders to the men you lead, signals.js
 const flash = new THREE.PointLight(0xffc36a, 0, 9);
 scene.add(flash);
 let land,
@@ -180,6 +184,7 @@ function clear() {
   wounds?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
+  lights.clear();
 }
 
 // ---------- what is being flown ----------
@@ -371,6 +376,8 @@ function start(kind, make) {
   }
   if (run.home && run.way) lineUp();
   if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
+  signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
+  $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type]) => body({ type, livery: '' }));
     for (const m of more) {
@@ -509,6 +516,10 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
+  if (signals && ORDER_KEYS[e.code] && !paused) {
+    const t = signals.give(ORDER_KEYS[e.code], foe);
+    if (t) say(t, 2.6);
+  }
   if (e.code === 'KeyJ') clearJam();
   if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10;
   if (e.code === 'KeyH') {
@@ -822,6 +833,13 @@ function tick(dt) {
       }
     } else if (e.kind === 'splash') {
       fx.add(P3(e.at), 0x7a6a52, { size: 0.5, grow: 2.6, life: 0.9, alpha: 0.6, vel: [0, 5, 0], drag: 2 });
+    } else if (e.kind === 'light') {
+      const by = e.by,
+        up = P3(toW(by, [0.85, 0.22, -0.75])).normalize();
+      const side = P3(toW(by, [0, 1, 0]));
+      for (const k of e.two ? [-0.13, 0.13] : [0])
+        lights.fire(P3(by.pos).addScaledVector(up, 1.3), P3(by.v), up.clone().addScaledVector(side, k), e.color);
+      if (!quiet && by === me) sound.play('backfire', 0.4, { rate: 1.5 });
     } else if (e.kind === 'balloon') {
       if (e.q.burning > 0) {
         if (!film) say('The balloon is alight!', 4);
@@ -832,7 +850,8 @@ function tick(dt) {
     } else if (quiet) continue;
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
-    } else if (e.kind === 'contact')
+    } else if (e.kind === 'word') say(e.text, e.s);
+    else if (e.kind === 'contact')
       run.story ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
     else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
@@ -935,6 +954,7 @@ function shadeAll() {
 }
 function effects(dt) {
   shadeAll();
+  lights.step(dt, cam);
   fx.update(dt, cam);
   lines.update(dt, cam, air.wind, stream.stats.made);
   for (const a of run.b.planes) {
@@ -1206,6 +1226,24 @@ function hud(dt) {
   const T = run.target;
   if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
   for (; i < marks.length; i++) marks[i].hidden = true;
+  if (signals?.leading) {
+    const rows = signals.roll(),
+      box = $('flight');
+    while (box.children.length < rows.length) {
+      const d = document.createElement('div');
+      d.append(document.createElement('b'), document.createElement('span'));
+      box.append(d);
+    }
+    [...box.children].forEach((d, k) => {
+      const q = rows[k];
+      d.hidden = !q;
+      if (q) {
+        set(d.firstChild, q.name);
+        set(d.lastChild, q.state);
+        d.classList.toggle('gone', q.gone);
+      }
+    });
+  }
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
   const once = (k, c, t, s) => {
@@ -1222,6 +1260,12 @@ function hud(dt) {
     if (h > 250 || d > 3500) seen.land = 0;
     once('land', seen.land === 0 && d < 1600 && h < 160, 'To land: throttle back, about 110 km/h, and level off just above the grass', 6);
   }
+  once(
+    'lead',
+    signals?.leading && !signals.used && run.b.t > 6.5 && !touch,
+    'They follow you. U attack at will, I attack him, O cover me, K close up, L go home.',
+    6,
+  );
   once('jam', me.jam, touch ? 'Gun jam. Tap Clear.' : 'Gun jam. Press J to clear it.', 4);
   if (!me.jam) seen.jam = 0;
   once('drum', me.reload || me.top?.reload, me.top ? 'Changing the Lewis drum' : 'Changing the drum. Keep turning.', 3);
@@ -2645,6 +2689,12 @@ window.atl = {
   },
   get foe() {
     return foe;
+  },
+  get signals() {
+    return signals;
+  },
+  get lights() {
+    return lights;
   },
   set view(v) {
     view = v;
