@@ -2,7 +2,7 @@
 // look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
-import { hash, noise, SIZE, front, torn, PIT, pit } from './country.js';
+import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS } from './country.js';
 
 const F = 470, G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
@@ -15,6 +15,8 @@ const CROPS = [
   { layer: 3, cover: .3, odds: .16, leaf: ['#a0935f', '#aa9b6c'] },                        // last year's stubble
   { layer: 0, cover: .86, odds: .14, leaf: ['#7a7553', '#857d5e', '#706e4e'] },            // left to weeds
 ].map(c => ({ ...c, leaf: c.leaf.map(rgb) }));
+// The flying fields are turf, kept short: no rows, no strips. Half their size north and east, and how round the corners are
+const TURF = { leaf: rgb('#63703e'), earth: rgb('#6f6046'), half: [310, 430], round: 60 }, vec = c => `vec3(${c.map(v => ((v / 255) ** 2.2).toFixed(4)).join(', ')})`;
 const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 40) - .5) * .62) * F], mixp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 // One block of country: its corners, and the long strips it is cut into
@@ -35,6 +37,7 @@ export function paintFields(g, X, Y, n0, e0, size) {
     const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A];
     for (const s of strips) { g.fillStyle = g.strokeStyle = css(s.mean); g.lineWidth = 1; g.beginPath(); [mixp(a, b, s.from), mixp(a, b, s.to), mixp(d, c, s.to), mixp(d, c, s.from)].forEach(([n, e], z) => z ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.closePath(); g.fill(); g.stroke(); }
   }
+  g.fillStyle = css(blend(TURF.earth, TURF.leaf, .86)); for (const [n, e] of Object.values(FIELDS)) { const [h, w] = TURF.half, k = X(1) - X(0); g.beginPath(); g.roundRect(X(e - w), Y(n + h), w * 2 * k, h * 2 * k, TURF.round * k); g.fill(); }
 }
 function fieldMap() {
   const N = G * 2, d = new Float32Array(N * WIDE * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const { A, turn, strips } = block(i - G, j - G), o = (j * N + i) * WIDE * 4; d[o] = A[1]; d[o + 1] = A[0]; d[o + 2] = turn ? 1 : 0; d[o + 3] = strips.length; strips.forEach((s, q) => d.set([s.to, s.layer + s.seed, pack(s.earth), pack(s.leaf)], o + (q + 1) * 4)); }
@@ -51,6 +54,7 @@ async function skins(t, renderer) {
   const [a, b] = await Promise.all([load('relief'), load('leaf')]), d = a.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = b.data[i]; t.image = { data: new Uint8Array(d.buffer), width: a.width, height: a.width, depth: a.height / a.width }; t.dispose(); t.needsUpdate = true;
 }
 
+const spot = i => { const [n, e] = Object.values(FIELDS)[i]; return `vec2(${e.toFixed(1)}, ${n.toFixed(1)})`; };
 const HEAD = /* glsl */`
   precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell; uniform vec3 box;
   float hs(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -81,12 +85,13 @@ const COLOUR = /* glsl */`
     float from = 0.; vec4 S; for (int i = 1; i < ${WIDE - 1}; i++) { S = texelFetch(fields, ivec2(c.x * ${WIDE} + i, c.y), 0); if (S.x >= t || float(i) >= head.w) break; from = S.x; }
     vec2 q0 = mix(a, b, t), way = mix(d, e, t) - q0; float L = length(way), s = dot(p - q0, way) / (L * L), W = length(mix(E, e - d, s)), rim = min(min(t - from, S.x - t) * W, min(s, 1. - s) * L);
     way = normalize(mix(d - a, e - b, (from + S.x) * .5)); vec2 side = vec2(way.y, -way.x), o = at - A; float layer = floor(S.y), seed = fract(S.y); vec3 earth = open(S.z), leaf = open(S.w); vec2 run = vec2(dot(o, side), dot(o, way));
+    float turf = 0.; for (int i = 0; i < 3; i++) { vec2 z = abs(p - (i == 0 ? ${spot(0)} : i == 1 ? ${spot(1)} : ${spot(2)})) - vec2(${TURF.half[1] - TURF.round}., ${TURF.half[0] - TURF.round}.); float sd = length(max(z, 0.)) + min(max(z.x, z.y), 0.) - ${TURF.round}.; if (abs(sd) < rim) rim = abs(sd); if (sd < 0.) { turf = smoothstep(0., -14., sd); rim = -sd; layer = 0.; seed = .3; leaf = ${vec(TURF.leaf)}; earth = ${vec(TURF.earth)}; } }
     if (layer > .5 && min(s, 1. - s) * L < 7. + seed * 4.) { way = side; run = run.yx; }          // the headland, where the team turned
     float streak = (ns(vec2(run.x / 1.9, run.y / 80.) + seed * 90.) - .5) * smoothstep(1.6, .5, px) * .5 + (ns(vec2(run.x / 7.3, run.y / 210.) + seed * 70.) - .5) * .7; if (layer < .5) streak *= .3;
     vec2 k = close(o + seed * 40., layer, way, dx, dy, smoothstep(.9, .12, px)); float thin = clamp(1. + (mott * 1.7 + streak * .7) * (layer < .5 ? .55 : 1.3), 0., 1.25), cover = min(k.y * thin, 1.); earth *= 1. - (m1 - .5) * .5 + (m3 - .5) * .25; if (layer < .5) leaf = mix(leaf, leaf * vec3(1.14, 1.05, .9), smoothstep(.45, .75, ns(at / 23. + 7.) * .6 + m3 * .4));
     vec3 field = mix(earth, leaf * (1. + mott * .5), cover) * (1. + streak * .42);
     float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec2 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.x, balk * .85); } field *= k.x; leafy = cover;
-    vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec2 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.x; }
+    vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)) * (1. - turf); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec2 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.x; }
     field = mix(field, what * (1. + mott * .5), on.a); wet = mix(wet, smoothstep(.02, .05, what.b - what.r) * on.a, inbox); ground = mix(ground, field, sharp * inbox + sharp * (1. - inbox) * step(on.a, -1.));
   }
   ground *= 1. + mott * .5 * (1. - wet);
