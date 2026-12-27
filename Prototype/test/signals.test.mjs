@@ -26,7 +26,7 @@ test('cover me: the man who is after you comes before a nearer one who is not', 
 test('close up: they leave the fight and come back to you', () => {
   const f = flight(4, { gap: 900, high: 1250 }); f.safe = true; f.go(12);          // you are not hurt: this is about the others, and nobody flies into you
   const foes = f.b.planes.filter(p => p.side === 'C'); for (const p of foes) p.brain.quit = true; for (let i = 0; i < 5 && f.s.men.some(m => !m.ac.out && !m.q.quit && m.order !== 'close'); i++) { f.s.give('close'); f.go(3.5); }                     // a man in a fight may miss it: signal again
-  f.ease = .55; f.go(135);              // at 45 m/s against your 35, a kilometre takes two minutes
+  f.ease = .55; f.go(155);              // at 45 m/s against your 35, a kilometre takes two minutes, and the fight may have carried them a little further
   for (const m of f.s.men) if (!m.ac.out && !m.q.quit) assert.ok(dist(m.ac.pos, f.me.pos) < 250, `${m.name} is ${dist(m.ac.pos, f.me.pos) | 0} m away`);
 });
 test('flat out they cannot catch you, and you are told so', () => { const f = flight(4, { foes: 0 }); for (const m of f.s.men) m.ac.pos[0] -= 700; f.seen = []; f.s.give('close'); f.go(9); assert.ok(f.seen.some(e => /Ease back/.test(e.text))); });

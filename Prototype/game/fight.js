@@ -91,7 +91,7 @@ export class Fight {
   // They fly straight on until somebody comes close or fires
   notice() {
     const b = this.b, ours = b.planes.filter(q => q.side === this.us && !q.out); if (!(b.t > 25 || b.guns.list.some(s => s.by.side === this.us) || this.unaware.some(q => ours.some(o => dist(o.pos, q.ac.pos) < 170)))) return;
-    for (const q of this.unaware) { q.sees = 4500; q.look = .3 + this.rand() * .9; const [n, e] = q.ac.pos, h = q.ac.alt; q.route = [0, 1, 2, 3].map(k => [n + 900 * Math.cos(this.way + k * 1.57), e + 900 * Math.sin(this.way + k * 1.57), h]); } this.unaware = null; b.events.push({ kind: 'word', text: 'They have seen you!' });
+    for (const q of this.unaware) { for (const o of ours) q.seen?.set(o, b.t); q.sees = 4500; q.look = .3 + this.rand() * .9; const [n, e] = q.ac.pos, h = q.ac.alt; q.route = [0, 1, 2, 3].map(k => [n + 900 * Math.cos(this.way + k * 1.57), e + 900 * Math.sin(this.way + k * 1.57), h]); } this.unaware = null; b.events.push({ kind: 'word', text: 'They have seen you!' });
   }
   get enemies() { return this.b.planes.filter(p => p.side === this.them); }
   get foesLeft() { return this.enemies.filter(p => !p.out && !p.left); }

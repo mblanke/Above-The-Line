@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/!(campaign).test.mjs\"",
+    "test:pilots": "node test/pilots.mjs",
     "test:campaign": "node test/campaign.test.mjs",
     "format": "prettier --write game/battle.js game/campaign.js game/fx.js game/game.js game/land.js game/models.js game/sim.js game/sky.js",
     "play": "python3 -m http.server 8080 -d game"
