@@ -339,6 +339,7 @@ class Show {
 }
 
 function start(kind, make) {
+  if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
@@ -835,6 +836,7 @@ function tick(dt) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'contact')
       run.story ||
+        mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
     else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
     else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
@@ -1111,6 +1113,7 @@ function camera(dt) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
+  cam.updateMatrixWorld(); // the markers are placed before the picture is drawn: without this they trail one picture behind it
 }
 
 // ---------- readouts and markers ----------
@@ -1147,7 +1150,7 @@ function mark(d, pos, cls, text, edge) {
   }
   d.hidden = false;
   d.className = `mark ${cls}${off ? ' off' : ''}`;
-  d.style.transform = `translate(${((x + 1) / 2) * W}px,${((1 - y) / 2) * H}px)`;
+  d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
   d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
   set(d.lastChild, text);
 }
@@ -1206,7 +1209,8 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   const T = run.target;
-  if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
+  if (T && run.order && !(foe && T === foe.pos))
+    mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
   for (; i < marks.length; i++) marks[i].hidden = true;
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
@@ -1965,11 +1969,13 @@ async function rate(frames = 90, only = null) {
   return report;
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
+let ui = 1; // how much larger the words are on a big screen
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
-  document.documentElement.style.setProperty('--ui', clamp(Math.min(h / 950, w / 1500), 1, 2.4).toFixed(2));
+  ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
+  document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -2075,6 +2081,7 @@ const play = () => {
     $('film').hidden = true;
     run.playing = false;
     show(back);
+    $(back === 'debrief' ? 'next' : 'again').focus();
   };
 function filmHud(dt) {
   sayT -= dt;
@@ -2168,7 +2175,20 @@ addEventListener('keydown', e => {
 
 let last = performance.now(),
   acc = 0,
+  slow = 0,
+  dips = 0,
+  retries = 2;
+// A slow stretch lowers the picture's detail to keep it smooth. If the last half minute ran well, the next flight starts sharp again, twice at most: a computer that is simply too slow keeps what suits it
+function sharpen() {
   slow = 0;
+  if (!dips || !retries || performance.now() - dips < 3e4) return;
+  dips = 0;
+  retries--;
+  sky.scale = 1;
+  stream.reach = 1.5;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  size();
+}
 async function reground() {
   sky.grade(opt.detail);
   const old = stream,
@@ -2279,6 +2299,7 @@ function frame(now) {
   }
   if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > 0.0215 ? slow + dt : Math.max(0, slow - dt);
+  if (slow > 2) dips = performance.now();
   if (slow > 2 && sky.scale > 0.5) {
     sky.scale *= 0.7;
     slow = 0;
