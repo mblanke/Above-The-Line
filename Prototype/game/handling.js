@@ -56,3 +56,43 @@ export const buffet = (al, V, gentle = 0) => lim((al - .215 + gentle * .03) / .0
 export function spinning(a) { const w = a.w[0] * Math.cos(a.alpha) + a.w[2] * Math.sin(a.alpha), way = Math.sign(w), on = a.spin === way; return a.alpha > (on ? .24 : .3) && w * way > (on ? .5 : 1) ? way : 0; }
 // How the picture moves with the stall, in radians [pitch, roll] at time t: the airframe drumming, the same at any frame rate
 export const drumming = (b, t) => [b * .0055 * (Math.sin(t * 69) + .6 * Math.sin(t * 107 + 1)), b * .005 * (Math.sin(t * 58 + 2) + .6 * Math.sin(t * 91))];
+
+// ---------- forgiving ----------
+// For the person at the keys (`forgive` on the aircraft; Battle.add sets it for the player). The physics is the same for everyone; what changes is what the hands on the
+// stick will do with it. A real pilot feels the load and the speed through the stick and stops in time. A key tells you nothing, so this feels it for you
+const G0 = 9.80665, strength = a => a.t.gUlt * (.45 + .55 * a.hp.spar);
+// The most load it will be asked to carry now: about three quarters of what breaks it, and less when it is already going fast.
+// With the ground coming up (`room`, metres of air underneath, from Battle) it spends nearly all the strength there is, if that is what the pull-out takes
+export function mostLoad(a) {
+  const f = a.speed * 3.6 / a.t.vne, s = strength(a), usual = .76 * s, drop = a.th < 0 ? a.speed ** 2 * (1 - Math.cos(a.th)) / (G0 * Math.max(usual - 1, .3)) : 0;
+  const close = drop ? lim(1.8 - (a.room ?? 1e4) / (drop + 10), 0, 1) : 0;
+  return Math.min(usual + .2 * s * close, Math.max(1.7, 1 + 10 * (.9 / (.98 * f * f) - 1)));
+}
+// How far a dive has gone past what is comfortable, 0 to 1. The steeper it points, the sooner this begins, because the speed is still coming
+const pace = a => a.speed * 3.6 / a.t.vne + .3 * Math.max(0, -Math.sin(a.th)), tooFast = a => a.th < -.1 ? lim((pace(a) - .94) / .1, 0, 1) : 0;
+// Holds the pull and the push within that (quicker while the load has yet to build, so a snatched shot stays as fast as it was), and brings the nose up by itself when a dive gets too fast. q: the pitch rate asked for. Returns the pitch rate to fly
+export function spare(a, q) {
+  const up = Math.cos(a.th) * Math.cos(a.phi), V = Math.max(a.speed, 25), most = mostLoad(a), least = .6 * a.t.gNeg, quick = .3,
+    top = G0 * (most - up) / V + quick * Math.max(0, most - a.nz - .5), low = G0 * (least - up) / V - quick * Math.max(0, a.nz - least - .5), over = tooFast(a);
+  if (q < 0 && Math.abs(a.phi) < 1.3) q *= lim((a.th + 1.1) / .3, 0, 1);                       // 60 degrees down is steep enough
+  if (over) q = Math.max(q, over * (Math.abs(a.phi) < 1.3 || a.th < -.95 ? G0 * (most - up) / V * .85 : 0) + (1 - over) * Math.min(q, 0));
+  return lim(q, Math.min(low, 0), Math.max(top, .02));
+}
+// The hand on the throttle: eased back when a dive gets too fast. 1 is where you left it
+export const easing = a => a.forgive && a.th < -.1 ? 1 - lim((pace(a) - .92) / .12, 0, 1) : 1;
+// Let go of everything while it points steeply down, straight up or lies on its back, and after half a second it starts back to level flight
+export const lost = a => a.rest > .5 && (a.spin || a.th < -.4 || a.th > .9 || Math.abs(a.phi) > 1.7);
+// Full control: what the stick does after `heavy`. Pushing fades out near 60 degrees down, and on her back near one g the wrong way, so holding the key does not tumble her over.
+// In a dive that gets too fast she pushes back and lifts her nose, whatever your hand asks
+export function hand(a, s) {
+  const h = heavy(a), upright = Math.abs(a.phi) < 1.3, k = upright || a.th < -.95 ? tooFast(a) : 0;
+  const p = s > 0 ? s * h : s * lim((a.nz - .45 * a.t.gNeg) / 1, 0, 1) * (upright || a.th < -.95 ? lim((a.th + 1.1 + .35 * a.w[1]) / .3, 0, 1) : 1);
+  return p + (Math.max(p, h * .7) - p) * k;
+}
+// Full control, wings: with no roll asked for, a fast steep dive levels the wings, so that lifting the nose leads out of it. Returns the aileron to add
+export const steady = (a, s) => a.th < -.1 && Math.abs(s) < .1 ? lim(-a.phi * .8, -.6, .6) * lim((pace(a) - .8) / .12, 0, 1) : 0;
+// Full control: the stick gets heavy with speed. How far back it can be hauled, 1 all the way, so that the load stays near what the wings carry. Slow, it goes all the way and she stalls
+function heavy(a) {
+  const t = a.t, V = Math.max(a.speed, 20), n = mostLoad(a), q = .6 * V * V, cl = n * a.m * G0 / (q * t.S); if (cl > 1.15) return 1;
+  return lim((-t.cma * ((cl - .25) / 4.1) - t.cmq * t.c / (2 * V) * G0 * (n - 1) / V) / (-t.cmde * .44) + rig(t).e, .08, 1);
+}

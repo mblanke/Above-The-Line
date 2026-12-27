@@ -69,6 +69,7 @@ export class Battle {
     this.planes.push(a);
     if (o.player) {
       this.player = a;
+      a.forgive = true;
       return a;
     }
     const b = new Fighter(a, o.skill ?? 0.5, this.rand, ACES[o.pilot]?.habits);
@@ -386,6 +387,7 @@ export class Battle {
       if (a.crashed) continue;
       const br = a.broken,
         was = [...a.v];
+      if (a.forgive) a.room = a.alt - ground(a.pos[0], a.pos[1]); // she pulls harder when the ground is close (handling.js)
       a.step(dt);
       if (this.guns.fire(a)) {
         a.flash = 0.03;
