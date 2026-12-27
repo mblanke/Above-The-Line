@@ -9,6 +9,7 @@ import { Sky } from './sky.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
+import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, hash } from './country.js';
@@ -341,7 +342,7 @@ function start(kind, make) {
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
-  air.rough = kind === 'menu' ? 0 : 0.5;
+  air.rough = kind === 'menu' ? 0 : 0.7;
   me = run.me;
   mode = kind;
   foe = null;
@@ -1085,7 +1086,7 @@ function camera(dt) {
     cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30));
   } else {
     const eye = me.look3d.eye.clone();
-    eye.y -= clamp((me.nz - 1) * 0.008, -0.02, 0.04);
+    eye.y -= clamp((me.nz - 1) * 0.02, -0.03, 0.05); // the head sinks under load, and bobs in rough air
     cam.position.copy(eye.applyQuaternion(g.quaternion).add(g.position));
     const q = new THREE.Quaternion();
     if (track) {
@@ -1098,13 +1099,14 @@ function camera(dt) {
   }
   shake = Math.max(0, shake - dt * 2);
   const s =
-    shake * 0.012 +
-    Math.max(0, me.stress - 0.75) * 0.03 +
-    (me.rolling || me.crashed ? 0 : (me.buffet || 0) * 0.004) +
-    (me.flash ? 0.0025 : 0) +
-    (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
+    shake * 0.012 + Math.max(0, me.stress - 0.75) * 0.03 + (me.flash ? 0.0025 : 0) + (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
   cam.rotateX((Math.random() - 0.5) * s);
   cam.rotateZ((Math.random() - 0.5) * s);
+  if (me.buffet && !me.rolling && !me.crashed) {
+    const [x, z] = drumming(me.buffet, me.age);
+    cam.rotateX(x);
+    cam.rotateZ(z);
+  }
   if (Math.abs(cam.fov - fov) > 0.1) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
@@ -1242,7 +1244,10 @@ function hud(dt) {
     );
     once('stall', !me.spin && me.gone > 0.6, 'Stalled. Ease the stick forward.', 2.5);
   }
-  if (!me.spin && me.alpha < 0.2) seen.spin = seen.stall = 0;
+  if (!me.spin && me.alpha < 0.2) {
+    if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
+    seen.spin = seen.stall = 0;
+  }
   once('fire', me.fire, 'You are on fire', 4);
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
