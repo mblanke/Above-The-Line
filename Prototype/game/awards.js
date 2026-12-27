@@ -41,6 +41,8 @@ export class Ceremony {
   // The moment the name of the award comes up
   get named() { return this.t > (this.role ? 6.8 : 10.6); }
   skipTo(t) { this.t = Math.max(this.t, t); }
+  // Before the curtain: shows views 1 to 3 in turn, then goes back to the start
+  rehearse(n) { if (n < 8) this.t = [0, 0, 6.6, 6.6, 12, 12, 20, 20][n]; else { this.t = 0; this.shot = -1; } }
   pose(t) {
     const [i, s] = this.cut(t), { co, me } = this, near = i === 1 || i === 4 && this.role; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
     co.rest(); me.rest(); const breath = Math.sin(t * 1.55); me.lean(-.6 + breath * .35); co.lean(-.4 + Math.sin(t * 1.3 + 1) * .35); me.look(0, breath * .3); if (this.thing) { this.thing.visible = i > 0 || i < 0; this.thing.position.copy(this.place); }

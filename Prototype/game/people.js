@@ -5,7 +5,7 @@
 //   f.rest(); f.arm(1, new THREE.Vector3(.2, 1.4, .4), { pole, fingers, palm, grip: 'pinch' }); f.look(yaw, pitch); f.apply();
 import * as THREE from 'three';
 
-export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
+export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
 const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { delete going[k]; throw e; });
 
@@ -87,7 +87,7 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
     // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
     const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
-    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); if (lod < 2) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
+    this.coat = add(store[`${kit}_${lod}.bin`], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
     this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
   // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point
@@ -155,4 +155,15 @@ export function frozen(fig) {
   const g = fig.coat.geometry, n = g.attributes.position.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = V(), p = V(), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.bones.map((b, i) => new THREE.Matrix4().fromArray(fig.skeleton.boneMatrices, i * 16));
   for (let i = 0; i < n; i++) { let a = V(), b = V(); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const m = M[I.getComponent(i, k)]; a.addScaledVector(p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m), w); b.addScaledVector(v.fromBufferAttribute(g.attributes.normal, i).transformDirection(m), w); } a.toArray(P, i * 3); b.normalize().toArray(N, i * 3); }
   out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', g.attributes.color); out.setAttribute('look', g.attributes.look); out.setIndex(g.index); return out;
+}
+
+// The man in a cockpit, his head's middle at the origin, facing -z like the aircraft. gunner: he stands to a gun. Two meshes, for near and far; null until load(FLYERS, [], [1, 2]) is done
+const seated = {};
+export function flyer(theirs, gunner = false) {
+  const kit = theirs ? 'german_flyer' : 'british_flyer', key = kit + gunner; if (!store[`${kit}_1.bin`] || !store[`${kit}_2.bin`] || !store.bones) return null;
+  seated[key] ||= [1, 2].map(lod => {
+    const f = new Figure(kit, { lod }); f.lean(gunner ? 8 : -3).look(0, gunner ? 2 : 3); for (const o of [0, 1]) { const s = o ? 1 : -1; gunner ? f.arm(o, V(s * .1, 1.44, .46), { fingers: V(-s * .2, .05, 1), palm: V(-s, -.3, 0), pole: V(s * .8, -1, -.2), grip: 'fist' }) : f.arm(o, V(o ? .17 : .03, o ? 1.12 : 1.08, .36), { fingers: V(-s * .1, -.1, 1), palm: V(-s, -.2, 0), pole: V(s * .12, -1, -.4), grip: 'fist' }); }
+    f.apply(); const g = frozen(f), P = g.attributes.position.array, I = g.index.array, keep = [], low = gunner ? .98 : 1.1; for (let i = 0; i < I.length; i += 3) if (Math.max(P[I[i] * 3 + 1], P[I[i + 1] * 3 + 1], P[I[i + 2] * 3 + 1]) > low) keep.push(I[i], I[i + 1], I[i + 2]); g.setIndex(keep); const h = f.now(V(0, 1.655, .045), 'head'); g.translate(-h.x, -h.y, -h.z); g.rotateY(Math.PI); g.computeBoundingSphere(); f.skeleton.dispose(); return g;
+  });
+  return seated[key].map((g, i) => { const m = new THREE.Mesh(g, cloth()); m.castShadow = m.receiveShadow = true; m.visible = !i; return m; });
 }
