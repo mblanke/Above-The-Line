@@ -9,6 +9,7 @@ import { Sky } from './sky.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
+import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, hash } from './country.js';
@@ -117,6 +118,15 @@ const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
 const flash = new THREE.PointLight(0xffc36a, 0, 9);
 scene.add(flash);
+// The light of a shot, half a metre beyond the muzzle so that it falls on the aircraft and does not burn out what is next to it. In daylight there is little of it
+function lit(a) {
+  const q = a.look3d.guns.find(q => q.lit > 0);
+  if (q) q.muzzle(flash.position);
+  else flash.position.copy(P3(a.pos)).add(P3(toW(a, [1.6, 0, -0.9])));
+  flash.position.add(P3(toW(a, [0.5, 0, -0.12])));
+  flash.distance = 5;
+  return 0.7;
+}
 let land,
   lines,
   fields,
@@ -371,10 +381,11 @@ class Show {
 }
 
 function start(kind, make) {
+  if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
-  air.rough = kind === 'menu' ? 0 : 0.5;
+  air.rough = kind === 'menu' ? 0 : 0.7;
   me = run.me;
   mode = kind;
   foe = null;
@@ -878,6 +889,7 @@ function tick(dt) {
     } else if (e.kind === 'contact!') say('Contact!', 1.2);
     else if (e.kind === 'contact')
       run.story ||
+        mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
     else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
     else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
@@ -1130,7 +1142,7 @@ function camera(dt) {
     cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30));
   } else {
     const eye = me.look3d.eye.clone();
-    eye.y -= clamp((me.nz - 1) * 0.008, -0.02, 0.04);
+    eye.y -= clamp((me.nz - 1) * 0.02, -0.03, 0.05); // the head sinks under load, and bobs in rough air
     cam.position.copy(eye.applyQuaternion(g.quaternion).add(g.position));
     const q = new THREE.Quaternion();
     if (track) {
@@ -1143,17 +1155,19 @@ function camera(dt) {
   }
   shake = Math.max(0, shake - dt * 2);
   const s =
-    shake * 0.012 +
-    Math.max(0, me.stress - 0.75) * 0.03 +
-    (me.rolling || me.crashed ? 0 : (me.buffet || 0) * 0.004) +
-    (me.flash ? 0.0025 : 0) +
-    (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
+    shake * 0.012 + Math.max(0, me.stress - 0.75) * 0.03 + (me.flash ? 0.0025 : 0) + (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
   cam.rotateX((Math.random() - 0.5) * s);
   cam.rotateZ((Math.random() - 0.5) * s);
+  if (me.buffet && !me.rolling && !me.crashed) {
+    const [x, z] = drumming(me.buffet, me.age);
+    cam.rotateX(x);
+    cam.rotateZ(z);
+  }
   if (Math.abs(cam.fov - fov) > 0.1) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
+  cam.updateMatrixWorld(); // the markers are placed before the picture is drawn: without this they trail one picture behind it
 }
 
 // ---------- readouts and markers ----------
@@ -1190,7 +1204,7 @@ function mark(d, pos, cls, text, edge) {
   }
   d.hidden = false;
   d.className = `mark ${cls}${off ? ' off' : ''}`;
-  d.style.transform = `translate(${((x + 1) / 2) * W}px,${((1 - y) / 2) * H}px)`;
+  d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
   d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
   set(d.lastChild, text);
 }
@@ -1249,7 +1263,8 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   const T = run.target;
-  if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
+  if (T && run.order && !(foe && T === foe.pos))
+    mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
   for (; i < marks.length; i++) marks[i].hidden = true;
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
@@ -1287,7 +1302,10 @@ function hud(dt) {
     );
     once('stall', !me.spin && me.gone > 0.6, 'Stalled. Ease the stick forward.', 2.5);
   }
-  if (!me.spin && me.alpha < 0.2) seen.spin = seen.stall = 0;
+  if (!me.spin && me.alpha < 0.2) {
+    if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
+    seen.spin = seen.stall = 0;
+  }
   once('fire', me.fire, 'You are on fire', 4);
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
@@ -2005,11 +2023,13 @@ async function rate(frames = 90, only = null) {
   return report;
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
+let ui = 1; // how much larger the words are on a big screen
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
-  document.documentElement.style.setProperty('--ui', clamp(Math.min(h / 950, w / 1500), 1, 2.4).toFixed(2));
+  ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
+  document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -2115,6 +2135,7 @@ const play = () => {
     $('film').hidden = true;
     run.playing = false;
     show(back);
+    $(back === 'debrief' ? 'next' : 'again').focus();
   };
 function filmHud(dt) {
   sayT -= dt;
@@ -2208,7 +2229,20 @@ addEventListener('keydown', e => {
 
 let last = performance.now(),
   acc = 0,
+  slow = 0,
+  dips = 0,
+  retries = 2;
+// A slow stretch lowers the picture's detail to keep it smooth. If the last half minute ran well, the next flight starts sharp again, twice at most: a computer that is simply too slow keeps what suits it
+function sharpen() {
   slow = 0;
+  if (!dips || !retries || performance.now() - dips < 3e4) return;
+  dips = 0;
+  retries--;
+  sky.scale = 1;
+  stream.reach = 1.5;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  size();
+}
 async function reground() {
   sky.grade(opt.detail);
   const old = stream,
@@ -2267,13 +2301,9 @@ function frame(now) {
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
   land.refit(stream.stats.made);
+  land.near(-cam.position.z, cam.position.x, stream.stats.made);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);
-  flash.intensity = f ? ((flash.distance = 9), 14) : fx.light(flash);
-  if (f) {
-    const q = f.look3d.guns.find(q => q.lit > 0);
-    if (q) q.muzzle(flash.position);
-    else flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -0.9])));
-  }
+  flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
   sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
   sky.drift.x -= now3 * 6;
@@ -2318,6 +2348,7 @@ function frame(now) {
   }
   if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > 0.0215 ? slow + dt : Math.max(0, slow - dt);
+  if (slow > 2) dips = performance.now();
   if (slow > 2 && sky.scale > 0.5) {
     sky.scale *= 0.7;
     slow = 0;
@@ -2601,10 +2632,7 @@ function showGun(type, what, from) {
   }
   sun.target.position.copy(at);
   sun.position.copy(at).addScaledVector(sunDir, 60);
-  if (what === 'fire') {
-    flash.intensity = 14;
-    a.look3d.guns.find(q => q.lit > 0)?.muzzle(flash.position);
-  }
+  if (what === 'fire') flash.intensity = lit(a);
   for (let i = 0; i < 400 && stream.update(-cam.position.z, cam.position.x, cam.position.y, 60); i++);
   sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
@@ -2642,6 +2670,7 @@ async function look({
   me.v = [0, 0, 0];
   await stream.settle(at[0], at[1], at[2], 90000);
   land.refit(stream.stats.made, 1e4);
+  land.near(at[0], at[1], stream.stats.made);
   place(me, 0.001, false);
   me.look3d.group.visible = near > 0;
   effects(0.001);

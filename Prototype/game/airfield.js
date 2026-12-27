@@ -1,9 +1,9 @@
 // The airfields as places where people work: sheds, huts and lorries, the men about them, and the drill of starting an engine.
 // What is known and what is made up is in docs/airfields.md. In short: the kinds of building at Filescamp come from the squadron's own history, the plan of every field is invented.
 import * as THREE from 'three';
-import { hash, FIELDS } from './country.js';
+import { hash, height, FIELDS } from './country.js';
 import { canvas } from './models.js';
-import { treeShape, treeMap } from './land.js';
+import { forest } from './trees.js';
 import { drape, soft, speck } from './yards.js';
 import { Shop } from './maker.js';
 import * as B from './sheds.js';
@@ -30,16 +30,15 @@ const PLAN = {
 };
 // Gear and hands that every field has, in front of and between the sheds
 const COMMON = wing => [[gear('cans', { n: 21, seed: 3 }), 197.5, -190.8, .1], [gear('drums'), 200, -147.6, .3], [gear('cans', { n: 14, seed: 5 }), 203, -146.2, 1.5], [gear('crates'), 216, -147.5, .2], [gear('wing', { col: wing }), 193.6, -188, .15], [gear('ladder'), 185.6, -109, .5], [gear('trestle'), 184, -77.8, .2], [gear('bench'), 196.4, -102.6, 1.4], [gear('tyres'), 198, -104, 0], [gear('drums', { col: '#55604a' }), 201, -104, .1], [gear('props'), 197.9, -58.4, 0], [gear('crates', { seed: 8 }), 200, -57.8, .5], [gear('form'), 196.6, -14, .1], [gear('cans', { n: 18, seed: 9 }), 198.6, -3.2, .05], [gear('chocks'), 180.4, -20, 0], [gear('trestle'), 206, -128, 1.2], [gear('bench'), 214, -132, 0], [gear('trestle'), 208, -86, .6], [gear('bench'), 216, -76.5, PI / 2]];
-// Trees: [north, east, height, seed]. Over 13 m they are drawn as poplars or tall elms, under it as round heads
+// Trees: [north, east, height, seed]. Over 13 m they are poplars, or elms where the seed is over .8; under it elm, ash or, from .67 up, apple trees
 const row = (a, b, step, h, k) => { const L = hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / step); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n + hash(i, k) * 2, a[1] + (b[1] - a[1]) * i / n + hash(i, k + 1) * 2, h * (.82 + hash(i, k + 2) * .36), hash(i, k + 3)]).filter((_, i) => hash(i, k + 4) > .1); };
 const TREES = {
-  filescamp: () => [...ORCHARD.map(([n, e], i) => [n, e, 5 + hash(i, 8) * 2, hash(i, 9)]), ...row([352, 92], [352, 200], 9, 12.4, 11), ...row([276, 196], [350, 200], 9, 12, 21), ...row([284, -214], [356, -60], 13, 11, 31), ...row([300, -420], [250, -262], 15, 18, 41)],
+  filescamp: () => [...ORCHARD.map(([n, e], i) => [n, e, 5 + hash(i, 8) * 2, .67 + hash(i, 9) * .32]), ...row([352, 92], [352, 200], 9, 12.4, 11), ...row([276, 196], [350, 200], 9, 12, 21), ...row([284, -214], [356, -60], 13, 11, 31), ...row([300, -420], [250, -262], 15, 18, 41)],
   brayelle: () => [...row([276, -240], [276, 130], 14, 19, 51), ...row([276, 130], [120, 330], 14, 19, 61), ...row([288, -190], [292, -40], 8, 8, 71)],
   roucourt: () => [...Array.from({ length: 150 }, (_, i) => [276 + hash(i, 82) * 70, -230 + hash(i, 83) * 330, 9 + hash(i, 84) * 9, hash(i, 85)]), ...row([264, 60], [180, 260], 12, 11, 91)],
 };
-function trees(list, ground) { // [north, east, height, seed] in the world's own metres
-  const G = new THREE.Group(), o = new THREE.Object3D(), c = new THREE.Color(), map = treeMap(); for (let k = 0; k < 4; k++) { const L = list.filter(t => (t[2] > 13 ? t[3] < .8 ? 3 : 1 : Math.floor(t[3] * 3)) === k); if (!L.length) continue; const m = new THREE.MeshStandardMaterial({ map, alphaTest: .28, side: THREE.DoubleSide, roughness: 1, alphaToCoverage: true }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
-    const I = new THREE.InstancedMesh(treeShape(k), m, L.length); I.userData.put = () => { L.forEach(([a, b, h, t], i) => { const H = h * (k === 3 ? 1.25 : 1.15); o.position.set(b, ground(a, b) + H * .49, -a); o.rotation.y = t * 6; o.scale.set(H, H, H); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.instanceMatrix.needsUpdate = true; I.computeBoundingSphere(); }; I.userData.put(); L.forEach((t, i) => I.setColorAt(i, c.setHSL(.11 + t[3] * .07, .04 + t[3] * .1, .74 + (t[3] * 7 % 1) * .2, THREE.SRGBColorSpace))); I.receiveShadow = true; G.add(I); } return G;
+function trees(list, ground, low) { // [north, east, height, seed] in the world's own metres
+  const G = new THREE.Group(), o = new THREE.Object3D(), c = new THREE.Color(); forest(G, (home, shape, material, L, put, tint) => { const I = new THREE.InstancedMesh(shape, material, L.length); I.userData.put = () => { L.forEach((t, i) => { o.rotation.set(0, 0, 0); put(o, t); o.position.y += ground(t[0], t[1]) - height(t[0], t[1]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.instanceMatrix.needsUpdate = true; I.computeBoundingSphere(); }; I.userData.put(); if (tint) L.forEach((t, i) => I.setColorAt(i, tint(c, t, i))); I.receiveShadow = true; home.add(I); return I; }, height, list, [], low); return G;
 }
 
 // ---------- the ground they have worn ----------
@@ -90,7 +89,7 @@ class Field {
   constructor(name, w) {
     const P = PLAN[name], [N, E] = FIELDS[name], g = this.group = new THREE.Group(); Object.assign(this, { name, w, P, at: [N, E], smoke: [], made: -1, shops: [] }); this.crew = new Crew(g, w.env, shades(w)); const chimneys = [];
     const rope = new Shop(), lay = (list, fine) => { const s = new Shop(); if (fine) s.fine = fine; for (const [f, n, e, turn] of list) { const h = w.ground(N + n, E + e), before = chimneys.length; s.item(N + n, E + e); if (fine) fine.item(N + n, E + e); s.at(E + e, h, -(N + n), turn); f(s); for (const c of chimneys.slice(before)) this.smoke.push(V(...c).applyMatrix4(s.m)); chimneys.length = before; } s.close(); fine?.close(); s.items.forEach(q => q.h = w.ground(q.n, q.e)); return s; }, show = (s, near) => { const G = new THREE.Group(); G.near = near; for (const m of s.meshes(w.env)) { m.geometry.computeBoundingSphere(); G.add(m); } g.add(G); s.group = G; this.shops.push(s); return G; };
-    const big = lay(P.big(chimneys), rope), small = lay([...COMMON(P.wing), ...P.small()]); for (const q of rope.items) q.h = w.ground(q.n, q.e); this.big = show(big); this.small = show(small, 2600); this.ropes = show(rope, 700); this.trees = trees(TREES[name]().map(([n, e, h, t]) => [N + n, E + e, h, t]), w.ground); this.big.add(this.trees); this.small.traverse(o => o.castShadow = true);
+    const big = lay(P.big(chimneys), rope), small = lay([...COMMON(P.wing), ...P.small()]); for (const q of rope.items) q.h = w.ground(q.n, q.e); this.big = show(big); this.small = show(small, 2600); this.ropes = show(rope, 700); this.trees = trees(TREES[name]().map(([n, e, h, t]) => [N + n, E + e, h, t]), w.ground, w.low); this.big.add(this.trees); this.small.traverse(o => o.castShadow = true);
     // paths and worn ground, each cut into pieces that lie on the slope
     const flat = (k, list, cell = 6) => { const m = drape(list.map(([n, e, t, l, d, s = 1]) => [N + n, E + e, t, l, d, s]), painted(k), .06, cell); m.receiveShadow = true; m.renderOrder = -2; m.frustumCulled = true; m.geometry.computeBoundingSphere(); g.add(m); this.lying.push(m); }; this.lying = []; const road = (a, b, w) => { const L = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 9), t = atan2(b[0] - a[0], b[1] - a[1]); return Array.from({ length: n }, (_, i) => [a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n, t + PI / 2, w, L / n + .3]); };
     flat('worn', [...[-300, -180, -60, 60, 180, 300].map(e => [146, e, 0, 150, 46]), [118, -200, .1, 160, 40]], 8); flat('apron', [...[-205, -150, -95, -40, 15, 62].map((e, i) => [188 + i % 2 * 2, e, (hash(i, 3) - .5) * .12, 74, 34, .95]), [248, -150, 0, 90, 26], [250, -70, 0, 70, 24]], 6); flat('road', [...road([237, -250], [237, 96], 5.4), ...road([237, 96], [272, 142], 4.6), ...road([237, -250], [300, -420], 5), ...road([192, 74], [237, 74], 4.6)]); flat('floor', P.big([]).filter(q => /Shed|bessonneau|tent/.test(q[0])).map(([f, n, e]) => /tent/.test(f) ? [n, e, 0, 16, 16.4] : /wood/.test(f) ? [n, e, 0, 19.4, 21.4] : [n, e, 0, 20.6, 25.2]), 4);
