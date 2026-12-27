@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { canvas } from './models.js';
 import { hash, height } from './country.js';
 
-const soft = (g, w, h, m) => { g.globalCompositeOperation = 'destination-out'; for (const [x0, y0, x1, y1, x, y, a, b] of [[0, 0, m, 0, 0, 0, m, h], [w, 0, w - m, 0, w - m, 0, m, h], [0, 0, 0, m, 0, 0, w, m], [0, h, 0, h - m, 0, h - m, w, m]]) { const f = g.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, y, a, b); } g.globalCompositeOperation = 'source-over'; };
-const speck = (g, w, h, n, cols, a, s) => { g.globalAlpha = a; for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const r = .6 + hash(i, 3) * s; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, r, r); } g.globalAlpha = 1; };
+export const soft = (g, w, h, m) => { g.globalCompositeOperation = 'destination-out'; for (const [x0, y0, x1, y1, x, y, a, b] of [[0, 0, m, 0, 0, 0, m, h], [w, 0, w - m, 0, w - m, 0, m, h], [0, 0, 0, m, 0, 0, w, m], [0, h, 0, h - m, 0, h - m, w, m]]) { const f = g.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, y, a, b); } g.globalCompositeOperation = 'source-over'; };
+export const speck = (g, w, h, n, cols, a, s) => { g.globalAlpha = a; for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const r = .6 + hash(i, 3) * s; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, r, r); } g.globalAlpha = 1; };
 const PICTURE = {
   street: () => canvas(256, 512, g => { g.fillStyle = '#8d8575'; g.fillRect(0, 0, 256, 512); for (let y = 0; y < 512; y += 9) for (let x = -(y / 9 % 2) * 6; x < 256; x += 12) { const v = 112 + hash(x + 90, y) * 46 | 0; g.fillStyle = `rgb(${v + 6},${v},${v - 12})`; g.fillRect(x, y, 11, 8); } g.fillStyle = 'rgba(70,58,42,.28)'; for (const x of [78, 162]) g.fillRect(x, 0, 18, 512); speck(g, 256, 512, 900, ['#5d5140', '#b4a98f'], .3, 5); g.fillStyle = 'rgba(138,129,110,.9)'; g.fillRect(14, 0, 24, 512); g.fillRect(218, 0, 24, 512); g.fillStyle = 'rgba(50,44,36,.7)'; g.fillRect(38, 0, 3, 512); g.fillRect(215, 0, 3, 512); g.globalCompositeOperation = 'destination-out'; for (const [a, b] of [[0, 16], [256, 240]]) { const f = g.createLinearGradient(a, 0, b, 0); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(Math.min(a, b), 0, 16, 512); } }),
   beds: () => canvas(256, 256, g => { g.fillStyle = '#5b4632'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 2600, ['#6d553e', '#463424', '#7b644a'], .7, 4); for (let k = 0; k < 7; k++) { const y = 16 + k * 34, green = hash(k, 5) > .35; g.fillStyle = 'rgba(30,20,12,.35)'; g.fillRect(8, y + 22, 240, 6); for (let x = 14; x < 244; x += 9) { if (hash(x, k) < .12) continue; g.fillStyle = green ? `rgb(${66 + hash(x, k + 9) * 34 | 0},${88 + hash(x, k + 5) * 36 | 0},44)` : 'rgba(120,98,70,.8)'; g.beginPath(); g.arc(x, y + 10, green ? 3 + hash(x, k + 2) * 3 : 2, 0, 7); g.fill(); } } g.fillStyle = '#8b7a5c'; g.fillRect(122, 0, 11, 256); soft(g, 256, 256, 14); }),
@@ -13,7 +13,7 @@ const PICTURE = {
   yard: () => canvas(256, 256, g => { g.fillStyle = '#85775d'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 3600, ['#94866a', '#6c5f49', '#a3967a'], .6, 5); g.fillStyle = 'rgba(66,48,30,.85)'; g.beginPath(); g.ellipse(184, 78, 34, 24, .4, 0, 7); g.fill(); g.fillStyle = 'rgba(150,126,74,.7)'; for (let i = 0; i < 70; i++) g.fillRect(150 + hash(i, 6) * 66, 56 + hash(i, 7) * 44, 7, 1.6); g.fillStyle = '#74695a'; g.fillRect(18, 150, 60, 44); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(18, 194, 60, 5); soft(g, 256, 256, 16); }),
 };
 // Draws a flat piece as if it lay up to half a metre higher, without moving it on the screen, so that bumps smaller than its cells do not come through
-const near = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+export const near = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   { float d = length(mvPosition.xyz), up = abs(dot(mvPosition.xyz / d, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - min(.3, min(1.6, .5 / max(up, .05)) / d)), 1.); }`); }; m.customProgramCacheKey = () => 'near'; return m; };
 let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, near(new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))]; }));
 
@@ -26,7 +26,7 @@ function plots(P, size, wet) {
 }
 // Many pieces in one mesh, each cut into cells of about 5 m whose corners sit on the ground, so that nothing sinks into a rise or hangs over a dip.
 // A piece is [n, e, turn, long, deep, shade]: long along its turn, deep across it
-function drape(list, look, lift, cell = 5) {
+export function drape(list, look, lift, cell = 5) {
   let nv = 0, ni = 0; const cut = list.map(p => { const a = Math.max(1, Math.ceil(p[3] / cell)), b = Math.max(1, Math.ceil(p[4] / cell)); nv += (a + 1) * (b + 1); ni += a * b * 6; return [a, b]; });
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0;
   list.forEach(([n, e, turn, long, deep, shade = 1], k) => {
