@@ -48,7 +48,7 @@ export function conditions(d = {}) {
   const down = clamp(-sun[1] / (12 * R), 0, 1), night = sun[1] >= 0 ? 0 : down, up = clamp((moonAt[1] + .01) / .16, 0, 1), light = night >= .95 ? moon ** 1.6 * up : 0;
   const W = {
     settled: true, kind, name: P.name || '', hour, clock, sun, night, moon, moonAt, waxing: d.moonAt || d.moon !== undefined ? true : real.waxing, moonlight: light, star: real.star,
-    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: 20 + 12.5 * (P.mist || 0),
+    cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: 40 + 8 * (P.mist || 0),
     rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, gloom: P.gloom || 1, wind: d.wind ?? P.wind ?? 0,
   };
   if (d.sky === 'grey') W.cover = d.cloud ?? .8; W.foot = W.base || 1650 + W.grey * 60; W.top = W.foot + (W.deep || 750 + Math.min(W.cover, 1) * 700 - W.grey * 60);
@@ -73,7 +73,7 @@ const read = (m, x, y) => { x = x * N - .5; y = y * N - .5; const i = Math.floor
 export class Weather {
   constructor(def = {}) { this.now = conditions(def); this.drift = [0, 0]; this.t = 0; this.seen = new Map(); this.bolt = null; this.next = 6; }
   // How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
-  amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1); return k * k * (3 - 2 * k); }
+  amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1), s = clamp((this.now.cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
   // How deep in cloud a point is, 0 in the clear
   cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = (.2 + .8 * c) * .85; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog

@@ -34,7 +34,7 @@ export const AIR = /* glsl */ `
   // How much of a thing still shows through the air between: 1 is clear
   // Fog lying on the land: thick's whole part is how dense it is, 0 none to 12. It fills everything below its lid and thins out over a few metres. fogged() in weather.js is the same sum
   float spill(float y, float lid) { float x = (lid - y) / 12.; return 12. * (x > 30. ? x : log(1. + exp(x))); }
-  float mistAt(vec3 ray, float y0, float thick) { float k = floor(thick); if (k < 1.) return 0.; float lid = 20. + 12.5 * k, dy = ray.y, m = abs(dy) < 2. ? 1. / (1. + exp(clamp((y0 - lid) / 12., -30., 30.))) : abs(spill(y0, lid) - spill(y0 + dy, lid)) / abs(dy); return 3.5e-4 * exp2(k * .42) * length(ray) * m; }
+  float mistAt(vec3 ray, float y0, float thick) { float k = floor(thick); if (k < 1.) return 0.; float lid = 40. + 8. * k, dy = ray.y, m = abs(dy) < 2. ? 1. / (1. + exp(clamp((y0 - lid) / 12., -30., 30.))) : abs(spill(y0, lid) - spill(y0 + dy, lid)) / abs(dy); return 3.5e-4 * exp2(k * .42) * length(ray) * m; }
   float clear(vec3 ray, float y0, float thick) {
     const float H = 1500.; float od = mistAt(ray, y0, thick), a = max(y0, 0.), b = max(y0 + ray.y, 0.), dy = b - a, m = abs(dy) < 4. ? exp(-a / H) : (exp(-a / H) - exp(-b / H)) * H / dy, x = fract(thick) * length(ray) * m; return exp(-x - x * x * x * .22 - od);
   }`;
@@ -62,10 +62,11 @@ const NOISE = /* glsl */ `precision highp float; varying vec2 u; uniform float z
   void main() { vec3 p = vec3(u, z); float a = cells(p, 4.) * .625 + cells(p, 8.) * .25 + cells(p, 16.) * .125, b = cells(p, 8.) * .625 + cells(p, 16.) * .25 + cells(p, 32.) * .125, c = cells(p, 16.) * .7 + cells(p, 32.) * .3;
     float g = 0., k = 1.; for (int o = 0; o < 4; o++) { g += grad(p, 4. * exp2(float(o))) * k; k *= .5; } g = clamp(g * .75 + .5, 0., 1.); gl_FragColor = vec4(g, a, b, c); }`;
 const CLOUD = /* glsl */ `precision highp float; precision highp sampler3D; uniform sampler3D noise; uniform vec4 deck; uniform vec2 drift; uniform vec3 wx;     // deck: base, top, cover, thickness
-  float amount(vec2 p) { p += drift; float a = textureLod(noise, vec3(p / 21000., .31), 0.).r, b = textureLod(noise, vec3(p / 7300., .77), 0.).r; return smoothstep(0., .16, a * .55 + b * .45 - mix(.68, .32, deck.z)); }
+  float amount(vec2 p) { p += drift; float a = textureLod(noise, vec3(p / 21000., .31), 0.).r, b = textureLod(noise, vec3(p / 7300., .77), 0.).r; return max(smoothstep(0., .16, a * .55 + b * .45 - mix(.68, .32, deck.z)), smoothstep(1.05, 1.15, deck.z) * .75); }
   float cloud(vec3 p, float fine) {      // flat grey foot, domed body, cauliflower head: each cloud is as tall as it is wide of its edge
     float h = (p.y - deck.x) / (deck.y - deck.x); if (h <= 0. || h >= 1.) return 0.; float c = amount(p.xz); if (c <= .01) return 0.; vec3 q = p + vec3(drift.x, 0., drift.y); vec4 n = textureLod(noise, q / 4700., 0.);
-    float top = c * (.42 + .75 * n.r), dome = smoothstep(0., .07, h) * (1. - smoothstep(top * .45, top, h)), lump = (n.r * .35 + n.g * .4 + n.b * .25 - .56) * 2.6, d = dome * min(1., .45 + c) - .5 + lump * .75; if (deck.z > 1.) { float sheet = smoothstep(1., 1.12, deck.z), sag = (n.r - .5) * .16; d = mix(d, smoothstep(sag, .16 + sag, h + .06) * (1. - smoothstep(.5, .95, h + lump * .1)) - .34 + lump * .3, sheet); } if (d <= 0.) return 0.;       // over 1: an unbroken grey layer with a ragged foot if (fine < 0.) return clamp(d * .9, 0., 1.); if (fine <= 0.) return clamp(d * 3., 0., 1.);
+    float top = c * (.42 + .75 * n.r), dome = smoothstep(0., .07, h) * (1. - smoothstep(top * .45, top, h)), lump = (n.r * .35 + n.g * .4 + n.b * .25 - .56) * 2.6, d = dome * min(1., .45 + c) - .5 + lump * .75; if (deck.z > 1.) { float sheet = smoothstep(1., 1.12, deck.z), sag = (n.r - .5) * .16; d = mix(d, smoothstep(sag, .16 + sag, h + .06) * (1. - smoothstep(.5, .95, h + lump * .1)) - .34 + lump * .3 - .8 * (1. - smoothstep(0., .5, c)), sheet); } if (d <= 0.) return 0.;       // over 1: an unbroken grey layer with a ragged foot
+    if (fine < 0.) return clamp(d * .9, 0., 1.); if (fine <= 0.) return clamp(d * 3., 0., 1.);
     // three sizes of billow bitten out of the edge; near the foot they turn inside out into wisps
     vec4 m = textureLod(noise, q / 810., 0.); float e = m.g * .55 + m.b * .27; e += fine > 1. ? textureLod(noise, q.zxy / 219., 0.).g * .18 : .1; e = 1. - smoothstep(.3, .82, e); e = mix(e, .8 - e * .8, 1. - smoothstep(.02, .16, h)); d -= e * .5 * (1. - smoothstep(.15, .8, d)); return clamp(d * 5., 0., 1.);
   }
@@ -98,6 +99,16 @@ const KEEP = /* glsl */ `${LOOK} uniform sampler2D now, was; uniform mat4 ahead;
     vec3 d = normalize(rayAt(u, .5)); float t = eye.y < deck.x ? (deck.x + 250. - eye.y) / max(d.y, .02) : eye.y > deck.y ? (eye.y - deck.y + 250.) / max(-d.y, .02) : 1500.; vec4 q = ahead * vec4(d * clamp(t, 300., 20000.) + moved, 1.); vec2 v = q.xy / q.w * .5 + .5; bool ok = q.w > 0. && min(min(v.x, v.y), min(1. - v.x, 1. - v.y)) > 0. && fresh < .5;
     vec4 wide = (hi - lo) * .35; gl_FragColor = ok ? mix(clamp(texture2D(was, v), lo - wide, hi + wide), mix(m, c, .6), .07) : m; }`;
 const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, tall; uniform vec2 small; uniform float thick, tallOn; uniform mat4 tallAt;
+  // Fog seen from above is a slow sea: long swells, and small billows on them
+  float swell(vec2 p) { p += drift * .3; return (textureLod(noise, vec3(p / 5200., .13), 0.).r - .5) * 62. + (textureLod(noise, vec3(p.yx / 1700., .57), 0.).g - .55) * 26. + (textureLod(noise, vec3(p / 610., .83), 0.).b - .5) * 9.; }
+  vec3 fogTop(vec3 c, vec3 r, float L, vec3 s) {
+    float lid = 40. + 8. * floor(thick); vec3 d = r / L; if (eye.y < lid - 20. || d.y > -.002) return c;
+    float t = max(0., (eye.y - lid - 34.) / -d.y), end = min(L, (eye.y - lid + 34.) / -d.y), go = (end - t) / 14.; if (go <= 0.) return c; float a = t, was = 0.; bool hit = false;
+    for (int i = 0; i < 14; i++) { vec3 p = eye + d * t; float over = p.y - lid - swell(p.xz); if (over < 0.) { t = mix(a, t, was / max(was - over, .01)); hit = true; break; } was = over; a = t; t += go; } if (!hit) t = end;
+    vec3 p = eye + d * t; float e = 14. + t * .012, h = swell(p.xz); vec3 n = normalize(vec3(h - swell(p.xz + vec2(e, 0.)), e * .55, h - swell(p.xz + vec2(0., e)))); float k = 0.; for (int i = 1; i < 4; i++) { float q = float(i * i) * 26.; k += max(0., swell(p.xz + s.xz * q) - h - s.y * q); }
+    float low = smoothstep(.5, .12, wx.b), into = pow(max(0., dot(d, s)), 5.); vec3 sun = wx.g < 1. ? mix(vec3(1., .94, .84), vec3(1.05, .68, .42), low) : lampAt(wx), up = skyAt(vec3(0., 1., 0.), wx);
+    vec3 fog = .86 * sun * (1. - wx.r * .8) * (max(0., dot(n, s) * .7 + .3) * .95 + into * .35) * exp(-k * .05) + (up * .55 + .22 * dimOf(wx)) * (.6 + .4 * smoothstep(-30., 20., h));
+    float body = (1. - exp(-mistAt(r, eye.y, thick))) * exp(-t * fract(thick) * .6) * smoothstep(lid - 20., lid + 30., eye.y); return c + (fog - hazeAt(r, wx)) * body; }
   #include <packing>
   void main() {
     vec3 c = texture2D(light, u).rgb; if (!(c.r + c.g + c.b < 1e4 && c.r + c.g + c.b > -1.)) { c = vec3(0.); float n = 0.; for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (vec2(i & 1, i >> 1) * 2. - 1.) * 1.5 / vec2(textureSize(light, 0))).rgb; if (k.r + k.g + k.b < 1e4 && k.r + k.g + k.b > -1.) { c += k; n++; } } c /= max(n, 1.); } c = max(c, 0.); float z = texture2D(depth, u).r;
@@ -109,6 +120,7 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
       if (lit < .999) { float k = clear(r, eye.y, thick); vec3 h = hazeAt(r, wx) * (1. - k), body = max(c - h, 0.); c = mix(h + body * mix(vec3(.27, .34, .47), vec3(1.), lit), c, smoke); } }
     if (L >= 400.) { vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; c = mix(c * k.a + k.rgb, c, smoke); if (sky && thick >= 1.) { vec3 d = normalize(r); c = mix(hazeAt(vec3(d.x, d.y * .4, d.z), wx), c, exp(-min(mistAt(d * 30000., eye.y, thick), 60.))); } }        // smoke leaves no depth, only its cover in alpha: keep the clouds behind it
     else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w); c = c * T + (mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)) * (1. - T); }
+    if (thick >= 1.) c = max(vec3(0.), fogTop(c, sky ? normalize(r) * 60000. : r, sky ? 60000. : L, s));
     gl_FragColor = vec4(c, 1.);
   }`;
 const DOWN =
@@ -294,28 +306,31 @@ export class Sky {
       low = Math.max(0, Math.min(1, (0.5 - el) / 0.38));
     this.sunDir.set(c * Math.sin(a), Math.sin(e), -c * Math.cos(a));
     this.deck.set(W.foot, W.top, W.cover, this.deck.w);
-    this.fog.density = 4.1e-5 * W.haze + W.mist;
     if (moonlit) {
       this.lamp.color.setRGB(0.6, 0.77, 1, THREE.LinearSRGBColorSpace);
-      this.lamp.intensity = 0.62 * W.moonlight * (1 - grey * 0.85);
+      this.under = 1 - grey * 0.85;
+      this.lamp.intensity = 0.62 * W.moonlight;
     } else if (n > 0) {
       this.lamp.color.setRGB(1, 0.56, 0.38, THREE.LinearSRGBColorSpace);
-      this.lamp.intensity = 0.85 * this.dim * (1 - n) * (1 - grey * 0.8);
+      this.under = 1 - grey * 0.8;
+      this.lamp.intensity = 0.85 * this.dim * (1 - n);
     } else {
       this.lamp.color.setRGB(1, 0.86 - low * 0.22, 0.68 - low * 0.34, THREE.LinearSRGBColorSpace);
-      this.lamp.intensity = (4.5 - low * 0.5) * (1 - grey * 0.55);
+      this.under = 1 - grey * (W.cover > 1 ? 0.93 : 0.55); // no sunbeam gets through an unbroken layer
+      this.lamp.intensity = 4.5 - low * 0.5;
     }
     this.fill.color.setRGB(0.58 + low * 0.03, 0.67 - low * 0.05, 0.8 - low * 0.1, THREE.LinearSRGBColorSpace);
-    this.fill.intensity = (1.55 + grey * 0.5) * this.dim * (moonlit ? 0.8 : 1);
-    this.glowing = this.fill.intensity;
+    this.direct = this.lamp.intensity;
+    this.ambient = 1.55 * this.dim * (moonlit ? 0.8 : 1);
+    this.above = -1;
     this.soft = (n > 0 && !moonlit) || (W.moonlight < 0.1 && moonlit) ? 0 : 1;
     this.tallFor = null;
     this.tallFrom = null;
     // how far the eye has opened: things that shine by themselves are drawn as bright as by day, so at night they stand out
-    this.open = (1 + 2.3 * Math.min(1, n * 1.15) ** 1.3) * W.gloom;
+    this.eyes = 1 + 2.3 * Math.min(1, n * 1.15) ** 1.3;
     this.film.uniforms.night.value = Math.max(0, Math.min(1, (n - 0.3) / 0.6));
     this.heaven.set(W);
-    this.milk.value = ((Math.max(0, n - 0.85) / 0.15) * (1 - W.moonlight) ** 3 * (1 - grey) * 0.016) / W.haze;
+    this.climb();
     if (this.env) this.mirror();
     const D = Math.PI / 180;
     this.pole.value.set(...aloft(192.86 * D, 27.13 * D, W.star));
@@ -412,9 +427,29 @@ export class Sky {
     this.renderer.compile(this.scene, this.cam);
     this.renderer.setRenderTarget(null);
   }
+  // Above the layer the sun shines, the haze is thin and the sky is blue again, whatever the weather is on the ground
+  climb() {
+    const W = this.W;
+    if (!W) return;
+    const h = Math.max(0, Math.min(1, (this.cam.position.y - W.foot - (W.top - W.foot) * 0.35) / ((W.top - W.foot) * 0.65))),
+      k = h * h * (3 - 2 * h);
+    if (Math.abs(k - this.above) < 0.002) return;
+    this.above = k;
+    const grey = W.grey * (1 - k * 0.92);
+    this.wx.r = this.wxv.x = grey;
+    this.fog.density = 4.1e-5 * (W.haze + (Math.min(W.haze, 1.4) - W.haze) * k) + W.mist;
+    this.lamp.intensity = this.direct * (this.under + (1 - this.under) * k);
+    this.glowing = this.ambient * (1 + grey * 0.32);
+    this.fill.intensity = this.glowing;
+    this.open = this.eyes * (W.gloom + ((W.cover > 1 ? 0.78 : 1) - W.gloom) * k);
+    this.milk.value =
+      ((Math.max(0, this.night - 0.85) / 0.15) * (1 - W.moonlight) ** 3 * (1 - grey) * 0.016) / (1 + (W.haze - 1) * (1 - k));
+    this.heaven.veil(grey, 1 + (W.haze - 1) * (1 - k));
+  }
   render() {
     const { renderer: R, cam } = this,
       U = this.mix.uniforms;
+    this.climb();
     this.size();
     this.count++;
     cam.updateMatrixWorld();
