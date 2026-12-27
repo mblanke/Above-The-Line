@@ -176,8 +176,8 @@ def stud(on: Cloth, material: str, x: float, y: float, r: float, lift: float = 0
     """A domed button."""
     h = on.hit(np.array([x, y, 0.4]) if o is None else o, np.array(d, float))
     at, n = h
-    prof = [(0, 1.0), (0.38, 0.93), (0.7, 0.72), (0.92, 0.42), (1.0, 0.12), (0.9, -0.1), (0.3, -0.2)]
-    s = 18
+    prof = [(0, 1.0), (0.2, 0.98), (0.4, 0.92), (0.58, 0.82), (0.74, 0.68), (0.87, 0.5), (0.96, 0.3), (1.0, 0.1), (0.95, -0.08), (0.3, -0.2)]
+    s = 36
     e = np.cross(n, [0, 1, 0.01])
     e /= np.linalg.norm(e)
     g = np.cross(n, e)
