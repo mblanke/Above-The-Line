@@ -28,7 +28,7 @@ class Forge {
   swing(amp, y, z, phase, f) { const o = this.off || [0, 0]; this.joint = [amp, y + o[0], z + o[1], phase]; f(this); this.joint = [0, 0, 0, 0]; return this; }
   done() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.P, 3], ['normal', this.N, 3], ['color', this.C, 3], ['joint', this.J, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); return g; }
 }
-const SKIN = 0xc49a7c, KIT = { A: { coat: 0x77694a, legs: 0x6b5f45, web: 0x9a8b62, hat: 0x5f5f45, wagon: 0x6a6547, iron: 0x5a5a44, tilt: 0xb5a98a }, C: { coat: 0x6a6f64, legs: 0x5c6058, web: 0x54402c, hat: 0x5b625c, wagon: 0x6b7064, iron: 0x5d625a, tilt: 0x9a9a86 } }, COATS = [0x4a2f1e, 0x2e2219, 0x6a4527, 0x57351f, 0x3a3029];
+const SKIN = 0xc49a7c, KIT = { A: { coat: 0x77694a, legs: 0x6b5f45, web: 0x9a8b62, hat: 0x5f5f45, wagon: 0x6a6547, iron: 0x5a5a44, tilt: 0xb5a98a }, C: { coat: 0x6a6f64, legs: 0x5c6058, web: 0x54402c, hat: 0x5b625c, wagon: 0x6b7064, iron: 0x5d625a, tilt: 0x9a9a86 } }, COATS = [0x3f2a1c, 0x2a201a, 0x4d3321, 0x46301f, 0x35302c];
 
 function man(f, side, x, z, step = 0, { sit = 0, rifle = true } = {}) {
   const k = KIT[side], leg = f.fine ? .46 : .4; f.shift(x, z, () => {
