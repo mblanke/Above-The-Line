@@ -79,7 +79,7 @@ export class Weather {
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog
   through(a, b) {
     const W = this.now, za = -a[2], zb = -b[2], L = Math.hypot(b[0] - a[0], b[1] - a[1], zb - za); let od = 0;
-    if (Math.max(za, zb) > W.foot && Math.min(za, zb) < W.top) for (let i = 0; i < 8; i++) { const k = (i + .5) / 8; od += this.cloud(a.map((v, j) => v + (b[j] - v) * k)) * L / 8 / 90; }
+    if (Math.max(za, zb) > W.foot && Math.min(za, zb) < W.top) for (let i = 0; i < 8; i++) { const k = (i + .5) / 8; od += this.cloud(a.map((v, j) => v + (b[j] - v) * k)) * L / 8 / 40; }
     if (W.mist && Math.min(za, zb) < W.lid + 60) od += L * fogged(W, za, zb); return Math.exp(-od);
   }
   // Can the man in a see p? Remembered for a moment, so nobody forgets an enemy who passed behind a wisp
