@@ -11,7 +11,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js` | The ten missions of April 1917, their sources, and the running month |
 | `game/country.js` | The shape of the land and the front line |
-| `game/models.js` | Cockpits, countryside and sky |
+| `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
+| `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |
@@ -29,6 +30,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
+| `test/cockpits.cjs` | Photographs every cockpit, ahead and looking down |
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, houses, churches, ruins, wire |
