@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FITS, readings, swing, cockpitSources } from '../game/cockpits.js';
-import { Aircraft, TYPES } from '../game/sim.js';
+import { Aircraft, TYPES, sightline } from '../game/sim.js';
+import { eyeLevel } from '../game/models.js';
+import { readFileSync } from 'node:fs';
+const planes = JSON.parse(readFileSync(new URL('../game/planes.json', import.meta.url)));
 
 test('every aircraft has its own fit, with a source', () => {
   for (const t of Object.keys(TYPES)) { assert.ok(FITS[t], t); assert.ok(cockpitSources(t).every(s => s?.[1].startsWith('https://')), t); }
@@ -24,4 +27,8 @@ test('dials do not overlap or hang off the board', () => {
     if (f.board) { assert.ok(Math.abs(d.x) + d.r * 1.1 <= f.board.w / 2 + .012, `${t} ${d.of} off the side`); assert.ok(d.y + d.r <= f.board.top && d.y - d.r >= f.board.top - f.board.h, `${t} ${d.of} off the top or bottom`); }
     for (const e of f.dials.slice(i + 1)) assert.ok(Math.hypot(d.x - e.x, d.y - e.y) > (d.r + e.r) * 1.06, `${t} ${d.of} covers ${e.of}`);
   });
+});
+test('no top wing stands in front of the gun sight', () => {
+  for (const t of Object.keys(TYPES)) { const s = planes[t], pilot = s.cockpits.filter(q => q.faces !== 'aft').at(-1), eye = eyeLevel(s, pilot); assert.ok(eye > pilot.z + .1, `${t} sits too low`);
+    for (const w of s.wings.filter(q => !q.tailplane && q.x < pilot.x)) for (const x of [w.x, w.x + w.chord]) { const line = eye + sightline(t, eye) * (pilot.x - x); assert.ok(line < w.z - .07 || line > w.z + .12, `${t}: ${w.name} wing at ${w.z}, line of sight at ${line.toFixed(2)}`); } }
 });
