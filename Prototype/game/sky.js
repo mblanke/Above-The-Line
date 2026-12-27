@@ -336,7 +336,7 @@ export class Sky {
     }
     this.fill.color.setRGB(0.54 + low * 0.05, 0.67 - low * 0.05, 0.88 - low * 0.12, THREE.LinearSRGBColorSpace);
     this.direct = this.lamp.intensity;
-    this.ambient = (n > 0 ? 1.55 : 1.12 + low * 0.35) * this.dim * (moonlit ? 0.8 : 1);
+    this.ambient = (n > 0 ? 1.55 : 1.36 + low * 0.2) * this.dim * (moonlit ? 0.8 : 1);
     this.above = -1;
     this.soft = (n > 0 && !moonlit) || (W.moonlight < 0.1 && moonlit) ? 0 : 1;
     this.tallFor = null;

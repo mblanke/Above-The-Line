@@ -714,7 +714,16 @@ export class Aircraft {
       ci = t.c / (2 * V),
       [p, q, y] = this.w;
     const ice = this.ice || 0,
-      W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, (this.broken ? 0.42 : 1) * (1 - 0.18 * ice), (this.broken ? 0.12 : 0) + 0.022 * ice),
+      W = wings(
+        t,
+        vb[0],
+        vb[2],
+        gust ? p + gust[3] : p,
+        y,
+        V,
+        (this.broken ? 0.42 : 1) * (1 - 0.18 * ice),
+        (this.broken ? 0.12 : 0) + 0.022 * ice,
+      ),
       CY = -0.45 * be;
     this.gone = W.gone;
     this.drag = (W.yaw * (1 - W.gone)) / (0.045 * 0.44);
