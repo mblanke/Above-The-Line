@@ -7,14 +7,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from dress import CAP, HEAD
+from men import REST, Man
+from mh import Human, turn
 from PIL import Image
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-
-from dress import CAP, HEAD
-from men import REST, Man
-from mh import Human, turn
 
 # None of these is meant to look like a real person
 LOOKS = {

@@ -6,13 +6,12 @@ import sys
 from pathlib import Path
 
 import bpy
-import numpy as np
-from numpy.linalg import inv
-
 import cloth as C
 import men
+import numpy as np
 from men import CUT, HALF, REST, Man
 from mh import Human
+from numpy.linalg import inv
 
 NECK = (0.072, 0.071, 0.012)  # the hole for the neck: half width, half depth, how far forward
 

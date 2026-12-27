@@ -13,16 +13,15 @@ from pathlib import Path
 import bpy  # isort: skip  (bmesh and mathutils only exist once this is loaded)
 import bmesh
 import numpy as np
+from dress import BELT, HEAD
+from heads import LOOKS, subdivide
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from men import REST, Man
+from mh import Human, turn
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-
-from dress import BELT, HEAD
-from heads import LOOKS, subdivide
-from men import REST, Man
-from mh import Human, turn
 
 # colour (as seen on a screen), roughness, metal, weave (0 none, .2 skin, .5 fine cloth, 1 cloth)
 GERMAN = {"coat": ("#6b7061", 0.94, 0, 1), "legs": ("#62655c", 0.95, 0, 1), "cap": ("#6b7061", 0.94, 0, 1), "piping": ("#8c2422", 0.92, 0, 0.6), "board": ("#a9a698", 0.6, 0.25, 0.8), "boot": ("#1c1611", 0.4, 0, 0), "belt": ("#33200f", 0.42, 0, 0), "button": ("#a38a55", 0.36, 1, 0), "black": ("#141416", 0.5, 0, 0), "red": ("#8c2020", 0.5, 0, 0), "silver": ("#bdbcb6", 0.36, 1, 0), "peak": ("#101012", 0.2, 0, 0), "sole": ("#17120d", 0.8, 0, 0)}

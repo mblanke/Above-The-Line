@@ -9,13 +9,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.spatial import cKDTree
-
 import sew as S
 from garments import NECK
 from men import REST, Man
 from mh import Human, turn
+from scipy.sparse import coo_matrix
+from scipy.spatial import cKDTree
 
 
 def smooth(w: np.ndarray, f: list, times: int) -> np.ndarray:
