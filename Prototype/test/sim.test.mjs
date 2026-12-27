@@ -124,3 +124,9 @@ test('rough air shakes it but does not throw it about', async () => {
   try { for (let t = 0; t < 60; t += DT) { a.step(DT); if (t > 3) { lo = Math.min(lo, a.nz); hi = Math.max(hi, a.nz); l = Math.min(l, a.phi); r = Math.max(r, a.phi); } } } finally { air.rough = 0; }
   console.log('load in rough air', lo.toFixed(2), hi.toFixed(2)); assert.ok(hi - lo > .08 && hi - lo < .9 && Math.abs(a.phi) < .35 && r - l > 2 * D, `the wings rock ${((r - l) / D).toFixed(1)} degrees`);
 });
+test('assisted: letting go of the keys in a spin brings it out, although the stick takes a moment to centre', () => {
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'dr1']) for (const side of [-1, 1]) for (const held of [3.2, 4, 5.3]) {
+    const a = new Aircraft(type, [0, 0, -2500], 0, 105); a.throttle = 0; let p = 0, y = 0; const go = (P, Y) => { p += (P - p) * DT * 14; y += (Y - y) * DT * 6; a.stick.pitch = p; a.stick.yaw = y; a.step(DT); };
+    for (let t = 0; t < held; t += DT) go(1, side); const h = a.alt; for (let t = 0; t < 12; t += DT) go(0, 0); assert.ok(!a.broken && !a.spin && Math.abs(a.phi) < .3 && a.th > -.25 && h - a.alt < 350, `${type} ${side} ${held}: ${(h - a.alt).toFixed(0)} m, bank ${a.phi.toFixed(2)}, nose ${a.th.toFixed(2)}`);
+  }
+});
