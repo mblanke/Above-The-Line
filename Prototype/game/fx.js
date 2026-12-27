@@ -99,7 +99,7 @@ export class Effects {
           vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .8, edge * .8 + .75, t.r) * min(1., k.a * 1.5); if (soft.y > .5) d *= smoothstep(0., min(1.6, soft.z * .7), cameraPosition.y + ray.y - soft.x); if (d < .004) discard;      // thins out where it meets the ground, or it would end there in a straight line
 ${VEIL}
           float e = .009; vec3 n = normalize(vec3((texture2D(map, v - vec2(e, 0.)).g - texture2D(map, v + vec2(e, 0.)).g) * 2.3 + u.x * .55, (texture2D(map, v - vec2(0., e)).g - texture2D(map, v + vec2(0., e)).g) * 2.3 + u.y * .55, .7));
-          float deep = texture2D(map, v + lit.xy * .035).r * .6 + texture2D(map, v + lit.xy * .075).r * .4, sunny = max(0., dot(n, lit) * .75 + .25) * mix(1., .28, deep * smoothstep(-.2, .8, dot(-u, lit.xy) + .3)), sky = .34 + .3 * dot(n, up); vec3 col = k.rgb * (vec3(1.5, 1.34, 1.1) * sunny + vec3(.75, .9, 1.1) * sky) * mix(.55, 1., t.g);
+          float deep = texture2D(map, v + lit.xy * .035).r * .6 + texture2D(map, v + lit.xy * .075).r * .4, sunny = max(0., dot(n, lit) * .75 + .25) * mix(1., .28, deep * smoothstep(-.2, .8, dot(-u, lit.xy) + .3)), sky = .34 + .3 * dot(n, up); vec3 col = k.rgb * (vec3(1.5, 1.34, 1.1) * sunny + vec3(.75, .9, 1.1) * sky) * mix(.55, 1., t.g) * dimOf(wx);
           col += vec3(.55, .13, .02) * heat.y * heat.y * (.15 + .85 * t.g) * (.35 + .65 * max(0., -dot(n, up)));
           float f = clear(ray, cameraPosition.y, thick); col = mix(hazeAt(ray, wx), col, f);
           float h = heat.x * (1.25 - t.g * .95 + t.b * .55) * (.3 + t.r * .9); vec3 fire = burning(h * .95) * smoothstep(.16, .45, h); gl_FragColor = vec4((col * (1. - smoothstep(.2, .6, h)) + fire) * d, d);

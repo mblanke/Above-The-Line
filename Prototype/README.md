@@ -52,6 +52,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
+| `game/weather.js` | Weather and hour of the day: rules only, no graphics. Clouds, fog and night hide aircraft; ice, wet magnetos, rough air. What is sourced and what is estimated: `docs/weather.md` |
+| `game/night.js`, `game/stars.json` | Moon and real stars, in the right place for the date. Star licence: `game/LICENSE-stars.txt` |
+| `game/wet.js` | Falling rain and snow, drops on the goggles, lightning and its sound, snow and wet on the land |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `test/shaders.cjs` | Fails if the graphics card has to build a program in the middle of a fight, which stops the picture |
@@ -68,6 +71,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
 | `test/paintshop.cjs`, `paint.test.mjs` | Paints, undoes, saves and flies like a player, with pictures; checks that every real scheme has a source |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
+| `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |

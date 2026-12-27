@@ -697,7 +697,7 @@ export class Aircraft {
     this.controls(dt);
     const t = this.t,
       rho = density(this.alt),
-      gust = this.rolling ? null : bumps(this.pos, (this.age += dt), this.alt, air.rough),
+      gust = this.rolling ? null : bumps(this.pos, (this.age += dt), this.alt, air.rough * (this.shaken ?? 1)),
       vb = toBody(this.q, gust ? this.v.map((k, i) => k - gust[i]) : this.v),
       V = Math.max(1, Math.hypot(...vb));
     this.speed = V;
@@ -713,7 +713,8 @@ export class Aircraft {
       bi = t.b / (2 * V),
       ci = t.c / (2 * V),
       [p, q, y] = this.w;
-    const W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, this.broken ? 0.42 : 1, this.broken ? 0.12 : 0),
+    const ice = this.ice || 0,
+      W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, (this.broken ? 0.42 : 1) * (1 - 0.18 * ice), (this.broken ? 0.12 : 0) + 0.022 * ice),
       CY = -0.45 * be;
     this.gone = W.gone;
     this.drag = (W.yaw * (1 - W.gone)) / (0.045 * 0.44);
@@ -732,7 +733,8 @@ export class Aircraft {
         this.hp.engine *
         (t.idle + (1 - t.idle) * this.throttle) *
         (this.dead ? 0.3 : 1) *
-        (this.dry ? 0 : 1));
+        (this.dry ? 0 : 1) *
+        (this.choke ?? 1)); // choke: ice in the carburettor or a wet magneto (weather.js)
     const om = n * 2 * Math.PI,
       Qe = (power * 745.7) / om,
       Qp = (look(CP, J) * rD * t.D) / (2 * Math.PI);

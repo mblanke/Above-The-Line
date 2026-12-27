@@ -1,0 +1,12 @@
+{
+ "dusk": { "at": [3000, -1500, 1250], "bearing": 285, "pitch": 3, "near": 16, "livery": "baron", "turn": 70, "bank": -20, "weather": { "hour": "dusk", "cover": 0.45 } },
+ "moonlight": { "at": [-3400, -900, 700], "bearing": 150, "pitch": 2, "near": 16, "type": "camel", "turn": 65, "bank": 15, "weather": { "hour": "night", "moon": 1, "moonAt": [165, 24], "cover": 0.4 } },
+ "starlight": { "at": [-3400, -900, 700], "bearing": 150, "pitch": 22, "weather": { "hour": "night", "moon": 0, "cover": 0.15 } },
+ "rain": { "at": [0, -2500, 350], "bearing": 80, "pitch": 2, "near": 16, "type": "bristol", "turn": 60, "bank": 12, "weather": { "weather": "rain" } },
+ "storm": { "at": [-2000, 3000, 450], "bearing": 270, "pitch": 4, "near": 16, "livery": "baron", "turn": 70, "bank": -15, "weather": { "weather": "storm" } },
+ "snow": { "at": [-2300, 700, 160], "bearing": 60, "pitch": -5, "near": 16, "livery": "lothar", "turn": 60, "bank": 15, "weather": { "weather": "snow" } },
+ "fog": { "at": [-3400, -900, 420], "bearing": 120, "pitch": -10, "near": 18, "type": "camel", "turn": 60, "bank": -12, "weather": { "weather": "fog", "hour": "early" } },
+ "mist": { "at": [-2300, 700, 150], "bearing": 60, "pitch": -5, "weather": { "weather": "mist", "hour": "early" } },
+ "overcast": { "at": [0, -2500, 450], "bearing": 80, "pitch": 8, "weather": { "weather": "overcast" } },
+ "above": { "at": [0, -2500, 1900], "bearing": 80, "pitch": -6, "near": 16, "livery": "baron", "turn": 60, "bank": -15, "weather": { "weather": "rain" } }
+}

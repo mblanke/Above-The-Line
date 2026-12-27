@@ -29,7 +29,7 @@ class Smoke {
           vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .75, edge * .75 + .55, t.r) * min(1., k.a * 1.5); if (d < .004) discard;
 ${VEIL}
           float e = .006, gx = texture2D(map, v + vec2(e, 0.)).g - texture2D(map, v - vec2(e, 0.)).g, gy = texture2D(map, v + vec2(0., e)).g - texture2D(map, v - vec2(0., e)).g; vec3 n = normalize(vec3(-gx * 5. + u.x * .5, -gy * 5. + u.y * .5, .75)); vec3 col = k.rgb * (.42 + .78 * max(0., dot(n, lit)));
-          col = mix(hazeAt(ray, wx), col * 1.5, f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
+          col = mix(hazeAt(ray, wx), col * 1.5 * dimOf(wx), f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh); veil(this.mesh, scene); this.col = new THREE.Color();
   }
   add(x, y, z, color, o) {

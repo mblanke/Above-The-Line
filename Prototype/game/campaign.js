@@ -8,6 +8,7 @@ import { TYPES } from './sim.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, place } from './command.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
+import { Weather } from './weather.js';
 
 export const SOURCES = {
   scott: ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'],
@@ -359,6 +360,7 @@ export class Mission {
     this.timer = 0;
     this.late = def.late ? 1e9 : 0;
     if (def.archie) B.wild = def.archie;
+    B.weather = new Weather(def);
     const start =
         S === 'A'
           ? [n0 - 500, E(n0, def.from ?? -1900), 1250 + above]
