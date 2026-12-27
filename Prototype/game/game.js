@@ -1782,6 +1782,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   const a = list[i];
   if (!a) {
     party = null;
+    curtain();
     $('award').hidden = true;
     return then();
   }
@@ -1892,6 +1893,7 @@ const leaveAward = () => {
   const t = party?.then;
   if (shown) shown.close();
   shown = party = null;
+  curtain();
   $('award').hidden = true;
   t?.();
 };
