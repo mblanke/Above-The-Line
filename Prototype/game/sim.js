@@ -170,8 +170,9 @@ export class Aircraft {
       let q = s.pitch * t.qMax * (s.pitch > 0 ? soft : .7);
       if (Math.abs(this.phi) < 1.5) q += G / Math.max(this.speed, 25) * Math.tan(bank) * Math.sin(bank) * Math.cos(this.th) * Math.max(0, soft) * (1 - Math.abs(s.pitch));
       const gGuard = this.gLimit ? clamp((this.gLimit * (.45 + .55 * this.hp.spar) - this.nz) / 1.2, 0, 1) : 1;
-      // out of a spin with the stick let go: bring the nose back to the horizon and the wings level, then hand over
-      let level = 0; if (this.falling && !this.spin) { if (s.pitch || s.roll || this.th > -.04 && Math.abs(this.phi) < .1) this.falling = false; else { level = clamp(-this.phi * 1.5, -1, 1); q = Math.abs(this.phi) < 1 ? clamp(-this.th * 1.6, .1, Math.min(t.qMax, 2.4 * G / this.speed)) * Math.max(0, soft) : 0; } }
+      // out of a spin with the stick let go: bring the nose back to the horizon and the wings level, then hand over. Pointing almost straight down there is no right way up: pull first
+      if (this.falling && !kick && Math.abs(s.pitch) < .05 && Math.abs(s.roll) < .05) this.kicked = false;       // the stick takes a moment to come back to the middle; only what you do after that takes over
+      let level = 0; if (this.falling && !this.spin && !kick) { if (!this.kicked && Math.max(Math.abs(s.pitch), Math.abs(s.roll)) > .1 || this.th > -.04 && Math.abs(this.phi) < .1) this.falling = false; else { level = clamp(-this.phi * 1.5, -1, 1); q = Math.abs(this.phi) < 1 || this.th < -.95 ? clamp(-this.th * 1.6, .1, Math.min(t.qMax, 2.4 * G / this.speed)) * Math.max(0, soft) : 0; } }
       if (q > 0) q *= gGuard;
       const e = q - this.w[1];
       this.trim = clamp(this.trim + e * 2.5 * dt, -.9, .9);
@@ -180,7 +181,7 @@ export class Aircraft {
       let hold = 0; if (Math.abs(s.roll) > .02 || this.falling) this.bank = null; else { if (this.bank === null && Math.abs(this.w[0]) < .25) this.bank = Math.abs(this.phi) < .06 ? 0 : this.phi; if (this.bank !== null) hold = clamp(Math.atan2(Math.sin(this.bank - this.phi), Math.cos(this.bank - this.phi)) * 1.6, -.35, .35); }
       f.a = clamp(1.1 * (s.roll * t.pMax + hold + level - this.w[0]) + s.roll * .25 + hold);
       f.r = clamp(-5 * this.beta - s.yaw * .9 + .5 * this.drag);         // the feet also lead: rudder with the stick, against the wings' own swing
-      if (kick) { f.r = -Math.sign(s.yaw); f.a = 0; if (this.alpha > .7) f.e = -.4; }                                       // full back and full pedal: a spin on purpose
+      if (kick) { f.r = -Math.sign(s.yaw); f.a = 0; if (this.alpha > .7) f.e = -.4; if (this.spin) { this.falling = this.kicked = true; } }                                       // full back and full pedal: a spin on purpose
       else if (this.spin) { f.r = this.spin; f.e = .35; f.a = 0; this.settle(); this.falling = true; } // otherwise the feet stop a spin: opposite pedal, stick forward
     }
     const c = this.hp.controls; f.e *= .4 + .6 * c; f.a *= .25 + .75 * c; f.r *= .4 + .6 * c;
