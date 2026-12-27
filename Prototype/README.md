@@ -49,6 +49,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/game.js` | Controls, cameras, sound, what the menus do |
 | `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
 | `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
+| `game/fight.js`, `fightdesk.js`, `fight.css` | Build a fight: any aircraft on either side, how many, how good, where, how high, hour, weather. The rules, the page, its look. A new hour or weather is one row in `HOURS` or `WEATHERS`; a new aircraft is one row in `MACHINES` (then run `test/ceiling.mjs` and `test/silhouettes.cjs`) |
+| `game/silhouettes.png` | The recognition chart, drawn from the models by `test/silhouettes.cjs` |
+| `test/fight.test.mjs`, `fight-flown.test.mjs`, `fight.cjs` | The fight builder's rules, whole fights flown by a stand-in, and the page used and photographed in a browser |
 | `game/map.js` | The briefing map, drawn from the game's own ground |
 | `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |

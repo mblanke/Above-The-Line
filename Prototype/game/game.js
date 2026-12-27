@@ -26,6 +26,8 @@ import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
+import { Fight, unarmed } from './fight.js';
+import { setupDesk } from './fightdesk.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -843,7 +845,8 @@ function tick(dt) {
     } else if (quiet) continue;
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
-    } else if (e.kind === 'contact')
+    } else if (e.kind === 'word') say(e.text, 5);
+    else if (e.kind === 'contact')
       run.story ||
         mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
@@ -1182,10 +1185,18 @@ function hud(dt) {
   set($('thr'), Math.round(me.throttle * 100) + '%');
   set(
     $('amm'),
-    (me.jam ? 'Jammed' : me.reload ? 'Changing drum' : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) +
-      (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
+    (unarmed(me.type)
+      ? 'Observer'
+      : me.jam
+        ? 'Jammed'
+        : me.reload
+          ? 'Changing drum'
+          : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) + (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
   );
-  $('amm').classList.toggle('bad', !!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50);
+  $('amm').classList.toggle(
+    'bad',
+    !unarmed(me.type) && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
+  );
   $('strain').style.width = clamp(me.stress, 0, 1) * 100 + '%';
   $('strain').classList.toggle('bad', me.stress > 0.75);
   if (touch) $('tthr').value = me.throttle;
@@ -1272,6 +1283,7 @@ function hud(dt) {
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
+  Fight: () => run.opening,
   Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`,
   Famous: () =>
     ({
@@ -1469,8 +1481,15 @@ function finish() {
     $('endsrc').textContent = tale.src[0];
     $('endsrc').href = tale.src[1];
   }
+  const built = run.report?.();
+  $('change').hidden = !built;
+  if (built?.head) {
+    set($('endt'), built.head);
+    set($('endc'), built.text);
+  }
   pairs($('endr'), [
     ['Shot down by you', String(n)],
+    ...(built?.rows || []),
     ['Time', clock(run.b.t)],
     ['Hits', String(me.hitsMade)],
     ['Hardest pull', best.g.toFixed(1) + ' g'],
@@ -1819,6 +1838,19 @@ pages = setupMenu({
   name: () =>
     war ? (war.name === 'You' ? camp().ranks[war.rank].split(',')[0] : war.name) : $('who').value.trim() || camp().ranks[0].split(',')[0],
 });
+const desk = setupDesk({
+  box: $('build'),
+  tally: $('say-build'),
+  opt,
+  save: () => store.set(opt),
+  fly: plan => go('quick', () => new Fight(plan)),
+  specs: () => specs,
+});
+$('change').onclick = () => {
+  menu();
+  pages.open('build');
+  $('build').querySelector('[data-k=fly]').focus({ preventScroll: true });
+};
 // ---------- the newspaper ----------
 // A moment of the flight that just ended, seen from beside it: the one you shot down if there was one, or you
 function photograph(claims = []) {
@@ -2638,6 +2670,8 @@ async function look({
 }
 window.atl = {
   look,
+  desk,
+  built: plan => go('quick', () => new Fight(plan)),
   get lines() {
     return lines;
   },
