@@ -4,6 +4,7 @@
 //   generated     typical work of that month, not a recorded flight
 import { Battle, Balloon, air, own, front, dist } from './battle.js';
 import { town } from './country.js';
+import { Weather } from './weather.js';
 
 export const SOURCES = {
   scott: ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'],
@@ -57,7 +58,7 @@ const SKILLS = { Binnie: .7, Molesworth: .7, Knowles: .6, Pidcock: .65, Bower: .
 export class Mission {
   // war: the campaign it belongs to. side A flies from the west, C from the east; `dir` is the way to the enemy
   constructor(def, rand = Math.random, lost = {}, captain = false, ease = 1, war = SIXTY, mark = '') {
-    const S = this.side = war.side, X = this.foe = S === 'A' ? C : A, dir = this.dir = S === 'A' ? 1 : -1, ride = war.type, SKILL = war.skill; this.def = def; this.ease = ease; const B = this.b = new Battle(rand), n0 = def.points[0][0]; air.wind = [0, def.wind || 0]; this.stage = 0; this.home = false; this.done = null; this.lostWards = 0; this.timer = 0; this.late = def.late ? 1e9 : 0; if (def.archie) B.wild = def.archie;
+    const S = this.side = war.side, X = this.foe = S === 'A' ? C : A, dir = this.dir = S === 'A' ? 1 : -1, ride = war.type, SKILL = war.skill; this.def = def; this.ease = ease; const B = this.b = new Battle(rand), n0 = def.points[0][0]; air.wind = [0, def.wind || 0]; this.stage = 0; this.home = false; this.done = null; this.lostWards = 0; this.timer = 0; this.late = def.late ? 1e9 : 0; if (def.archie) B.wild = def.archie; B.weather = new Weather(def);
     const start = S === 'A' ? [n0 - 500, E(n0, -1900), 1250] : [n0 + 400, E(n0, def.points[0][1] + (def.run || 2900)), 1500], hd = S === 'A' ? Math.PI / 2 + .15 : -Math.PI / 2 - .1, men = def.flight.filter(m => !lost[m]), route = def.points.map(p => [p[0], E(p[0], p[1]), def.job === 'balloon' ? 1150 : 1300]); this.men = men; this.gaps = def.flight.filter(m => lost[m]);
     const slot = i => { const s = VEE[i]; return [start[0] - s[1] * dir, start[1] + s[0] * dir, start[2] - s[2]]; }; let lead = null;
     const order = [def.lead, ...men.filter(m => m !== def.lead)].filter(m => men.includes(m)); this.leads = !order.length;
@@ -95,7 +96,7 @@ export class Mission {
     else if (T > 900) this.finish();
   }
   finish() {
-    const { b, me, def } = this, wards = this.wards, safe = wards.filter(w => !w.out).length, mine = b.planes.filter(p => p.side === this.foe && p.out && p.creditTo === me), fire = b.balloons.filter(q => q.by === me);
+    const { b, me, def } = this, wards = this.wards, safe = wards.filter(w => !w.out).length, mine = b.planes.filter(p => p.side === this.foe && p.out && p.creditTo === me), fire = [...b.balloons, ...b.kites].filter(q => q.by === me);
     const fate = !me.crashed ? 'home' : me.landed || (!me.dead && !me.broken && me.hp.engine < .5 && me.hp.pilot > 0 && me.speed < 50) ? (own(me.pos, this.side) ? 'landed' : 'prisoner') : 'killed';
     const ok = def.job === 'look' ? this.goals.every(g => g.seen) : def.job === 'balloon' ? b.balloons.some(q => q.burning) : def.job === 'escort' ? safe > 0 : def.job === 'intercept' ? this.prey.some(f => f.out) : this.home;
     this.done = { id: def.id, fate, ok: ok && fate !== 'killed' && fate !== 'prisoner', cause: me.cause, claims: [...mine.map(p => ({ what: p.t.name, who: p.pilot, ok: !!p.witness })), ...fire.map(() => ({ what: 'balloon', ok: true }))], lost: this.men.filter(m => b.planes.some(p => p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side)))), others: b.planes.filter(p => p.side === this.foe && p.out && p.creditTo !== me).length, wards: def.wards ? [safe, wards.length] : null, time: b.t, fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds, hits: me.hitsMade };
