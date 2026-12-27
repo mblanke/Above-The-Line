@@ -1,5 +1,5 @@
-# Builds the Windows installer on a real Windows machine, installs it, and flies the installed game with no internet.
-# The machine has no graphics card, so this says nothing about speed.
+# Builds the Windows installer on a real Windows machine, installs an older one, lets it update itself to the new one, and flies that.
+# On main, a build that passed is then published for the installed game to pick up. The machine has no graphics card, so this says nothing about speed.
 name: Windows app
 on:
   workflow_dispatch:
@@ -7,16 +7,18 @@ on:
     paths: ['App/**', '.github/workflows/windows-app.yml']
   push:
     branches: [main]
-    paths: ['App/**', 'Prototype/game/**']
+    paths: ['App/**', 'Prototype/game/**', '.github/workflows/windows-app.yml']
 permissions:
   contents: read
 concurrency:
   group: windows-app-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # on main a build under way finishes, or frequent merges would starve it
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      VERSION: 0.3.${{ github.run_number }}
     defaults:
       run:
         working-directory: App
@@ -27,13 +29,19 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      - run: npm run dist
-      - name: Install it, as a player would
+      - name: Build the installer, and a pretend older one
         run: |
-          $setup = (Get-ChildItem out/AboveTheLines-Setup-*.exe).FullName
+          npm run dist -- "-c.extraMetadata.version=$env:VERSION"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run dist -- "-c.extraMetadata.version=0.0.1" "-c.directories.output=out-old"
+          exit $LASTEXITCODE
+      - name: Install the older one, as a player would
+        run: |
+          $setup = (Get-ChildItem out-old/AboveTheLines-Setup-*.exe).FullName
           $p = Start-Process $setup -ArgumentList '/S', "/D=$env:RUNNER_TEMP\AboveTheLines" -Wait -PassThru
-          if ($p.ExitCode) { exit $p.ExitCode }
-          Get-ChildItem "$env:RUNNER_TEMP\AboveTheLines" | Select-Object Name, Length
+          exit $p.ExitCode
+      - name: It updates itself
+        run: node test/update.cjs "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe" out "$env:VERSION"
       - name: Start it, fly it, restart it
         run: node test/app.cjs out/test "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe"
         env:
@@ -43,5 +51,25 @@ jobs:
         with:
           name: AboveTheLines
           path: |
-            App/out/AboveTheLines-Setup-*.exe
+            App/out/AboveTheLines-Setup-*
+            App/out/latest.yml
             App/out/test/*.png
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AboveTheLines
+      - name: Put it where the installed game looks
+        run: |
+          gh release view windows >/dev/null 2>&1 || gh release create windows --prerelease --target main --title "Windows app" --notes "The newest build of Above the Lines for Windows. Download the Setup file with the highest number once; after that the game updates itself. Not signed: if Windows warns, choose More info, then Run anyway."
+          gh release upload windows AboveTheLines-Setup-* --clobber
+          gh release upload windows latest.yml --clobber       # last, so it never names a file that is not there yet
+          gh release view windows --json assets --jq '.assets[].name' | grep -E '\.exe$' | sort -Vr | tail -n +4 | while read -r f; do gh release delete-asset windows "$f" -y; gh release delete-asset windows "$f.blockmap" -y || true; done

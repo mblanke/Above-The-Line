@@ -35,12 +35,13 @@ const NOISE = /* glsl */ `precision highp float; varying vec2 u; uniform float z
     float g = 0., k = 1.; for (int o = 0; o < 4; o++) { g += grad(p, 4. * exp2(float(o))) * k; k *= .5; } g = clamp(g * .75 + .5, 0., 1.); gl_FragColor = vec4(g, a, b, c); }`;
 const CLOUD = /* glsl */ `precision highp float; precision highp sampler3D; uniform sampler3D noise; uniform vec4 deck; uniform vec2 drift; uniform vec3 wx;     // deck: base, top, cover, thickness
   float amount(vec2 p) { p += drift; float a = textureLod(noise, vec3(p / 21000., .31), 0.).r, b = textureLod(noise, vec3(p / 7300., .77), 0.).r; return smoothstep(0., .16, a * .55 + b * .45 - mix(.68, .32, deck.z)); }
-  float cloud(vec3 p, float fine) {
-    float h = (p.y - deck.x) / (deck.y - deck.x); if (h <= 0. || h >= 1.) return 0.; float c = amount(p.xz); if (c <= .01) return 0.; vec3 q = p + vec3(drift.x, 0., drift.y); vec4 n = textureLod(noise, q / 3900., 0.);
-    float lump = n.g * .62 + n.b * .26 + n.a * .12 + (n.r - .5) * .5, top = mix(.2, 1., c) * (.55 + .7 * n.r), body = smoothstep(0., .05, h) * smoothstep(top, top * .25, h), d = body * (.35 + .65 * c) + lump - 1.03 - .1 * h; if (d <= 0.) return 0.;
-    /* knobbly heads, ragged feet */ if (fine > 0.) { vec4 m = textureLod(noise, q / 730., 0.), o = textureLod(noise, q.zxy / 247., 0.); float e = 1. - (m.g * .46 + m.b * .28 + o.g * .16 + o.b * .1), soft = 1. - smoothstep(0., .1, h); e = mix(e, 1. - e, soft * .5); d -= e * .66 * (1. - smoothstep(0., .62, d)); d *= mix(1.7, 1., soft); } return clamp(d * 4.2, 0., 1.);
+  float cloud(vec3 p, float fine) {      // flat grey foot, domed body, cauliflower head: each cloud is as tall as it is wide of its edge
+    float h = (p.y - deck.x) / (deck.y - deck.x); if (h <= 0. || h >= 1.) return 0.; float c = amount(p.xz); if (c <= .01) return 0.; vec3 q = p + vec3(drift.x, 0., drift.y); vec4 n = textureLod(noise, q / 4700., 0.);
+    float top = c * (.42 + .75 * n.r), dome = smoothstep(0., .07, h) * (1. - smoothstep(top * .45, top, h)), lump = (n.r * .35 + n.g * .4 + n.b * .25 - .56) * 2.6, d = dome * min(1., .45 + c) - .5 + lump * .75; if (d <= 0.) return 0.; if (fine < 0.) return clamp(d * .9, 0., 1.); if (fine <= 0.) return clamp(d * 3., 0., 1.);
+    // three sizes of billow bitten out of the edge; near the foot they turn inside out into wisps
+    vec4 m = textureLod(noise, q / 810., 0.); float e = m.g * .55 + m.b * .27; e += fine > 1. ? textureLod(noise, q.zxy / 219., 0.).g * .18 : .1; e = 1. - smoothstep(.3, .82, e); e = mix(e, .8 - e * .8, 1. - smoothstep(.02, .16, h)); d -= e * .5 * (1. - smoothstep(.15, .8, d)); return clamp(d * 5., 0., 1.);
   }
-  float shade(vec3 p, vec3 s) { if (p.y > deck.y || s.y < .05) return 1.; float od = 0.; for (int i = 0; i < 3; i++) { float y = mix(deck.x, deck.y, .1 + float(i) * .16); if (y > p.y) od += cloud(p + s * (y - p.y) / s.y, 0.); } return mix(.16, 1., exp(-od * 2.6)); }`;
+  float shade(vec3 p, vec3 s) { if (p.y > deck.y || s.y < .05) return 1.; float od = 0.; for (int i = 0; i < 3; i++) { float y = mix(deck.x, deck.y, .08 + float(i) * .13); if (y > p.y) od += cloud(p + s * (y - p.y) / s.y, -1.); } return mix(.16, 1., exp(-od * 4.)); }`;
 const LOOK =
   'uniform mat4 back; uniform vec3 eye; uniform highp sampler2D depth; varying vec2 u; vec3 rayAt(vec2 q, float z) { vec4 p = back * vec4(vec3(q, z) * 2. - 1., 1.); return p.xyz / p.w; }'; // back works from the eye, so far places keep their digits
 const MARCH = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform float thick, tick; uniform vec2 size;
@@ -50,12 +51,16 @@ const MARCH = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform float thick, tick; unifo
     float t0 = 0., t1 = 0.; if (eye.y < deck.x) { if (d.y > .001) { t0 = (deck.x - eye.y) / d.y; t1 = (deck.y - eye.y) / d.y; } } else if (eye.y > deck.y) { if (d.y < -.001) { t0 = (deck.y - eye.y) / d.y; t1 = (deck.x - eye.y) / d.y; } } else t1 = d.y > .001 ? (deck.y - eye.y) / d.y : d.y < -.001 ? (deck.x - eye.y) / d.y : 3e4;
     t1 = min(min(t1, end), 34000.); if (t1 <= t0) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
     vec2 px = floor(u * size); float jit = fract(52.9829189 * fract(dot(px + 5.588238 * tick, vec2(.06711056, .00583715))));
-    vec3 s = sunAt(wx); float mu = dot(d, s), low = smoothstep(.5, .12, wx.b), T = 1., where = 0., sum = 0.; vec3 L = vec3(0.), sunC = mix(vec3(1., .94, .84), vec3(1.05, .6, .32), low) * (1. - wx.r * .75) * 11.5, up = skyAt(vec3(0., 1., 0.), wx) * .6 + mix(vec3(.3, .33, .38), vec3(.34, .29, .28), low), down = vec3(.2, .19, .15);
-    float ph = mix(hg(mu, .62), hg(mu, -.18), .45) + hg(mu, .93) * .06, wide = max((t1 - t0) / float(STEPS), 26.), step = min(wide, 24. + t0 * 4.8 / float(STEPS)), t = t0 + step * jit;
-    for (int i = 0; i < STEPS + STEPS / 2; i++) { if (t > t1 || T < .015) break; step = min(wide, 24. + t * 4.8 / float(STEPS)); vec3 p = eye + d * t; float n = cloud(p, t < 16000. ? 1. : 0.);
-      if (n > 0.) { float od = 0., q = 34.; vec3 a = p; for (int k = 0; k < LIGHT; k++) { a += s * q; od += cloud(a, k < 2 ? 1. : 0.) * q; q *= 1.75; }
-        float h = (p.y - deck.x) / (deck.y - deck.x), beer = exp(-od * deck.w) * .8 + exp(-od * deck.w * .22) * .28, sugar = 1. - .55 * exp(-n * 9.); vec3 c = sunC * ph * beer * sugar + mix(down, up, .35 + .65 * h) * (.22 + .34 * h) * (1. + wx.r * 1.5);
-        float e = exp(-n * deck.w * step * 1.1), w = T * (1. - e); L += c * w; where += t * w; sum += w; T *= e; t += step; } else t += step * (t > 9000. ? 1.5 : 1.);
+    vec3 s = sunAt(wx); float mu = dot(d, s), low = smoothstep(.5, .12, wx.b), T = 1., where = 0., sum = 0.; vec3 L = vec3(0.), sunC = mix(vec3(1., .94, .84), vec3(1.05, .6, .32), low) * (1. - wx.r * .75) * 9.2, up = skyAt(vec3(0., 1., 0.), wx) * .6 + mix(vec3(.3, .33, .38), vec3(.34, .29, .28), low), down = vec3(.2, .19, .15);
+    // Light that has bounced once, twice and many times inside the cloud: each round reaches deeper and forgets its direction
+    vec3 ph = vec3(mix(hg(mu, .78), hg(mu, -.22), .4), mix(hg(mu, .42), hg(mu, -.12), .5) * .62, .0796 * .36); float t = t0, coarse = 1., wide = 0.;
+    for (int i = 0; i < STEPS; i++) { if (t > t1 || T < .012) break; float small = FINE + t * .0065, big = small * 3.6; vec3 p = eye + d * (t + jit * (coarse > .5 ? big : small)); 
+      if (coarse > .5) { if (cloud(p, 0.) > 0.) { coarse = 0.; wide = 0.; t = max(t0, t - big * .6); } else t += big; continue; }
+      float n = cloud(p, t < 7000. ? 2. : 1.); if (n <= 0.) { t += small; if (++wide > 5.) coarse = 1.; continue; } wide = 0.;
+      float od = 0., q = 22.; vec3 a = p; for (int k = 0; k < LIGHT; k++) { a += s * q; od += cloud(a, k < 2 ? 1. : 0.) * q; q *= float(LIGHT) > 5. ? 1.75 : float(LIGHT) > 3. ? 2.8 : 4.3; } od *= deck.w;
+      float h = (p.y - deck.x) / (deck.y - deck.x); vec3 deep = vec3(exp(-od), exp(-od * .33), exp(-od * .06)); float sugar = 1. - .5 * exp(-n * 4.);
+      vec3 c = sunC * dot(ph, deep) * sugar + mix(down, up, .3 + .7 * smoothstep(0., .45, h)) * (.42 + .36 * smoothstep(0., .5, h)) * (1. - .5 * cloud(p + vec3(0., 75., 0.), 1.)) * (1. + wx.r * 1.2);
+      float e = exp(-n * deck.w * small * 1.15), w = T * (1. - e); L += c * w; where += t * w; sum += w; T *= e; t += small;
     }
     if (sum > 0.) { float far = where / sum, k = clear(d * far, eye.y, thick * .8); L = L * k + hazeAt(d, wx) * sum * (1. - k); } gl_FragColor = vec4(L, T);
   }`;
@@ -93,9 +98,9 @@ const LENS = /* glsl */ `varying vec2 u;
  uniform sampler2D light, depth; uniform float sharp, blur, near, far, aspect; float disc(vec2 p) { float d = texture2D(depth, p).r, z = near * far / (far - d * (far - near)); return clamp(blur * (1. - sharp / z), -.014, .014); }
 void main() { float c = disc(v), a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283; vec3 s = texture2D(light, v).rgb; float w = 1.; for (int i = 0; i < 56; i++) { float r = sqrt((float(i) + .5) / 56.) * .014, q = float(i) * 2.39996 + a; vec2 p = v + r * vec2(cos(q) / aspect, sin(q)); float o = disc(p); if (o > c) o = min(o, max(c, 0.) * 1.3 + .0004); float k = smoothstep(r - .0012, r + .0012, abs(o)); s += min(texture2D(light, p).rgb, vec3(9.)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`;
 export const GRADES = {
-  4: { steps: 22, light: 3, scale: 0.25, samples: 2, tall: 0 },
-  2: { steps: 44, light: 4, scale: 0.5, samples: 4, tall: 4096 },
-  1: { steps: 120, light: 6, scale: 1, samples: 4, tall: 8192 },
+  4: { steps: 70, fine: 42, light: 3, scale: 0.25, samples: 2, tall: 0 },
+  2: { steps: 130, fine: 26, light: 4, scale: 0.5, samples: 4, tall: 4096 },
+  1: { steps: 240, fine: 15, light: 6, scale: 0.66, samples: 4, tall: 8192 },
 };
 export class Sky {
   constructor(renderer, scene, cam, sunDir, lamp, fill) {
@@ -105,7 +110,7 @@ export class Sky {
     this.fog.color = this.wx;
     this.wxv = new THREE.Vector3();
     this.drift = new THREE.Vector2();
-    this.deck = new THREE.Vector4(1650, 2750, 0.5, 0.021);
+    this.deck = new THREE.Vector4(1650, 2750, 0.5, 0.03);
     this.eye = new THREE.Vector3();
     this.back = new THREE.Matrix4();
     this.scale = 1;
@@ -119,7 +124,7 @@ export class Sky {
     this.quad.frustumCulled = false;
     this.page = new THREE.Scene();
     this.page.add(this.quad);
-    const N = 96,
+    const N = 128,
       T = (this.noise = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false }));
     T.texture.wrapS = T.texture.wrapT = T.texture.wrapR = THREE.RepeatWrapping;
     T.texture.minFilter = T.texture.magFilter = THREE.LinearFilter;
@@ -219,7 +224,7 @@ export class Sky {
     this.march = this.pass(
       MARCH,
       { ...this.shared, size: { value: new THREE.Vector2() }, tick: { value: 0 } },
-      { STEPS: G.steps, LIGHT: G.light },
+      { STEPS: G.steps, FINE: G.fine.toFixed(1), LIGHT: G.light },
     );
     const t = this.tall;
     t.castShadow = !!G.tall;
@@ -246,7 +251,7 @@ export class Sky {
     this.fog.density = 4.1e-5 * haze;
     this.lamp.color.setRGB(1, 0.86 - low * 0.22, 0.68 - low * 0.34, THREE.LinearSRGBColorSpace);
     this.lamp.intensity = (4.5 - low * 0.5) * (1 - grey * 0.55);
-    this.fill.color.setRGB(0.5 + low * 0.05, 0.66 - low * 0.04, 0.86 - low * 0.12, THREE.LinearSRGBColorSpace);
+    this.fill.color.setRGB(0.58 + low * 0.03, 0.67 - low * 0.05, 0.8 - low * 0.1, THREE.LinearSRGBColorSpace);
     this.fill.intensity = 1.55 + grey * 0.5;
     this.tallFor = null;
     this.tallFrom = null;
@@ -301,10 +306,16 @@ export class Sky {
     this.mix.uniforms.tallOn.value = 1;
   }
   // Gets everything ready to draw that is still hidden (muzzle flash, smoke, flying cases), so that the first shot does not stop the picture
-  warm() {
+  // Builds every program before the fight. hidden: things kept out of sight only to be made ready. One real frame with them in it builds the shadow programs too
+  warm(hidden = null) {
     this.size();
     this.renderer.setRenderTarget(this.A);
     this.renderer.compile(this.scene, this.cam);
+    if (hidden) {
+      hidden.visible = true;
+      this.renderer.render(this.scene, this.cam);
+      hidden.visible = false;
+    }
     this.renderer.setRenderTarget(null);
   }
   // The same without holding everything up: done when the graphics card has them all
