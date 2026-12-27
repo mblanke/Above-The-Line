@@ -136,7 +136,7 @@ export class Aircraft {
     this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
-    this.nz = 1; this.alpha = 0; this.beta = 0; this.buffet = 0; this.spin = 0; this.gone = 0; this.age = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
+    this.nz = 1; this.alpha = 0; this.beta = 0; this.buffet = 0; this.spin = 0; this.gone = 0; this.drag = 0; this.age = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
     this.attitude(); this.settle();
   }
   // Hands and feet where they hold it level
@@ -169,7 +169,7 @@ export class Aircraft {
       // stick centred: hold the bank it was left at, or level if that is nearly level
       let hold = 0; if (Math.abs(s.roll) > .02 || this.falling) this.bank = null; else { if (this.bank === null && Math.abs(this.w[0]) < .25) this.bank = Math.abs(this.phi) < .06 ? 0 : this.phi; if (this.bank !== null) hold = clamp(Math.atan2(Math.sin(this.bank - this.phi), Math.cos(this.bank - this.phi)) * 1.6, -.35, .35); }
       f.a = clamp(1.1 * (s.roll * t.pMax + hold + level - this.w[0]) + s.roll * .25 + hold);
-      f.r = clamp(-5 * this.beta - s.yaw * .9);
+      f.r = clamp(-5 * this.beta - s.yaw * .9 + .5 * this.drag);         // the feet also lead: rudder with the stick, against the wings' own swing
       if (kick) { f.r = -Math.sign(s.yaw); f.a = 0; if (this.alpha > .7) f.e = -.4; }                                       // full back and full pedal: a spin on purpose
       else if (this.spin) { f.r = this.spin; f.e = .35; f.a = 0; this.settle(); this.falling = true; } // otherwise the feet stop a spin: opposite pedal, stick forward
     }
@@ -184,7 +184,7 @@ export class Aircraft {
     this.alpha = al; this.beta = be;
     const { e, a, r } = this.surf, de = e * .44, da = a * .35, dr = r * .44, bi = t.b / (2 * V), ci = t.c / (2 * V), [p, q, y] = this.w;
     const W = wings(t, vb[0], vb[2], p, y, V, this.broken ? .42 : 1, this.broken ? .12 : 0), CY = -.45 * be;
-    this.gone = W.gone; this.buffet = buffet(al, V, t.gentle); this.spin = this.broken ? 0 : spinning(this);
+    this.gone = W.gone; this.drag = W.yaw * (1 - W.gone) / (.045 * .44); this.buffet = buffet(al, V, t.gentle); this.spin = this.broken ? 0 : spinning(this);
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
     const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
