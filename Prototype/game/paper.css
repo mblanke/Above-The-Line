@@ -86,7 +86,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 .columns.nophoto .lead,.columns.nophoto .own{grid-row:auto;grid-column:auto}
 .colophon{font-size:14.5px;line-height:1.35;border-top:1.5px solid;padding-top:8px!important}
 
-@media(max-height:800px) and (min-width:901px){#menu{padding-block:10px}#cover{padding-block:14px 10px;gap:7px}#cover h1{font-size:74px}#cover .place{font-size:19px!important;padding-block:4px 3px}#cover #camp{min-height:48px}#contents .entry,#cover .entry button{min-height:33px}}
+@media(max-height:800px) and (min-width:901px){#menu{padding-block:10px}#cover{padding-block:14px 10px;gap:7px}#cover h1{font-size:74px}#cover .place{font-size:19px!important;padding-block:4px 3px}#cover #camp{min-height:48px}#contents .entry,#cover .entry button{min-height:32px}}
 @media(max-width:1180px){#brief{grid-template-columns:1.1fr 1fr}#sheet{flex-basis:560px}#keylist dl.two{grid-template-columns:auto 1fr}}
 @media(max-width:900px){#menu{display:block;overflow-y:auto;pointer-events:auto;padding:28vh 12px 12px}#cover,#sheet{max-height:none;zoom:1}#cover{padding:20px 18px}#cover h1{font-size:68px}#sheet{margin-top:12px;padding:20px 18px}
 .card.wide,#brief{grid-template-columns:1fr;gap:16px;padding:18px;max-height:calc(100% - 16px);overflow-y:auto}#brief{padding:0;width:calc(100% - 16px);align-items:start}#brief .sheet{max-height:none;overflow:visible}.fact{border-left:0;border-top:1.5px solid;padding:16px 0 0}
