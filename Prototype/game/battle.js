@@ -41,7 +41,7 @@ export class Battle {
   }
   think(b, dt) {
     const a = b.ac, fl = ground(a.pos[0], a.pos[1]); if (a.dead || a.crashed) return;
-    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.rounds <= 0 && a.drums <= 0 && !a.t.gunner?.front)) b.quit = true; } }
+    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.dry && !a.t.gunner?.front)) b.quit = true; } }
     const homeE = a.side === 'A' ? -1 : 1;
     if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0)) return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
     if (this.avoid(a, fl)) return;
@@ -76,7 +76,7 @@ export class Battle {
   step(dt) {
     this.t += dt; const was = this.planes.map(p => p.out);
     for (const b of this.brains) this.think(b, dt);
-    for (const a of this.planes) { if (a.crashed) continue; const br = a.broken; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a }); if (a.gear) { const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500)); if (w) this.events.push({ kind: w, a }); } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a }); }
+    for (const a of this.planes) { if (a.crashed) continue; const br = a.broken; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } if (this.guns.fireTop(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a, top: true }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a }); if (a.gear) { const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500)); if (w) this.events.push({ kind: w, a }); } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a }); }
     for (let i = 0; i < this.planes.length; i++) for (let j = i + 1; j < this.planes.length; j++) { const a = this.planes[i], b = this.planes[j]; if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2) for (const [x, y] of [[a, b], [b, a]]) if (!x.broken) { x.snap(1, 'Collided in the air'); x.downedBy = y; this.events.push({ kind: 'snap', a: x }); } }
     this.guns.step(dt, this.planes, (ac, p, body) => this.events.push({ kind: 'hit', a: ac, p, body }), this.balloons);
     for (const q of this.balloons) { const b = q.burning; q.step(dt); if (q.burning && !b) this.events.push({ kind: 'balloon', q }); if (!q.lit && q.burning) { q.lit = true; this.events.push({ kind: 'balloon', q }); } }

@@ -95,7 +95,15 @@ export const TYPES = {
     name: 'S.E.5a', S: 22.7, b: 8.1, c: 1.52, m: 880, I: [820, 1080, 1720],
     cd0: .0306, ki: 1.25, cma: -.3, cmq: -11, cmde: -.85, cnb: .05, clda: .115, clp: -.44,
     D: 2.55, rotor: 9, spins: false, hpPerRpm: .131, idle: .22,
-    gUlt: 7.2, gNeg: -3.2, vne: 350, rounds: 400, qMax: .92, pMax: 1.35, gun: { n: 1, y: .17, z: -.6, x: 1.6, rate: .075, up: -5 },
+    gUlt: 7.2, gNeg: -3.2, vne: 350, rounds: 400, qMax: .92, pMax: 1.35, gun: { n: 1, y: .17, z: -.6, x: 1.6, rate: .11, up: -5 },
+    top: { x: 1.2, z: -1.3, rate: .11, up: -.66, rounds: 97, drums: 3 },   // the Lewis on the top wing, set to cross the sight line at 120 m
+  },
+  // Mercedes engine, summer 1918. Weight, speed, climb: docs/fm-types.md. Handling and breaking loads are estimates; the wing took 10.5 g in the 1918 load test (Weyl)
+  d7: {
+    name: 'Fokker D.VII', S: 20.2, b: 8.9, c: 1.4, m: 880, I: [900, 1150, 1850],
+    cd0: .0515, ki: .87, cma: -.24, cmq: -11, cmde: -.85, cnb: .04, clda: .12, clp: -.44,
+    D: 2.6, rotor: 9, spins: false, hpPerRpm: .128, idle: .25,
+    gUlt: 8, gNeg: -3, vne: 320, rounds: 1000, qMax: 1.02, pMax: 1.5, gentle: .8,
   },
   dh2: {
     name: 'D.H.2', S: 23.1, b: 8.61, c: 1.45, m: 654, I: [640, 620, 1080], pusher: true,
@@ -141,13 +149,14 @@ export class Aircraft {
     this.v = toWorld(this.q, [kmh / 3.6, 0, 0]); this.w = [0, 0, 0];
     this.rpm = 1180; this.throttle = 1; this.stick = { pitch: 0, roll: 0, yaw: 0 };
     this.surf = { e: 0, a: 0, r: 0 }; this.trim = 0; this.assist = true; this.trigger = false;
-    this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
+    this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.top = this.t.top ? { rounds: this.t.top.rounds, drums: this.t.top.drums, reload: 0, cool: 0 } : null; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
     this.nz = 1; this.alpha = 0; this.beta = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
     this.attitude();
   }
   get alt() { return -this.pos[2]; }
+  get dry() { return this.rounds <= 0 && this.drums <= 0 && !(this.top && (this.top.rounds > 0 || this.top.drums > 0)); }
   get out() { return this.dead || this.crashed || this.broken !== 0; }
   attitude() {
     const [w, x, y, z] = this.q;
@@ -226,7 +235,7 @@ export class Aircraft {
   body(dt) {
     if (this.nz > 4) this.black = Math.min(1, this.black + (this.nz - 4) * .16 * dt); else this.black = Math.max(0, this.black - .35 * dt);
     if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
-    this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } this.heat = Math.max(0, this.heat - .12 * dt);
+    this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } if (this.top) { const g = this.top; g.cool -= dt; if (g.reload > 0 && (g.reload -= dt) <= 0) { g.reload = 0; g.drums--; g.rounds = this.t.top.rounds; } } this.heat = Math.max(0, this.heat - .12 * dt);
   }
   kill(why) { if (!this.dead) { this.dead = true; this.cause ||= why; } }
   ground(h) {
@@ -272,6 +281,13 @@ export class Guns {
     const s = ac.rounds % 2 ? g.y : -g.y, j = () => (this.rand() - .5) * .007;
     const m = toWorld(ac.q, [g.x, s, g.z]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 + g.up]);
     this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, ac.rounds % 3 === 0); return true;
+  }
+  // A second gun on the top wing with its own drums. It works when the other is jammed or empty; its own jams are not modelled
+  fireTop(ac) {
+    const s = ac.top, g = ac.t.top; if (!s || !ac.trigger || ac.dead || ac.landed || s.cool > 0 || s.reload) return false;
+    if (s.rounds <= 0) { if (s.drums > 0) s.reload = 5; return false; }
+    s.cool = g.rate; s.rounds--; const j = () => (this.rand() - .5) * .007 * 745, m = toWorld(ac.q, [g.x, 0, g.z]), d = toWorld(ac.q, [745, j(), j() + g.up]);
+    this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, s.rounds % 3 === 0); return true;
   }
   shoot(p, v, by, tracer) { this.list.push({ p, v, life: 1.1, by, tracer }); }
   step(dt, planes, hit, balloons = []) {
