@@ -2079,7 +2079,7 @@ music.level = opt.music;
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
 const WHERE = {
-  free: () => camp().field || (camp().id === 'jasta' ? 'La Brayelle' : 'Filescamp Farm'),
+  free: () => (/^(Albatros|Fokker)/.test(TYPES[opt.mine].name) ? 'La Brayelle' : 'Filescamp Farm'),
   school: () => 'Flying school',
   famous: () => (FAMOUS[tale] || RAIDS[tale]).title,
 };
