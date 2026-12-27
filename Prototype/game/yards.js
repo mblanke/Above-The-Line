@@ -1,5 +1,6 @@
 // What lies between the houses: paved streets, kitchen gardens, grass plots and yards. Seen from low over a town, this is most of the picture.
 // Which plot has what is invented; the streets and houses it fits between are surveyed.
+import { weathered } from './wet.js';
 import * as THREE from 'three';
 import { canvas } from './models.js';
 import { hash, height } from './country.js';
@@ -15,7 +16,7 @@ const PICTURE = {
 // Draws a flat piece as if it lay up to half a metre higher, without moving it on the screen, so that bumps smaller than its cells do not come through
 const near = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
   { float d = length(mvPosition.xyz), up = abs(dot(mvPosition.xyz / d, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - min(.3, min(1.6, .5 / max(up, .05)) / d)), 1.); }`); }; m.customProgramCacheKey = () => 'near'; return m; };
-let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, near(new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))]; }));
+let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, weathered(near(new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })))]; }));
 
 // Finds the free ground behind each house, once for each town. Kept on the plan
 function plots(P, size, wet) {

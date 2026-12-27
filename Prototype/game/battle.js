@@ -83,8 +83,9 @@ export class Battle {
     return a;
   }
   foes(a) {
-    return this.planes.filter(p => p.side !== a.side && !p.out);
-  }
+    const w = this.weather;
+    return this.planes.filter(p => p.side !== a.side && !p.out && (!w || w.sight(a, p)));
+  } // only those he can see: cloud, fog and night hide the rest
   choose(b) {
     const a = b.ac;
     let best = null,
@@ -151,6 +152,10 @@ export class Battle {
     }
     if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null; // homeward bound: fight only what is on top of you
     if (b.foe && !b.foe.out) return b.think(b.foe, dt, fl);
+    {
+      const p = a.job === 'fight' && !b.goHome && this.weather?.lost(a);
+      if (p) return b.go(p, dt, fl);
+    } // lost him in the cloud: go and look where he was
     if (b.lead && !b.lead.out) {
       const w = toWorld([Math.cos(b.lead.psi / 2), 0, 0, Math.sin(b.lead.psi / 2)], b.slot);
       return b.go(
@@ -252,6 +257,7 @@ export class Battle {
   }
   step(dt) {
     this.t += dt;
+    this.weather?.step(dt, this.planes, this.rand);
     const was = this.planes.map(p => p.out);
     for (const b of this.brains) this.think(b, dt);
     for (const a of this.planes) {

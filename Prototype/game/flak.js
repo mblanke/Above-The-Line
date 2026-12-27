@@ -13,7 +13,7 @@ export class Flak {
   salvo(dt) {
     const b = this.b, r = b.rand; for (const s of this.shells) if (this.t >= s.t) { s.done = true; this.burst(s); } this.shells = this.shells.filter(s => !s.done);
     if ((this.wait -= dt) > 0) return; this.wait = 3 + r() * 5;
-    const seen = b.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && !b.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
+    const seen = b.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && (!b.weather || b.weather.spotted(p)) && !b.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
     const p = seen[r() * seen.length | 0], q = this.post(p); if (!q) return; const R = Math.hypot(q.n - p.pos[0], q.e - p.pos[1], p.alt), T = 1 + R / 480, any = () => (r() - .5) * 2;
     let a = this.aim.get(p); const v = p.v, turned = !a || this.t - a.t > 30 || Math.hypot(v[0] - a.v[0], v[1] - a.v[1], (v[2] - a.v[2]) * 1.5) > 9; if (turned) this.aim.set(p, a = { off: [any(), any(), any()], close: 1 }); else { a.close = Math.max(.7, a.close * .85); a.off = a.off.map(k => k * .6 + any() * .4); } a.t = this.t; a.v = [...v];
     const wild = (105 + p.alt * .065) * Math.max(.55, (b.wild || 1) * a.close);
