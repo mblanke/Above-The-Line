@@ -11,6 +11,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js`, `jasta.js` | The rules of a career, and the April 1917 missions of 60 Squadron and Jasta 11, with sources |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
+| `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
 | `game/country.js` | The shape of the land and the front line |
@@ -51,6 +52,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
+| `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |

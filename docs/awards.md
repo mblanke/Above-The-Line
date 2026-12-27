@@ -14,5 +14,9 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 - Military Cross, 46 by 44 mm, crowns, white-purple-white ribbon; Distinguished Service Order, 41 mm, white enamel, crown in a green wreath, red ribbon edged blue (Wikipedia, after the Medal Yearbook).
 - Officers' stars: one, two and three, the star of the Order of the Bath, in gilding metal, on the shoulder as an allowed alternative from 1917 (Western Front Association).
 
+- France: Croix de guerre with palm, Médaille militaire, Légion d'honneur, knight. Lufbery had the Médaille militaire after four victories and the Légion d'honneur after seven (sources in `lafayette.js`); the game uses those two numbers.
+
 ## What is invented
+In the Escadrille Lafayette: the cuff stripes, the képi, the horizon-blue tunic and the pilot's badge are from general knowledge, not checked against a source (source_ref: UNSOURCED), and one victory for the Croix de guerre is our choice.
+
 The parade, who hands over each award, the uniforms in detail, the faces, the airfield layout, and the victories each award needs in the game (only the Pour le Mérite figure has a source). In Jasta 11 the two "promotions" are roles, not ranks.
