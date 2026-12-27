@@ -15,6 +15,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/fx.js`, `sound.js` | Fire, smoke, crashes, shell bursts; engines, guns and wind. No recordings |
+| `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
+| `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |

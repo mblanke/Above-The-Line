@@ -111,6 +111,7 @@ export const TYPES = {
   },
 };
 
+const SESQUI = new Set(['nieuport', 'albatros', 'albatros_d3']);      // a narrow lower wing on one spar, which twisted off in a dive
 export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;
 function look(t, x) {
   if (x <= t[0][0]) return t[0][1];
@@ -140,7 +141,7 @@ export class Aircraft {
     this.pos = [...pos]; this.q = euler(0, .03, heading);
     this.v = toWorld(this.q, [kmh / 3.6, 0, 0]); this.w = [0, 0, 0];
     this.rpm = 1180; this.throttle = 1; this.stick = { pitch: 0, roll: 0, yaw: 0 };
-    this.surf = { e: 0, a: 0, r: 0 }; this.trim = 0; this.assist = true; this.trigger = false;
+    this.surf = { e: 0, a: 0, r: 0 }; this.lean = 0; this.petrol = 1; this.dry = false; this.trim = 0; this.assist = true; this.trigger = false;
     this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
@@ -188,7 +189,7 @@ export class Aircraft {
     const CD = t.cd0 + look(DRAG, clamp(al, -1.57, 1.57)) * (al > -.35 && al < .35 ? t.ki || 1 : 1) + (this.broken ? .12 : 0), CY = -.45 * be;
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
-    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
+    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1) * (this.dry ? 0 : 1);
     const om = n * 2 * Math.PI, Qe = power * 745.7 / om, Qp = look(CP, J) * rD * t.D / (2 * Math.PI);
     this.rpm = Math.max(0, this.rpm + (Qe - Qp) / t.rotor * dt * 9.549);
     this.m = Math.max(this.t.m * .85, this.m - power * 7.06e-5 * dt);   // fuel, 0.56 lb/hp/h
@@ -220,20 +221,23 @@ export class Aircraft {
     const t = this.t, lim = t.gUlt * (.45 + .55 * this.hp.spar), over = this.nz >= 0 ? this.nz / lim : this.nz / t.gNeg;
     const roll = 1 + .12 * Math.abs(this.w[0]) / t.pMax, fast = this.speed * 3.6 / t.vne;
     this.stress = Math.max(over * roll, fast * fast * .98 * (1 + .1 * Math.max(0, this.nz - 1)));
-    if (!this.broken && this.stress > 1) this.snap(this.w[0] > 0 ? 1 : -1, fast > over ? 'The lower wing tore off in the dive' : 'The wings folded under the load');
+    if (!this.broken && this.stress > 1) this.snap(Math.sign(this.lean) || (this.w[0] > 0 ? 1 : -1), fast <= over ? 'The wings folded under the load' : SESQUI.has(this.type) ? 'The lower wing tore off in the dive' : 'The wings came off in the dive', fast > over && SESQUI.has(this.type) ? 'lower' : 'fold');      // the side that was shot about goes first
   }
-  snap(side, why) { this.broken = side; this.cause ||= why; }
+  // how: fold (a whole side goes up and back), lower (the lower wing alone), cut (broken off part of the way out)
+  snap(side, why, how = 'fold') { this.broken = side; this.how = how; this.cause ||= why; }
   body(dt) {
     if (this.nz > 4) this.black = Math.min(1, this.black + (this.nz - 4) * .16 * dt); else this.black = Math.max(0, this.black - .35 * dt);
-    if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
+    if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 6) this.hp.spar = Math.max(0, this.hp.spar - .07 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
+    // a holed tank runs dry: from about four minutes with five holes in it (estimate)
+    if (this.hp.fuel < .7 && !this.dry && (this.petrol -= (1 - this.hp.fuel) * .01 * dt) <= 0) this.dry = true;
     this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } this.heat = Math.max(0, this.heat - .12 * dt);
   }
   kill(why) { if (!this.dead) { this.dead = true; this.cause ||= why; } }
   ground(h) {
     if (this.alt > h + 1.4) return false;
     // near the ground, slow, level and gently sinking: a landing of sorts
-    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 ? 'Engine gone, landed in a field' : 'Landed in a field'; }
-    this.crashed = true; this.cause ||= this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
+    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 || this.dry ? 'Engine gone, landed in a field' : 'Landed in a field'; }
+    this.crashed = true; this.cause ||= this.dry ? 'Out of petrol, hit the ground' : this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
   }
   // Wheels, for an aircraft with a gear: { rest: how far the nose points up when parked, sit: height of its middle above the grass when level, tail: the same when parked }.
   // On the ground the wheels hold it upright and straight and the stick only lifts or lowers the tail; the air does the rest. Returns what just happened, if anything.
@@ -280,14 +284,14 @@ export class Guns {
       for (const ac of planes) {
         if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
         const u = ac.local(a), w = ac.local(b.p), B = ac.t.big || 1;
-        const inside = []; let wing = false;                       // linen does not stop a bullet: it may reach anything on its path
+        const inside = []; let wing = 0;                       // linen does not stop a bullet: it may reach anything on its path
         for (let k = 0; k <= 18; k++) {
           const f = k / 12, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f;
           if (x > -4.2 * B && x < 1.7 * B && Math.abs(y) < .5 && z > -.75 && z < .5) inside.push(x / B);
-          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing = true;
+          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing ||= y || .01;
         }
         if (inside.length || (wing && this.rand() < .6)) {
-          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, ac.t.pusher ? -.3 - x : x, b.by); hit?.(ac, b.p, inside.length > 0);
+          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; if (!inside.length) ac.lean += Math.sign(wing); const zone = this.damage(ac, inside.length > 0, ac.t.pusher ? -.3 - x : x, b.by); hit?.(ac, b.p, inside.length > 0, [u, w], zone);
         }
         if (b.life <= 0) break;
       }
@@ -302,7 +306,7 @@ export class Guns {
     else if (x > -.1) { h.fuel = Math.max(0, h.fuel - .08); if (!ac.fire && r < .06 + (1 - h.fuel) * .08) { ac.fire = .01; ac.cause ||= 'Fuel tank set alight'; } }
     else if (x > -1.1) { if (r < .5) { h.pilot -= .34; if (h.pilot <= 0) ac.kill('Pilot shot'); } }
     else h.controls = Math.max(0, h.controls - .05);
-    ac.lastHit = by; if (!was && ac.out) { by.kills++; ac.downedBy = by; }
+    ac.lastHit = by; if (!was && ac.out) { by.kills++; ac.downedBy = by; } return !body ? 'wing' : x > .7 ? 'engine' : x > -.1 ? 'tank' : x > -1.1 ? 'crew' : 'tail';
   }
 }
 
