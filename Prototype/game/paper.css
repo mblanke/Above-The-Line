@@ -82,7 +82,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 .columns figure{grid-column:2/4;padding-right:0}.columns figure canvas{width:100%;height:auto;display:block}figcaption{font-style:italic;font-size:16px}
 #paper .press h2{font:400 62px/.92 var(--gothic);letter-spacing:.004em;text-wrap:balance}#paper .press[data-side=C] h2[lang]{font:700 41px/1.02 var(--fraktur)}#paper .press h3{font:700 23px/1.08 var(--serif)}#paper .press[data-side=C] h3[lang]{font:700 25px/1.05 var(--fraktur)}
 .inenglish{font-style:italic;font-size:18px}.lead .inenglish{font-size:23px;line-height:1.15}.lead>p:not(.inenglish){font-size:20px}.credit{font-size:14.5px;font-style:italic;justify-self:start}
-.columns .own{border:3px double;padding:10px 14px;margin-right:16px}.columns.n1 .own{grid-column:3;margin:0 0 0 16px}.columns.n1 .lead{grid-row:1/3}.columns.n0 figure{grid-row:1/3}
+.columns .own{border:3px double;padding:10px 14px;margin-right:16px}.columns.n1 .own{grid-column:1;grid-row:2;margin:0 16px 0 0;align-self:start}.columns.n1>article:nth-child(3){grid-column:2/4;padding-right:0}.columns.n0 figure{grid-row:1/3}
 .columns.nophoto .lead,.columns.nophoto .own{grid-row:auto;grid-column:auto}
 .colophon{font-size:14.5px;line-height:1.35;border-top:1.5px solid;padding-top:8px!important}
 

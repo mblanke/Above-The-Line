@@ -29,6 +29,7 @@ USED = {
     "lvg": "lvg_c2",
     "morane": "morane_p",
     "balloon": "drachen_balloon",
+    "caquot": "caquot_balloon",
 }
 models = HERE.parent / "Models"
 specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
@@ -40,6 +41,8 @@ french["livery"]["marking"] = "roundel_fr"
 french["livery"].pop("fuselage_mark", None)
 french["armament"] = "1 x synchronised Vickers .303"
 french["guns"] = [{"x": 1.5, "y": 0, "z": 0.5}]
+# The British flew Caquots too
+specs["caquot"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.
 for spec in specs.values():
     for seat in spec.get("cockpits", []):

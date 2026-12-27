@@ -7,7 +7,7 @@ const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32, dr
 
 export class Tape {
   constructor(run) {
-    const b = this.battle = run.b; this.me = run.me; this.def = run.def; this.goals = run.goals; this.wind = [...air.wind]; this.planes = b.planes; this.balloons = b.balloons; this.t0 = b.t;
+    const b = this.battle = run.b; this.me = run.me; this.def = run.def; this.goals = run.goals; this.wind = [...air.wind]; this.planes = b.planes; this.balloons = [...b.balloons, ...b.kites]; this.t0 = b.t;
     this.frames = []; this.shots = []; this.events = []; this.moments = []; this.live = []; this.n = 0; this.length = 0; this.full = false;
     const shoot = b.guns.shoot; b.guns.shoot = (...a) => { shoot.apply(b.guns, a); const q = b.guns.list.at(-1); if (q.tracer && !this.full) { const s = { t: this.now, p: [...q.p], v: [...q.v], life: q.life }; this.shots.push(s); this.live.push([q, s]); } }; this.sample();
   }
