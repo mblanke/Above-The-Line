@@ -48,6 +48,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
+| `test/shaders.cjs` | Fails if the graphics card has to build a program in the middle of a fight, which stops the picture |
 | `game/game.js` | Controls, cameras, sound, what the menus do |
 | `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
 | `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |

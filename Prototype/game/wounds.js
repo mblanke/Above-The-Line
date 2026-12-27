@@ -101,8 +101,14 @@ export class Wounds {
 
   // Makes the graphics card ready before the fight, so that the first hit does not stop the picture
   prepare(m) {
-    m.group.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial || !SOFT.test(o.parent?.name || '')) return; const b = o.material, k = [b.customProgramCacheKey(), !!b.map, !!b.envMap, b.transparent, b.side].join(); if (this.kinds.has(k)) return; this.kinds.add(k); const q = new THREE.Mesh(o.geometry, hurtful(b)); q.castShadow = q.receiveShadow = true; q.customDepthMaterial = q.material.userData.shade; this.warm.add(q); if (b.map) { const s = new THREE.Mesh(strip(new THREE.Vector2(.5, .5), .1, .3, () => .5), cloth(b.map)); s.receiveShadow = true; this.warm.add(s); } });
-    if (!this.kinds.has('bone')) { this.kinds.add('bone'); const q = new THREE.Mesh(new THREE.BoxGeometry(), hurtful(this.bone)); q.receiveShadow = true; this.warm.add(q); }
+    m.group.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial || !SOFT.test(o.parent?.name || '')) return; const b = o.material, k = [b.customProgramCacheKey(), !!b.map, !!b.envMap, b.transparent, b.side].join(); if (this.kinds.has(k)) return; this.kinds.add(k); const q = new THREE.Mesh(o.geometry, hurtful(b)); q.castShadow = q.receiveShadow = true; q.customDepthMaterial = q.material.userData.shade; this.warm.add(q); if (b.map) for (const still of [false, true]) { const s = new THREE.Mesh(strip(new THREE.Vector2(.5, .5), .1, .3, () => .5), cloth(b.map, still)); s.castShadow = s.receiveShadow = true; this.warm.add(s); } });
+    if (!this.kinds.has('bone')) {
+      this.kinds.add('bone'); for (const own of [true, false]) { const q = new THREE.Mesh(new THREE.BoxGeometry(), hurtful(this.bone)); q.receiveShadow = q.castShadow = true; if (own) q.customDepthMaterial = q.material.userData.shade; this.warm.add(q); }
+      const g = new THREE.PlaneGeometry(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(16), 4)); g.setAttribute('plot', g.attributes.uv); const q = new THREE.Mesh(g, this.scars.earth); q.receiveShadow = true; this.warm.add(q);
+      // three keeps one shadow material for all plain things and turns it over as needed, so either side can be asked for late
+      for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const many of [false, true]) { const m = new THREE.MeshStandardMaterial({ side }), b = new THREE.BoxGeometry(), k = many ? new THREE.InstancedMesh(b, m, 1) : new THREE.Mesh(b, m); k.castShadow = true; k.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.warm.add(k); }
+    }
+    for (const q of this.warm.children) q.frustumCulled = false; this.warm.scale.setScalar(1e-5);
   }
 
   // The record of one aircraft's injuries, made at its first one

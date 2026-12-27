@@ -306,10 +306,16 @@ export class Sky {
     this.mix.uniforms.tallOn.value = 1;
   }
   // Gets everything ready to draw that is still hidden (muzzle flash, smoke, flying cases), so that the first shot does not stop the picture
-  warm() {
+  // Builds every program before the fight. hidden: things kept out of sight only to be made ready. One real frame with them in it builds the shadow programs too
+  warm(hidden = null) {
     this.size();
     this.renderer.setRenderTarget(this.A);
     this.renderer.compile(this.scene, this.cam);
+    if (hidden) {
+      hidden.visible = true;
+      this.renderer.render(this.scene, this.cam);
+      hidden.visible = false;
+    }
     this.renderer.setRenderTarget(null);
   }
   render() {

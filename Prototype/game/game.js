@@ -432,7 +432,7 @@ function start(kind, make) {
   }
   music.heat = 0;
   music.scene(kind === 'menu' ? 'theme' : null, false, 3);
-  sky.warm();
+  sky.warm(wounds?.warm);
   acc = 0;
 }
 // Where the wheels and the tail skid touch, measured from the model itself
