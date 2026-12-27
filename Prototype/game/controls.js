@@ -44,7 +44,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // One key as it looks on the keyboard, for a page that wants to show only that one
 export function keycap(code) { const k = of(code), b = el('div', 'key ' + (k?.group || 'idle')); b.dataset.code = code; b.append(el('b', '', code === 'Space' ? 'Space' : cap(code)), el('small', '', !k ? '' : k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); return b; }
-export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span'); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
+export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span', what === 'signal your flight' ? 'forflight' : ''); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
 // A picture of the keyboard. Each working key carries its job and the colour of its group; the rest are left blank
 export function keyboard() {
   const box = el('div', 'kbd'), draw = code => { const k = of(code), b = el('div', 'key' + (k ? ' ' + k.group : ' idle')); b.dataset.code = code; b.append(el('b', '', cap(code))); if (k) { b.title = k.does; b.append(el('small', '', k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); } return b; };
