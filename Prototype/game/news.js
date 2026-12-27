@@ -5,6 +5,7 @@
 // German items are the daily army report and home news in Karlsruhe papers: Badische Landesbibliothek. All were read through the libraries' machine
 // reading of the page, with obvious misreadings of single letters put right, and have not been compared with the page itself.
 // No graphics here, so tests can use it.
+import { CUTTINGS } from './cuttings.js';
 const PP = 'https://paperspast.natlib.govt.nz/newspapers/', KA = 'https://digital.blb-karlsruhe.de/download/pdf/';
 const item = (on, head, text, from, url, en) => ({ on, head, text, from, url, en });
 
@@ -48,12 +49,13 @@ export const NEWS = {
     item('1917-04-30', 'Richthofen’s 48th to 52nd', 'The enemy lost 23 aircraft on 29 April. The Rittmeister is credited with five victories in this one report, and Leutnant Wolff with his 22nd to 26th. Oppy is still ours.', 'Karlsruher Zeitung, 30 April 1917', KA + '2007059.pdf'),
   ],
 };
-export const MASTHEAD = { A: { name: 'News of the War', sub: 'From the cables' }, C: { name: 'Neues vom Kriege', sub: 'News of the war' } };
+NEWS.F = CUTTINGS;                                                        // the Americans with the French: their news comes by post, see cuttings.js
+export const MASTHEAD = { F: { name: 'Cuttings from Home', sub: 'American papers, by post', where: 'With the French army' }, A: { name: 'News of the War', sub: 'From the cables' }, C: { name: 'Neues vom Kriege', sub: 'News of the war' } };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // '13 April 1917, morning' and 'Late April 1917' to a day; null if there is none in it
 export function dayOf(text) { const m = /(?:(\d{1,2})|(Early|Mid|Late))\s+([A-Z][a-z]+)\s+(\d{4})/.exec(text || ''); if (!m || MONTHS.indexOf(m[3]) < 0) return null; return Date.UTC(+m[4], MONTHS.indexOf(m[3]), +(m[1] || { Early: 5, Mid: 15, Late: 22 }[m[2]])); }
-const DAY = 864e5, FRESH = 8 * DAY, MOST = 3;
+const DAY = 864e5, FRESH = 8 * DAY, MOST = 3, POST = { least: 10 * DAY, most: 75 * DAY };     // POST: how old a cutting is when it arrives (our choice)
 export const written = t => { const d = new Date(t); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
 // The paper that comes out the day after mission i, or null: none if you fly again the same day, or if there is no news for it.
@@ -62,7 +64,7 @@ export function edition(missions, i, side) {
   const all = NEWS[side] || [], printed = new Set(); let out = null;
   for (let k = 0; k <= i && k < missions.length; k++) {
     const day = dayOf(missions[k].date), next = missions[k + 1] && dayOf(missions[k + 1].date); out = null; if (day == null || next === day) continue; const paper = day + DAY;
-    const fresh = all.filter(n => { const t = Date.parse(n.on); return !printed.has(n) && t <= paper && t > paper - FRESH; }); const items = fresh.slice().sort((a, b) => (Date.parse(b.on) - Date.parse(a.on)) || all.indexOf(a) - all.indexOf(b)).slice(0, MOST);
+    const fresh = all.filter(n => { const t = Date.parse(n.on); return !printed.has(n) && (side === 'F' && !n.cable ? t <= paper - POST.least && t > paper - POST.most : t <= paper && t > paper - FRESH); }); const items = fresh.slice().sort((a, b) => (Date.parse(b.on) - Date.parse(a.on)) || all.indexOf(a) - all.indexOf(b)).slice(0, MOST);
     if (!items.length) continue; for (const n of items) printed.add(n); out = { date: written(paper), items };
   } return out;
 }

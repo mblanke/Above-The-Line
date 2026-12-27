@@ -117,9 +117,36 @@ export const TYPES = {
     D: 2.7, rotor: 9, spins: false, hpPerRpm: .115, idle: .25,
     gUlt: 6.2, gNeg: -2.6, vne: 260, rounds: 1000, qMax: .95, pMax: 1.4,
   },
+  // Escadrille Lafayette and the machines it met. Weight, speed and climb: docs/fm-types.md. Handling, breaking loads and ammunition are estimates
+  nieuport11: {
+    name: 'Nieuport 11', S: 13.3, b: 7.52, c: 1.2, m: 480, I: [430, 370, 680],
+    cd0: .0465, ki: .8328, cma: -.16, cmq: -9, cmde: -.7, cnb: .02, clda: .125, clp: -.44,
+    D: 2.45, rotor: 12, spins: true, hpPerRpm: .0667, idle: .18,
+    gUlt: 5.8, gNeg: -2.5, vne: 235, rounds: 47, drums: 4, gun: { n: 1, y: 0, z: -1.15, x: 1, rate: .11, up: -4 }, qMax: 1.15, pMax: 1.75,
+  },
+  fokker_e3: {
+    name: 'Fokker E.III', S: 15.4, b: 9.52, c: 1.8, m: 610, I: [640, 560, 1080],
+    cd0: .091, ki: .6922, cma: -.12, cmq: -8, cmde: -.7, cnb: .012, clda: .09, clp: -.46,
+    D: 2.5, rotor: 14.5, spins: true, hpPerRpm: .0835, idle: .18,
+    gUlt: 5, gNeg: -2, vne: 220, rounds: 500, gun: { n: 1, y: 0, z: -.56, x: 1.7, rate: .12, up: -5 }, qMax: .95, pMax: 1.05,
+  },
+  lvg: {
+    name: 'LVG C.II', S: 37.6, b: 12.85, c: 1.6, m: 1405, I: [3000, 2900, 5400], big: 1.4,
+    cd0: .0596, ki: .3547, cma: -.45, cmq: -12, cmde: -.9, cnb: .05, clda: .1, clp: -.45,
+    D: 2.7, rotor: 9, spins: false, hpPerRpm: .115, idle: .25,
+    gUlt: 4.8, gNeg: -2, vne: 210, rounds: 0, qMax: .55, pMax: .75, gunner: { x: -2.1, z: -.95, arc: -.1, spread: .06 },
+  },
+  morane: {
+    name: 'Morane-Saulnier P', S: 18, b: 11.16, c: 1.7, m: 730, I: [950, 800, 1600], big: 1.1,
+    cd0: .0596, ki: .4391, cma: -.2, cmq: -10, cmde: -.75, cnb: .025, clda: .09, clp: -.46,
+    D: 2.55, rotor: 14.5, spins: true, hpPerRpm: .0917, idle: .18,
+    gUlt: 5, gNeg: -2, vne: 225, rounds: 400, gun: { n: 1, y: 0, z: -.58, x: 1.6, rate: .11, up: -5 }, qMax: .85, pMax: 1, gunner: { x: -1.5, z: -.85, arc: -.05, spread: .055 },
+  },
 };
+// The French Nieuport 17: the same airframe with one synchronised Vickers in front of the pilot instead of the Lewis on the wing
+TYPES.nieuport_fr = { ...TYPES.nieuport, name: 'Nieuport 17 (French)', rounds: 500, drums: 0, gun: { n: 1, y: 0, z: -.6, x: 1.4, rate: .11, up: -5 } };
 
-const SESQUI = new Set(['nieuport', 'albatros', 'albatros_d3']);      // a narrow lower wing on one spar, which twisted off in a dive
+const SESQUI = new Set(['nieuport', 'nieuport11', 'nieuport_fr', 'albatros', 'albatros_d3']);      // a narrow lower wing on one spar, which twisted off in a dive
 export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;
 export const density = h => 1.225 * Math.pow(Math.max(.1, 1 - 2.25577e-5 * h), 4.2559);
 

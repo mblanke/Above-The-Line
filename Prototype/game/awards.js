@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Figure } from './figures.js';
 import { MAKE, pin, stars, atThroat, wings } from './medals.js';
+import { LOW, decorate, frenchman, rankOf } from './french.js';
 
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 const FACES = [{ hair: '#4a3524' }, { hair: '#2a211b', lip: 1, skin: '#b07c5e' }, { hair: '#8a6a42', jaw: .94, nose: .8 }, { hair: '#5d3f28', jaw: 1.06, nose: 1.15, skin: '#bd8c6e' }, { hair: '#6d6257', lip: 1, jaw: 1.04, skin: '#ab765a' }];
@@ -11,25 +12,26 @@ const WORN = { mc: [.107, 1.3], dso: [.107, 1.3], mc2: [.107, 1.3], dso2: [.107,
 
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
-  constructor(w, { at, award, theirs, mine, lead, before = [] }) {
+  constructor(w, { at, award, theirs, french = false, mine, lead, before = [] }) {
     Object.assign(this, { w, award, theirs, t: 0 }); const g = this.group = new THREE.Group(), kit = theirs ? 'german' : 'british', crew = theirs ? 'monteur' : 'mechanic', h = this.h = w.ground(...at); this.at = at; this.F = V(Math.sin(FACING), 0, Math.cos(FACING)); this.L = V(Math.cos(FACING), 0, -Math.sin(FACING)); this.O = V(at[1], h, -at[0]);
     const stand = (f, a, b, turn = 0) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b); p.y = w.ground(-p.z, p.x); f.group.position.copy(p); f.group.rotation.y = FACING + turn; g.add(f.group); return f; };
     // you
-    const me = this.me = stand(new Figure(kit, { fine: true, look: FACES[0] }), 0, 0); wings(me, theirs ? .1 : .107, theirs ? 1.158 : 1.392); const id = award.id, has = k => before.includes(k); this.thing = null;
+    const me = this.me = stand(french ? frenchman({ fine: true, look: FACES[0], rank: rankOf(award.id, before) }) : new Figure(kit, { fine: true, look: FACES[0] }), 0, 0); if (!french) wings(me, theirs ? .1 : .107, theirs ? 1.158 : 1.392); const id = award.id, has = k => before.includes(k); this.thing = null;
     if (theirs) { if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { lift: .0015 }); if (id === 'merit') { this.thing = atThroat(me); me.buttons[0].visible = false; this.spot = this.thing.cross; this.low = -.03; } }
+    else if (french) { this.thing = this.spot = decorate(me, id, before); this.low = LOW[id]; }
     else { const n = id === 'star3' || has('star3') ? 3 : id === 'star2' || has('star2') ? 2 : 1; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id.startsWith('dso') && has('mc')) { pin(me, has('mc2') ? 'mc2' : 'mc', .122, 1.298, { lift: .0085 }); } }
     if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .026 : 0), y, { lift: theirs ? .003 : .0085 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     // the man who gives it
-    const co = this.co = new Figure(kit, { look: theirs ? FACES[2] : FACES[4], tall: theirs ? .97 : 1 }); if (theirs) { atThroat(co); co.buttons[0].visible = false; pin(co, 'iron1', ...WORN.iron1, { lift: .0015 }); wings(co, .1, 1.158); } else { wings(co, .107, 1.392); stars(co, 1, 1); stars(co, -1, 1); }
+    const co = this.co = french ? frenchman({ look: FACES[2], rank: 'officer', n: 3 }) : new Figure(kit, { look: theirs ? FACES[2] : FACES[4], tall: theirs ? .97 : 1 }); if (theirs) { atThroat(co); co.buttons[0].visible = false; pin(co, 'iron1', ...WORN.iron1, { lift: .0015 }); wings(co, .1, 1.158); } else if (!french) { wings(co, .107, 1.392); stars(co, 1, 1); stars(co, -1, 1); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
-    this.men = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? kit : crew, { officer: pilot, look: FACES[(i * 3 + 1) % 5], cap: pilot ? 'peaked' : theirs || i % 3 ? 'side' : 'peaked', tall: .965 + (i * 7 % 5) * .014 }); if (pilot) wings(f, theirs ? .1 : .107, theirs ? 1.158 : 1.392); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .012); f.group.position.y -= .004; this.men.push(f); }
+    this.men = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, big = .965 + (i * 7 % 5) * .014, f = french ? frenchman({ look: FACES[(i * 3 + 1) % 5], tall: big, pilot, rank: ['officer', 'adjudant', 'sergent', 'caporal'][n % 4], hat: pilot && i % 3 !== 1 ? 'kepi' : 'side' }) : new Figure(pilot ? kit : crew, { officer: pilot, look: FACES[(i * 3 + 1) % 5], cap: pilot ? 'peaked' : theirs || i % 3 ? 'side' : 'peaked', tall: big }); if (pilot && !french) wings(f, theirs ? .1 : .107, theirs ? 1.158 : 1.392); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .012); f.group.position.y -= .004; this.men.push(f); }
     g.traverse(o => { if (!o.isMesh) return; const m = o.material; if (!m.envMap) { m.envMap = w.env; m.envMapIntensity = m.metalness > .5 ? 1.35 : m.clearcoat > .9 ? 1.1 : .5; m.needsUpdate = true; } }); for (const f of this.men) f.group.traverse(o => o.receiveShadow = false);
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
-    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, '', -14, -20, .3)])];
+    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
     w.scene.add(g); this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
-    this.length = 23; this.role = /^(role|command)/.test(id);
+    this.length = 23; this.role = /^(role|command|galon)/.test(id);
   }
   p(a, b, c) { return this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b).add(V(0, c, 0)); }
   // Which picture is being shown at t, and how far through it is
