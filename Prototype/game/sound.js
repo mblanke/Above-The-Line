@@ -45,7 +45,7 @@ export const sound = {
   crash(d, side) { if (d < 2500) this.play('wreck', 1.4 / (1 + d / 90), { side, wait: d / SOUND, soft: 300 + 8000 * Math.exp(-d / 260) }); },
   snap() { this.play('smash', 1.1); this.play('creak', .8, { rate: .7 }); }, hit() { this.play('strike', .75, { side: Math.random() - .5 }); }, bump() { this.play('strike', .5, { rate: .45 }); this.play('creak', .3); }, cock() { this.play('cock', .5, { side: .2 }); },
   // others: [{ ac, d, side, pull }] nearest first; pull is how fast it is closing, metres a second.
-  // more: { own: { d, side, pull } when you watch your own aircraft from a fixed point; lines: metres to the front; low: metres above the ground; bullets, right: for rounds passing close }
+  // more: { own: { d, side, pull } when you watch your own aircraft from a fixed point; lines: metres to the front; heavy: how hard it is being shelled, 0 to 1; low: metres above the ground; bullets, right: for rounds passing close }
   tick(ac, quiet, others = [], inside = true, more = {}) {
     const c = this.ctx; if (!c) return; const t = c.currentTime, set = (p, v, k = .07) => p.setTargetAtTime(v, t, k), q = quiet ? 0 : 1, v = ac.speed, w = this.was, far = more.own, E = ac.t.spins, up = !ac.rolling, near = far ? 1.7 / (1 + (far.d / 34) ** 1.3) : 1, doppler = o => SOUND / clamp(SOUND - o.pull, 200, 480);
     // A failing engine drops beats. A rotary has no real tickover: its pilot cuts the spark with a button and lets it catch again
@@ -55,7 +55,7 @@ export const sound = {
     // Wind: louder on the cheek you are slipping toward. Wires hum at a fifth of the speed divided by their thickness, as a wire in a stream does
     const blow = clamp((v - 10) / 62, 0, 1.2) ** 1.4, ear = far ? .1 * near : inside ? 1 : .5, slip = clamp((ac.beta || 0) * 3, -.7, .7); this.air.forEach((a, i) => { set(a.g.gain, q * ear * blow * .62 * (1 + (i ? 1 : -1) * slip)); set(a.b.frequency, 260 + v * 17); }); for (const l of this.wires) { set(l.g.gain, q * ear * clamp((v - 33) / 45, 0, 1.2) ** 2 * 1.5); set(l.b.frequency, clamp(.2 * v / l.d, 200, 6000), .15); }
     const flying = up && !ac.crashed; set(this.buffet.g.gain, q * ear * (flying ? clamp(((ac.alpha || 0) - .22) / .1, 0, 1) * clamp(v / 35, 0, 1) * .8 : 0)); set(this.flap.g.gain, q * ear * (flying ? clamp((.92 - ac.hp.spar) * 1.3 + (ac.broken ? .7 : 0), 0, 1) * clamp(v / 50, 0, 1.2) * .5 : 0)); set(this.roll.g.gain, q * (far ? near : 1) * (ac.rolling ? clamp((ac.run ?? v) / 24, 0, 1) * .75 : 0)); set(this.flames.g.gain, q * near * (ac.fire ? .75 : 0), .3);
-    const lines = more.lines ?? 1e5, low = more.low ?? 1000; set(this.front.g.gain, q * .5 / (1 + (Math.hypot(lines, low) / 2600) ** 1.6), .5); set(this.front.s.playbackRate, 1);
+    const lines = more.lines ?? 1e5, low = more.low ?? 1000; set(this.front.g.gain, q * (more.heavy === undefined ? .5 : .2 + .9 * clamp(more.heavy, 0, 1)) / (1 + (Math.hypot(lines, low) / 2600) ** 1.6), 1.5);
     if (q) {
       if (ac.stress > .74 && !ac.broken && !ac.crashed && t > (w.creak || 0)) { this.play('creak', clamp((ac.stress - .7) * 3, .1, .9) * ear); w.creak = t + .5 - .35 * clamp((ac.stress - .74) * 4, 0, 1); }
       if (ac === w.ac) { if (ac.reload > 0 && !w.reload) this.play('drum', .5); if (ac.jam && !w.jam) this.play('jam', .6); } w.ac = ac; w.reload = ac.reload > 0; w.jam = ac.jam;

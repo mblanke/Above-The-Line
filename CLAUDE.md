@@ -45,3 +45,9 @@ Work from `docs/tasks.md`, one task at a time. `Prototype/README.md` says what e
 - Don't copy the Camel or Dr.I bundled with JSBSim into the game: they state no licence.
 - Don't invent historical facts, serials, pilots, or dates. Say "unsourced" instead.
 - Don't add streamed Google/Bing tiles to shipped content; prototype only.
+
+## Merging
+
+Many branches change the same files. Once per clone, from this folder: `npm --prefix Prototype install; node Prototype/merge.mjs setup`. After that, `git merge origin/main` lays out both sides of the shared game files the same way before it merges them, so a branch that started before the files were laid out one statement a line still merges.
+
+`battle.js`, `campaign.js`, `fx.js`, `game.js`, `land.js`, `models.js`, `sim.js` and `sky.js` in `Prototype/game` are kept in Prettier's layout: run `npm run format` in `Prototype` before you commit a change to one of them.
