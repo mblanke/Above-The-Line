@@ -42,15 +42,16 @@ export const RAIDS = {
   },
   night: {
     title: 'One long night', date: 'A night in June 1918', where: 'made up, but typical', mine: 'Sopwith Camel', moon: .85, moonAt: [165, 38], cloud: .25, wind: 2, foes: [['gotha'], ['staaken']], tag: 'generated',
-    brief: 'They come one at a time, a few minutes apart, each finding its own way to the town behind you. Four Gothas and one giant. You have a full load of cartridges, two friends in the air, and a ring of searchlights. Stop as many as you can before they bomb, and remember that five hundred rounds is not many.',
+    brief: 'They come one at a time, a few minutes apart, each finding its own way to the town behind you. Three Gothas and one giant. You have a full load of cartridges, two friends in the air, and a ring of searchlights. Stop as many as you can before they bomb, and remember that five hundred rounds is not many.',
     fact: 'Made up. Night bombers really did cross the lines singly, minutes apart, so that the guns and lights could never deal with them all at once. This raid, its pilots and its town are ours.', src: ['Gotha G.V', WIKI + 'Gotha_G.V'],
     set(r) {
-      defend(r.b, 12, 7, 2600); r.due = [[0, 'gotha'], [75, 'gotha'], [150, 'staaken'], [215, 'gotha'], [285, 'gotha']]; r.prey = []; r.total = r.due.length; r.me = r.b.add({ type: 'camel', side: 'A', player: true, pilot: 'You', at: by(TOWN, 200, 1200, 2500), heading: 1.4, kmh: 165 }); for (const i of [0, 1]) r.b.add({ type: 'camel', side: 'A', pilot: '', skill: .4, at: by(TOWN, -300 + i * 1400, 700, 2650), heading: 1.5, kmh: 160 });
+      defend(r.b, 12, 7, 2600); r.due = [[0, 'gotha'], [75, 'gotha'], [150, 'staaken'], [225, 'gotha']]; r.prey = []; r.total = r.due.length; r.me = r.b.add({ type: 'camel', side: 'A', player: true, pilot: 'You', at: by(TOWN, 200, 1200, 2500), heading: 1.4, kmh: 165 }); for (const i of [0, 1]) r.b.add({ type: 'camel', side: 'A', pilot: '', skill: .4, at: by(TOWN, -500 + i * 1500, 500, 2750), heading: 1.5, kmh: 160 });
       r.come = type => { const n = (r.b.rand() - .5) * 5000, h = 2200 + r.b.rand() * 700; r.prey.push(r.b.raider({ type, at: by(TOWN, n, 6500, h), heading: -1.57, kmh: 120, drops: type === 'gotha' ? 12 : 18, route: [[...by(TOWN, (r.b.rand() - .5) * 700, 200, h), 'bombs'], by(TOWN, n > 0 ? 2500 : -2500, -1200, h), [TOWN[0] + (n > 0 ? 4000 : -4000), front(TOWN[0]) + 6000, h]] })); };
     },
     tick(r, dt) {
       while (r.due.length && r.b.t >= r.due[0][0]) r.come(r.due.shift()[1]); const down = r.prey.filter(p => p.out).length, home = r.prey.filter(p => gone(p)).length; for (const p of r.prey) if (gone(p)) p.left = true;
-      r.order = `Raiders down: ${down} of ${r.total}`; if (!r.due.length && down + home >= r.total && r.prey.every(p => p.left || p.crashed || p.out && r.b.t - (p.t0 ??= r.b.t) > 12)) { const mine = r.prey.filter(p => p.creditTo === r.me).length; r.end(down >= 3 ? 'won' : 'lost', down === r.total ? 'Not one got home' : `${down} of ${r.total} brought down`, `${mine} of them ${mine === 1 ? 'was' : 'were'} yours. ${r.b.fell ? r.b.fell + ' bombs fell.' : 'Not one bomb fell.'}`); }
+      const over = !r.due.length && down + home >= r.total && r.prey.every(p => p.left || p.crashed || p.out && r.b.t - (p.t0 ??= r.b.t) > 12), dry = r.me.spent && r.b.t - (r.empty ??= r.b.t) > 25;
+      r.order = r.me.spent ? 'Out of ammunition' : `Raiders down: ${down} of ${r.total}`; if (over || dry) { const mine = r.prey.filter(p => p.creditTo === r.me).length; r.end(down >= 2 ? 'won' : 'lost', down === r.total ? 'Not one got home' : `${down} of ${r.total} brought down`, `${mine} of them ${mine === 1 ? 'was' : 'were'} yours. ${r.b.fell ? r.b.fell + ' bombs fell.' : 'Not one bomb fell.'}`); }
     },
   },
 };

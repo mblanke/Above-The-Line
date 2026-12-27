@@ -1111,6 +1111,7 @@ export class Pilot {
     s.yaw = 0;
   }
   think(foe, dt, floor = 0) {
+    const bulk = Math.max(1, (foe.t?.big || 1) * 0.7); // a heavy bomber is wide: turn away and slow down sooner
     const a = this.ac,
       s = a.stick;
     a.throttle = 1;
@@ -1126,7 +1127,7 @@ export class Pilot {
       this.jink = this.rand() < 0.34 - 0.28 * this.skill ? -this.jink : this.jink;
       const e = (1 - this.skill) * 0.085;
       this.aim = [(this.rand() - 0.5) * e, (this.rand() - 0.5) * e];
-      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 && rel[0] > 0 ? 'break' : 'attack';
+      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 * bulk && rel[0] > 0 ? 'break' : 'attack';
     }
     if (foe !== this.on || R > 330) {
       this.close = false;
@@ -1191,7 +1192,7 @@ export class Pilot {
         g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - 0.5) < 2.6 + (1 - this.skill) * 2 + R * 0.006;
       if (off > 0.14) s.yaw = 0;
-      if (R < 60 + 90 * this.skill && a.speed > foe.speed + (foe.t?.gunner ? R * 0.06 : 2)) a.throttle = 0.25;
+      if (R < (60 + 90 * this.skill) * bulk && a.speed > foe.speed + (foe.t?.gunner || bulk > 1 ? (R - 45 * (bulk - 1)) * 0.06 : 2)) a.throttle = 0.25;
     }
     // a good pilot spends speed only when it buys a shot
     if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, 0.65));

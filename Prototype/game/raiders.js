@@ -10,7 +10,7 @@ const mix = (a, b, t) => a + (b - a) * t, turnTo = (a, b) => Math.atan2(Math.sin
 // Two or four propellers are worked out as one with the same pull. boxes: where bullets count, in metres forward, right and down of the middle
 Object.assign(TYPES, {
   // Flown alone, with one Lewis gun fixed to fire steeply upwards. The angle and the size of the drums are ESTIMATES
-  be2c_night: { ...TYPES.be2c, name: 'B.E.2c night fighter', big: 1.1, m: 850, gunner: undefined, rounds: 97, drums: 2, gun: { n: 1, y: 0, z: -1.05, x: .5, rate: .11, up: 0, elev: .87 } },
+  be2c_night: { ...TYPES.be2c, hpPerRpm: TYPES.be2c.hpPerRpm * 1.1, name: 'B.E.2c night fighter', big: 1.1, m: 850, gunner: undefined, rounds: 97, drums: 2, gun: { n: 1, y: 0, z: -1.05, x: .5, rate: .11, up: 0, elev: .87 } },
   gotha: {
     name: 'Gotha G.V', S: 89.5, b: 23.7, c: 2.3, m: 3975, I: [43000, 22000, 62000], big: 2.6,
     cd0: .068, ki: .45, cma: -.5, cmq: -14, cmde: -.9, cnb: .06, clda: .1, clp: -.45, D: 3.15, rotor: 40, spins: false, hpPerRpm: .371, idle: .25,
@@ -47,13 +47,13 @@ function struck(u, w, by, rand) {
 const low = l => l[2] > -.05 * l[3], high = l => l[2] < .12 * l[3], astern = l => l[0] < -.1 * l[3];
 export const SHIPS = {
   sl11: {
-    name: 'SL 11', maker: 'Schütte-Lanz', L: 174, R: 10.05, kmh: 92, top: 3560, engines: 4, bags: 16,
+    name: 'SL 11', maker: 'Schütte-Lanz', L: 174, R: 10.05, kmh: 92, pace: [.9, 1], top: 3560, engines: 4, bags: 16,
     hull: [[0, .4], [.7, 1.5], [2.1, 2.9], [5.2, 5], [12.2, 7.4], [20.9, 9], [34.8, 9.9], [52.2, 10.05], [73.1, 10], [95.7, 9.55], [116.6, 8.54], [135.7, 6.93], [153.1, 4.72], [165.3, 2.6], [171.4, 1.1], [174, .2]],
     cars: [[28, 40, 0, 12.3, 1.3, 1.4, 0], [50, 58, 0, 12.3, 1.2, 1.2, 1], [82, 90, 5.8, 10.3, 1.1, 1.2, 1], [82, 90, -5.8, 10.3, 1.1, 1.2, 1], [110, 119, 0, 11.4, 1.2, 1.2, 1]],
     posts: [{ at: [67, .5, -10], see: high }, { at: [67, -.5, -10], see: high }, { at: [57, 1.2, 11.7], see: low }, { at: [57, -1.2, 11.7], see: low }, { at: [-27, 1.1, 11], see: low }, { at: [-27, -1.1, 11], see: low }],
   },
   l31: {
-    name: 'L 31', maker: 'Zeppelin', L: 196.5, R: 11.95, kmh: 100, top: 3980, engines: 6, bags: 19,
+    name: 'L 31', maker: 'Zeppelin', L: 196.5, R: 11.95, kmh: 100, pace: [.82, .93], top: 3980, engines: 6, bags: 19,
     hull: [[0, .48], [.8, 1.67], [2.4, 3.2], [5.9, 5.5], [11.8, 7.9], [19.6, 9.9], [29.5, 11.2], [41.3, 11.95], [88.4, 11.95], [121.8, 11.83], [141.5, 11.1], [159.2, 9.56], [174.9, 7.17], [186.7, 4.54], [193.5, 2], [196.5, .24]],
     cars: [[29, 43, 0, 14.1, 1.4, 1.5, 1], [92, 100, 7.2, 11.9, 1.1, 1.2, 1], [92, 100, -7.2, 11.9, 1.1, 1.2, 1], [133, 147, 0, 13.7, 1.4, 1.5, 3]],
     posts: [{ at: [76, .6, -11.2], see: high }, { at: [76, -.6, -11.2], see: high }, { at: [74, 0, -11.3], see: high }, { at: [67, 1.3, 13.5], see: low }, { at: [67, -1.3, 13.5], see: low }, { at: [2, 8.2, 11.9], see: l => low(l) && l[1] > 0 }, { at: [2, -8.2, 11.9], see: l => low(l) && l[1] < 0 }, { at: [-42, 1.3, 13], see: low }, { at: [-42, -1.3, 13], see: low }, { at: [-97, 0, 0], see: astern }],
@@ -81,15 +81,15 @@ export class Airship {
     if (this.crashed) return false; const l = this.local(p), x = this.L / 2 - l[0]; if (x < 0 || x > this.L) return false;
     for (let i = 0; i < this.cars.length; i++) { const c = this.t.cars[i]; if (x > c[0] && x < c[1] && Math.abs(l[1] - c[2]) < c[4] && Math.abs(l[2] - c[3]) < c[5]) { this.alarm = 60; this.hits++; if (c[6]) this.cars[i].power = Math.max(0, this.cars[i].power - .035); const post = this.posts.find(q => !q.gone && Math.hypot(q.at[0] - l[0], q.at[1] - l[1]) < 5); if (post && rand() < .12) post.gone = true; return true; } }
     if (Math.hypot(l[1], l[2]) > girth(this.t, x)) return false; this.alarm = 60; this.hits++; if (this.burning) return true;
-    const n = this.bags.length, i = Math.min(n - 1, x / this.L * n | 0), b = this.bags[i]; b.holes++; b.mix = Math.min(1.4, b.mix + .034); for (const k of [i - 1, i + 1]) if (this.bags[k]) this.bags[k].mix += .008;
+    const n = this.bags.length, i = Math.min(n - 1, x / this.L * n | 0), b = this.bags[i]; b.holes++; b.mix = Math.min(1.4, b.mix + .046); for (const k of [i - 1, i + 1]) if (this.bags[k]) this.bags[k].mix += .012;
     const ripe = clamp((b.mix - .5) / .5, 0, 1); if (rand() < .0004 + .085 * ripe * ripe) this.light(this.L / 2 - x); const gun = this.posts.find(q => !q.gone && dist(q.at, l) < 3); if (gun && rand() < .3) gun.gone = true; return true;
   }
   light(x) { if (this.burning) return; this.burning = .01; this.seat = clamp(x, -this.L * .46, this.L * .46); this.out = true; }
   // How far the fire has run from where it began
   spread(t = this.burning) { return t ? 2 + 3.2 * t + .55 * t * t : 0; }
   step(dt) {
-    if (this.crashed) { this.burning += dt; return; } const t = this.t; this.alarm = Math.max(0, this.alarm - dt); for (const b of this.bags) b.mix = Math.max(0, b.mix - dt * (.012 + .012 * b.mix));
-    let climb = 0, V = t.kmh / 3.6 * (this.alarm ? 1 : .86) * Math.cbrt(Math.max(.02, this.power));       // she cruises until somebody shoots at her
+    if (this.crashed) { this.burning += dt; return; } const t = this.t; this.alarm = Math.max(0, this.alarm - dt); for (const b of this.bags) b.mix = Math.max(0, b.mix - dt * (.009 + .011 * b.mix));
+    let climb = 0, V = t.kmh / 3.6 * t.pace[this.alarm ? 1 : 0] * Math.cbrt(Math.max(.02, this.power));       // she cruises until somebody shoots at her (pace: ESTIMATES)
     if (this.burning) {
       this.burning += dt; const g = this.spread(), ago = this.spread(Math.max(0, this.burning - 3)), fore = clamp(this.seat + ago, -this.L / 2, this.L / 2), aft = clamp(this.seat - ago, -this.L / 2, this.L / 2), gone = this.reach = (fore - aft) / this.L; if (g < 0) return;
       // the end that has lost its gas goes down first, and she falls by the tail or by the nose
@@ -146,7 +146,7 @@ export class NightBattle extends Battle {
     p.mark = f; if (!f) { p.wait = .5; if (a.raider) a.aim = null; return; } p.n++; p.wait = p.n % 11 ? .11 : 1.3 + this.rand() * 1.8; const m = toWorld(a.q, p.at).map((k, i) => k + a.pos[i]), t = low / 700, aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)), L = Math.hypot(...aim), j = () => (this.rand() - .5) * 2 * spread * 745; if (a.raider && !p.low) a.aim = toBody(a.q, aim.map(k => k / L));
     const by = a.raider ? a : p; by.pos = a.raider ? a.pos : m; this.guns.shoot(m.map((k, i) => k + aim[i] / L * 1.5), aim.map((k, i) => k / L * 745 + a.v[i] + j()), by, p.n % 3 === 0); a.shots = .4; this.events.push({ kind: 'nightgun', at: m, to: aim.map(k => k / L) });
   }
-  gunner(a, dt) { if (!a.raider) return super.gunner(a, dt); a.shots = Math.max(0, (a.shots || 0) - dt); for (const p of a.posts) this.man(a, p, dt, .055); }
+  gunner(a, dt) { if (!a.raider) return super.gunner(a, dt); a.shots = Math.max(0, (a.shots || 0) - dt); for (const p of a.posts) this.man(a, p, dt, .1); }
   flak() {}                                                                      // the day's batteries sleep; the night's are below
   // Shells climb to where the lights have her. The crews stop when one of their own is close, as they were told to by signal rocket
   shells(dt) {
@@ -161,7 +161,7 @@ export class NightBattle extends Battle {
     for (const l of this.lamps) l.step(dt, prey, this.rand);
     for (const p of [...this.ships, ...this.planes]) { let k = 0; for (const l of this.lamps) k += l.shine(p.pos, p.L ? p.L * .4 : p.t.b * .3); k = Math.min(1, k); p.lit = (p.lit || 0) + (k - (p.lit || 0)) * Math.min(1, dt * 5); }
     for (const s of this.ships) {
-      const burnt = s.burning; s.shots = Math.max(0, (s.shots || 0) - dt); s.step(dt); if (s.burning && !burnt || s.burning && !s.told) { s.told = true; s.by ||= me; this.events.push({ kind: 'alight', at: s.at([s.seat, 0, 0]) }); } if (s.crashed && !s.fallen) { s.fallen = true; this.events.push({ kind: 'ship down', at: [...s.pos] }); } this.drop(s, dt); if (!s.burning) for (const p of s.posts) this.man(s, p, dt, .11);
+      const burnt = s.burning; s.shots = Math.max(0, (s.shots || 0) - dt); s.step(dt); if (s.burning && !burnt || s.burning && !s.told) { s.told = true; s.by ||= me; this.events.push({ kind: 'alight', at: s.at([s.seat, 0, 0]) }); } if (s.crashed && !s.fallen) { s.fallen = true; this.events.push({ kind: 'ship down', at: [...s.pos] }); } this.drop(s, dt); if (!s.burning) for (const p of s.posts) this.man(s, p, dt, .19);
       for (const a of this.planes) { if (a.crashed || a.broken) continue; const gap = s.gap(a.pos); if (gap < 1.5 && !s.crashed) { a.snap(1, s.burning ? 'Flew into the burning airship' : 'Flew into the airship', 'cut'); a.kill('Flew into the airship'); this.events.push({ kind: 'snap', a, how: 'cut' }); if (!s.burning) s.alarm = 60; } else if (s.burning > 1.5 && s.burning < 40 && gap < 16 && Math.abs(s.local(a.pos)[0] - s.seat) < s.spread() + 8 && !a.fire && this.rand() < dt * 1.4) { a.fire = .01; a.cause ||= 'Caught in the burning airship'; } }
     }
     for (const a of this.planes) if (a.raider) { this.drop(a, dt); for (const q of this.planes) if (q !== a && !q.raider && !q.broken && !q.crashed && !a.crashed && a.struck && dist(q.pos, a.pos) < a.t.b * .6) { const l = a.local(q.pos); if (Math.abs(l[0]) < a.t.c && Math.abs(l[1]) < a.t.b * .5 && l[2] > -2.6 && l[2] < 2.2) for (const x of [a, q]) { x.snap(Math.sign(l[1]) || 1, 'Collided in the air', 'cut'); x.downedBy = x === a ? q : a; this.events.push({ kind: 'snap', a: x, how: 'cut' }); } } }

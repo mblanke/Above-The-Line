@@ -10,7 +10,7 @@ export class NightPilot {
     // fly along under her, with the slanting line of the gun meeting the chosen part of the hull. The aeroplane is a little the faster: when it has run too far forward it swings from side to side until it has dropped back
     const E = a.t.gun.elev, D = 120, x = (this.where === null ? .8 * Math.sin(this.t * .1) : this.where) * s.L / 2, l = s.local(a.pos), ahead = l[0] - (x - D * Math.cos(E)), side = l[1], h = s.alt - s.R * .7 - D * Math.sin(E), far = Math.hypot(ahead, side);
     if (far > 450) return this.hold(Math.atan2(s.pos[1] + s.v[1] * far / 60 - a.pos[1], s.pos[0] + s.v[0] * far / 60 - a.pos[0]), h, 1, dt);
-    if (ahead > 30) this.back = Math.sign(-side) || 1; if (ahead < -45) this.back = 0; const w = this.back ? (side * this.back > 90 ? this.back = -this.back : this.back) * .75 : clamp(-side * .012, -.6, .6); this.hold(s.psi + w, h, clamp(.72 - ahead * .008 + (s.speed + 1.5 - a.speed) * .1, .15, 1), dt);
+    if (ahead > 30) this.back = Math.sign(-side) || 1; if (ahead < -45) this.back = 0; const w = this.back ? (side * this.back > 90 ? this.back = -this.back : this.back) * .75 : clamp(-side * .008 - (a.v[1] * Math.cos(s.psi) - a.v[0] * Math.sin(s.psi)) * .03, -.5, .5); this.hold(s.psi + w, h, clamp(.72 - ahead * .008 + (s.speed + 1.5 - a.speed) * .1, .15, 1), dt);
     // is the line of fire on her now?
     const m = a.pos, d = toWorld(a.q, [Math.cos(E), 0, -Math.sin(E)]); let on = false; for (let R = 40; R < 330 && !on; R += 10) on = s.gap(m.map((k, i) => k + d[i] * R)) < 0; a.trigger = on;
   }
