@@ -10,6 +10,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/handling.mjs` | Prints how each type turns, rolls, stalls and spins (a few seconds) |
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js`, `jasta.js` | The rules of a career, and the April 1917 missions of 60 Squadron and Jasta 11, with sources |
+| `game/paintshop.js`, `paint.js`, `schemes.js`, `badges.js` | The paint shop: the screen; how a scheme gets onto the aircraft; real schemes with sources, and invented ones; badges, national marks and lettering |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
@@ -51,6 +52,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/map.js` | The briefing map, drawn from the game's own ground |
 | `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
+| `test/paintshop.cjs`, `paint.test.mjs` | Paints, undoes, saves and flies like a player, with pictures; checks that every real scheme has a source |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |

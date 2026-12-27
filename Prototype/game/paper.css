@@ -128,3 +128,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 #turnit{display:none}[data-mode=shop] #turnit{display:block;position:fixed;left:24px;bottom:18px;margin:0;padding:7px 14px;background:#17242cd9;color:#fff6e2;border-radius:3px;font:500 16px/1.4 Barlow,sans-serif;pointer-events:none;zoom:var(--ui,1)}
 @media(max-height:900px) and (min-width:901px){[data-mode=shop] #shop{gap:9px;padding-block:12px 0}#shop h2{font-size:42px}.work{gap:9px;padding-top:9px}}
 @media(max-width:900px){[data-mode=shop] #shop{zoom:1;left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:58%;padding:14px 16px 0}[data-mode=shop] #turnit{display:none}#shop h2{font-size:38px}.work{min-height:0}.pots{grid-template-columns:repeat(10,1fr)}}
+@media(max-width:560px){#shop .tabs button{grid-column:span 3;min-height:42px}#shop .tick{font-size:15px}[data-mode=shop] #shop{max-height:62%}}
