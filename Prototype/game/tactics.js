@@ -110,7 +110,7 @@ export class Fighter extends Pilot {
     const m = foe.local(a.pos), side = l[1] > 0 ? 1 : -1;
     if (R > 170 || match(a.type, foe.type).turn > 1.05 && R > 90) return this.steer(foe.pos, dt, floor);
     if ((this.swap = (this.swap || 0) - dt) <= 0) { const slide = m[0] < 45 || Math.abs(m[1]) > m[0] * .45; if (this.skill > .5 && slide) this.jink = side; else if (this.rand() < .25 + .35 * this.skill) this.jink = -this.jink; this.swap = .9 + this.rand() * (2.4 - this.skill); }
-    if (this.skill > .5) return this.hands(this.jink, .8, dt, floor);                              // a corkscrew: measured, it takes half the hits of a tight turn. Novices only know the turn
+    if (this.skill > .75) return this.hands(this.jink, .8, dt, floor);                             // a corkscrew: measured, it takes half the hits of a tight turn. Only the best know it
     this.hands((this.jink * 1.25 - a.phi) * 1.8, .6 + .4 * this.skill, dt, floor);
   }
 }

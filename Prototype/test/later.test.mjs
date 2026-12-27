@@ -27,8 +27,9 @@ test('S.E.5a: the Lewis crosses the Vickers at the sight, 120 m ahead', () => {
   const a = new Aircraft('se5a', [0, 0, -1000], 0, 150), g = new Guns(() => .5); a.trigger = true; a.q = [1, 0, 0, 0]; a.v = [42, 0, 0]; g.fire(a); g.fireTop(a); let t = 0; while (g.list[0].p[0] - 42 * t < 120) { g.step(DT, []); t += DT; }
   assert.ok(Math.abs(g.list[0].p[2] - g.list[1].p[2]) < .15, `${g.list[0].p[2]} ${g.list[1].p[2]}`);
 });
+// Ten minutes, not five: before tactics.js, 13 of the 30 fights with the S.E.5a that ended did so because somebody flew into the ground. Pilots who no longer do that need longer to settle it
 test('equal pilots: the D.VII can win and lose against the Camel and the S.E.5a, and does not fly itself into the ground', () => {
   for (const [x, y] of [['d7', 'camel'], ['d7', 'se5a']]) { let up = 0, down = 0, fell = 0;
-    for (let s = 1; s <= 40; s++) { const b = new Battle(rng(s * 17)); b.flak = () => {}; const q = b.add({ type: x, side: 'C', skill: .7, at: [0, 3000, 1500], heading: s, sees: 9e3 }), p = b.add({ type: y, side: 'A', skill: .7, at: [700, 3300, 1500], heading: s * 2, sees: 9e3 }); while (b.t < 300 && !q.out && !p.out) b.step(DT); if (p.out && !q.out) up++; else if (q.out && !p.out) down++; if (q.crashed && !q.lastHit && !q.downedBy) fell++; }
+    for (let s = 1; s <= 40; s++) { const b = new Battle(rng(s * 17)); b.flak = () => {}; const q = b.add({ type: x, side: 'C', skill: .7, at: [0, 3000, 1500], heading: s, sees: 9e3 }), p = b.add({ type: y, side: 'A', skill: .7, at: [700, 3300, 1500], heading: s * 2, sees: 9e3 }); while (b.t < 600 && !q.out && !p.out) b.step(DT); if (p.out && !q.out) up++; else if (q.out && !p.out) down++; if (q.crashed && !q.lastHit && !q.downedBy) fell++; }
     console.log(x, 'against', y, up, '-', down, 'unforced', fell); assert.ok(up + down >= 15 && Math.min(up, down) >= 3, `${x} ${y} ${up}-${down}`); assert.equal(fell, 0); }
 });
