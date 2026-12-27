@@ -31,7 +31,9 @@ export const ACES = {
 // How two types compare. turn above 1: the first turns tighter. fast above 1: the first is faster
 export function match(a, b) { const A = TYPES[a], B = TYPES[b], v = t => Math.cbrt(t.hpPerRpm / (t.cd0 * t.S)); return { turn: (B.m / B.S) / (A.m / A.S), fast: v(A) / v(B) }; }
 // Where the sun stands at each hour, as sky.js draws it: north, east, down
-export const SUN = Object.fromEntries(Object.entries({ morning: [.32, .5], early: [.262, .24], noon: [.5, .87], evening: [.765, .2] }).map(([k, [az, el]]) => { const a = az * Math.PI * 2, c = Math.cos(el); return [k, [c * Math.cos(a), c * Math.sin(a), -Math.sin(el)]]; }));
+// The direction of the sun from a bearing in turns from north and a height in radians, as weather.js gives them
+export const toward = ([turn, up]) => { const a = turn * Math.PI * 2, c = Math.cos(up); return [c * Math.cos(a), c * Math.sin(a), -Math.sin(up)]; };
+export const SUN = Object.fromEntries(Object.entries({ morning: [.32, .5], early: [.262, .24], noon: [.5, .87], evening: [.765, .2] }).map(([k, at]) => [k, toward(at)]));
 
 const cone = (l, w) => l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * w;
 

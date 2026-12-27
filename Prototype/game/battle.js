@@ -1,6 +1,6 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
 import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
-import { ACES, Fighter, SUN } from './tactics.js';
+import { ACES, Fighter, SUN, toward } from './tactics.js';
 import { ground, front, torn, SIZE } from './country.js';
 import { Flak } from './flak.js';
 
@@ -89,16 +89,23 @@ export class Battle {
     const w = this.weather;
     return this.planes.filter(p => p.side !== a.side && !p.out && (!w || w.sight(a, p)));
   } // only those he can see: cloud, fog and night hide the rest
+  // Where the sun stands for this pilot. None once it has set, or under an unbroken layer of cloud
+  glare(a) {
+    const W = this.weather?.now;
+    if (!W) return this.sun;
+    return W.sun[1] <= 0 || (W.cover > 1 && a.alt < W.top) ? null : toward(W.sun);
+  }
   // Who has this pilot noticed? Two-seaters at work are big and slow and trail shell bursts: they are not hard to find. A friend close by who has seen something rocks his wings
   watch(b) {
-    const a = b.ac;
+    const a = b.ac,
+      sun = this.glare(a);
     for (const f of this.foes(a)) {
       const R = dist(a.pos, f.pos);
       if (R > b.sees) {
         b.seen.delete(f);
         continue;
       }
-      if (b.notices(f, this.sun, this.t - (a.hurt ?? -9) < 3 && a.lastHit === f)) b.seen.set(f, this.t);
+      if (b.notices(f, sun, this.t - (a.hurt ?? -9) < 3 && a.lastHit === f)) b.seen.set(f, this.t);
     }
     for (const x of this.brains)
       if (x !== b && x.seen && x.ac.side === a.side && !x.ac.out && dist(x.ac.pos, a.pos) < 220)
@@ -233,7 +240,7 @@ export class Battle {
     // On the way home with somebody behind him he still fights for his life; nobody flies on straight and level
     if (b.fight && b.quit) {
       const f = this.trouble.get(a);
-      if (f && !this.avoid(a, fl)) return b.fight((b.foe = f), dt, fl, { sun: this.sun });
+      if (f && !this.avoid(a, fl)) return b.fight((b.foe = f), dt, fl, { sun: this.glare(a) });
     }
     const homeE = a.side === 'A' ? -1 : 1;
     if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0))
@@ -244,7 +251,7 @@ export class Battle {
       if (p) return b.go(p, dt, fl);
     }
     if (b.goHome && b.foe && dist(a.pos, b.foe.pos) > 420) b.foe = null; // homeward bound: fight only what is on top of you
-    if (b.foe && !b.foe.out) return b.fight ? b.fight(b.foe, dt, fl, { near: this.before(b), sun: this.sun }) : b.think(b.foe, dt, fl);
+    if (b.foe && !b.foe.out) return b.fight ? b.fight(b.foe, dt, fl, { near: this.before(b), sun: this.glare(a) }) : b.think(b.foe, dt, fl);
     {
       const p = a.job === 'fight' && !b.goHome && this.weather?.lost(a);
       if (p) return b.go(p, dt, fl);
