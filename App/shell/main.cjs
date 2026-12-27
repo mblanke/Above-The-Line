@@ -6,6 +6,7 @@ const GAME = path.join(__dirname, '../stage'), HOME = 'atl://game/', NONE = !!pr
 if (process.env.ATL_DATA) app.setPath('userData', path.resolve(process.env.ATL_DATA));                        // tests keep their saves apart
 if (!NONE) for (const s of ['ignore-gpu-blocklist', 'force_high_performance_gpu', 'enable-gpu-rasterization']) app.commandLine.appendSwitch(s);
 else app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s);      // Chromium's own calls home, which the request block below never sees
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');                                   // starting a flight with the stick must not leave it silent
 protocol.registerSchemesAsPrivileged([{ scheme: 'atl', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
@@ -32,7 +33,7 @@ else {
   app.whenReady().then(() => {
     try { set = { ...set, ...JSON.parse(fs.readFileSync(FILE(), 'utf8')) }; } catch { /* first start */ } ground = findGround(set.ground, places());
     protocol.handle('atl', async q => { const f = new URL(q.url).host === 'game' ? locate(q.url, GAME, ground) : null; if (f) try { return new Response(await fs.promises.readFile(f), { headers: { 'content-type': typeOf(f), 'cache-control': 'no-cache' } }); } catch { /* not there */ } return new Response('', { status: 404 }); });
-    const S = session.defaultSession; S.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(atl|devtools|blob|data):/.test(d.url) }));
+    const S = session.defaultSession; S.setSpellCheckerEnabled(false); S.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(atl|devtools|blob|data):/.test(d.url) }));
     const may = p => ['clipboard-sanitized-write', 'fullscreen', 'pointerLock'].includes(p); S.setPermissionRequestHandler((w, p, done) => done(may(p))); S.setPermissionCheckHandler((w, p) => may(p) || p === 'gamepad');
     const on = (name, f) => ipcMain.handle(name, (e, ...a) => { if (!e.senderFrame?.url.startsWith(HOME)) throw new Error('refused'); return f(...a); });
     on('state', state); on('full', v => { fullScreen(!!v); return { ...state(), full: !!v }; }); on('quit', () => app.quit());
