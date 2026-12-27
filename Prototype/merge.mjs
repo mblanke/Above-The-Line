@@ -30,7 +30,8 @@ if (process.argv[2] === 'setup') {
     let texts = [ours, base, theirs].map(f => readFileSync(f, 'utf8'));
     if (LAID_OUT.includes(basename(path))) {
       const { format } = await import('prettier'), { default: options } = await import('./prettier.config.mjs');
-      texts = await Promise.all(texts.map(t => format(t, { ...options, parser: 'babel' })));
+      // When both branches took in the same third one, "before" can hold git's own markers and will not parse: it is then used as it is
+      texts = await Promise.all(texts.map(t => format(t, { ...options, parser: 'babel' }).catch(() => t)));
     }
     const names = ['this branch', 'before', 'the other branch'], lines = threeWay(dir, texts, names);
     const words = lines.clashes && !texts.some(t => t.includes('⏎')) ? threeWay(dir, texts.map(split), names) : null;
