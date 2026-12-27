@@ -18,6 +18,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with five faces. Made by `Tools/people`, see `docs/awards.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
+| `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
+| `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |

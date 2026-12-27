@@ -1647,6 +1647,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
             : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
         );
       });
+  fields.near(...at);
+  fields.begin();
   party = { list, then, trial, i };
   paused = false;
   mode = 'award';
@@ -2408,6 +2410,7 @@ fields = new Airfields({
   env: dress.light,
   sun: () => sunDir,
   lamp: sun.target.position,
+  spec: t => specs[t],
   place: (p, dt) => place(p, dt, false),
   low: opt.detail === '4' || touch,
 });

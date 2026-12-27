@@ -31,13 +31,18 @@ const block = (() => { const kept = new Map(); return (i, j) => {
   k = { A, B, C, D, turn, strips }; kept.set(key, k); return k;
 }; })();
 
+// The flying fields as flat colour. Drawn again after the roads: the surveyed road past Filescamp would run across the grass, because the field's exact outline is not known
+export function turf(g, X, Y) {
+  g.globalAlpha = 1;
+  g.fillStyle = css(blend(TURF.earth, TURF.leaf, .86)); for (const [n, e] of Object.values(FIELDS)) { const [h, w] = TURF.half, k = X(1) - X(0); g.beginPath(); g.roundRect(X(e - w), Y(n + h), w * 2 * k, h * 2 * k, TURF.round * k); g.fill(); }
+}
 // The same fields as flat colour, for the pictures seen from far off
 export function paintFields(g, X, Y, n0, e0, size) {
   for (let j = Math.floor(n0 / F) - 1; j <= (n0 + size) / F + 1; j++) for (let i = Math.floor(e0 / F) - 1; i <= (e0 + size) / F + 1; i++) {
     const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A];
     for (const s of strips) { g.fillStyle = g.strokeStyle = css(s.mean); g.lineWidth = 1; g.beginPath(); [mixp(a, b, s.from), mixp(a, b, s.to), mixp(d, c, s.to), mixp(d, c, s.from)].forEach(([n, e], z) => z ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.closePath(); g.fill(); g.stroke(); }
   }
-  g.fillStyle = css(blend(TURF.earth, TURF.leaf, .86)); for (const [n, e] of Object.values(FIELDS)) { const [h, w] = TURF.half, k = X(1) - X(0); g.beginPath(); g.roundRect(X(e - w), Y(n + h), w * 2 * k, h * 2 * k, TURF.round * k); g.fill(); }
+  turf(g, X, Y);
 }
 function fieldMap() {
   const N = G * 2, d = new Float32Array(N * WIDE * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const { A, turn, strips } = block(i - G, j - G), o = (j * N + i) * WIDE * 4; d[o] = A[1]; d[o + 1] = A[0]; d[o + 2] = turn ? 1 : 0; d[o + 3] = strips.length; strips.forEach((s, q) => d.set([s.to, s.layer + s.seed, pack(s.earth), pack(s.leaf)], o + (q + 1) * 4)); }

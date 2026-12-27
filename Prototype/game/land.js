@@ -27,7 +27,7 @@ import {
 } from './country.js';
 import { canvas } from './models.js';
 import { plan, reach, ruined } from './towns.js';
-import { buildSoil, paintFields } from './soil.js';
+import { buildSoil, paintFields, turf } from './soil.js';
 import { forest } from './trees.js';
 import { landmarks } from './landmarks.js';
 import { yards } from './yards.js';
@@ -203,6 +203,7 @@ function paint(g, px, cn, ce, size, fine, over = false) {
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
+  turf(g, X, Y);
   if (fine)
     for (const p of RAILS) {
       line(p, 9, '#6a6157');
