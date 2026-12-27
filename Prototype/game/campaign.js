@@ -362,7 +362,7 @@ export class Mission {
     this.late = def.late ? 1e9 : 0;
     if (def.archie) B.wild = def.archie;
     B.weather = new Weather(def);
-    B.sun = SUN[def.hour] || SUN.morning;
+    B.sun = def.hour && !SUN[def.hour] ? null : SUN[def.hour] || SUN.morning; // no glare to hide in before sunrise, after sunset or at night
     const start =
         S === 'A'
           ? [n0 - 500, E(n0, def.from ?? -1900), 1250 + above]
