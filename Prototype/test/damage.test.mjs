@@ -3,7 +3,7 @@ import { Aircraft, Guns, clamp, dist, rng } from '../game/sim.js'; import { Batt
 const DT = 1 / 120;
 test('a hit says where it went in and what it reached', () => {
   const r = rng(3), g = new Guns(r), by = new Aircraft('camel', [-120, 0, -1000], 0, 150), a = new Aircraft('albatros_d3', [0, 0, -1000], 0, 150), seen = new Set(); let n = 0;
-  for (let i = 0; i < 200; i++) { g.shoot([-60 + r() * 8, (r() - .5) * 7, -1000 + (r() - .5)], [745, 0, 0], by, false); for (let k = 0; k < 20; k++) g.step(DT, [a], (ac, p, body, path, zone) => { n++; seen.add(zone); assert.equal(zone === 'wing', !body); for (const q of path) assert.ok(q.length === 3 && q.every(Number.isFinite)); assert.ok(dist(...path) < 8, 'one step of a bullet'); }); }
+  for (let i = 0; i < 600; i++) { g.shoot([-60 + r() * 8, (r() - .5) * 7, -1000 + (r() - .5)], [745, 0, 0], by, false); for (let k = 0; k < 20; k++) g.step(DT, [a], (ac, p, body, path, zone) => { n++; seen.add(zone); assert.equal(zone === 'wing', !body); for (const q of path) assert.ok(q.length === 3 && q.every(Number.isFinite)); assert.ok(dist(...path) < 8, 'one step of a bullet'); }); }
   assert.ok(n > 60); for (const z of ['wing', 'engine', 'tank', 'crew', 'tail']) assert.ok(seen.has(z), z);
 });
 test('the side that was shot about breaks first, and a narrow lower wing goes alone in a dive', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js';
 import { Battle, front, ground, west, own, SIZE } from './battle.js';
-import { Mission, SIXTY, fresh, settle } from './campaign.js';
+import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { build } from './kit.js';
 import { dress, skyLight, canvas } from './models.js';
@@ -15,6 +15,7 @@ import { sound } from './sound.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
+import { Ceremony } from './awards.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 
 const $ = id => document.getElementById(id), DT = 1 / 120, touch = matchMedia('(pointer:coarse)').matches;
@@ -93,7 +94,11 @@ function stand(a) {
 }
 // The rest of the flight, parked in front of the sheds
 function lineUp() {
-  const [n, e] = run.home, look = me.side === 'A' ? '' : 'jasta'; for (let i = 0; i < 4; i++) { const at = [n + 182, e - 140 + i * 30], p = { type: me.type, livery: me.livery, pos: [...at, 0], q: euler(0, me.gear.rest, Math.PI + (hash(i, 4) - .5) * .12), rpm: 0, throttle: 0, surf: { a: 0, e: .5, r: 0 }, hp: { engine: 1, pilot: 1 }, stick: me.stick, t: me.t, rounds: 0, drums: 0, broken: 0, speed: 0, nz: 1, alt: 0, psi: 0, phi: 0, th: 0 }; p.pos[2] = -ground(...at) - me.gear.tail; place(p, 0, false); for (const c of p.look3d.crew || []) c.visible = false; p.look3d.parked = true; }
+  const [n, e] = run.home; for (let i = 0; i < 4; i++) park(me.type, me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - .5) * .12);
+}
+// One empty aircraft standing on the ground, its nose towards psi
+function park(type, livery, at, psi) {
+  const p = { type, livery, pos: [...at, 0], q: [1, 0, 0, 0], rpm: 0, throttle: 0, surf: { a: 0, e: .5, r: 0 }, hp: { engine: 1, pilot: 1 }, stick: [0, 0, 0], t: TYPES[type], rounds: 0, drums: 0, broken: 0, speed: 0, nz: 1, alt: 0, psi: 0, phi: 0, th: 0 }; body(p); stand(p); p.q = euler(0, p.gear.rest, psi); p.pos[2] = -ground(...at) - p.gear.tail; place(p, 0, false); for (const c of p.look3d.crew || []) c.visible = false; p.look3d.parked = true; return p;
 }
 const menu = () => { $('film').hidden = true; start('menu', () => new Show()); if (sound.ctx) sound.tick(me, true); drawMenu(); if (!touch) $('camp').focus({ preventScroll: true }); };
 function say(t, s = 3) { $('say').textContent = t; $('say').classList.add('on'); sayT = s; }
@@ -228,8 +233,8 @@ let shownAt = 0; new MutationObserver(() => shownAt = performance.now()).observe
 addEventListener('keydown', e => {
   const m = document.body.dataset.mode; if (m === 'fly' && !paused || m === 'film') return; const at = document.activeElement;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault();       // still holding the trigger from the fight
-  if (e.code === 'Escape' && m === 'card') { document.querySelector('.card:not([hidden]) .home')?.click(); return; }
-  const down = e.code === 'ArrowDown', up = e.code === 'ArrowUp', side = (e.code === 'ArrowRight') - (e.code === 'ArrowLeft'); if (!down && !up && !(side && at.matches('button'))) return; const box = m === 'menu' ? $('menu') : document.querySelector('.card:not([hidden])'); if (!box) return; e.preventDefault();
+  if (e.code === 'Escape' && m === 'award') return leaveAward(); if (e.code === 'Escape' && m === 'card') { document.querySelector('.card:not([hidden]) .home')?.click(); return; }
+  const down = e.code === 'ArrowDown', up = e.code === 'ArrowUp', side = (e.code === 'ArrowRight') - (e.code === 'ArrowLeft'); if (!down && !up && !(side && at.matches('button'))) return; const box = m === 'menu' ? $('menu') : m === 'award' ? $('award') : document.querySelector('.card:not([hidden])'); if (!box) return; e.preventDefault();
   const all = [...box.querySelectorAll('button,summary,a[href],input[type=text],input:checked')].filter(o => o.offsetParent || o.closest('label')?.offsetParent), i = all.indexOf(at), n = all[i < 0 ? 0 : clamp(i + (down || side > 0 ? 1 : -1), 0, all.length - 1)]; n?.focus({ preventScroll: true }); (n?.closest('label') || n)?.scrollIntoView({ block: 'nearest' });
 });
 const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, pairs = (box, rows) => box.replaceChildren(...rows.flatMap(([a, b]) => [el('dt', a), el('dd', b)])), show = id => { for (const c of document.querySelectorAll('.card')) c.hidden = c.id !== id; document.body.dataset.mode = 'card'; if (sound.ctx) sound.tick(me, true); };
@@ -261,7 +266,25 @@ const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
   const d = camp().missions[war.day], news = settle(war, r, camp()), dead = news[0] === 'another'; save(); set($('dt'), { home: r.ok ? 'Home, job done' : 'Home, job not done', landed: 'Down on our side', prisoner: 'Prisoner of war', killed: 'Killed in action' }[r.fate]); set($('dc'), r.fate === 'home' ? (r.wards ? `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? camp().wards.replace(/s$/, '') : camp().wards} got back.` : '') : r.cause + '.'); $('dc').hidden = !$('dc').textContent;
   const c = r.claims.map(q => `${q.who ? q.who + '\'s ' : ''}${q.what}: ${q.ok ? 'confirmed' : 'not confirmed, no witness'}`); pairs($('dr'), [['Your claims', c.join('. ') || 'None'], ['Lost from your flight', r.lost.join(', ') || 'Nobody'], ['Rounds and hits', `${r.fired} fired, ${r.hits} hit`], ['Time over the lines', clock(r.time)]]);
-  $('dn').replaceChildren(...(dead ? [el('li', 'Another pilot takes your place in the morning.')] : news.map(n => el('li', n)))); $('dn').hidden = !news.length; set($('dfact'), d.fact); $('dsrc').replaceChildren(...d.src.map(k => { const a = el('a', camp().sources[k][0]); a.href = camp().sources[k][1]; a.target = '_blank'; a.rel = 'noopener'; return a; })); $('rewatch').hidden = !tape; set($('next'), war.day >= camp().missions.length ? 'The end of April' : 'Next: ' + camp().missions[war.day].date); show('debrief'); $('next').focus();
+  $('dn').replaceChildren(...(dead ? [el('li', 'Another pilot takes your place in the morning.')] : news.map(n => el('li', n)))); $('dn').hidden = !news.length; set($('dfact'), d.fact); $('dsrc').replaceChildren(...d.src.map(k => { const a = el('a', camp().sources[k][0]); a.href = camp().sources[k][1]; a.target = '_blank'; a.rel = 'noopener'; return a; })); $('rewatch').hidden = !tape; set($('next'), war.day >= camp().missions.length ? 'The end of April' : 'Next: ' + camp().missions[war.day].date); const then = () => { show('debrief'); $('next').focus(); }; news.won?.length ? honour(news.won, then) : then();
+}
+// ---------- medals and promotions ----------
+// list: what has been earned, shown one after the other; then: what to do after the last. trial: the same scenes from the menu, without earning them
+let party = null, shown = null;
+function honour(list, then, { trial = false, i = 0 } = {}) {
+  if (shown) shown.close(); shown = null; const a = list[i]; if (!a) { party = null; $('award').hidden = true; return then(); }
+  const C = camp(), theirs = C.id === 'jasta', field = theirs ? FIELDS.brayelle : FIELDS.filescamp, at = [field[0] + 150, field[1] - 105], ids = [...C.steps, ...C.medals].map(q => q.id), s = trial ? { medals: C.medals.slice(0, C.medals.indexOf(a) < 0 ? 0 : C.medals.indexOf(a)).map(m => m.name), rank: 0 } : war;
+  const before = trial ? (a.id === 'star3' ? ['star2'] : C.medals.includes(a) ? [...(C.medals.indexOf(a) ? ['star2'] : []), ...C.medals.slice(0, C.medals.indexOf(a)).map(m => m.id)] : []) : ids.filter(k => { const m = C.medals.find(q => q.id === k); return k !== a.id && (m ? s.medals.includes(m.name) && !list.slice(i).includes(m) : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k)); });
+  party = { list, then, trial, i }; paused = false; mode = 'award'; document.body.dataset.mode = 'award'; for (const c of document.querySelectorAll('.card')) c.hidden = true; $('film').hidden = true; $('award').hidden = false; for (const k of ['atext', 'ashade']) $(k).classList.remove('on'); $('afade').classList.add('on'); if (sound.ctx) sound.tick(me, true);
+  const day = C.missions[Math.max(0, (war?.day || 1) - 1)]; set($('awhen'), `${theirs ? 'La Brayelle' : 'Filescamp Farm'}${trial ? '' : ', evening of ' + day.date}`); set($('aname'), a.name); set($('awhy'), trial ? `Given for ${a.goal}.` : `${war.name === 'You' ? '' : war.name + ', '}${war.victories} confirmed ${war.victories === 1 ? 'victory' : 'victories'}, ${war.flights} ${war.flights === 1 ? 'mission' : 'missions'}.`); set($('aabout'), a.about); set($('anext'), trial ? 'A look ahead: you have not been given this. ' + (/^role/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.') : onward(s, a, C)); $('anext').hidden = !$('anext').textContent;
+  $('aprev').hidden = !trial || i === 0; $('amenu').hidden = !trial; set($('ago'), trial ? i < list.length - 1 ? 'Next' : 'Done' : 'Continue');
+  setTimeout(() => { if (!party || party.list !== list || party.i !== i) return; clear(); land.focus(at[0], at[1]); sky.weather({ hour: 'evening', cover: .34, haze: 1.5 }); shown = new Ceremony({ scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park }, { at, award: a, theirs, before, mine: { type: C.type, livery: theirs ? 'me_' + opt.mark : '' }, lead: theirs ? 'baron' : '' }); shown.settled = 0; shown.step(0); sky.warm(); last = performance.now(); $('ago').focus({ preventScroll: true }); }, 60);
+}
+const onAward = () => { if (!party) return; if (shown && !shown.named && !party.trial) { shown.skipTo(shown.role ? 11 : 10.7); return; } honour(party.list, party.then, { trial: party.trial, i: party.i + 1 }); };
+$('ago').onclick = onAward; $('aprev').onclick = () => honour(party.list, party.then, { trial: true, i: party.i - 1 }); const leaveAward = () => { const t = party?.then; if (shown) shown.close(); shown = party = null; $('award').hidden = true; t?.(); }; $('amenu').onclick = leaveAward;
+$('honours').onclick = () => { const C = camp(); honour([...C.steps, ...C.medals], menu, { trial: true }); };
+function awardFrame(dt) {
+  if (!shown) return; const S = shown, near = stream.update(-cam.position.z, cam.position.x, cam.position.y); land.refit(stream.stats.made, 4); if (S.settled < 8) { S.settled++; dt = 0; } else if (S.settled === 8) { S.settled++; $('afade').classList.remove('on'); } S.step(dt); fx.glow = 0; effects(dt); sky.bright = 1.04; sky.drift.x -= dt * 6; for (const k of ['atext', 'ashade']) $(k).classList.toggle('on', S.named); sky.render();
 }
 function ending() {
   const all = [...war.past, ...(war.log.at(-1)?.fate === 'killed' || war.log.at(-1)?.fate === 'prisoner' ? [] : [{ rank: war.rank, victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }])], wins = all.reduce((s, p) => s + p.victories, 0), real = camp().real; set($('eunit'), camp().unit);
@@ -325,7 +348,7 @@ function between(k) {
   } return real;
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; learning(dt); if (paused || document.body.dataset.mode === 'card') return;
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; learning(dt); if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt); if (paused || document.body.dataset.mode === 'card') return;
   const film = mode === 'film', now3 = film ? run.playing ? dt * run.rate : 0 : dt; acc += now3; while (acc >= DT) { for (const a of run.b.planes) { a.p0 = [...a.pos]; a.q0 = [...a.q]; } tick(DT); acc -= DT; if (run.done) break; }
   const real = between(acc / DT); for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && view === 0 && !me.crashed); effects(now3); camera(dt); hud(dt);
   const c = me.look3d.group.position; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); stream.update(-cam.position.z, cam.position.x, cam.position.y); land.refit(stream.stats.made); const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash); flash.intensity = f ? 14 : 0; if (f) { const q = f.look3d.guns.find(q => q.lit > 0); if (q) q.muzzle(flash.position); else flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -.9]))); }
@@ -359,4 +382,4 @@ async function look({ at, bearing = 90, pitch = -8, weather = {}, near = 0, type
   start('free', () => new Free(type, true)); paused = true; if (livery) { me.look3d.group.visible = false; me.livery = livery; body(me); } sky.weather(weather); land.focus(at[0], at[1]); const b = bearing * Math.PI / 180, q = pitch * Math.PI / 180, d = [Math.cos(b) * Math.cos(q), Math.sin(b) * Math.cos(q), -Math.sin(q)]; me.pos = near ? [at[0] + d[0] * near, at[1] + d[1] * near, -at[2] + d[2] * near] : [at[0] - 60, at[1], -at[2] - 30]; const h = (bearing + turn) * Math.PI / 360, k = bank * Math.PI / 360; me.q = [Math.cos(h) * Math.cos(k), Math.cos(h) * Math.sin(k), Math.sin(h) * Math.sin(k), Math.sin(h) * Math.cos(k)]; me.v = [0, 0, 0];
   await stream.settle(at[0], at[1], at[2], 90000); land.refit(stream.stats.made, 1e4); place(me, .001, false); me.look3d.group.visible = near > 0; effects(.001); cam.fov = 62; cam.position.set(at[1], at[2], -at[0]); cam.up.set(0, 1, 0); cam.lookAt(at[1] + d[1] * 100, at[2] - d[2] * 100, -at[0] - d[0] * 100); cam.updateProjectionMatrix(); sun.target.position.copy(P3(me.pos)); sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60); for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++); sky.fresh = 1; for (let i = 0; i < 12; i++) sky.render(); return renderer.domElement.toDataURL('image/jpeg', .92);
 }
-window.atl = { look, harm, get wounds() { return wounds; }, play: (secs, dt = 1 / 30) => { for (let t = 0; t < secs && !run.ended && !run.done; t += dt) { tick(dt); for (const a of run.b.planes) place(a, dt, false); effects(dt); } }, wounds,  sky, cam, get stream() { return stream; }, gun: showGun,  get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west, skip: (secs, hand = () => {}) => { const m = mode; for (let i = 0; i < secs / DT && !run.done; i++) { hand(me, DT); mode = 'menu'; tick(DT); mode = m; } }, show: showEffect, rate, watch, seek, follow, orbit, get tape() { return tape; }, fly: (d, w = {}) => start('mission', () => new Mission(d, Math.random, w, false, 1, camp())) };   // for tests and for Claude Code
+window.atl = { look, honour, camp, get shown() { return shown; }, awardFrame, set hold(v) { paused = v; }, harm, get wounds() { return wounds; }, play: (secs, dt = 1 / 30) => { for (let t = 0; t < secs && !run.ended && !run.done; t += dt) { tick(dt); for (const a of run.b.planes) place(a, dt, false); effects(dt); } }, sky, cam, get stream() { return stream; }, gun: showGun,  get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west, skip: (secs, hand = () => {}) => { const m = mode; for (let i = 0; i < secs / DT && !run.done; i++) { hand(me, DT); mode = 'menu'; tick(DT); mode = m; } }, show: showEffect, rate, watch, seek, follow, orbit, get tape() { return tape; }, fly: (d, w = {}) => start('mission', () => new Mission(d, Math.random, w, false, 1, camp())) };   // for tests and for Claude Code
