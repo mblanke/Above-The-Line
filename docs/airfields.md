@@ -2,7 +2,7 @@
 
 Free flight and the medal parades take place on three fields: Filescamp Farm (60 Squadron), La Brayelle and Roucourt (Jasta 11).
 Code: `Prototype/game/airfield.js` (plans, engine drill), `sheds.js` (buildings and gear), `motors.js` (lorries), `crew.js` (men), `maker.js` (surfaces).
-Pictures: `cd Prototype; node test/airfield.cjs out nieuport` or `albatros_d3`.
+Pictures: `cd Prototype; node test/airfield.cjs out nieuport` or `albatros_d3`; `FIELD=roucourt` for the third field.
 
 ## What is known
 
