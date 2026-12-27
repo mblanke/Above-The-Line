@@ -11,6 +11,7 @@ import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
+import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, hash } from './country.js';
@@ -28,6 +29,12 @@ import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
+import { Fight, unarmed } from './fight.js';
+import { setupDesk } from './fightdesk.js';
+import { School } from './school.js';
+import { Classroom } from './schoolroom.js';
+import { Signals, ORDER_KEYS } from './signals.js';
+import { Lights } from './lights.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -118,8 +125,19 @@ const wet = new Wet(sky, scene, touch);
 let shake = 0;
 const fx = new Effects(scene, sunDir, sky, ground, () => air.wind);
 const puff = (...q) => fx.puff(...q);
+const lights = new Lights(scene, fx);
+let signals = null; // signals: your orders to the men you lead, signals.js
 const flash = new THREE.PointLight(0xffc36a, 0, 9);
 scene.add(flash);
+// The light of a shot, half a metre beyond the muzzle so that it falls on the aircraft and does not burn out what is next to it. In daylight there is little of it
+function lit(a) {
+  const q = a.look3d.guns.find(q => q.lit > 0);
+  if (q) q.muzzle(flash.position);
+  else flash.position.copy(P3(a.pos)).add(P3(toW(a, [1.6, 0, -0.9])));
+  flash.position.add(P3(toW(a, [0.5, 0, -0.12])));
+  flash.distance = 5;
+  return 0.7;
+}
 let land,
   lines,
   specs,
@@ -184,6 +202,7 @@ function clear() {
   wounds?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
+  lights.clear();
 }
 
 // ---------- what is being flown ----------
@@ -342,10 +361,11 @@ class Show {
 }
 
 function start(kind, make) {
+  if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
-  air.rough = kind === 'menu' ? 0 : 0.5;
+  air.rough = kind === 'menu' ? 0 : 0.7;
   me = run.me;
   mode = kind;
   foe = null;
@@ -375,9 +395,15 @@ function start(kind, make) {
     seat(me);
     me.assist = opt.assist === 'yes';
     if (kind !== 'film') stand(me);
+    if (run.lesson) {
+      me.assist = run.step1.assist !== false;
+      keysOn = 0;
+    }
   }
   if (run.home && run.way) lineUp();
   if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
+  signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
+  $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type]) => body({ type, livery: '' }));
     for (const m of more) {
@@ -413,7 +439,7 @@ function start(kind, make) {
   }
   music.heat = 0;
   music.scene(kind === 'menu' ? 'theme' : null, false, 3);
-  sky.warm();
+  sky.warm(wounds?.warm);
   acc = 0;
 }
 // Where the wheels and the tail skid touch, measured from the model itself
@@ -516,6 +542,10 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
+  if (signals && ORDER_KEYS[e.code] && !paused) {
+    const t = signals.give(ORDER_KEYS[e.code], foe);
+    if (t) say(t, 2.6);
+  }
   if (e.code === 'KeyJ') clearJam();
   if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10;
   if (e.code === 'KeyH') {
@@ -710,6 +740,7 @@ function steer(dt) {
   me.stick.pitch = stick[1];
   me.stick.yaw += (yaw - me.stick.yaw) * Math.min(1, dt * 6);
   me.trigger = !!fire;
+  if (run.eyes) run.eyes = { glance: glance(), look: lookFoe };
 }
 
 // One round fired: the gun works, a wisp of smoke, and the empty case thrown clear
@@ -829,6 +860,13 @@ function tick(dt) {
       }
     } else if (e.kind === 'splash') {
       fx.add(P3(e.at), 0x7a6a52, { size: 0.5, grow: 2.6, life: 0.9, alpha: 0.6, vel: [0, 5, 0], drag: 2 });
+    } else if (e.kind === 'light') {
+      const by = e.by,
+        up = P3(toW(by, [0.85, 0.22, -0.75])).normalize();
+      const side = P3(toW(by, [0, 1, 0]));
+      for (const k of e.two ? [-0.13, 0.13] : [0])
+        lights.fire(P3(by.pos).addScaledVector(up, 1.3), P3(by.v), up.clone().addScaledVector(side, k), e.color);
+      if (!quiet && by === me) sound.play('backfire', 0.4, { rate: 1.5 });
     } else if (e.kind === 'balloon') {
       if (e.q.burning > 0) {
         if (!film) say('The balloon is alight!', 4);
@@ -839,8 +877,10 @@ function tick(dt) {
     } else if (quiet) continue;
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
-    } else if (e.kind === 'contact')
+    } else if (e.kind === 'word') say(e.text, e.s ?? 5);
+    else if (e.kind === 'contact')
       run.story ||
+        mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
     else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
     else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
@@ -942,6 +982,7 @@ function shadeAll() {
 }
 function effects(dt) {
   shadeAll();
+  lights.step(dt, cam);
   fx.update(dt, cam);
   lines.update(dt, cam, air.wind, stream.stats.made);
   for (const a of run.b.planes) {
@@ -1092,7 +1133,7 @@ function camera(dt) {
     cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30));
   } else {
     const eye = me.look3d.eye.clone();
-    eye.y -= clamp((me.nz - 1) * 0.008, -0.02, 0.04);
+    eye.y -= clamp((me.nz - 1) * 0.02, -0.03, 0.05); // the head sinks under load, and bobs in rough air
     cam.position.copy(eye.applyQuaternion(g.quaternion).add(g.position));
     const q = new THREE.Quaternion();
     if (track) {
@@ -1105,17 +1146,19 @@ function camera(dt) {
   }
   shake = Math.max(0, shake - dt * 2);
   const s =
-    shake * 0.012 +
-    Math.max(0, me.stress - 0.75) * 0.03 +
-    (me.rolling || me.crashed ? 0 : (me.buffet || 0) * 0.004) +
-    (me.flash ? 0.0025 : 0) +
-    (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
+    shake * 0.012 + Math.max(0, me.stress - 0.75) * 0.03 + (me.flash ? 0.0025 : 0) + (me.rolling ? Math.min(0.004, me.speed * 0.00016) : 0);
   cam.rotateX((Math.random() - 0.5) * s);
   cam.rotateZ((Math.random() - 0.5) * s);
+  if (me.buffet && !me.rolling && !me.crashed) {
+    const [x, z] = drumming(me.buffet, me.age);
+    cam.rotateX(x);
+    cam.rotateZ(z);
+  }
   if (Math.abs(cam.fov - fov) > 0.1) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
+  cam.updateMatrixWorld(); // the markers are placed before the picture is drawn: without this they trail one picture behind it
 }
 
 // ---------- readouts and markers ----------
@@ -1152,7 +1195,7 @@ function mark(d, pos, cls, text, edge) {
   }
   d.hidden = false;
   d.className = `mark ${cls}${off ? ' off' : ''}`;
-  d.style.transform = `translate(${((x + 1) / 2) * W}px,${((1 - y) / 2) * H}px)`;
+  d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
   d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
   set(d.lastChild, text);
 }
@@ -1175,10 +1218,18 @@ function hud(dt) {
   set($('thr'), Math.round(me.throttle * 100) + '%');
   set(
     $('amm'),
-    (me.jam ? 'Jammed' : me.reload ? 'Changing drum' : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) +
-      (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
+    (unarmed(me.type)
+      ? 'Observer'
+      : me.jam
+        ? 'Jammed'
+        : me.reload
+          ? 'Changing drum'
+          : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) + (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
   );
-  $('amm').classList.toggle('bad', !!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50);
+  $('amm').classList.toggle(
+    'bad',
+    !unarmed(me.type) && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
+  );
   $('strain').style.width = clamp(me.stress, 0, 1) * 100 + '%';
   $('strain').classList.toggle('bad', me.stress > 0.75);
   if (touch) $('tthr').value = me.throttle;
@@ -1210,12 +1261,34 @@ function hud(dt) {
       const R = dist(p.pos, me.pos);
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
+  room.draw(run.lesson ? run : null);
+  for (const q of run.marks || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
   const T = run.target;
-  if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
+  if (T && run.order && !(foe && T === foe.pos))
+    mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
   for (; i < marks.length; i++) marks[i].hidden = true;
+  if (signals?.leading) {
+    const rows = signals.roll(),
+      box = $('flight');
+    while (box.children.length < rows.length) {
+      const d = document.createElement('div');
+      d.append(document.createElement('b'), document.createElement('span'));
+      box.append(d);
+    }
+    [...box.children].forEach((d, k) => {
+      const q = rows[k];
+      d.hidden = !q;
+      if (q) {
+        set(d.firstChild, q.name);
+        set(d.lastChild, q.state);
+        d.classList.toggle('gone', q.gone);
+      }
+    });
+  }
   $('order').hidden = !run.order;
   if (run.order) set($('order'), run.order);
   const once = (k, c, t, s) => {
+    if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
     if (c && !seen[k]) {
       seen[k] = 1;
       say(t, s);
@@ -1229,6 +1302,12 @@ function hud(dt) {
     if (h > 250 || d > 3500) seen.land = 0;
     once('land', seen.land === 0 && d < 1600 && h < 160, 'To land: throttle back, about 110 km/h, and level off just above the grass', 6);
   }
+  once(
+    'lead',
+    signals?.leading && !signals.used && run.b.t > 6.5 && !touch,
+    'They follow you. U attack at will, I attack him, O cover me, K close up, L go home.',
+    6,
+  );
   once('jam', me.jam, touch ? 'Gun jam. Tap Clear.' : 'Gun jam. Press J to clear it.', 4);
   if (!me.jam) seen.jam = 0;
   once('drum', me.reload || me.top?.reload, me.top ? 'Changing the Lewis drum' : 'Changing the drum. Keep turning.', 3);
@@ -1249,7 +1328,10 @@ function hud(dt) {
     );
     once('stall', !me.spin && me.gone > 0.6, 'Stalled. Ease the stick forward.', 2.5);
   }
-  if (!me.spin && me.alpha < 0.2) seen.spin = seen.stall = 0;
+  if (!me.spin && me.alpha < 0.2) {
+    if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
+    seen.spin = seen.stall = 0;
+  }
   once('fire', me.fire, 'You are on fire', 4);
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
@@ -1261,6 +1343,7 @@ function hud(dt) {
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
+  Fight: () => run.opening,
   Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`,
   Famous: () =>
     ({
@@ -1341,7 +1424,7 @@ function drawMenu() {
   set(
     $('campsay'),
     on
-      ? `${C.ranks[war.rank]}${war.name === 'You' ? '' : ' ' + war.name}, ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}.`
+      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}.`
       : C.about,
   );
   office.stop();
@@ -1442,6 +1525,10 @@ const takeOff = plan => {
   say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
 };
 function finish() {
+  if (run.lesson) {
+    music.card('end', '', run.result.passed);
+    return room.report(run);
+  }
   if (mode === 'mission') return debrief(run.done);
   const tale = run.story,
     told = run.result;
@@ -1458,8 +1545,15 @@ function finish() {
     $('endsrc').textContent = tale.src[0];
     $('endsrc').href = tale.src[1];
   }
+  const built = run.report?.();
+  $('change').hidden = !built;
+  if (built?.head) {
+    set($('endt'), built.head);
+    set($('endc'), built.text);
+  }
   pairs($('endr'), [
     ['Shot down by you', String(n)],
+    ...(built?.rows || []),
     ['Time', clock(run.b.t)],
     ['Hits', String(me.hitsMade)],
     ['Hardest pull', best.g.toFixed(1) + ' g'],
@@ -1474,7 +1568,7 @@ function debrief(r) {
   Object.assign(press, { on: !!edition(camp().missions, war.day, camp().side), day: war.day, result: r, shot: null });
   if (press.on && !r.absent)
     try {
-      press.shot = photograph();
+      press.shot = photograph(r.claims);
     } catch (e) {
       console.warn('No photograph:', e.message);
     }
@@ -1775,7 +1869,7 @@ let again = null;
 const go = (kind, make) => {
   again = () => {
     start(kind, make);
-    say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
+    if (!run.lesson) say(SAY[run.constructor.name]?.() || SAY[kind === 'free' ? 'Free' : 'Quick'](), 6);
   };
   again();
 };
@@ -1810,6 +1904,14 @@ document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
 };
+const room = new Classroom({
+  opt,
+  touch,
+  menu: () => menu(),
+  watch: c => watch(c),
+  show: id => show(id),
+  fly: id => go('school', () => new School(id, opt.side, opt.control)),
+});
 pages = setupMenu({
   opt,
   touch,
@@ -1818,11 +1920,26 @@ pages = setupMenu({
   name: () =>
     war ? (war.name === 'You' ? camp().ranks[war.rank].split(',')[0] : war.name) : $('who').value.trim() || camp().ranks[0].split(',')[0],
 });
+const desk = setupDesk({
+  box: $('build'),
+  tally: $('say-build'),
+  opt,
+  save: () => store.set(opt),
+  fly: plan => go('quick', () => new Fight(plan)),
+  specs: () => specs,
+});
+$('change').onclick = () => {
+  menu();
+  pages.open('build');
+  $('build').querySelector('[data-k=fly]').focus({ preventScroll: true });
+};
 // ---------- the newspaper ----------
 // A moment of the flight that just ended, seen from beside it: the one you shot down if there was one, or you
-function photograph() {
+function photograph(claims = []) {
   if (!tape || tape.length < 6) return null;
-  const hit = tape.events.find(e => e.kind === 'down' && tape.planes[e.by] === tape.me && e.a >= 0 && tape.planes[e.a] !== tape.me),
+  const falls = tape.events.filter(e => e.kind === 'down' && tape.planes[e.by] === tape.me && e.a >= 0 && tape.planes[e.a] !== tape.me),
+    sure = e => claims.some(c => c.ok && c.what === TYPES[tape.planes[e.a].type].name),
+    hit = falls.find(sure) || falls[0],
     keep = [view, seatView],
     t = hit ? Math.max(3, hit.t + 0.8) : tape.length * 0.45;
   start('film', () => new Replay(tape));
@@ -1851,7 +1968,9 @@ function photograph() {
   sun.position.copy(p).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
   sky.render();
-  const caption = hit ? `${TYPES[a.type].name}, brought down on your flight.` : `Your ${TYPES[a.type].name} on this flight.`,
+  const caption = hit
+      ? `${TYPES[a.type].name}, ${sure(hit) ? 'brought down on your flight' : 'claimed on your flight, but not confirmed'}.`
+      : `Your ${TYPES[a.type].name} on this flight.`,
     photo = halftone(renderer.domElement);
   [view, seatView] = keep;
   return { photo, caption };
@@ -1977,11 +2096,13 @@ async function rate(frames = 90, only = null) {
   return report;
 }
 $('rate').onclick = () => rate().catch(e => set($('benchsay'), 'The test stopped: ' + e.message));
+let ui = 1; // how much larger the words are on a big screen
 function size() {
   const v = $('view'),
     w = v.clientWidth,
     h = v.clientHeight;
-  document.documentElement.style.setProperty('--ui', clamp(Math.min(h / 950, w / 1500), 1, 2.4).toFixed(2));
+  ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
+  document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
@@ -2087,6 +2208,7 @@ const play = () => {
     $('film').hidden = true;
     run.playing = false;
     show(back);
+    $(back === 'debrief' ? 'next' : 'again').focus();
   };
 function filmHud(dt) {
   sayT -= dt;
@@ -2180,7 +2302,20 @@ addEventListener('keydown', e => {
 
 let last = performance.now(),
   acc = 0,
+  slow = 0,
+  dips = 0,
+  retries = 2;
+// A slow stretch lowers the picture's detail to keep it smooth. If the last half minute ran well, the next flight starts sharp again, twice at most: a computer that is simply too slow keeps what suits it
+function sharpen() {
   slow = 0;
+  if (!dips || !retries || performance.now() - dips < 3e4) return;
+  dips = 0;
+  retries--;
+  sky.scale = 1;
+  stream.reach = 1.5;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  size();
+}
 async function reground() {
   sky.grade(opt.detail);
   const old = stream,
@@ -2239,13 +2374,9 @@ function frame(now) {
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
   land.refit(stream.stats.made);
+  land.near(-cam.position.z, cam.position.x, stream.stats.made);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);
-  flash.intensity = f ? ((flash.distance = 9), 14) : fx.light(flash);
-  if (f) {
-    const q = f.look3d.guns.find(q => q.lit > 0);
-    if (q) q.muzzle(flash.position);
-    else flash.position.copy(P3(f.pos)).add(P3(toW(f, [1.6, 0, -0.9])));
-  }
+  flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
   sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
   if (run.b.weather) sky.drift.set(...run.b.weather.drift);
@@ -2299,7 +2430,8 @@ function frame(now) {
       bullets: run.b.guns.list,
       right: toW(me, [0, 1, 0]),
     });
-    if (!film) music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
+    if (!film)
+      music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
   }
   sky.render();
   for (const [a, p, q] of real) {
@@ -2308,6 +2440,7 @@ function frame(now) {
   }
   if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > 0.0215 ? slow + dt : Math.max(0, slow - dt);
+  if (slow > 2) dips = performance.now();
   if (slow > 2 && sky.scale > 0.5) {
     sky.scale *= 0.7;
     slow = 0;
@@ -2584,10 +2717,7 @@ function showGun(type, what, from) {
   }
   sun.target.position.copy(at);
   sun.position.copy(at).addScaledVector(sunDir, 60);
-  if (what === 'fire') {
-    flash.intensity = 14;
-    a.look3d.guns.find(q => q.lit > 0)?.muzzle(flash.position);
-  }
+  if (what === 'fire') flash.intensity = lit(a);
   for (let i = 0; i < 400 && stream.update(-cam.position.z, cam.position.x, cam.position.y, 60); i++);
   sky.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
@@ -2626,6 +2756,7 @@ async function look({
   me.v = [0, 0, 0];
   await stream.settle(at[0], at[1], at[2], 90000);
   land.refit(stream.stats.made, 1e4);
+  land.near(at[0], at[1], stream.stats.made);
   place(me, 0.001, false);
   me.look3d.group.visible = near > 0;
   effects(0.001);
@@ -2652,6 +2783,8 @@ async function look({
 }
 window.atl = {
   look,
+  desk,
+  built: plan => go('quick', () => new Fight(plan)),
   get lines() {
     return lines;
   },
@@ -2692,6 +2825,12 @@ window.atl = {
   },
   get foe() {
     return foe;
+  },
+  get signals() {
+    return signals;
+  },
+  get lights() {
+    return lights;
   },
   set view(v) {
     view = v;

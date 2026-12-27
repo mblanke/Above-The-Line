@@ -488,7 +488,7 @@ export class Mission {
   get order() {
     if (this.home)
       return own(this.me.pos, this.side)
-        ? 'Home: get clear of the enemy'
+        ? `On your own side. Keep going ${this.side === 'A' ? 'west' : 'east'} until they turn back`
         : `Go home: fly ${this.side === 'A' ? 'west' : 'east'}, across the lines`;
     if (this.def.call)
       return (
@@ -511,7 +511,11 @@ export class Mission {
   }
   get target() {
     const p = this.me.pos;
-    if (this.home) return [p[0], front(p[0]) - 1300 * this.dir, p[2]];
+    if (this.home) {
+      const f = front(p[0]),
+        in1 = (f - p[1]) * this.dir > 1000;
+      return [p[0], f - (in1 ? 3000 : 1300) * this.dir, p[2]];
+    }
     const g = this.goals.find(g => !g.seen);
     if (g) return [g.at[0], g.at[1], -g.at[2]];
     const q = this.b.balloons.find(q => !q.out);

@@ -41,16 +41,18 @@ export function rig(t) {
 // The slipstream blowing over the tail keeps elevator and rudder alive when the wings are slow. 1 at speed with little thrust, more when slow under power
 export const wash = (t, T, qbar) => t.pusher ? 1 : Math.min(2.2, 1 + .5 * Math.max(0, T) / (Math.PI * t.D * t.D / 4) / Math.max(qbar, 60));
 
-// Rough air, metres a second [north, east, down] at a place and time. Smooth waves of several sizes, fixed to the air, so it is the same for everyone who
+// Rough air, metres a second [north, east, down], and how hard it rolls you (radians a second), at a place and time. Smooth waves of several sizes, fixed to the air, so it is the same for everyone who
 // passes through it and the same on every run. Strongest below about 900 m on a fine day
-const WAVES = [[.011, .017, .9, 1], [.023, -.019, 2.1, .8], [-.041, .029, 4.2, .6], [.067, .071, .7, .4]];
+const WAVES = [[.011, .017, .9, 1], [.023, -.019, 2.1, .8], [-.041, .029, 4.2, .6], [.067, .071, .7, .4], [.17, -.13, 1.9, .5], [-.29, .23, 3.3, .4]];
 export function bumps(pos, t, h, rough) {
-  if (!rough) return null; const k = rough * lim(1.25 - Math.max(0, h) / 1400, .12, 1); let a = 0, b = 0, c = 0;
-  for (const [n, e, f, s] of WAVES) { const x = pos[0] * n + pos[1] * e + pos[2] * n * .7 + f + t * .13; a += s * Math.sin(x * 1.13 + 2); b += s * Math.sin(x * .91 + 4); c += s * Math.sin(x); }
-  return [a * k * .5, b * k * .5, c * k];
+  if (!rough) return null; const k = rough * lim(1.25 - Math.max(0, h) / 1400, .12, 1); let a = 0, b = 0, c = 0, d = 0;
+  for (const [n, e, f, s] of WAVES) { const x = pos[0] * n + pos[1] * e + pos[2] * n * .7 + f + t * .13; a += s * Math.sin(x * 1.13 + 2); b += s * Math.sin(x * .91 + 4); c += s * Math.sin(x); d += s * Math.cos(x * 1.37 + 1); }
+  return [a * k * .5, b * k * .5, c * k, d * k * .16];
 }
 
 // What the pilot feels and hears of the stall: 0 nothing, 1 shaking hard. It begins about 3 degrees before the lift goes
 export const buffet = (al, V, gentle = 0) => lim((al - .215 + gentle * .03) / .07, 0, 1) * lim((V - 12) / 20, 0, 1);
 // Spinning: the wings stalled and the whole machine going round. Returns the direction, 1 to the right, or 0. Once begun it counts until the turning dies or the wings fly again
 export function spinning(a) { const w = a.w[0] * Math.cos(a.alpha) + a.w[2] * Math.sin(a.alpha), way = Math.sign(w), on = a.spin === way; return a.alpha > (on ? .24 : .3) && w * way > (on ? .5 : 1) ? way : 0; }
+// How the picture moves with the stall, in radians [pitch, roll] at time t: the airframe drumming, the same at any frame rate
+export const drumming = (b, t) => [b * .0055 * (Math.sin(t * 69) + .6 * Math.sin(t * 107 + 1)), b * .005 * (Math.sin(t * 58 + 2) + .6 * Math.sin(t * 91))];

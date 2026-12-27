@@ -32,7 +32,8 @@ import { forest } from './trees.js';
 import { landmarks } from './landmarks.js';
 import { weathered } from './wet.js';
 import { yards } from './yards.js';
-import { walls, roof as roofShape, shell, wire, wallMap, roofMap } from './buildings.js';
+import { walls, roof as roofShape, wire, wallMap, roofMap } from './buildings.js';
+import { house, ruin, churchRuin, ruinMaterial, ruinShadow, KINDS, Close } from './ruins.js';
 const NEAR = 15000,
   seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
   mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
@@ -141,6 +142,20 @@ function paint(g, px, cn, ce, size, fine, over = false) {
       g.beginPath();
       g.arc(X(h.e), Y(h.n), (t.size > 2 ? 13 : 21) * k, 0, 7);
       g.fill();
+    }
+    if (fine) {
+      g.fillStyle = '#9b9182';
+      g.globalAlpha = 0.38;
+      for (const h of P.homes)
+        if (h.harm > 1)
+          for (const [w, o] of [
+            [0.95, 0],
+            [0.6, 5],
+          ]) {
+            g.beginPath();
+            g.arc(X(h.e + (hash(h.id, 41) - 0.5) * o), Y(h.n + (hash(h.id, 42) - 0.5) * o), h.long * w * k, 0, 7);
+            g.fill();
+          }
     }
     g.globalAlpha = 1;
     for (const q of P.streets) line(q.p, q.w, P.hurt > 0.3 ? '#9d9482' : '#a89d85', 0.9);
@@ -388,10 +403,10 @@ export function buildLand(scene, low, stream) {
     );
   }
   // Towns: every house, barn and church within 9 km; beyond that one block for every few houses, which is all you can see
-  const kit = { wall: walls(), roof: roofShape(!low), barnRoof: roofShape(false), shells: [1, 2, 3].map(shell), wire: wire() },
+  const kit = { wall: walls(), roof: roofShape(!low), barnRoof: roofShape(false), wire: wire() },
     wm = mat(0xffffff, { map: wallMap() }),
     rm = mat(0xffffff, { map: roofMap(), roughness: 0.8 }),
-    sm = mat(0xffffff, { map: wm.map, side: THREE.DoubleSide }),
+    sm = ruinMaterial(),
     im = mat(0x3a3129, { side: THREE.DoubleSide, roughness: 0.7 });
   // A roof's height follows the depth of its house, not the height of its walls, or every tall narrow house would end in a point
   const PITCH =
@@ -412,13 +427,31 @@ export function buildLand(scene, low, stream) {
   pitched(wm);
   pitched(rm);
   const dark = pitched(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
-  const BRICK = [0xb98a72, 0xc9b79a, 0xd6cbb4, 0xa9775f, 0xc2a07f, 0xb39279],
-    TILE = [0x86503e, 0x5f5a57, 0x8f5a46, 0x784636, 0x545150, 0x6a5a50],
-    THATCH = [0x7d7055, 0x7c4c3b, 0x6d6149],
-    RUIN = [0xa7947e, 0x9b8068, 0xb3a893],
+  const BRICK = [0xa58c7c, 0xbfb39c, 0xd2c9b6, 0x967a6b, 0xb3a18a, 0xa39384, 0xc7c0b2, 0x8f7468, 0xb8a898],
     from = c => (k, t, i) => k.set(c[Math.floor(hash((t.id ?? i) * 1.7, 4.4) * c.length)]);
   let streets = null,
-    yard = null;
+    yard = null,
+    close = null;
+  // Ruins: three storey heights, two of each kind; every one drawn plainly from afar and brick by brick close by (ruins.js)
+  const smashed = KINDS.flatMap((kind, k) =>
+      (kind === 'heap' ? [1] : [1, 2, 3]).flatMap(floors =>
+        (kind === 'heap' ? [1, 2, 3] : [1, 2]).map(v => ({
+          harm: k + 1,
+          floors: kind === 'heap' ? 0 : floors,
+          v,
+          plain: ruin(kind, floors, v * 7 + k * 3 + floors, false),
+          fine: low ? null : ruin(kind, floors, v * 7 + k * 3 + floors),
+        })),
+      ),
+    ),
+    shade = ruinShadow(),
+    homes = { house: house(), barn: house(true) },
+    chapel = ['nave', 'tower'].map(p => ({ plain: churchRuin(p, 5, false), fine: low ? null : churchRuin(p, 5) }));
+  const standRuin = (o, h) => {
+    o.position.set(h.e, height(h.n, h.e), -h.n);
+    o.rotation.set(0, h.turn + (hash(h.id, 31) < 0.5 ? Math.PI : 0), 0);
+    h.close ? o.scale.setScalar(1e-5) : o.scale.set(h.long, h.tall, h.deep);
+  };
   const wetAt = (n, e, d) =>
     RIVERS.some(v => {
       for (let i = 1; i < v.p.length; i++) {
@@ -451,7 +484,7 @@ export function buildLand(scene, low, stream) {
     scene.add(streets);
     const whole = [],
       barns = [],
-      broken = [[], [], []],
+      broken = smashed.map(() => []),
       far = [],
       nave = [],
       tower = [],
@@ -466,19 +499,31 @@ export function buildLand(scene, low, stream) {
       if (P.hurt <= 0.3 && !c.hidden) nave.push({ ...c, long: 26 * b, deep: 11 * b, tall: 8 * b, id: t.at[0] });
       if (d > reachFar) {
         P.homes.forEach((h, i) => {
-          if (i % 3 === 0) far.push({ ...h, long: h.long * 1.7, hurt: h.hurt });
+          if (i % 3 === 0 && h.harm < 3) far.push({ ...h, long: h.long * 1.7 });
         });
         continue;
       }
-      for (const h of P.homes) h.hurt ? broken[Math.floor(hash(h.id, 8) * 3)].push(h) : (h.barn ? barns : whole).push(h);
+      for (const h of P.homes)
+        if (h.harm) {
+          const f = h.tall < 4.6 ? 1 : h.tall < 7.6 ? 2 : 3,
+            i = smashed.findIndex(q => q.harm === h.harm && (!q.floors || q.floors === f));
+          h.close = false;
+          broken[i + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push(h);
+        } else (h.barn ? barns : whole).push(h);
     }
-    inst(streets, kit.wall, wm, whole, stand, from(BRICK));
-    inst(streets, kit.roof, rm, whole, stand, from(TILE));
-    inst(streets, kit.wall, wm, barns, stand, from(BRICK));
-    inst(streets, kit.barnRoof, rm, barns, stand, from(THATCH));
-    inst(streets, kit.wall, wm, far, stand, from(BRICK));
-    inst(streets, kit.barnRoof, rm, far, stand, from(TILE));
-    broken.forEach((l, i) => inst(streets, kit.shells[i], sm, l, stand, from(RUIN)));
+    for (const [g, list] of [
+      [homes.house, whole],
+      [homes.barn, barns],
+      [homes.barn, far],
+    ]) {
+      const I = inst(streets, g, sm, list, stand, from(BRICK));
+      I.customDepthMaterial = shade;
+    }
+    const old = broken.map((list, i) => ({
+      list,
+      fine: smashed[i].fine,
+      I: inst(streets, smashed[i].plain, sm, list, standRuin, from(BRICK)),
+    }));
     for (const I of streets.children) if (I.material === wm || I.material === rm) I.customDepthMaterial = dark;
     if (yard) {
       scene.remove(yard);
@@ -504,16 +549,24 @@ export function buildLand(scene, low, stream) {
     };
     inst(streets, wall, mat(0xffffff), tower, (o, c) => on(o, c, 7.5, 24, 10), from([0xb8aa90, 0xa8957a]));
     inst(streets, spire, mat(0x55524f), tower, (o, c) => on(o, c, 8, 17, 30.4));
-    inst(
-      streets,
-      kit.shells[1],
-      sm,
-      stump,
-      (o, c) => {
-        on(o, c, 10, 13, 0);
-      },
-      from(RUIN),
+    const naves = stump.map(c => ({ ...c, id: c.n, long: 26 * c.big, tall: 8 * c.big, deep: 11 * c.big })),
+      towers = stump.map(c => {
+        const q = 16 * c.big;
+        return {
+          ...c,
+          id: c.n,
+          n: c.n + Math.sin(c.turn) * q,
+          e: c.e + Math.cos(c.turn) * q,
+          long: 7.5 * c.big,
+          tall: 22 * c.big,
+          deep: 7.5 * c.big,
+        };
+      });
+    [naves, towers].forEach((list, i) =>
+      old.push({ list, fine: chapel[i].fine, I: inst(streets, chapel[i].plain, sm, list, standRuin, from([0xcdc4b2, 0xbdb3a1])) }),
     );
+    for (const { I } of old) I.customDepthMaterial = shade;
+    close = low ? null : new Close(streets, old, sm, shade, standRuin);
   }
   const sights = landmarks();
   scene.add(sights);
@@ -669,6 +722,7 @@ export function buildLand(scene, low, stream) {
     focus,
     refit,
     town,
+    near: (n, e, made) => close?.update(n, e, made),
     tall: () => {
       const k = [grove?.id, streets?.id].join();
       if (k !== key) {

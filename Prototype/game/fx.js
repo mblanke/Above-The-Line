@@ -93,6 +93,7 @@ export class Effects {
         // colour of glowing soot: dull red, orange, yellow. Never white, or the shape of the flame is lost
         vec3 burning(float t) { return mix(mix(vec3(.16, .018, .003), vec3(1.15, .21, .02), smoothstep(.05, .4, t)), mix(vec3(2.1, .72, .09), vec3(2.9, 1.75, .52), smoothstep(.75, 1.15, t)), smoothstep(.35, .8, t)); }
         void main() {
+          if (heat.z > 2.5) { float y = u.y * .5 + .5, n = texture2D(map, vec2(u.x * .3 + heat.w, y * .55 - time * 1.9 + heat.w * 1.7)).b, d = max(0., 1. - u.x * u.x * mix(5., 1.2, y)) * smoothstep(0., .4, y) * smoothstep(1., .4, y) * (.35 + .65 * smoothstep(.3, .7, n)) * k.a; if (d < .004) discard; vec3 c = mix(hazeAt(ray, wx), k.rgb * (vec3(1.5, 1.34, 1.1) * .55 + vec3(.3, .36, .44)), clear(ray, cameraPosition.y, thick)); gl_FragColor = vec4(c * d, d); return; }      // petrol: a thin sheet of drops, spreading as it goes
           if (heat.z > 1.5) { float d = max(0., 1. - dot(u, u)); gl_FragColor = vec4(burning(.55 + heat.x * .5) * d * d * 2.4 * k.a, d * k.a * .4); return; }
           if (heat.z > .5) { float y = u.y * .5 + .5, wide = mix(1., .3, y) * smoothstep(0., .16, y), n = texture2D(map, vec2(u.x * .16 + heat.w, y * .3 - time * .62 + heat.w * 1.7)).b * .62 + texture2D(map, vec2(u.x * .4 - heat.w, y * .7 - time * 1.25)).b * .38; float x = (u.x * 1.5 + (n - .5) * 1.1 * y) / max(.05, wide), body = (1. - x * x) * smoothstep(1., .45, y) , t = body * .95 + (n - .5) * 2.1 - .16 - (1. - k.a) * .75, d = smoothstep(.02, .3, t) * smoothstep(1., .45, length(vec2(u.x, min(0., y * 3. - 1.)))) * smoothstep(1., .7, abs(u.x)) * smoothstep(1., .8, y); if (d < .004) discard; gl_FragColor = vec4(burning(t * heat.x * mix(1.05, .62, y)) * d * .9, d * .72); return; }
           vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .8, edge * .8 + .75, t.r) * min(1., k.a * 1.5); if (soft.y > .5) d *= smoothstep(0., min(1.6, soft.z * .7), cameraPosition.y + ray.y - soft.x); if (d < .004) discard;      // thins out where it meets the ground, or it would end there in a straight line
@@ -112,7 +113,7 @@ ${VEIL}
     this.scraps = new Scraps(scene, ground);
     this.col = new THREE.Color();
   }
-  // o: size, grow (metres a second), life, vel, heat 0..1.3, drag, lift, alpha; glow: light on smoke from a fire beside it; kind: 1 a tongue of flame, 2 a spark, both drawn out along pull, in metres
+  // o: size, grow (metres a second), life, vel, heat 0..1.3, drag, lift, alpha; glow: light on smoke from a fire beside it; kind: 1 a tongue of flame, 2 a spark, 3 petrol, all drawn out along pull, in metres
   add(p, color, o) {
     if (this.list.length >= MAX) this.list.splice(0, 60);
     const c = this.col.set(color);
@@ -196,7 +197,7 @@ ${VEIL}
   }
   // A trail with no gaps, however fast the aircraft goes. `last` is kept on the aircraft
   trail(a, p, v, dt, kind, strong = 1) {
-    const gap = kind === 'fire' ? 0.8 : kind === 'petrol' ? 0.4 : 2.2,
+    const gap = kind === 'fire' ? 0.8 : kind === 'petrol' ? 0.3 : 2.2,
       K = 0.45 + 0.55 * strong;
     a.trail ??= p.clone();
     const d = p.distanceTo(a.trail);
@@ -229,14 +230,16 @@ ${VEIL}
           alpha: 0.74 + 0.22 * strong,
         });
       } else if (kind === 'petrol')
-        this.add(q, 0xe4e6e4, {
-          size: 0.09,
-          grow: 0.8 + Math.random() * 0.5,
-          life: 0.5 + Math.random() * 0.6 * K,
-          vel: [v.x * 0.5 + R(0.5), v.y * 0.5 + R(0.5), v.z * 0.5 + R(0.5)],
+        this.add(q, 0xdfe4e6, {
+          size: 0.045,
+          grow: 0.2 + Math.random() * 0.45,
+          life: 0.55 + Math.random() * 0.5 * K,
+          vel: [v.x * 0.55 + R(0.25), v.y * 0.55 + R(0.25), v.z * 0.55 + R(0.25)],
           drag: 2,
-          lift: -0.4,
-          alpha: 0.22 * K,
+          lift: -1.5,
+          alpha: 0.06 + 0.13 * K,
+          kind: 3,
+          pull: [v.x, v.y + 1.5, v.z].map(k => (-k / Math.max(1, v.length())) * (1.6 + Math.random() * 1.6)),
         });
       else
         this.add(q, { steam: 0xd4d5d2, blue: 0x8a919a }[kind] || 0x3a3530, {
