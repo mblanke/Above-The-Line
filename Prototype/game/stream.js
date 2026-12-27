@@ -35,7 +35,7 @@ export class Stream {
     } return null;
   }
   hang(t) {
-    const g = new THREE.BufferGeometry(), S = sizeOf(t.k), { P, Q, lo, hi } = t.g; g.setIndex(this.index); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(S, hi, S)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const g = new THREE.BufferGeometry(), S = sizeOf(t.k), { P, Q, lo, hi } = t.g; g.setIndex(this.index); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const dug = new THREE.InterleavedBuffer(Q, 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(dug, 3, 0, true)); g.setAttribute('mark', new THREE.InterleavedBufferAttribute(dug, 1, 3, true)); g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(S, hi, S)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     const m = t.mesh = new THREE.Mesh(g, this.material); m.position.set(t.i * S, 0, -(t.j + 1) * S); m.receiveShadow = true; m.visible = false; m.matrixAutoUpdate = false; m.updateMatrix(); t.hi = hi; t.g = null; this.group.add(m); if (this.photo && t.k <= 4) this.picture(t);
   }
   // The air photo for this tile. The four half-metre tiles inside a 256 m one share its picture
