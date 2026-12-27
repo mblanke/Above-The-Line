@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Aircraft, Pilot, rng, dist } from '../game/sim.js'; import { ACES, HABITS, Fighter, SUN, match } from '../game/tactics.js'; import { Battle, front } from '../game/battle.js'; import { MISSIONS } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { FAMOUS } from '../game/famous.js';
+import { Aircraft, Pilot, rng, dist } from '../game/sim.js'; import { ACES, HABITS, Fighter, SUN, match } from '../game/tactics.js'; import { Weather } from '../game/weather.js'; import { Battle, front } from '../game/battle.js'; import { MISSIONS } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { FAMOUS } from '../game/famous.js';
 const DT = 1 / 60, N = +(process.env.N || 12), HI = -1500;
 // Four against four. `clever` says which sides use the new pilots; the others fly as they did before tactics.js, with the same eyesight, so that only the flying is compared
 export function fight(seed, [ta, tb], clever, skill = .7, secs = 240) {
@@ -32,3 +32,8 @@ test('Lothar plays dead, once somebody has been behind him for long enough, and 
   let shams = 0; for (let s = 1; s <= N && !shams; s++) { const b = new Battle(rng(s)); b.flak = () => {}; const e = front(0), l = b.add({ type: 'albatros_d3', side: 'C', pilot: 'Lothar v. Richthofen', skill: .8, sees: 5000, at: [0, e, 2200] }), f = b.add({ type: 'nieuport', side: 'A', skill: .6, sees: 5000, at: [-140, e, 2200] }); for (; b.t < 120 && !l.out && !f.out;) { b.step(DT); if (l.brain.sham > 0) { shams++; b.trouble = new Map(); f.brain.seen.set(l, b.t); assert.equal(b.choose(f.brain), null); break; } } } assert.ok(shams, 'never did it');
 });
 test('a faster, wider-turning machine is known for what it is', () => { const m = match('albatros_d3', 'nieuport'); assert.ok(m.turn < 1 && m.fast > 1); });
+test('nobody is dazzled by a sun that has set, or that is behind an unbroken layer of cloud', () => {
+  const glare = (def, alt) => { const b = new Battle(rng(1)); b.weather = new Weather(def); return b.glare({ alt }); };
+  for (const h in SUN) assert.deepEqual(glare({ hour: h }, 1500), SUN[h]); for (const h of ['dawn', 'dusk', 'night']) assert.equal(glare({ hour: h }, 1500), null);
+  assert.equal(glare({ hour: 'noon', weather: 'overcast' }, 600), null); assert.deepEqual(glare({ hour: 'noon', weather: 'overcast' }, 4000), SUN.noon);
+});
