@@ -5,8 +5,8 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 ## Now, on Kronos
 - [ ] **1. Frame rate.** `cd Prototype; $env:GPU=1; node test/rate.cjs 2560 1440`, then 3840 2160. Proof: `docs/performance.md` names the RTX 4090, not llvmpipe or SwiftShader. Compare once with the "Test this computer" button in Chrome.
 - [ ] **2. Terrain.** Follow `docs/terrain-runbook.md`. `probe` is the first contact with the real IGN server: if a line says FAIL, fix layer names in `Tools/terrain/arras.py` from the server's own capabilities list. Proof: `build` prints `OK: Hill 145 reads ...`, and a screenshot over Vimy.
-- [ ] **3. Stick support.** Needs the 0.1.2 test build zip from Marc-Andre (its source is in `resources/app`). Take `stick.js`, `main.js` and `package.json` whole. Move only the stick parts of its `game.js` and `index.html` into ours. **Never copy its `game.js` over ours**: that erases the terrain, towns, effects and sound. Proof: the stick tests, then his Logitech X56.
-- [ ] **4. Windows app.** Electron, offline (three.js and fonts bundled), reading ground tiles from a folder the player picks. Proof: it starts with no internet.
+- [ ] **3. Stick support.** Written fresh in `Prototype/game/stick.js` (27 December), so the 0.1.2 zip is not needed. The X56 stick and throttle are read as two devices, and "Set up my stick" learns any other. Tested with pretend devices only (`test/stick.test.mjs`). Left: Marc-Andre's real X56.
+- [ ] **4. Windows app.** `App/` (27 December): Electron, offline, installer, ground folder picked in the menu. Starts and flies with the network blocked, on Linux with software drawing. Left: a start on Kronos with the RTX 4090 and the real ground.
 - [ ] **5. Graphics, sized to task 1.** In order: shadows from aircraft, houses and trees on the ground; thicker clouds you can fly through; denser trees; better aircraft textures. Keep 60 fps at 4K on the 4090 in the worst scene. Measure before and after each.
 
 ## Done since the handover
@@ -24,8 +24,12 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 
+- [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
+- [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. Not yet measured on the RTX 4090.
+
+
 ## Only Marc-Andre can answer
 - How does it fly? What felt wrong goes in `docs/feel-log.md`.
-- Does the engine and gun sound convince? No one has listened to it yet.
+- Do the engines, guns and music convince? They were rebuilt on 27 December and measured (`node test/listen.cjs out`), but no one has listened to them yet. Loudness, pipe lengths and gun tone are estimates.
 
 Research left over from the first plan: R1 to R6 in `docs/tasks-unreal-old.md`.

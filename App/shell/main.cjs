@@ -1,0 +1,47 @@
+// The Windows app: one window, the graphics card always on, and no internet. The game itself is untouched, see stage.mjs
+const { app, BrowserWindow, Menu, dialog, ipcMain, powerSaveBlocker, protocol, session, shell } = require('electron');
+const fs = require('fs'), path = require('path'), { typeOf, locate, groundIn, findGround } = require('./files.cjs');
+
+const GAME = path.join(__dirname, '../stage'), HOME = 'atl://game/', NONE = !!process.env.ATL_SOFTWARE;       // ATL_SOFTWARE: tests on a machine with no card
+if (process.env.ATL_DATA) app.setPath('userData', path.resolve(process.env.ATL_DATA));                        // tests keep their saves apart
+if (!NONE) for (const s of ['ignore-gpu-blocklist', 'force_high_performance_gpu', 'enable-gpu-rasterization']) app.commandLine.appendSwitch(s);
+else app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+for (const s of ['disable-component-update', 'disable-background-networking', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s);      // Chromium's own calls home, which the request block below never sees
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');                                   // starting a flight with the stick must not leave it silent
+protocol.registerSchemesAsPrivileged([{ scheme: 'atl', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+
+const FILE = () => path.join(app.getPath('userData'), 'app.json'); let set = { full: true, ground: null }, win = null, ground = null;
+const keep = () => { try { fs.mkdirSync(path.dirname(FILE()), { recursive: true }); fs.writeFileSync(FILE(), JSON.stringify(set)); } catch { /* flies on with today's settings */ } };
+const places = () => [process.env.ATL_TERRAIN, path.join(path.dirname(app.getPath('exe')), 'ground'), ...(process.platform === 'win32' ? [...'CDEFGH'].map(d => `${d}:\\atl-terrain`) : [])].filter(Boolean);
+const state = () => ({ ground, full: !!win?.isFullScreen(), version: app.getVersion() });
+const fullScreen = on => { win.setFullScreen(on); set.full = on; keep(); };
+
+function open() {
+  win = new BrowserWindow({ width: 1600, height: 900, minWidth: 960, minHeight: 600, fullscreen: set.full, show: false, backgroundColor: '#17242c', title: 'Above the Lines', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+  win.once('ready-to-show', () => win.show()); win.on('page-title-updated', e => e.preventDefault()); win.on('closed', () => { win = null; });
+  win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && k.key === 'F11') { fullScreen(!win.isFullScreen()); e.preventDefault(); } if (k.type === 'keyDown' && k.key === 'F12' && !app.isPackaged) win.webContents.toggleDevTools(); });
+  // Sources open in the player's own browser; the game window itself never leaves the game
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) e.preventDefault(); });
+  win.webContents.on('render-process-gone', async (e, d) => { if (d.reason === 'clean-exit' || !win) return; const { response } = await dialog.showMessageBox(win, { type: 'error', message: 'The game stopped.', detail: `Reason: ${d.reason}. Finished missions are saved.`, buttons: ['Start again', 'Quit'] }); response ? app.quit() : win.reload(); });
+  win.loadURL(HOME);
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('window-all-closed', () => app.quit());
+  app.whenReady().then(() => {
+    try { set = { ...set, ...JSON.parse(fs.readFileSync(FILE(), 'utf8')) }; } catch { /* first start */ } ground = findGround(set.ground, places());
+    protocol.handle('atl', async q => { const f = new URL(q.url).host === 'game' ? locate(q.url, GAME, ground) : null; if (f) try { return new Response(await fs.promises.readFile(f), { headers: { 'content-type': typeOf(f), 'cache-control': 'no-cache' } }); } catch { /* not there */ } return new Response('', { status: 404 }); });
+    const S = session.defaultSession; S.setSpellCheckerEnabled(false); S.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(atl|devtools|blob|data):/.test(d.url) }));
+    const may = p => ['clipboard-sanitized-write', 'fullscreen', 'pointerLock'].includes(p); S.setPermissionRequestHandler((w, p, done) => done(may(p))); S.setPermissionCheckHandler((w, p) => may(p) || p === 'gamepad');
+    const on = (name, f) => ipcMain.handle(name, (e, ...a) => { if (!e.senderFrame?.url.startsWith(HOME)) throw new Error('refused'); return f(...a); });
+    on('state', state); on('full', v => { fullScreen(!!v); return { ...state(), full: !!v }; }); on('quit', () => app.quit());
+    on('ground', async () => {
+      const { canceled, filePaths: [dir] } = await dialog.showOpenDialog(win, { title: 'Folder with the measured ground', defaultPath: ground || undefined, properties: ['openDirectory'] }); if (canceled) return state(); const g = groundIn(dir);
+      if (!g) { await dialog.showMessageBox(win, { type: 'warning', message: 'There is no measured ground in that folder.', detail: `Pick the folder that has index.json in it, or the one above it.\n\n${dir}` }); return state(); } ground = set.ground = g; keep(); win.reload(); return state();
+    });
+    Menu.setApplicationMenu(null); powerSaveBlocker.start('prevent-display-sleep');                             // moving a stick does not count as using the computer
+    open();
+  });
+}
