@@ -95,8 +95,20 @@ export const GEAR = {
   buckets: s => { s.box('plank', 1.8, .1, .1, 0, 1.15, 0, ['#8b2f22', 1], { turn: true }); for (const x of [-.8, .8]) s.beam('plank', [x, -.2, 0], [x, 1.3, 0], .09, ['#8b2f22', .9]); for (let i = 0; i < 5; i++) { const x = -.62 + i * .31; s.tube('metal', [x, .8, .06], [x, 1.08, .06], .09, ['#a63a28', 1], { r2: .13, n: 12 }); } },
   tyres: s => { for (let i = 0; i < 4; i++) s.tube('metal', [hash(i, 2) * .1, i * .11, hash(i, 3) * .1], [hash(i, 2) * .1, i * .11 + .1, hash(i, 3) * .1], .34, ['#3a3733', 1], { n: 20 }); },
   props: s => { for (const [x, t] of [[0, .16], [.5, .2]]) { s.sheet('metal', 24, 6, (u, v) => { const k = (u - .5) * 2.5, w = .035 + .085 * sin(min(1, abs(k) / 1.25) ** .7 * PI) ** .8, a = v * 6.283, q = .55 * (1 - abs(k) * .5) * sign(k); return [x + cos(a) * w, 1.27 + k + 0 * q, sin(a) * .025 + cos(a) * w * q + (1.27 - k) * t * .5]; }, ['#a5672f', 1], { size: [2.5, .3], flip: true }); } },
-  // a crate wing on trestles, half its ribs bare: work for the riggers
-  wing: (s, o = {}) => { for (const x of [-1.8, 1.8]) { const m = s.m.clone(); s.m.multiply(turned(x, 0, PI / 2)); GEAR.trestle(s); s.m.copy(m); } const f = (u, v) => { const x = (u - .5) * 6, z = (v - .5) * 1.35, h = .1 * sin(v ** .6 * PI) + .012 * cos(u * 6 / .33 * 6.283); return [x, 1.05 + h, z]; }; s.sheet('cloth', 60, 8, f, (u, v) => u < .62 ? [o.col || '#cdbf98', 1] : ['#d8b27c', .9], { size: [6, 1.35], back: .6, flip: true }); for (let i = 0; i < 12; i++) s.box('plank', .02, .07, 1.33, .85 + i * .19, 1.09, 0, ['#d8b27c', 1]); },
+  // a wing on trestles, cloth on one half and bare ribs on the other: work for the riggers. Its section and spacing are typical, not measured
+  wing: (s, o = {}) => {
+    for (const x of [-1.8, 1.8]) { const m = s.m.clone(); s.m.multiply(turned(x, 0, PI / 2)); GEAR.trestle(s); s.m.copy(m); }
+    const BAY = .33, CHORD = 1.35, cover = .96, wood = ['#c9a472', 1], low = v => 1.032 + .022 * sin(v * PI), thick = v => .8 * (.2969 * Math.sqrt(v) - .126 * v - .3516 * v * v + .2843 * v ** 3 - .1015 * v ** 4) + .004, z = v => (v - .5) * CHORD;
+    // once round the section: from the trailing edge over the top to the nose, and back underneath. More points near the round nose
+    const round = v => { const k = abs(v * 2 - 1), c = 1 - Math.cos(k * PI / 2); return [c, low(c) + (v < .5 ? thick(c) : 0)]; };
+    // between two ribs the cloth sinks in, and the wire of the trailing edge is drawn forward
+    const cloth = (u, v) => { const x = -3 + u * (cover + 3), sag = sin(((x + 3) / BAY % 1) * PI) ** 2, [c, y] = round(v), mid = sin(c * PI); return [x, y + (v < .5 ? -1 : 1) * .007 * sag * mid, z(c) - .022 * sag * c ** 8]; }, bays = Math.round((cover + 3) / BAY);
+    s.sheet('cloth', bays * 6, 24, cloth, [o.col || '#cdbf98', 1], { size: [cover + 3, 2.8], flip: true });
+    for (const x of [-3, cover]) for (const e of [-1, 1]) s.sheet('plank', 12, 1, (u, v) => { const c = 1 - Math.cos(u * PI / 2); return [x + e * .004, low(c) + thick(c) * v, z(c)]; }, wood, { size: [CHORD, .08], flip: e > 0 });
+    for (let x = cover + BAY; x < 3.05; x += BAY) { for (const e of [-1, 1]) s.sheet('plank', 12, 1, (u, v) => { const c = 1 - Math.cos(u * PI / 2); return [x + e * .005, low(c) + thick(c) * v, z(c)]; }, wood, { size: [CHORD, .08], flip: e > 0 }); s.sheet('plank', 1, 24, (u, v) => { const [c, y] = round(v); return [x + (u - .5) * .026, y + (v < .5 ? .002 : -.002), z(c)]; }, wood, { size: [.03, 2.8], flip: true }); }
+    for (const [c, t] of [[.13, .032], [.64, .028]]) s.beam('plank', [cover, low(c) + thick(c) / 2, z(c)], [3, low(c) + thick(c) / 2, z(c)], t, ['#b98f58', 1], thick(c) * .94);
+    s.tube('plank', [cover, low(0) + .004, z(.006)], [3, low(0) + .004, z(.006)], .011, wood, { n: 8 }); s.tube('metal', [cover, low(1) + .002, z(1)], [3, low(1) + .002, z(1)], .003, [DARK, 3], { n: 5 });
+  },
   // two uprights and a bank of earth: where guns are tried against the bank
   butts: s => { s.sheet('hay', 12, 6, (u, v) => { const x = (u - .5) * 9, z = -v * 4 + 1; return [x, sin(v * PI) * 2.3 * sin(min(1, max(0, u)) * PI) ** .5 + FOOT * .3, z]; }, ['#6b5a3d', 1], { size: [9, 5], flip: false }); s.box('plank', 5, 1.7, .1, 0, 0, 1.2, [TIMBER, .8]); s.box('cloth', 1.4, 1.4, .04, 0, .3, 1.28, ['#e8e2d0', 1]); },
   // machine gun on a post inside a ring of sandbags
