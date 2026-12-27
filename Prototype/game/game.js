@@ -1533,6 +1533,7 @@ const el = (t, x, c) => {
   },
   pairs = (box, rows) => box.replaceChildren(...rows.flatMap(([a, b]) => [el('dt', a), el('dd', b)])),
   show = id => {
+    curtain();
     for (const c of document.querySelectorAll('.card')) c.hidden = c.id !== id;
     document.body.dataset.mode = 'card';
     if (sound.ctx) sound.tick(me, true);
