@@ -34,7 +34,8 @@ if (process.argv[2] === 'setup') {
       texts = await Promise.all(texts.map(t => format(t, { ...options, parser: 'babel' }).catch(() => t)));
     }
     const names = ['this branch', 'before', 'the other branch'], lines = threeWay(dir, texts, names);
-    const words = lines.clashes && !texts.some(t => t.includes('⏎')) ? threeWay(dir, texts.map(split), names) : null;
+    // Word by word only from a clean "before": one with markers in it holds both sides already, and would quietly drop what only one of them has
+    const words = lines.clashes && !/^<{7}/m.test(texts[1]) && !texts.some(t => t.includes('⏎')) ? threeWay(dir, texts.map(split), names) : null;
     writeFileSync(ours, words && !words.clashes ? join1(words.text) : lines.text);
     process.exitCode = words ? +(words.clashes > 0) : +(lines.clashes > 0);
   } finally {
