@@ -40,13 +40,31 @@ def nape(t: dict, up: float = 1.492) -> dict:
     rows, n = 4, len(p)
     place = {v: i for i, v in enumerate(low)}
     a = p[low]
-    x = np.clip(a[:, 0] / (NECK[0] + 0.004), -0.98, 0.98)
-    top = np.c_[a[:, 0], np.maximum(a[:, 1], up), NECK[2] - (NECK[1] + 0.002) * np.sqrt(1 - x * x)]
+    after = dict(edge)  # the cut edge runs to and fro: the new cloth is spread evenly along it, or it would fold over itself
+    chain = [next(v for v in after if v not in set(after.values()))]
+    while chain[-1] in after:
+        chain.append(after[chain[-1]])
+    even = np.empty(len(low))
+    even[[place[v] for v in chain]] = np.linspace(p[chain[0], 0], p[chain[-1], 0], len(chain))
+    x = np.clip(even / (NECK[0] + 0.004), -0.98, 0.98)
+    top = np.c_[even, np.maximum(a[:, 1], up), NECK[2] - (NECK[1] + 0.002) * np.sqrt(1 - x * x)]
     new = np.concatenate([a + (top - a) * k / rows for k in range(1, rows + 1)])
     at = lambda v, k: v if k == 0 else n + (k - 1) * len(low) + place[v]
     f += [[at(a, k), at(b, k), at(b, k + 1), at(a, k + 1)] for a, b in edge for k in range(rows)]
     out = {k: np.concatenate([t[k]] + [t[k][low]] * rows) for k in ("w", "sleeve")}
-    return {**out, "p": np.concatenate([p, new]).astype(p.dtype), "f": f}
+    q = np.concatenate([p, new]).astype(float)
+    pairs = np.array([e for c in f for e in zip(c, c[1:] + c[:1])])
+    pairs = np.concatenate([pairs, pairs[:, ::-1]])
+    many = np.maximum(np.bincount(pairs[:, 0], minlength=len(q)), 1)[:, None]
+    loose = np.zeros(len(q))
+    loose[low] = loose[n : n + (rows - 1) * len(low)] = 1
+    for _ in range(3):  # fading out over the old cloth below the seam
+        loose = np.maximum(loose, 0.7 * np.bincount(pairs[:, 0], loose[pairs[:, 1]] > 0.3, len(q)).clip(0, 1) * (np.arange(len(q)) < n))
+    loose[n + (rows - 1) * len(low) :] = 0
+    for _ in range(30):
+        mean = np.stack([np.bincount(pairs[:, 0], q[pairs[:, 1], k], len(q)) for k in range(3)], 1) / many
+        q += (mean - q) * (0.6 * loose)[:, None]
+    return {**out, "p": q.astype(p.dtype), "f": f}
 
 
 class Work:
@@ -277,7 +295,7 @@ def yoke() -> dict:
         return np.stack([np.sin(a) * rx, y[1] + (y[0] - y[1]) * ahead**1.3 + (y[2] - y[1]) * behind, np.cos(a) * rz + mid], 1)
 
     high = OPEN["high"]
-    inner, outer = ring(0.0632, 0.0667, 0.0145, (1.464, 1.5265, 1.532)), ring(0.0775, 0.0805, 0.011, tuple(y - 0.006 for y in high))
+    inner, outer = ring(0.0632, 0.0667, 0.0145, (1.464, 1.5265, 1.532)), ring(0.0775, 0.0805, 0.011, tuple(y + 0.0015 for y in high))
     t = np.linspace(0, 1, m)[None, :, None]
     p = inner[:, None] * (1 - t) + outer[:, None] * t + np.array([0, 0.005, 0]) * np.sin(np.pi * t)
     return S.piece("shirt", p, S.grid(p, True))
