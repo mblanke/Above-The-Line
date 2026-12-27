@@ -74,7 +74,7 @@ test('each enemy level beats the one below it', () => {
   }
 });
 test('bullets go where the sight points', () => {
-  for (const type of ['camel', 'albatros', 'nieuport', 'albatros_d3']) for (const R of [80, 120, 180]) {
+  for (const type of ['camel', 'albatros', 'nieuport', 'albatros_d3', 'se5a', 'd7']) for (const R of [80, 120, 180]) {
     const a = new Aircraft(type, [0, 0, -1000], 0, 150), g = new Guns(() => .5), eye = .85; a.trigger = true; a.q = [1, 0, 0, 0]; a.v = [42, 0, 0]; g.fire(a); const b = g.list[0]; let t = 0, prev;
     while (b.p[0] - 42 * t < R) { prev = [...b.p, t]; g.step(DT, []); t += DT; if (!g.list.length) break; } const f = (R - (prev[0] - 42 * prev[3])) / ((b.p[0] - 42 * t) - (prev[0] - 42 * prev[3])), z = -(prev[2] + (b.p[2] - prev[2]) * f) - 1000, want = eye + sightline(type, eye) * R;
     assert.ok(Math.abs(z - want) < .45, `${type} at ${R} m is ${(z - want).toFixed(2)} m off the sight`);
@@ -97,7 +97,7 @@ test('keys: a tap is small, holding goes to the stop, and the help settles on an
 
 test('wheels: every machine you can fly takes off within 350 m and can be landed, and a hard arrival is a crash', () => {
   const g = () => 0, gear = { rest: .2, sit: 1.6, tail: 1.6 };
-  for (const type of ['nieuport', 'albatros_d3', 'camel', 'albatros', 'dr1', 'se5a']) {
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'albatros', 'dr1', 'se5a', 'd7']) {
     const a = new Aircraft(type, [0, 0, -1.6], 0, 0); a.gear = gear; a.v = [0, 0, 0]; a.rolling = true; a.throttle = 0; a.rpm = 450; let t = 0, up = 0; const go = () => { a.step(DT); t += DT; return a.wheels(g, DT); };
     while (t < 4) go(); assert.ok(a.speed < 1.5, `${type} creeps at ${a.speed}`); a.throttle = 1;
     while (t < 120 && a.alt < 100) { a.stick.pitch = a.rolling ? (a.speed > 25 ? .6 : 0) : clamp((.09 - a.th) * 3); a.stick.roll = clamp(-2 * a.phi); if (go() === 'up') up ||= a.pos[0]; } assert.ok(up > 80 && up < 350, `${type} ran ${up} m`); a.throttle = 0;

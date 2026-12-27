@@ -95,7 +95,15 @@ export const TYPES = {
     name: 'S.E.5a', S: 22.7, b: 8.1, c: 1.52, m: 880, I: [820, 1080, 1720],
     cd0: .0306, ki: 1.25, cma: -.3, cmq: -11, cmde: -.85, cnb: .05, clda: .115, clp: -.44,
     D: 2.55, rotor: 9, spins: false, hpPerRpm: .131, idle: .22,
-    gUlt: 7.2, gNeg: -3.2, vne: 350, rounds: 400, qMax: .92, pMax: 1.35, gun: { n: 1, y: .17, z: -.6, x: 1.6, rate: .075, up: -5 },
+    gUlt: 7.2, gNeg: -3.2, vne: 350, rounds: 400, qMax: .92, pMax: 1.35, gun: { n: 1, y: .17, z: -.6, x: 1.6, rate: .11, up: -5 },
+    top: { x: 1.2, z: -1.3, rate: .11, up: -.66, rounds: 97, drums: 3 },   // the Lewis on the top wing, set to cross the sight line at 120 m
+  },
+  // Mercedes engine, summer 1918. Weight, speed, climb: docs/fm-types.md. Handling and breaking loads are estimates; the wing took 10.5 g in the 1918 load test (Weyl)
+  d7: {
+    name: 'Fokker D.VII', S: 20.2, b: 8.9, c: 1.4, m: 880, I: [900, 1150, 1850],
+    cd0: .0515, ki: .87, cma: -.24, cmq: -11, cmde: -.85, cnb: .04, clda: .12, clp: -.44,
+    D: 2.6, rotor: 9, spins: false, hpPerRpm: .128, idle: .25,
+    gUlt: 8, gNeg: -3, vne: 320, rounds: 1000, qMax: 1.02, pMax: 1.5, gentle: .8,
   },
   dh2: {
     name: 'D.H.2', S: 23.1, b: 8.61, c: 1.45, m: 654, I: [640, 620, 1080], pusher: true,
@@ -111,6 +119,7 @@ export const TYPES = {
   },
 };
 
+const SESQUI = new Set(['nieuport', 'albatros', 'albatros_d3']);      // a narrow lower wing on one spar, which twisted off in a dive
 export const clamp = (v, a = -1, b = 1) => v < a ? a : v > b ? b : v;
 export const density = h => 1.225 * Math.pow(Math.max(.1, 1 - 2.25577e-5 * h), 4.2559);
 
@@ -132,8 +141,8 @@ export class Aircraft {
     this.pos = [...pos]; this.q = euler(0, .03, heading);
     this.v = toWorld(this.q, [kmh / 3.6, 0, 0]); this.w = [0, 0, 0];
     this.rpm = 1180; this.throttle = 1; this.stick = { pitch: 0, roll: 0, yaw: 0 };
-    this.surf = { e: 0, a: 0, r: 0 }; this.trim = 0; this.assist = true; this.trigger = false;
-    this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
+    this.surf = { e: 0, a: 0, r: 0 }; this.lean = 0; this.petrol = 1; this.dry = false; this.trim = 0; this.assist = true; this.trigger = false;
+    this.rounds = this.t.rounds; this.drums = this.t.drums || 0; this.reload = 0; this.top = this.t.top ? { rounds: this.t.top.rounds, drums: this.t.top.drums, reload: 0, cool: 0 } : null; this.side = ''; this.pilot = ''; this.jam = 0; this.cool = 0; this.heat = 0;
     this.hp = { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 };
     this.fire = 0; this.broken = 0; this.dead = false; this.crashed = false; this.cause = ''; this.black = 0;
     this.nz = 1; this.alpha = 0; this.beta = 0; this.buffet = 0; this.spin = 0; this.gone = 0; this.drag = 0; this.age = 0; this.stress = 0; this.speed = kmh / 3.6; this.kills = 0; this.hitsMade = 0;
@@ -142,6 +151,7 @@ export class Aircraft {
   // Hands and feet where they hold it level
   settle() { this.trim = -rig(this.t).e; this.bank = null; }
   get alt() { return -this.pos[2]; }
+  get spent() { return this.rounds <= 0 && this.drums <= 0 && !(this.top && (this.top.rounds > 0 || this.top.drums > 0)); }
   get out() { return this.dead || this.crashed || this.broken !== 0; }
   attitude() {
     const [w, x, y, z] = this.q;
@@ -187,7 +197,7 @@ export class Aircraft {
     this.gone = W.gone; this.drag = W.yaw * (1 - W.gone) / (.045 * .44); this.buffet = buffet(al, V, t.gentle); this.spin = this.broken ? 0 : spinning(this);
     // propeller and engine
     const n = Math.max(this.rpm / 60, .5), J = clamp(vb[0] / (n * t.D), 0, 2.5), rD = rho * n * n * t.D ** 4;
-    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1);
+    const T = look(CT, J) * rD, sig = rho / 1.225, power = this.power = t.hpPerRpm * this.rpm * (1.24 * sig - .24) * this.hp.engine * (t.idle + (1 - t.idle) * this.throttle) * (this.dead ? .3 : 1) * (this.dry ? 0 : 1);
     const om = n * 2 * Math.PI, Qe = power * 745.7 / om, Qp = look(CP, J) * rD * t.D / (2 * Math.PI);
     this.rpm = Math.max(0, this.rpm + (Qe - Qp) / t.rotor * dt * 9.549);
     this.m = Math.max(this.t.m * .85, this.m - power * 7.06e-5 * dt);   // fuel, 0.56 lb/hp/h
@@ -219,20 +229,23 @@ export class Aircraft {
     const t = this.t, lim = t.gUlt * (.45 + .55 * this.hp.spar), over = this.nz >= 0 ? this.nz / lim : this.nz / t.gNeg;
     const roll = 1 + .12 * Math.abs(this.w[0]) / t.pMax, fast = this.speed * 3.6 / t.vne;
     this.stress = Math.max(over * roll, fast * fast * .98 * (1 + .1 * Math.max(0, this.nz - 1)));
-    if (!this.broken && this.stress > 1) this.snap(this.w[0] > 0 ? 1 : -1, fast > over ? 'The lower wing tore off in the dive' : 'The wings folded under the load');
+    if (!this.broken && this.stress > 1) this.snap(Math.sign(this.lean) || (this.w[0] > 0 ? 1 : -1), fast <= over ? 'The wings folded under the load' : SESQUI.has(this.type) ? 'The lower wing tore off in the dive' : 'The wings came off in the dive', fast > over && SESQUI.has(this.type) ? 'lower' : 'fold');      // the side that was shot about goes first
   }
-  snap(side, why) { this.broken = side; this.cause ||= why; }
+  // how: fold (a whole side goes up and back), lower (the lower wing alone), cut (broken off part of the way out)
+  snap(side, why, how = 'fold') { this.broken = side; this.how = how; this.cause ||= why; }
   body(dt) {
     if (this.nz > 4) this.black = Math.min(1, this.black + (this.nz - 4) * .16 * dt); else this.black = Math.max(0, this.black - .35 * dt);
-    if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
-    this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } this.heat = Math.max(0, this.heat - .12 * dt);
+    if (this.fire) { this.fire += dt; this.hp.engine = Math.max(0, this.hp.engine - .06 * dt); if (this.fire > 6) this.hp.spar = Math.max(0, this.hp.spar - .07 * dt); if (this.fire > 14) this.kill('Burned in the air'); }
+    // a holed tank runs dry: from about four minutes with five holes in it (estimate)
+    if (this.hp.fuel < .7 && !this.dry && (this.petrol -= (1 - this.hp.fuel) * .01 * dt) <= 0) this.dry = true;
+    this.cool -= dt; if (this.reload > 0 && (this.reload -= dt) <= 0) { this.reload = 0; this.drums--; this.rounds = this.t.rounds; } if (this.top) { const g = this.top; g.cool -= dt; if (g.reload > 0 && (g.reload -= dt) <= 0) { g.reload = 0; g.drums--; g.rounds = this.t.top.rounds; } } this.heat = Math.max(0, this.heat - .12 * dt);
   }
   kill(why) { if (!this.dead) { this.dead = true; this.cause ||= why; } }
   ground(h) {
     if (this.alt > h + 1.4) return false;
     // near the ground, slow, level and gently sinking: a landing of sorts
-    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 ? 'Engine gone, landed in a field' : 'Landed in a field'; }
-    this.crashed = true; this.cause ||= this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
+    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 || this.dry ? 'Engine gone, landed in a field' : 'Landed in a field'; }
+    this.crashed = true; this.cause ||= this.dry ? 'Out of petrol, hit the ground' : this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
   }
   // Wheels, for an aircraft with a gear: { rest: how far the nose points up when parked, sit: height of its middle above the grass when level, tail: the same when parked }.
   // On the ground the wheels hold it upright and straight and the stick only lifts or lowers the tail; the air does the rest. Returns what just happened, if anything.
@@ -272,6 +285,13 @@ export class Guns {
     const m = toWorld(ac.q, [g.x, s, g.z]), d = toWorld(ac.q, [745, j() * 745 - s * 3, j() * 745 + g.up]);
     this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, ac.rounds % 3 === 0); return true;
   }
+  // A second gun on the top wing with its own drums. It works when the other is jammed or empty; its own jams are not modelled
+  fireTop(ac) {
+    const s = ac.top, g = ac.t.top; if (!s || !ac.trigger || ac.dead || ac.landed || s.cool > 0 || s.reload) return false;
+    if (s.rounds <= 0) { if (s.drums > 0) s.reload = 5; return false; }
+    s.cool = g.rate; s.rounds--; const j = () => (this.rand() - .5) * .007 * 745, m = toWorld(ac.q, [g.x, 0, g.z]), d = toWorld(ac.q, [745, j(), j() + g.up]);
+    this.shoot(m.map((k, i) => k + ac.pos[i]), d.map((k, i) => k + ac.v[i]), ac, s.rounds % 3 === 0); return true;
+  }
   shoot(p, v, by, tracer) { this.list.push({ p, v, life: 1.1, by, tracer }); }
   step(dt, planes, hit, balloons = []) {
     for (const b of this.list) {
@@ -279,14 +299,14 @@ export class Guns {
       for (const ac of planes) {
         if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
         const u = ac.local(a), w = ac.local(b.p), B = ac.t.big || 1;
-        const inside = []; let wing = false;                       // linen does not stop a bullet: it may reach anything on its path
+        const inside = []; let wing = 0;                       // linen does not stop a bullet: it may reach anything on its path
         for (let k = 0; k <= 18; k++) {
           const f = k / 12, x = u[0] + (w[0] - u[0]) * f, y = u[1] + (w[1] - u[1]) * f, z = u[2] + (w[2] - u[2]) * f;
           if (x > -4.2 * B && x < 1.7 * B && Math.abs(y) < .5 && z > -.75 && z < .5) inside.push(x / B);
-          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing = true;
+          else if (k <= 12 && x > -.7 && x < 1.2 && Math.abs(y) < 4.3 * B && z > -1.7 && z < .5) wing ||= y || .01;
         }
         if (inside.length || (wing && this.rand() < .6)) {
-          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; this.damage(ac, inside.length > 0, ac.t.pusher ? -.3 - x : x, b.by); hit?.(ac, b.p, inside.length > 0);
+          b.life = 0; b.by.hitsMade++; const deep = inside.filter(k => k > -1.3), x = deep.length && this.rand() < .65 ? deep[this.rand() * deep.length | 0] : inside[this.rand() * inside.length | 0]; if (!inside.length) ac.lean += Math.sign(wing); const zone = this.damage(ac, inside.length > 0, ac.t.pusher ? -.3 - x : x, b.by); hit?.(ac, b.p, inside.length > 0, [u, w], zone);
         }
         if (b.life <= 0) break;
       }
@@ -301,7 +321,7 @@ export class Guns {
     else if (x > -.1) { h.fuel = Math.max(0, h.fuel - .08); if (!ac.fire && r < .06 + (1 - h.fuel) * .08) { ac.fire = .01; ac.cause ||= 'Fuel tank set alight'; } }
     else if (x > -1.1) { if (r < .5) { h.pilot -= .34; if (h.pilot <= 0) ac.kill('Pilot shot'); } }
     else h.controls = Math.max(0, h.controls - .05);
-    ac.lastHit = by; if (!was && ac.out) { by.kills++; ac.downedBy = by; }
+    ac.lastHit = by; if (!was && ac.out) { by.kills++; ac.downedBy = by; } return !body ? 'wing' : x > .7 ? 'engine' : x > -.1 ? 'tank' : x > -1.1 ? 'crew' : 'tail';
   }
 }
 
@@ -329,8 +349,8 @@ export class Pilot {
     if (foe !== this.on || R > 330) { this.close = false; this.on = foe; } else if (R < 155 && rel[0] > 0) this.close = true;       // below it and near enough: now pull up and shoot
     this.turn = foe.v.map((k, i) => clamp((k - (this.was?.[i] ?? k)) / dt, -40, 40)); this.was = [...foe.v];
     let roll, pull;
-    const g = a.alt - floor, sink = a.v[2], pullout = sink * sink / (2 * 14) + 90;
-    if (g < pullout || g < 110) {          // stay out of the ground, and in one piece
+    const g = a.alt - floor, sink = a.v[2], over = Math.abs(a.phi) > 1.7, pullout = sink * sink / (2 * 14) + 90 + Math.max(0, sink) * Math.max(0, Math.abs(a.phi) - .5) / a.t.pMax;   // and the height lost rolling the right way up first
+    if (g < pullout || g < 110 || over && g < 330) {     // low down, never pull through on your back          // stay out of the ground, and in one piece
       roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0;
       if (g < 110 && sink > 5) pull = Math.max(pull, .8);
       if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05);
