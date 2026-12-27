@@ -18,6 +18,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/fx.js` | Fire, smoke, crashes, shell bursts |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
+| `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
+| `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
 | `test/listen.cjs` | Records what the player hears in eight scenes as WAV files, and measures them |
