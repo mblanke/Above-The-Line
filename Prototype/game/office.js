@@ -30,7 +30,7 @@ export function career(g) {
     if (at) [...$('omen').children].find(b => b.dataset.man === at)?.focus({ preventScroll: true });
     const pick = (key, set) => v => { P[key] = v; if (key === 'second') { refill(s, C(), P); draw(); } say(set[v][1]); $(`o${key}`).querySelector('input:checked')?.focus({ preventScroll: true }); }, opts = set => Object.entries(set).map(([k, [t]]) => [k, t]);
     radios('oheight', 'oheight', opts(HEIGHTS), P.height, pick('height', HEIGHTS)); radios('oorders', 'oorders', opts(ORDERS), P.orders, pick('orders', ORDERS)); $('osecond').hidden = $('ostay').hidden = !wide(); if (wide()) radios('osecond', 'osecond', opts(SECOND), P.second, pick('second', SECOND)); $('ostay').disabled = !P.men.length;
-    $('owing').textContent = wide() ? `${standing(s)}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().side === 'A' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
+    $('owing').textContent = wide() ? `${standing(s, C())}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().side === 'A' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
   }
   $('oback').onclick = () => g.brief(); $('ofly').onclick = () => { if (!busy) { P.skill = skills(); g.fly(P); } };
   const skills = () => Object.fromEntries(pool(S(), C()).map(m => [m.name, m.skill]));

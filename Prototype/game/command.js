@@ -21,7 +21,7 @@ export function muster(s, war) { s.extra ||= []; while (pool(s, war).length < (s
 
 export const HEIGHTS = { low: ['Low', 'They notice you late, but whoever is above you stays above you.'], as: ['As ordered', 'The height the job needs.'], high: ['High', 'You start above them. Their guns have longer to find you, and anyone you are guarding is a long way down.'] };
 export const ORDERS = { close: ['Stay with me', 'Nobody leaves the formation until the enemy is on top of you.'], usual: ['Use your heads', 'They pick their own fights near you.'], free: ['Attack at will', 'They go for anything they can see. More claims, more empty chairs.'] };
-export const SECOND = { rest: ['Rest them', 'Nobody goes, and everyone who stays down recovers.'], escort: ['Look after the camera machines', 'Dull, dangerous, and what Wing is judged by.'], patrol: ['Offensive patrol', 'Looking for a fight. Victories, and losses.'] };
+export const SECOND = { rest: ['Rest them', 'Nobody goes, and everyone who stays down recovers.'], escort: ['Look after the camera machines', 'Dull, dangerous, and what everything else is for.'], patrol: ['Offensive patrol', 'Looking for a fight. Victories, and losses.'] };
 // What Wing wants from the second flight today: the same answer every time you look
 export const wanted = (s, war) => ['escort', 'patrol', 'escort'][(s.day + war.id.length) % 3];
 
@@ -77,9 +77,10 @@ export function tally(s, war, mine, lost, away = []) {
 const bury = (s, war, lost) => { for (const m of lost) s.lost[m] ||= war.missions[Math.max(0, s.day - 1)].id; s.extra = (s.extra || []).filter(m => !s.lost[m]); };
 // The second flight is home, or was never sent (two is null). Returns what to tell the player
 export function report(s, war, kind, asked, two) {
-  if (!two) { if (asked && kind === 'rest') { s.rep--; return 'The second flight stayed in bed. Wing had asked for it.'; } return ''; }
+  if (!two) { if (asked && kind === 'rest') { s.rep--; return `The second flight stayed in bed. ${hq(war)} had asked for it.`; } return ''; }
   for (const m of two.all) { const q = memo(s, m); q.kills = (q.kills || 0) + 1; s.unit = (s.unit || 0) + 1; } bury(s, war, two.lost); s.rep += (kind === asked ? 1 : 0) + (two.ok ? 1 : 0) - Math.ceil(two.lost.length / 2);
   return `${two.leader}'s flight ${two.ok ? 'did its job' : 'did not do its job'}. ${two.all.length ? `${two.all.length} brought down.` : 'Nothing brought down.'} ${two.lost.length ? `Not back: ${two.lost.join(', ')}.` : 'Everyone is back.'}`;
 }
-// Wing's opinion of you, in words
-export const standing = s => s.rep >= 24 ? 'Wing thinks the world of you' : s.rep >= 14 ? 'Wing is pleased with you' : s.rep >= 4 ? 'Wing has no complaints' : 'Wing is asking questions';
+// What those above think of you, in words
+export const hq = war => war.side === 'A' ? 'Wing' : 'Headquarters';
+export const standing = (s, war) => hq(war) + (s.rep >= 24 ? ' thinks the world of you' : s.rep >= 14 ? ' is pleased with you' : s.rep >= 4 ? ' has no complaints' : ' is asking questions');
