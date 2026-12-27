@@ -127,7 +127,7 @@ export function buildSoil() {
     dress(m, shared, own) {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own);
         s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${SIZE.toFixed(1)} + .5;`);
-        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .3, wet);'); };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);'); };
       m.customProgramCacheKey = () => 'ground'; return m;
     },
   };
