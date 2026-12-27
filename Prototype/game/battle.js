@@ -25,7 +25,7 @@ export class Battle {
   choose(b) {
     const a = b.ac; let best = null, low = 1e9;
     for (const f of this.foes(a)) {
-      const R = dist(a.pos, f.pos); if (R > b.sees) continue; if (a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue;      // they seldom crossed the lines
+      const R = dist(a.pos, f.pos); if (R > b.sees) continue; if (!this.open && a.side === 'C' && f.pos[1] < front(f.pos[0]) - 1600) continue;      // they seldom crossed the lines
       const busy = this.brains.filter(x => x !== b && x.foe === f && x.ac.side === a.side).length, onMe = f.brain?.foe === a || (f === this.player && R < 300 && f.local(a.pos)[0] > 0);
       const s = R + busy * 420 - (onMe ? 300 : 0) - (f.job !== 'fight' && a.job === 'fight' ? 250 : 0) - (f === b.foe ? 160 : 0); if (s < low) { low = s; best = f; }
     }
