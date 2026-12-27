@@ -12,7 +12,7 @@ const PICTURE = {
   grass: () => canvas(256, 256, g => { g.fillStyle = '#5a6239'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 5200, ['#676f42', '#4a5230', '#767548', '#625f3e'], .6, 5); g.strokeStyle = 'rgba(134,118,86,.8)'; g.lineWidth = 9; g.beginPath(); g.moveTo(40, 0); g.quadraticCurveTo(90, 120, 70, 256); g.stroke(); soft(g, 256, 256, 16); }),
   yard: () => canvas(256, 256, g => { g.fillStyle = '#85775d'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 3600, ['#94866a', '#6c5f49', '#a3967a'], .6, 5); g.fillStyle = 'rgba(66,48,30,.85)'; g.beginPath(); g.ellipse(184, 78, 34, 24, .4, 0, 7); g.fill(); g.fillStyle = 'rgba(150,126,74,.7)'; for (let i = 0; i < 70; i++) g.fillRect(150 + hash(i, 6) * 66, 56 + hash(i, 7) * 44, 7, 1.6); g.fillStyle = '#74695a'; g.fillRect(18, 150, 60, 44); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(18, 194, 60, 5); soft(g, 256, 256, 16); }),
 };
-let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })]; }));
+let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })]; }));
 
 // Finds the free ground behind each house, once for each town. Kept on the plan
 function plots(P, size, wet) {
@@ -21,14 +21,25 @@ function plots(P, size, wet) {
   const out = []; for (const h of P.homes) { const u = hash(h.id, 12.7), v = hash(h.id, 3.9), long = Math.max(7, Math.min(16, h.long * (.9 + u * .3))), c = Math.cos(h.turn), s = Math.sin(h.turn); let got = false; for (const deep of [34 + v * 8, 22 + v * 6, 13 + v * 4, 7]) { if (got) break; for (const side of u < .5 ? [1, -1] : [-1, 1]) { const q = side * (h.deep / 2 + deep / 2 + .4), n = h.n - q * c, e = h.e + q * s; if (!free(n, e, h.turn, long * .72, deep * .8)) continue; got = true; put(n, e, h.turn, long, deep); out.push({ n, e, turn: h.turn, long, deep, kind: size > 2 && v > .55 ? 'yard' : u < .42 ? 'beds' : u < .75 ? 'grass' : 'yard', tree: v < .4 ? 3.5 + u * 5 : 0, id: h.id }); break; } } }
   return P.plots = out.filter(p => !wet(p.n, p.e, p.deep / 2 + 6));
 }
-const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-// A flat piece laid on the slope: long along its turn, deep across it
-function lay(I, i, n, e, turn, long, deep, lift) { const c = Math.cos(turn), s = Math.sin(turn), h = (x, z) => height(n + x * s - z * c, e + x * c + z * s), a = long / 2, b = deep / 2, x0 = h(-a, 0), x1 = h(a, 0), z0 = h(0, -b), z1 = h(0, b); X.set(c * long, x1 - x0, -s * long); Z.set(s * deep, z1 - z0, c * deep); Y.crossVectors(Z, X).normalize(); M.makeBasis(X, Y, Z); M.setPosition(e, (x0 + x1 + z0 + z1) / 4 + lift, -n); I.setMatrixAt(i, M); }
+// Many pieces in one mesh, each cut into cells of about 5 m whose corners sit on the ground, so that nothing sinks into a rise or hangs over a dip.
+// A piece is [n, e, turn, long, deep, shade]: long along its turn, deep across it
+function drape(list, look, lift, cell = 5) {
+  let nv = 0, ni = 0; const cut = list.map(p => { const a = Math.max(1, Math.ceil(p[3] / cell)), b = Math.max(1, Math.ceil(p[4] / cell)); nv += (a + 1) * (b + 1); ni += a * b * 6; return [a, b]; });
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0;
+  list.forEach(([n, e, turn, long, deep, shade = 1], k) => {
+    const [a, b] = cut[k], c = Math.cos(turn), s = Math.sin(turn), v0 = v, w = a + 1, dx = long / a, dz = deep / b;
+    for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++, v++) { const x = i * dx - long / 2, z = j * dz - deep / 2, N = n + x * s - z * c, E = e + x * c + z * s; pos[v * 3] = E; pos[v * 3 + 1] = height(N, E) + lift; pos[v * 3 + 2] = -N; uv[v * 2] = i / a; uv[v * 2 + 1] = 1 - j / b; col.fill(shade, v * 3, v * 3 + 3); }
+    const y = (i, j) => pos[(v0 + j * w + i) * 3 + 1];
+    for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(a, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(b, j + 1), sx = (y(i1, j) - y(i0, j)) / ((i1 - i0) * dx), sz = (y(i, j1) - y(i, j0)) / ((j1 - j0) * dz), l = Math.hypot(sx, 1, sz), o = (v0 + j * w + i) * 3; nor[o] = -(sx * c + sz * s) / l; nor[o + 1] = 1 / l; nor[o + 2] = (sx * s - sz * c) / l; }
+    for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const o = v0 + j * w + i; ix[q++] = o; ix[q++] = o + w; ix[q++] = o + 1; ix[q++] = o + 1; ix[q++] = o + w; ix[q++] = o + w + 1; }
+  });
+  const g = new THREE.BufferGeometry(); for (const [k, x, d] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.BufferAttribute(x, d)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return new THREE.Mesh(g, look);
+}
 export function yards(towns, plan, gardens, wet = () => false) {
   const look = looks(), lists = { beds: [], grass: [], yard: [] }, runs = [], out = new THREE.Group(), trees = [];
   for (const t of towns) { const P = plan(t); for (const s of P.streets) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 13)); if (L < 2) continue; for (let k = 0; k < n; k++) runs.push([a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n, Math.atan2(b[0] - a[0], b[1] - a[1]), L / n + 1.2, s.w * 1.45]); } if (gardens) for (const p of plots(P, t.size, wet)) { lists[p.kind].push(p); if (p.tree) trees.push([p.n + (hash(p.id, 6) - .5) * p.deep * .5, p.e + (hash(p.id, 8) - .5) * p.long * .5, p.tree, hash(p.id, 9)]); } }
   // the street picture runs along its height, so the piece is laid crosswise
-  const S = new THREE.InstancedMesh(flat, look.street, runs.length); runs.forEach(([n, e, turn, L, w], i) => lay(S, i, n, e, turn + Math.PI / 2, w, L, .1)); S.renderOrder = 1; out.add(S);
-  for (const [k, l] of Object.entries(lists)) { if (!l.length) continue; const I = new THREE.InstancedMesh(flat, look[k], l.length), c = new THREE.Color(); l.forEach((p, i) => { lay(I, i, p.n, p.e, p.turn, p.long, p.deep, .07); const v = .8 + hash(p.id, 15) * .35; I.setColorAt(i, c.setRGB(v, v, v * .97)); }); out.add(I); }
+  const S = drape(runs.map(([n, e, turn, L, w]) => [n, e, turn + Math.PI / 2, w, L]), look.street, .1, 7); S.renderOrder = 1; out.add(S);
+  for (const [k, l] of Object.entries(lists)) if (l.length) out.add(drape(l.map(p => [p.n, p.e, p.turn, p.long, p.deep, .8 + hash(p.id, 15) * .35]), look[k], .07));
   for (const o of out.children) { o.receiveShadow = true; o.frustumCulled = false; } out.trees = trees; return out;
 }
