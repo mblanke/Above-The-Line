@@ -212,7 +212,12 @@ export class Battle {
           this.events.push({ kind: 'contact' });
         }
         b.foe = f;
-        if (a.hp.pilot < 0.5 || a.hp.engine < 0.45 || (a.spent && !a.t.gunner?.front) || (b.habits && !b.habits.stays && a.hp.spar < 0.55))
+        if (
+          a.hp.pilot < 0.5 ||
+          a.hp.engine < 0.45 ||
+          (a.spent && !a.t.gunner?.front) ||
+          (b.habits && !b.habits.stays && a.hp.spar < (a.weak ? 0.35 : 0.55))
+        )
           b.quit = true;
         if (b.habits && b.skill < 0.45 && !b.habits.stays && !b.quit && f && this.deserted(a)) b.quit = true;
       }
