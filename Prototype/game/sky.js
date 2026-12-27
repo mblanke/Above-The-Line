@@ -155,6 +155,7 @@ export const GRADES = {
   2: { steps: 130, fine: 26, light: 4, scale: 0.5, samples: 4, tall: 4096 },
   1: { steps: 240, fine: 15, light: 6, scale: 0.66, samples: 4, tall: 8192 },
 };
+const PALE = new THREE.Color().setRGB(0.74, 0.74, 0.72, THREE.LinearSRGBColorSpace);
 export class Sky {
   constructor(renderer, scene, cam, sunDir, lamp, fill) {
     Object.assign(this, { renderer, scene, cam, sunDir, lamp, fill });
@@ -335,6 +336,7 @@ export class Sky {
       this.lamp.intensity = 5.7 - low * 0.5;
     }
     this.fill.color.setRGB(0.54 + low * 0.05, 0.67 - low * 0.05, 0.88 - low * 0.12, THREE.LinearSRGBColorSpace);
+    this.blue = this.fill.color.clone();
     this.direct = this.lamp.intensity;
     this.ambient = (n > 0 ? 1.55 : 1.36 + low * 0.2) * this.dim * (moonlit ? 0.8 : 1);
     this.above = -1;
@@ -468,7 +470,9 @@ export class Sky {
     this.wx.r = this.wxv.x = grey;
     this.fog.density = 4.1e-5 * (W.haze + (Math.min(W.haze, 1.4) - W.haze) * k) + W.mist;
     this.lamp.intensity = this.direct * (this.under + (1 - this.under) * k);
-    this.glowing = this.ambient * (1 + grey * 0.32);
+    this.glowing = this.ambient * (1 + grey * 0.6);
+    // under cloud the light comes from grey above, not from blue
+    if (this.night <= 0) this.fill.color.copy(this.blue).lerp(PALE, grey * 0.9);
     this.fill.intensity = this.glowing;
     this.open = this.eyes * (W.gloom + ((W.cover > 1 ? 0.78 : 1) - W.gloom) * k);
     this.milk.value =
