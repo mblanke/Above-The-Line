@@ -32,6 +32,7 @@ import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { Signals, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
+import { Lockers, PaintShop } from './paintshop.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -165,7 +166,24 @@ function painted(spec, v) {
   return s;
 }
 Object.assign(LIVERIES, PAINTS);
-const proto = (k, v = '') => (protos[k + v] ||= build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
+const proto = (k, v = '') =>
+  (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
+// Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
+const locker = new Lockers(opt, () => store.set(opt), renderer, touch),
+  wear = a => {
+    a.issue = a.livery;
+    a.livery = locker.livery(a.type) || a.livery;
+  };
+function scrape() {
+  for (const k of Object.keys(protos)) {
+    const id = /shop[a-z0-9]+$/.exec(k)?.[0];
+    if (!id || !locker.has(id) || (pool[k] || []).some(m => m.used) || k === me?.type + me?.livery) continue;
+    for (const m of pool[k] || []) scene.remove(m.group);
+    protos[k].userData.scrape?.();
+    delete pool[k];
+    delete protos[k];
+  }
+}
 function body(a) {
   const list = (pool[a.type + a.livery] ||= []);
   let m = list.find(x => !x.used);
@@ -361,6 +379,7 @@ function start(kind, make) {
   if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
   clear();
   run = make();
+  if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
   me = run.me;
   mode = kind;
@@ -471,7 +490,7 @@ function stand(a) {
 // The rest of the flight, parked in front of the sheds
 function lineUp() {
   const [n, e] = run.home;
-  for (let i = 0; i < 4; i++) park(me.type, me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12);
+  for (let i = 0; i < 4; i++) park(me.type, me.issue ?? me.livery, [n + 182, e - 140 + i * 30], Math.PI + (hash(i, 4) - 0.5) * 0.12);
 }
 // One empty aircraft standing on the ground, its nose towards psi
 function park(type, livery, at, psi) {
@@ -1373,6 +1392,10 @@ addEventListener('keydown', e => {
   if ((m === 'fly' && !paused) || m === 'film') return;
   const at = document.activeElement;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
+  if (m === 'shop') {
+    if (e.code === 'Escape') leaveShop(menu);
+    return;
+  }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
   if (e.code === 'Escape' && m === 'card') {
     document.querySelector('.card:not([hidden]) :is(.home, #oback)')?.click();
@@ -1423,6 +1446,10 @@ function drawMenu() {
   office.stop();
   office.drawStart();
   pages?.words();
+  set(
+    $('say-paint'),
+    `${document.querySelector('#mine input:checked')?.nextElementSibling.textContent || ''}, ${locker.livery(opt.mine) ? 'your colours' : 'as issued'}`,
+  );
 }
 const TAG = {
   documented: 'Documented: this happened',
@@ -1717,7 +1744,14 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
     shown = new Ceremony(
       { scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park },
-      { at, award: a, theirs, before, mine: { type: rideNow(C), livery: theirs ? 'me_' + opt.mark : '' }, lead: theirs ? 'baron' : '' },
+      {
+        at,
+        award: a,
+        theirs,
+        before,
+        mine: { type: rideNow(C), livery: locker.livery(C.type) || (theirs ? 'me_' + opt.mark : '') },
+        lead: theirs ? 'baron' : '',
+      },
     );
     shown.settled = 0;
     shown.step(0);
@@ -1748,6 +1782,77 @@ $('honours').onclick = () => {
   const C = camp();
   honour([...C.steps, ...C.medals], menu, { trial: true });
 };
+// ---------- the paint shop ----------
+let shop = null;
+const leaveShop = then => {
+  shop?.close();
+  shop = null;
+  sky.drift.set(0, 0);
+  scrape();
+  then();
+};
+function openShop(type = opt.mine) {
+  const field = /^(Albatros|Fokker)/.test(TYPES[type].name) ? FIELDS.brayelle : FIELDS.filescamp,
+    at = [field[0] + 172, field[1] - 70];
+  paused = false;
+  mode = 'shop';
+  for (const c of document.querySelectorAll('.card')) c.hidden = true;
+  $('film').hidden = true;
+  if (sound.ctx) sound.tick(me, true);
+  clear();
+  run = { b: new Battle(), me };
+  land.focus(at[0], at[1]);
+  sky.weather({ hour: 'morning', cover: 0.34, haze: 1.1 });
+  // The sky over Filescamp, wherever the shop is, and it stands still: no cloud comes between the sun and the paint
+  sky.drift.set(FIELDS.filescamp[1] - field[1], field[0] - FIELDS.filescamp[0]);
+  document.body.dataset.mode = 'shop';
+  const names = [...document.querySelectorAll('#mine input')].map(i => [i.value, i.nextElementSibling.textContent]);
+  shop = new PaintShop(
+    {
+      cam,
+      sun,
+      sunDir,
+      ground,
+      view: $('view'),
+      locker,
+      names,
+      spec: k => specs[k],
+      /* turned so that the morning sun falls on the side you see first, with the sheds behind */ shape: (k, livery) => {
+        const p = park(k, livery, at, 1.85);
+        for (const o of p.look3d.crew || []) o.visible = false;
+        return p;
+      },
+      away: p => {
+        p.look3d.used = false;
+        p.look3d.group.visible = false;
+        scrape();
+      },
+      leave: () => leaveShop(menu),
+      fly: k => {
+        opt.mine = k;
+        store.set(opt);
+        for (const i of document.querySelectorAll('#mine input')) i.checked = i.value === k;
+        leaveShop(() => $('free').click());
+      },
+    },
+    $('shop'),
+    type,
+  );
+  shop.step(1);
+  sky.warm();
+  sky.fresh = 1;
+  last = performance.now();
+  $('shoptype').focus({ preventScroll: true });
+}
+function shopFrame(dt) {
+  shop.step(dt);
+  stream.update(-cam.position.z, cam.position.x, cam.position.y);
+  land.refit(stream.stats.made, 4);
+  fx.glow = 0;
+  effects(dt);
+  sky.render();
+}
+$('paint').onclick = () => locker.ready.then(() => openShop());
 function awardFrame(dt) {
   if (!shown) return;
   const S = shown,
@@ -2334,6 +2439,7 @@ function frame(now) {
   last = now;
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
+  if (mode === 'shop') return shop && shopFrame(dt);
   if (paused || document.body.dataset.mode === 'card') return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate : 0) : dt;
@@ -2735,6 +2841,12 @@ async function look({
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
 window.atl = {
+  openShop,
+  shopFrame,
+  get shop() {
+    return shop;
+  },
+  locker,
   look,
   desk,
   built: plan => go('quick', () => new Fight(plan)),
