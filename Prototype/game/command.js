@@ -23,11 +23,11 @@ export const HEIGHTS = { low: ['Low', 'They notice you late, but whoever is abov
 export const ORDERS = { close: ['Stay with me', 'Nobody leaves the formation until the enemy is on top of you.'], usual: ['Use your heads', 'They pick their own fights near you.'], free: ['Attack at will', 'They go for anything they can see. More claims, more empty chairs.'] };
 export const SECOND = { rest: ['Rest them', 'Nobody goes, and everyone who stays down recovers.'], escort: ['Look after the camera machines', 'Dull, dangerous, and what everything else is for.'], patrol: ['Offensive patrol', 'Looking for a fight. Victories, and losses.'] };
 // What Wing wants from the second flight today: the same answer every time you look
-export const wanted = (s, war) => ['escort', 'patrol', 'escort'][(s.day + war.id.length) % 3];
+export const wanted = (s, war) => ['escort', 'patrol', 'escort'][(s.day + (s.sorties || 0) + war.id.length) % 3];
 
 // A sensible plan to start from: the men who were really there if they are fit, then the freshest
 export function plan(s, war) {
-  const d = war.missions[s.day], all = pool(s, war), seats = Math.min(SEATS, Math.max(2, d.flight.filter(m => m !== 'Richthofen').length)), rank = m => (m.worn ? 10 : d.flight.includes(m.name) ? -10 : 0) + m.tired * .12 - m.skill, men = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, seats).map(m => m.name);
+  const d = s.sortie || war.missions[s.day], all = pool(s, war), seats = Math.min(SEATS, Math.max(2, d.flight.filter(m => m !== 'Richthofen').length)), rank = m => (m.worn ? 10 : d.flight.includes(m.name) ? -10 : 0) + m.tired * .12 - m.skill, men = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, seats).map(m => m.name);
   const left = all.filter(m => !men.includes(m.name) && !m.worn), two = s.rank >= COMMAND && left.length >= 3 ? wanted(s, war) : 'rest';
   return { seats, men, height: 'as', orders: 'usual', second: two, away: two === 'rest' ? [] : left.sort((a, b) => b.skill - a.skill).slice(0, 4).map(m => m.name) };
 }
@@ -36,7 +36,7 @@ export function refill(s, war, p) { const left = pool(s, war).filter(m => !p.men
 
 // The second flight's job, over a quieter piece of the line. Rule-made: it is tagged that way and never shown as history
 export function errand(war, day, kind) {
-  const d = war.missions[day], part = war.parts[partOf(war, day)], n = clamp(d.points[0][0] > 0 ? d.points[0][0] - 6000 : d.points[0][0] + 6000, -12000, 12000), theirs = war.side === 'A', deep = theirs ? 1300 : 1500, [a, b] = part.enemy;
+  day = Math.min(day, war.missions.length - 1); const d = war.missions[day], part = war.parts[partOf(war, day)], n = clamp(d.points[0][0] > 0 ? d.points[0][0] - 6000 : d.points[0][0] + 6000, -12000, 12000), theirs = war.side === 'A', deep = theirs ? 1300 : 1500, [a, b] = part.enemy;
   return { id: 'errand', tag: 'generated', job: kind === 'escort' ? 'escort' : 'patrol', ride: d.ride, wind: d.wind, form: !theirs, points: kind === 'escort' ? [[n, deep - 400], [n - 1400, deep - 400]] : [[n, deep]], wards: kind === 'escort' ? 2 : 0, foes: (kind === 'escort' ? [[a, .46], [b, .4], [a, .36]] : theirs ? [[a, .5], [b, .46], [a, .42], [b, .38]] : [[a, .36], [b, .32], [a, .28]]).map(([t, k]) => [t, '', k]), foeAt: theirs ? [n + 200, deep + 1700] : [n + 200, deep - 2200] };
 }
 // Flies a whole mission without a picture, with one of our own men where you would sit. A generator: take a slice at a time, so the screen never stops for it.
@@ -70,16 +70,18 @@ function dive(m, p, g, dt, fl) {
 }
 
 // What the day did to everyone's nerves. Call it after settle(). mine: the men who flew with you; away: the second flight
-export function tally(s, war, mine, lost, away = []) {
+export function tally(s, war, mine, lost, away = [], made = false) {
   const out = new Set([...mine, ...away]); for (const m of pool(s, war).map(q => q.name)) { const q = memo(s, m); if (out.has(m)) { q.tired++; q.flown++; } else q.tired = Math.max(0, q.tired - 2); }
-  bury(s, war, lost);
+  if (made) for (const m of lost) hurt(s, m); else bury(s, war, lost);
 }
+// On a day the game made up, a real man is hurt and has to rest. Only the men without a name can die
+export const hurt = (s, m) => { if (/^New pilot/.test(m)) { s.lost[m] = 'patrol'; s.extra = (s.extra || []).filter(q => q !== m); } else memo(s, m).tired = WORN + 3; };
 const bury = (s, war, lost) => { for (const m of lost) s.lost[m] ||= war.missions[Math.max(0, s.day - 1)].id; s.extra = (s.extra || []).filter(m => !s.lost[m]); };
 // The second flight is home, or was never sent (two is null). Returns what to tell the player
-export function report(s, war, kind, asked, two) {
+export function report(s, war, kind, asked, two, made = false) {
   if (!two) { if (asked && kind === 'rest') { s.rep--; return `The second flight stayed in bed. ${hq(war)} had asked for it.`; } return ''; }
-  for (const m of two.all) { const q = memo(s, m); q.kills = (q.kills || 0) + 1; s.unit = (s.unit || 0) + 1; } bury(s, war, two.lost); s.rep += (kind === asked ? 1 : 0) + (two.ok ? 1 : 0) - Math.ceil(two.lost.length / 2);
-  return `${two.leader}'s flight ${two.ok ? 'did its job' : 'did not do its job'}. ${two.all.length ? `${two.all.length} brought down.` : 'Nothing brought down.'} ${two.lost.length ? `Not back: ${two.lost.join(', ')}.` : 'Everyone is back.'}`;
+  for (const m of two.all) { const q = memo(s, m); q.kills = (q.kills || 0) + 1; s.unit = (s.unit || 0) + 1; } if (made) for (const m of two.lost) hurt(s, m); else bury(s, war, two.lost); s.rep += (kind === asked ? 1 : 0) + (two.ok ? 1 : 0) - Math.ceil(two.lost.length / 2);
+  return `${two.leader}'s flight ${two.ok ? 'did its job' : 'did not do its job'}. ${two.all.length ? `${two.all.length} brought down.` : 'Nothing brought down.'} ${two.lost.length ? `${made ? 'Shot down' : 'Not back'}: ${two.lost.join(', ')}.` : 'Everyone is back.'}`;
 }
 // What those above think of you, in words
 export const hq = war => war.hq || (war.side === 'A' ? 'Wing' : 'Headquarters');
