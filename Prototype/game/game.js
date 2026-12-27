@@ -1352,7 +1352,7 @@ function drawMenu() {
   set(
     $('campsay'),
     on
-      ? `${C.ranks[war.rank]}${war.name === 'You' ? '' : ' ' + war.name}, ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}.`
+      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}.`
       : C.about,
   );
   office.stop();
@@ -1485,7 +1485,7 @@ function debrief(r) {
   Object.assign(press, { on: !!edition(camp().missions, war.day, camp().side), day: war.day, result: r, shot: null });
   if (press.on && !r.absent)
     try {
-      press.shot = photograph();
+      press.shot = photograph(r.claims);
     } catch (e) {
       console.warn('No photograph:', e.message);
     }
@@ -1821,9 +1821,11 @@ pages = setupMenu({
 });
 // ---------- the newspaper ----------
 // A moment of the flight that just ended, seen from beside it: the one you shot down if there was one, or you
-function photograph() {
+function photograph(claims = []) {
   if (!tape || tape.length < 6) return null;
-  const hit = tape.events.find(e => e.kind === 'down' && tape.planes[e.by] === tape.me && e.a >= 0 && tape.planes[e.a] !== tape.me),
+  const falls = tape.events.filter(e => e.kind === 'down' && tape.planes[e.by] === tape.me && e.a >= 0 && tape.planes[e.a] !== tape.me),
+    sure = e => claims.some(c => c.ok && c.what === TYPES[tape.planes[e.a].type].name),
+    hit = falls.find(sure) || falls[0],
     keep = [view, seatView],
     t = hit ? Math.max(3, hit.t + 0.8) : tape.length * 0.45;
   start('film', () => new Replay(tape));
@@ -1852,7 +1854,9 @@ function photograph() {
   sun.position.copy(p).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
   sky.render();
-  const caption = hit ? `${TYPES[a.type].name}, brought down on your flight.` : `Your ${TYPES[a.type].name} on this flight.`,
+  const caption = hit
+      ? `${TYPES[a.type].name}, ${sure(hit) ? 'brought down on your flight' : 'claimed on your flight, but not confirmed'}.`
+      : `Your ${TYPES[a.type].name} on this flight.`,
     photo = halftone(renderer.domElement);
   [view, seatView] = keep;
   return { photo, caption };

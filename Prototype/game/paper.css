@@ -57,7 +57,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0}dd{margin:0
 .karrows{display:grid;grid-template-columns:repeat(3,var(--k));gap:5px;margin-left:calc(var(--k)*1.2);margin-top:calc(var(--k)*-.86)}.karrows .key:first-child{grid-column:2}.karrows .key:nth-child(2){grid-column:1}
 .kbd .fly{background:#a3211b;color:#fff6e4}.kbd .gun{background:#241f1a;color:#fff6e4}.kbd .engine{background:#27508f;color:#fff6e4}.kbd .look{background:#e3b54a;color:#241f1a}.kbd .other{background:#fffaea;color:#241f1a}
 .key.down{outline:4px solid #fff;box-shadow:0 0 0 7px var(--print);z-index:1}.klegend{display:flex;gap:8px;flex-wrap:wrap}.klegend span{font:600 15px/1 Barlow,sans-serif;padding:7px 12px;border:1.5px solid var(--print);border-radius:4px}
-#keylist dl{grid-template-columns:auto 1fr;gap:3px 22px}#keylist dl.two{grid-template-columns:auto 1fr auto 1fr}#keylist dt{white-space:nowrap}
+/* the whole page has to fit without scrolling: the picture, the list and both notes */
+@media(min-width:901px){#sheet section[data-page=controls]{gap:12px}#board .kbd{--k:clamp(26px,7.7cqw,64px);gap:10px}#keylist dl{font-size:16px;line-height:1.28}#sheet [data-page=controls] .note{font-size:15px;line-height:1.3}}
+#keylist dl{grid-template-columns:auto 1fr;gap:2px 20px}#keylist dl.two{grid-template-columns:auto 1fr auto 1fr}#keylist dt{white-space:nowrap}
 
 /* pages that come up over the picture */
 [data-mode=card] #view{filter:brightness(.42) saturate(.6)}

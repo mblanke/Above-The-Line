@@ -13,7 +13,7 @@ export const KEYS = [
   { keys: ['KeyJ'], group: 'gun', word: 'clear jam', does: 'Clear a gun jam' },
   { keys: ['KeyR'], group: 'engine', word: 'more', does: 'More throttle' },
   { keys: ['KeyF'], group: 'engine', word: 'less', does: 'Less throttle' },
-  { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle straight to 10, 20, 30 % and so on. 0 is full' },
+  { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle straight to 10 %, up to full on 0' },
   { keys: ['KeyT'], group: 'look', word: 'the enemy', does: 'Hold to keep your eyes on the enemy' },
   { keys: ['KeyZ'], group: 'look', word: 'look left', does: 'Look left' },
   { keys: ['KeyX'], group: 'look', word: 'look right', does: 'Look right' },
