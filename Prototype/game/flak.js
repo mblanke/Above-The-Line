@@ -28,7 +28,7 @@ export class Flak {
     const b = this.b, r = b.rand; for (const q of [...b.balloons, ...(b.kites || [])]) {
       if (q.out && q.burning > 6) continue; q.guard = (q.guard ?? r() * 2) - dt; if (q.guard > 0) continue; q.guard = .4; const p = b.planes.find(p => p.side !== q.side && !p.out && p.alt < 1500 && Math.hypot(p.pos[0] - q.home[0], p.pos[1] - q.home[1]) < 1000); if (!p) continue;
       const from = [q.home[0] + (r() - .5) * 320, q.home[1] + (r() - .5) * 320]; from.push(-ground(...from) - 2);
-      if (q.side === 'C' && r() < .5) { q.guard = 4 + r() * 4; this.string(from, p, .09); } else { q.guard = 1.4 + r() * 2; this.rounds(from, p, 9, .07); }
+      if (q.side === 'C' && r() < .5) { q.guard = 4 + r() * 4; this.string(from, p, .12); } else { q.guard = 2 + r() * 3; this.rounds(from, p, 9, .11); }
     }
     for (const s of this.queue) if (this.t >= s.t) { s.gone = true; if (s.ball) { this.balls.push({ p: [...s.from], v: s.v, life: 5, to: s.to }); b.events.push({ kind: 'onions', at: s.from, v: s.v }); } else { const d = s.to.pos.map((k, i) => k + s.to.v[i] * s.T - s.from[i]), L = Math.hypot(...d) || 1; b.guns.shoot([...s.from], d.map((k, i) => (k / L + s.err[i]) * 745), this.nests[s.side], s.n % 2 === 0); if (s.n % 4 === 0) b.events.push({ kind: 'mg', at: s.from }); } } this.queue = this.queue.filter(s => !s.gone);
     for (const o of this.balls) { const from = o.p; o.life -= dt; o.v[2] += 9.8 * dt; o.p = o.p.map((k, i) => k + o.v[i] * dt); const a = o.to; if (a.crashed) continue; const m = from.map((k, i) => (k + o.p[i]) / 2); if (Math.min(dist(o.p, a.pos), dist(m, a.pos)) < 3.5) { o.life = 0; a.hp.spar = Math.max(0, a.hp.spar - .12); if (r() < .1 && !a.fire) { a.fire = .01; a.cause ||= 'Set alight by flaming onions'; } b.events.push({ kind: 'hit', a, p: [...a.pos], body: true }); } } this.balls = this.balls.filter(o => o.life > 0);
@@ -37,7 +37,7 @@ export class Flak {
   rounds(from, p, n, wide) { const r = this.b.rand, T = dist(from, p.pos) / 640, side = p.side === 'A' ? 'C' : 'A'; for (let i = 0; i < n; i++) this.queue.push({ t: this.t + i * .12, from, to: p, T, side, n: i, err: [0, 0, 0].map(() => (r() - .5) * 2 * wide) }); }
   // Fly low over the enemy's trenches and the machine guns open up
   trenches(dt) {
-    if ((this.rattle -= dt) > 0) return; const b = this.b, r = b.rand; this.rattle = .5 + r() * .9; const p = b.planes.filter(p => !p.out && !p.rolling && west(p.pos) !== (p.side === 'A') && Math.abs(p.pos[1] - front(p.pos[0])) < 2600 && p.alt - ground(p.pos[0], p.pos[1]) < 380); if (!p.length) return;
-    const q = p[r() * p.length | 0], s = q.side === 'A' ? 1 : -1, n = q.pos[0] + (r() - .5) * 600, lines = [95, 200, 350, 620, 1150], e = front(n) + s * lines.reduce((a, k) => Math.abs(front(n) + s * k - q.pos[1]) < Math.abs(front(n) + s * a - q.pos[1]) ? k : a); const from = [n, e, -ground(n, e) - 1.5]; if (dist(from, q.pos) < 750) this.rounds(from, q, 6 + (r() * 6 | 0), .055);
+    if ((this.rattle -= dt) > 0) return; const b = this.b, r = b.rand; this.rattle = .8 + r() * 1.6; const p = b.planes.filter(p => !p.out && !p.rolling && west(p.pos) !== (p.side === 'A') && Math.abs(p.pos[1] - front(p.pos[0])) < 1800 && p.alt - ground(p.pos[0], p.pos[1]) < 380); if (!p.length) return;
+    const q = p[r() * p.length | 0], s = q.side === 'A' ? 1 : -1, n = q.pos[0] + (r() - .5) * 600, lines = [95, 200, 350, 620, 1150], e = front(n) + s * lines.reduce((a, k) => Math.abs(front(n) + s * k - q.pos[1]) < Math.abs(front(n) + s * a - q.pos[1]) ? k : a); const from = [n, e, -ground(n, e) - 1.5]; if (dist(from, q.pos) < 750) this.rounds(from, q, 6 + (r() * 6 | 0), .1);
   }
 }
