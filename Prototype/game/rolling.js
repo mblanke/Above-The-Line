@@ -4,6 +4,7 @@
 // and turns the wheels: `joint` holds how. Sizes are of the usual types and are estimates unless docs/ground-life.md says otherwise.
 import * as THREE from 'three';
 import { hash } from './country.js';
+import { PICTURES } from './soil.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), paint = new THREE.Color();
 class Forge {
@@ -127,10 +128,21 @@ export const shape = (kind, side, fine) => { const f = new Forge(fine > 1); if (
 // Ten metres of double track: stone, sleepers and rails, with a bank under it for uneven ground. Middle at 0, rails' top at 0
 export function track() {
   const f = new Forge(true), stone = 0x77706a; const lay = (X, Y, color) => { const g = new THREE.BufferGeometry(), P = []; for (let i = 0; i < X.length - 1; i++) { const a = [X[i], Y[i]], b = [X[i + 1], Y[i + 1]]; P.push(a[0], a[1], 5.05, b[0], b[1], 5.05, b[0], b[1], -5.05, a[0], a[1], 5.05, b[0], b[1], -5.05, a[0], a[1], -5.05); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); f.put(g, color); };
-  lay([-3.9, -3.5, 3.5, 3.9], [-.62, -.24, -.24, -.62], stone); lay([-14, -4.7, 4.7, 14], [-7, -.6, -.6, -7], 0x474531);
-  for (const c of [-1.8, 1.8]) { for (let i = 0; i < 15; i++) f.box(2.6, .14, .26, hash(i, c) < .5 ? 0x4a3e32 : 0x574a3c, [c + (hash(i, c + 3) - .5) * .08, -.2, -4.66 + i * .667]); for (const s of [-.75, .75]) { f.box(.07, .15, 10.06, 0x5b4a3e, [c + s, -.08, 0]); f.box(.045, .012, 10.06, 0xb8b6b0, [c + s, 0, 0]); } } return f.done();
+  lay([-3.9, -3.5, 3.5, 3.9], [-.62, -.24, -.24, -.62], stone); const from = f.P.length / 3; lay([-15, -11.5, -8, -6.2, -5.2, -4.4, 4.4, 5.2, 6.2, 8, 11.5, 15], [-7.2, -4.9, -2.45, -1.35, -.83, -.6, -.6, -.83, -1.35, -2.45, -4.9, -7.2], 0x55592f); const to = f.P.length / 3;
+  for (const c of [-1.8, 1.8]) { for (let i = 0; i < 15; i++) f.box(2.6, .14, .26, hash(i, c) < .5 ? 0x4a3e32 : 0x574a3c, [c + (hash(i, c + 3) - .5) * .08, -.2, -4.66 + i * .667]); for (const s of [-.75, .75]) { f.box(.07, .15, 10.06, 0x5b4a3e, [c + s, -.08, 0]); f.box(.045, .012, 10.06, 0xb8b6b0, [c + s, 0, 0]); } } const g = f.done(), kind = new Float32Array(f.P.length / 3); for (let i = 0; i < to; i++) kind[i] = i < from ? 2 : 1; g.setAttribute('kind', new THREE.BufferAttribute(kind, 1)); return g;
+}
+// The bank wears the grass and earth of soil.js, the bed its broken stone: both by their place on the map, so no two lengths look alike
+function banked(m) {
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, PICTURES);
+    s.vertexShader = 'attribute float kind; varying float vKind, vDown; varying vec3 vOnMap;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vKind = kind; vDown = position.y; { vec4 w = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w = instanceMatrix * w;\n#endif\n vOnMap = (modelMatrix * w).xyz; }');
+    s.fragmentShader = 'precision highp sampler2DArray; uniform highp sampler2DArray skin, grain; varying float vKind, vDown; varying vec3 vOnMap;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 lump = vec2(0.); if (vKind > .5) { vec2 p = vOnMap.xz + vOnMap.y * .5; vec3 wide = texture(grain, vec3(p / 23., 6.)).rgb, near;
+        if (vKind > 1.5) { near = texture(grain, vec3(p / 1.3, 5.)).rgb; lump = texture(skin, vec3(p / 1.3, 5.)).rg * 2. - 1.; diffuseColor.rgb *= max(1. + (near * 2. - 1.) * 1.3 + (wide * 2. - 1.) * .5, .2); }
+        else { float bare = smoothstep(.54, .68, wide.g * .6 + texture(grain, vec3(p.yx / 7.1, 8.)).g * .4 + smoothstep(-1.6, -.5, vDown) * .1), layer = bare > .5 ? 4. : 0.; near = texture(grain, vec3(p / 3.1, layer)).rgb; lump = texture(skin, vec3(p / 3.1, layer)).rg * 2. - 1.; diffuseColor.rgb = mix(vec3(.098, .1, .045), vec3(.17, .13, .085), bare) * max(1. + (near * 2. - 1.) * 1.1 + (wide * 2. - 1.) * .9, .2); } }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vKind > .5) normal = normalize(normal + (viewMatrix * vec4(lump.x, 0., -lump.y, 0.)).xyz * .8);'); };
+  m.customProgramCacheKey = () => 'railway bank'; return m;
 }
 const MOVE = /* glsl */`attribute vec4 joint; attribute vec3 gone; vec3 moved(vec3 p, out float a) { a = 0.; if (joint.x == 0.) return p; a = joint.x < 0. ? gone.x / joint.x : joint.x * sin(gone.x * 4.1 + joint.w); float s = sin(a), c = cos(a); vec2 q = p.yz - joint.yz; return vec3(p.x, joint.yz + vec2(c * q.x - s * q.y, s * q.x + c * q.y)); }\n`;
 export function rollingMaterial(still = false) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }); if (still) return m; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('void main() {', MOVE + 'void main() {').replace('#include <beginnormal_vertex>', 'float swung; vec3 there = moved(position, swung); if (gone.z > 0.) { float k = floor(joint.w / 62.83185 + .01) + fract(gone.y * 91.7) * 7.; there.xy += (fract(sin(k * vec2(12.9, 78.2)) * 437.5) - .5) * vec2(5., 7.) * vec2(1., max(0., gone.z - .5) * 2.) * gone.z; } vec3 objectNormal = normal; { float s = sin(swung), c = cos(swung); objectNormal.yz = vec2(c * normal.y - s * normal.z, s * normal.y + c * normal.z); }').replace('#include <begin_vertex>', 'vec3 transformed = there;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= gone.y;'); }; m.customProgramCacheKey = () => 'rolling'; return m;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }); if (still) return banked(m); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('void main() {', MOVE + 'void main() {').replace('#include <beginnormal_vertex>', 'float swung; vec3 there = moved(position, swung); if (gone.z > 0.) { float k = floor(joint.w / 62.83185 + .01) + fract(gone.y * 91.7) * 7.; there.xy += (fract(sin(k * vec2(12.9, 78.2)) * 437.5) - .5) * vec2(5., 7.) * vec2(1., max(0., gone.z - .5) * 2.) * gone.z; } vec3 objectNormal = normal; { float s = sin(swung), c = cos(swung); objectNormal.yz = vec2(c * normal.y - s * normal.z, s * normal.y + c * normal.z); }').replace('#include <begin_vertex>', 'vec3 transformed = there;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= gone.y;'); }; m.customProgramCacheKey = () => 'rolling'; return m;
 }

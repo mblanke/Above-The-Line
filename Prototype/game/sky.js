@@ -1,7 +1,7 @@
 // The air: a sky that belongs to the sun's position, haze that thickens near the ground, solid clouds you can fly into,
 // the shadows they and the houses throw, and the last steps from light to picture (glow, film curve, colour).
 import * as THREE from 'three';
-import { conditions } from './weather.js';
+import { conditions, overhead } from './weather.js';
 import { NightSky, aloft } from './night.js';
 
 // Every surface asks the same question of the air, so land, sky and cloud meet without a seam.
@@ -128,9 +128,10 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     if (z >= 1.) { vec2 q = 1. / vec2(textureSize(depth, 0)); vec4 k = vec4(texture2D(depth, u + vec2(q.x, 0.)).r, texture2D(depth, u - vec2(q.x, 0.)).r, texture2D(depth, u + vec2(0., q.y)).r, texture2D(depth, u - vec2(0., q.y)).r); float lone = max(max(k.x, k.y), max(k.z, k.w)); if (lone < 1.) z = lone; }        // sky through a hairline in the ground
     if (z < 1.) { vec3 m = vec3(0.); float top = 0., g = dot(c, vec3(.3, .6, .1)); for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.)) / vec2(textureSize(light, 0))).rgb; m += k; top = max(top, k.r + k.g + k.b > -1. ? dot(k, vec3(.3, .6, .1)) : 1e5); } if (g > top * 1.2 && g < 1.5 && top < 1e4) c = m / 4.; }        // a lone pale dot; tracers are far brighter and stay
     vec3 s = sunAt(wx); bool sky = z >= 1.; float smoke = clamp(1. - texture2D(light, u).a, 0., 1.); vec3 r = rayAt(u, sky ? .5 : z); float L = sky ? 1e6 : length(r);
+    // left: what remains in shade is the light of the sky, and a low sun gives level ground little more than that
     if (!sky) { vec3 p = eye + r; float lit = mix(shade(p, s), 1., wx.r * .8);
       if (tallOn > .5 && L > 13. && L < 1500.) { vec4 q = tallAt * vec4(p, 1.); vec3 k = q.xyz / q.w; vec2 rim = min(k.xy, 1. - k.xy); float in1 = smoothstep(0., .06, min(rim.x, rim.y)); if (in1 > 0. && k.z < 1.) { float a = 0., T = float(textureSize(tall, 0).x); for (int i = 0; i < 5; i++) { vec2 o = i < 1 ? vec2(0.) : vec2(i & 1, (i >> 1) & 1) * 2. - 1.; vec2 g = k.xy * T + o * .9 - .5, f = fract(g); g = (floor(g) + .5) / T; float e = 1. / T, b = k.z - .0001; vec4 w = vec4(step(b, unpackRGBAToDepth(texture2D(tall, g))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(e, 0.)))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(0., e)))), step(b, unpackRGBAToDepth(texture2D(tall, g + e)))); a += mix(mix(w.x, w.y, f.x), mix(w.z, w.w, f.x), f.y); } lit *= mix(1., mix(.08, 1., a / 5.), in1 * smoothstep(13., 22., L)); } }
-      float seen = nooks > .5 && L < 1100. ? open(r, L) : 1.; if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k), body = max(c - h, 0.); c = mix(h + body * mix(vec3(.19, .255, .39), vec3(1.), lit) * seen, c, smoke); } }
+      float seen = nooks > .5 && L < 1100. ? open(r, L) : 1.; if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k), body = max(c - h, 0.); float left = clamp(1.5 / (1.5 + 4.6 * max(s.y, 0.)), .27, .58); c = mix(h + body * mix(vec3(.75, 1., 1.5) * left, vec3(1.), lit) * seen, c, smoke); } }
     if (L >= 400.) { vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; c = mix(c * k.a + k.rgb, c, smoke); if (sky && thick >= 1.) { vec3 d = normalize(r); c = mix(hazeAt(vec3(d.x, d.y * .4, d.z), wx), c, exp(-min(mistAt(d * 30000., eye.y, thick), 60.))); } }        // smoke leaves no depth, only its cover in alpha: keep the clouds behind it
     else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w * mix(.45, 1., smoothstep(20., 130., L))); vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; vec3 grey = mix((mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)), k.rgb / max(1. - k.a, .05), smoothstep(.95, .5, k.a)); c = c * T + grey * (1. - T); }
     if (thick >= 1.) c = max(vec3(0.), fogTop(c, sky ? normalize(r) * 60000. : r, sky ? 60000. : L, s));
@@ -305,6 +306,7 @@ export class Sky {
   }
   // What conditions() in weather.js makes of { hour, weather, cover, haze, grey, moon ... }
   weather(d = {}) {
+    overhead(0, 0, 0, [0, 0]); // the first call builds its tables, about 80 ms: here, while things load, and not in flight
     const W = (this.W = conditions(d)),
       n = W.night,
       grey = W.grey,
@@ -479,10 +481,29 @@ export class Sky {
       ((Math.max(0, this.night - 0.85) / 0.15) * (1 - W.moonlight) ** 3 * (1 - grey) * 0.016) / (1 + (W.haze - 1) * (1 - k));
     this.heaven.veil(grey, 1 + (W.haze - 1) * (1 - k));
   }
+  // An eye close to the ground in the shadow of a cloud gets used to the shade within a second or two; from high up the sunlit land all round rules
+  adapt() {
+    const W = this.W,
+      now = performance.now(),
+      { x, y, z } = this.cam.position,
+      s = this.sunDir,
+      up = (W?.foot || 0) + 150 - y;
+    this.used = 1;
+    if (!W || this.night > 0 || W.cover > 1) return;
+    const low = Math.max(0, Math.min(1, (420 - y) / 250)),
+      reach = up / Math.max(s.y, 0.05),
+      dark =
+        low && up > 0 ? overhead(-(z + s.z * reach), x + s.x * reach, W.cover, [this.drift.x, this.drift.y]) * low * (1 - this.wx.r) : 0,
+      jump = !this.shade || Math.hypot(x - this.shade.x, z - this.shade.z) > 400,
+      k = jump ? 1 : 1 - Math.exp(-(now - this.shade.now) / 900);
+    this.shade = { x, z, now, dark: (jump ? 0 : this.shade.dark) * (1 - k) + dark * k };
+    this.used = 1 + this.shade.dark * 1.1;
+  }
   render() {
     const { renderer: R, cam } = this,
       U = this.mix.uniforms;
     this.climb();
+    this.adapt();
     this.size();
     this.count++;
     cam.updateMatrixWorld();
@@ -593,7 +614,7 @@ export class Sky {
     const F = this.film.uniforms;
     F.light.value = this.B.texture;
     F.glow.value = g.texture;
-    F.bright.value = this.bright * this.open;
+    F.bright.value = this.bright * this.open * this.used;
     F.aspect.value = this.w / this.h;
     F.tick.value = this.count % 60;
     this.draw(this.film, null);

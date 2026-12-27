@@ -70,10 +70,12 @@ function sheets() {
 }
 const read = (m, x, y) => { x = x * N - .5; y = y * N - .5; const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, w = k => ((k % N) + N) % N, q = (p, r) => m[w(r) * N + w(p)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
 
+// How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
+export function overhead(n, e, cover, drift) { const [a, b] = sheets(), x = e + drift[0], z = -n + drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * cover), k = clamp(q / .16, 0, 1), s = clamp((cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
+
 export class Weather {
   constructor(def = {}) { this.now = conditions(def); this.drift = [0, 0]; this.t = 0; this.seen = new Map(); this.bolt = null; this.next = 6; }
-  // How thick the cloud is overhead at a place, 0 to 1. Must match amount() in sky.js
-  amount(n, e) { const [a, b] = sheets(), x = e + this.drift[0], z = -n + this.drift[1], q = read(a, x / 21000, z / 21000) * .55 + read(b, x / 7300, z / 7300) * .45 - (.68 - .36 * this.now.cover), k = clamp(q / .16, 0, 1), s = clamp((this.now.cover - 1.05) / .1, 0, 1); return Math.max(k * k * (3 - 2 * k), s * s * (3 - 2 * s) * .75); }
+  amount(n, e) { return overhead(n, e, this.now.cover, this.drift); }
   // How deep in cloud a point is, 0 in the clear
   cloud(p) { const W = this.now, h = (-p[2] - W.foot) / (W.top - W.foot); if (h <= 0 || h >= 1) return 0; const c = this.amount(p[0], p[1]), top = c * .8; return h < top ? c * clamp(h / .06, 0, 1) * clamp((top - h) / .15, 0, 1) : 0; }
   // The air between two points: 1 is clear, 0 is a wall of cloud or fog
