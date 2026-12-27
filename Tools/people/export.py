@@ -58,7 +58,7 @@ BRITISH = {
     "red": ("#77664a", 0.9, 0, 1),
 }
 PAINT = {"german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}, **FRENCH}
-WANT = {0: 90000, 1: 15000, 2: 1900}  # triangles, by distance
+WANT = {0: 90000, 1: 15000, 2: 3000}  # triangles, by distance
 
 
 def rgb(h: str) -> np.ndarray:
@@ -210,6 +210,9 @@ def share(src: list[dict], want: int, lod: int) -> list[dict]:
     have = np.array([len(q["t"]) for q in src])
     # small pieces keep more for their size; hands most of all
     need = area ** (0.55 if lod == 0 else 0.7 if lod == 1 else 0.85) * np.array([{"skin": 2.4, "face": 1.6, "black": 3, "silver": 3, "red": 3, "brass": 1.6, "button": 1.6}.get(q["m"], 1) for q in src])
+    if lod == 2:
+        need[[q["m"] == "face" for q in src]] *= 2.5
+        need[[q.get("hat", False) for q in src]] *= 7
     if lod == 0:  # buttons stay round: the camera comes within a hand's breadth
         need[[q["m"] == "button" for q in src]] *= 1e4
     give = np.zeros(len(src))
@@ -325,12 +328,31 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     im = np.stack([gaussian_filter(im[..., k], 6) for k in range(3)], -1)
     fc = im[face["uv"][:, 1].astype(int).clip(0, skin.SHEET - 1), face["uv"][:, 0].astype(int).clip(0, skin.SHEET - 1)]
     fo, _ = shade(fp, fn, tree, count=12)
-    far_head = {"m": "face", "p": fp, "t": ft, "n": fn, "c": fc, "l": np.concatenate([np.tile([0.62, 0, 0.2], (len(fp), 1)), fo[:, None]], 1), "w": face["w"], "hat": False}
+    # No sockets, no inside of the mouth: a corner lying in there would draw its dark across the whole cheek
+    out_ = fo > 0.3
+    d, k = cKDTree(fp[out_]).query(fp, k=60)
+    g = np.exp(-((d / 0.006) ** 2)) + 1e-9
+    fc = (fc[out_][k] * g[..., None]).sum(1) / g.sum(1, keepdims=True)
+    plain = np.median(fc[out_], 0)
+    fc = plain + (fc - plain) * 0.45
+    fn = (fn[out_][k] * g[..., None]).sum(1)
+    fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
+    crop = next(q for q in head["parts"] if q["m"] == "hair")
+    roots = crop["p"][:: crop["each"]]
+    thick = np.clip(cKDTree(roots).query_ball_point(fp, 0.006, return_length=True) / np.pi / 6**2 / 0.2, 0, 1)[:, None]
+    fc = fc * (1 - 0.85 * thick) + crop["c"].mean(0) * 0.85 * thick
+    ft = ft[out_[ft].any(1)]
+    far_look = lambda o: np.concatenate([np.tile([0.62, 0, 0.2], (len(o), 1)), np.maximum(o, 0.8)[:, None]], 1)
+    far_head = [{"m": "face", "p": fp, "t": ft, "n": fn, "c": fc, "l": far_look(fo), "w": face["w"], "hat": False}]
+    for q in head["parts"]:  # dull eyes, that fill the sockets
+        if q["m"] == "eyes":
+            ep, et = q["p"], tris(q["f"])
+            far_head.append({"m": "eyes", "p": ep, "t": et, "n": normals(ep, et), "c": np.tile([0.36, 0.27, 0.23], (len(ep), 1)), "l": far_look(np.ones(len(ep))), "w": q["w"], "hat": False})
     say = []
     for lod, want in WANT.items():
-        src = [q for q in full if len(q["t"])] + ([far_head] if lod == 2 else [])
+        src = [q for q in full if len(q["t"])] + (far_head if lod == 2 else [])
         if lod == 2:  # nothing smaller than a hand can be seen from there
-            src = [q for q in src if np.ptp(q["p"], axis=0).max() > 0.09 and q["m"] not in ("tie",)]
+            src = [q for q in src if np.ptp(q["p"], axis=0).max() > 0.09 and q["m"] not in ("tie",) or q["m"] == "eyes"]
         made = share(src, want, lod)
         say.append(pack(out / f"{name}_{lod}.bin", made))
     print(name, say, [round((out / f"{name}_{k}.bin").stat().st_size / 1e6, 2) for k in WANT], "MB")
