@@ -8,6 +8,7 @@ import { TYPES } from './sim.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, place } from './command.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
+import { Weather } from './weather.js';
 
 export const SOURCES = {
   scott: ['Scott, Sixty Squadron R.A.F. (1920)', 'https://www.gutenberg.org/files/47416/old/47416-h/47416-h.htm'],
@@ -359,6 +360,7 @@ export class Mission {
     this.timer = 0;
     this.late = def.late ? 1e9 : 0;
     if (def.archie) B.wild = def.archie;
+    B.weather = new Weather(def);
     const start =
         S === 'A'
           ? [n0 - 500, E(n0, def.from ?? -1900), 1250 + above]
@@ -419,6 +421,7 @@ export class Mission {
           type: have((def.ward || war.ward)[0]),
           side: S,
           pilot: (def.ward || war.ward)[1],
+          livery: def.wardLivery || '',
           job: 'ward',
           skill: 0.3,
           at: [p[0] + i * 160, E(p[0], p[1] - 500 * dir), 1050],
@@ -771,7 +774,7 @@ export const SIXTY = {
 };
 // What comes after this award, in one line
 export function onward(s, a, war) {
-  const L = /^(star|role)/.test(a.id) ? war.steps : war.medals,
+  const L = /^(star|role|galon)/.test(a.id) ? war.steps : war.medals,
     n = L.slice(L.findIndex(q => q.id === a.id) + 1).find(q => !s.medals.includes(q.name));
   return n ? `Next: ${n.name}, for ${n.goal}.` : '';
 }
@@ -827,7 +830,7 @@ export function settle(s, r, war = SIXTY) {
     s.rank = COMMAND;
     news.push(war.promoted[2]);
     won.push(war.steps[2]);
-  } else if (s.rank === COMMAND && !gone && war.side === A && (s.scold = (s.scold || 0) + 1) % 3 === 0) {
+  } else if (s.rank === COMMAND && !gone && war.id === 'sixty' && (s.scold = (s.scold || 0) + 1) % 3 === 0) {
     s.rep -= 2;
     news.push('Wing has written again: squadron commanders are not to cross the lines.');
   }

@@ -128,12 +128,13 @@ export function ruinMaterial() {
     s.uniforms.surfaces = { value: surfaces() };
     s.vertexShader = s.vertexShader.replace('void main() {', PUT + 'void main() {').replace('#include <beginnormal_vertex>', 'vec3 big = grown(); vec3 objectNormal = normal * big; vF = normal; vStuff = stuff;').replace('#include <begin_vertex>', 'vM = inMetres(big); vec3 transformed = vM / big; vU = position; vBig = big; vSeed = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .311);');
     s.fragmentShader = s.fragmentShader.replace('void main() {', SKIN + 'void main() {').replace('#include <color_fragment>', /* glsl */`
+      
 #ifdef USE_COLOR
-      vec3 tint = vColor.rgb;
+ vec3 tint = vColor.rgb;
 #else
-      vec3 tint = vec3(1.);   // a kind of ruin of which none stands here has no colours, and is still made ready
+ vec3 tint = vec3(1.);     // a kind of house that this stretch of country has none of
 #endif
-      float k = floor(vStuff + .5); vec3 an = abs(vF); vec2 uv = an.y > .75 ? vM.xz : an.x > an.z ? vM.zy : vM.xy; uv += vSeed * 7.; float away = length(vViewPosition);
+  float k = floor(vStuff + .5); vec3 an = abs(vF); vec2 uv = an.y > .75 ? vM.xz : an.x > an.z ? vM.zy : vM.xy; uv += vSeed * 7.; float away = length(vViewPosition);
       float big = nr(uv * .55 + vSeed * 31.) * .6 + nr(uv * 1.7) * .4, streak = nr(vec2(uv.x * 1.9, uv.y * .22 + vSeed * 9.)); vec3 c; float h;
       if (k > 6.5) { vec4 b = texture(surfaces, vec3(uv / 2.1, 0.)), p = texture(surfaces, vec3(uv / 3.3, 1.)); bool side = an.x > an.z; float len = side ? vBig.z : vBig.x, x = ((side ? vU.z : vU.x) + .5) * len, floors = max(1., floor(vBig.y / 2.75)), rise = vBig.y / floors, bays = max(1., floor(len / 2.7)), wide = len / bays, y = vM.y, lv = floor(y / rise), bay = floor(x / wide);
         float lime = k > 7.5 ? .25 : .5; lime = smoothstep(.47, .54, big * .5 + vSeed - .02 + (lime - .5)); c = mix(mix(b.rgb, vec3(b.a), .3) * mix(vec3(1.), tint * 1.35, .55), p.rgb * tint * 1.2, lime); h = mix(b.a * .5, .55 + p.a * .1, lime); vec2 q = vec2(x - (bay + .5) * wide, y - lv * rise), w = vec2(fwidth(x), fwidth(y)) * .7 + .004; float who = hr(vec2(bay + vSeed * 57., lv + 3.));

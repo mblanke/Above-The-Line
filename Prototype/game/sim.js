@@ -518,9 +518,134 @@ export const TYPES = {
     qMax: 0.95,
     pMax: 1.4,
   },
+  // Escadrille Lafayette and the machines it met. Weight, speed and climb: docs/fm-types.md. Handling, breaking loads and ammunition are estimates
+  nieuport11: {
+    name: 'Nieuport 11',
+    S: 13.3,
+    b: 7.52,
+    c: 1.2,
+    m: 480,
+    I: [430, 370, 680],
+    cd0: 0.0465,
+    ki: 0.8328,
+    cma: -0.16,
+    cmq: -9,
+    cmde: -0.7,
+    cnb: 0.02,
+    clda: 0.125,
+    clp: -0.44,
+    D: 2.45,
+    rotor: 12,
+    spins: true,
+    hpPerRpm: 0.0667,
+    idle: 0.18,
+    gUlt: 5.8,
+    gNeg: -2.5,
+    vne: 235,
+    rounds: 47,
+    drums: 4,
+    gun: { n: 1, y: 0, z: -1.15, x: 1, rate: 0.11, up: -4 },
+    qMax: 1.15,
+    pMax: 1.75,
+  },
+  fokker_e3: {
+    name: 'Fokker E.III',
+    S: 15.4,
+    b: 9.52,
+    c: 1.8,
+    m: 610,
+    I: [640, 560, 1080],
+    cd0: 0.091,
+    ki: 0.6922,
+    cma: -0.12,
+    cmq: -8,
+    cmde: -0.7,
+    cnb: 0.012,
+    clda: 0.09,
+    clp: -0.46,
+    D: 2.5,
+    rotor: 14.5,
+    spins: true,
+    hpPerRpm: 0.0835,
+    idle: 0.18,
+    gUlt: 5,
+    gNeg: -2,
+    vne: 220,
+    rounds: 500,
+    gun: { n: 1, y: 0, z: -0.56, x: 1.7, rate: 0.12, up: -5 },
+    qMax: 0.95,
+    pMax: 1.05,
+  },
+  lvg: {
+    name: 'LVG C.II',
+    S: 37.6,
+    b: 12.85,
+    c: 1.6,
+    m: 1405,
+    I: [3000, 2900, 5400],
+    big: 1.4,
+    cd0: 0.0596,
+    ki: 0.3547,
+    cma: -0.45,
+    cmq: -12,
+    cmde: -0.9,
+    cnb: 0.05,
+    clda: 0.1,
+    clp: -0.45,
+    D: 2.7,
+    rotor: 9,
+    spins: false,
+    hpPerRpm: 0.115,
+    idle: 0.25,
+    gUlt: 4.8,
+    gNeg: -2,
+    vne: 210,
+    rounds: 0,
+    qMax: 0.55,
+    pMax: 0.75,
+    gunner: { x: -2.1, z: -0.95, arc: -0.1, spread: 0.06 },
+  },
+  morane: {
+    name: 'Morane-Saulnier P',
+    S: 18,
+    b: 11.16,
+    c: 1.7,
+    m: 730,
+    I: [950, 800, 1600],
+    big: 1.1,
+    cd0: 0.0596,
+    ki: 0.4391,
+    cma: -0.2,
+    cmq: -10,
+    cmde: -0.75,
+    cnb: 0.025,
+    clda: 0.09,
+    clp: -0.46,
+    D: 2.55,
+    rotor: 14.5,
+    spins: true,
+    hpPerRpm: 0.0917,
+    idle: 0.18,
+    gUlt: 5,
+    gNeg: -2,
+    vne: 225,
+    rounds: 400,
+    gun: { n: 1, y: 0, z: -0.58, x: 1.6, rate: 0.11, up: -5 },
+    qMax: 0.85,
+    pMax: 1,
+    gunner: { x: -1.5, z: -0.85, arc: -0.05, spread: 0.055 },
+  },
+};
+// The French Nieuport 17: the same airframe with one synchronised Vickers in front of the pilot instead of the Lewis on the wing
+TYPES.nieuport_fr = {
+  ...TYPES.nieuport,
+  name: 'Nieuport 17 (French)',
+  rounds: 500,
+  drums: 0,
+  gun: { n: 1, y: 0, z: -0.6, x: 1.4, rate: 0.11, up: -5 },
 };
 
-const SESQUI = new Set(['nieuport', 'albatros', 'albatros_d3']); // a narrow lower wing on one spar, which twisted off in a dive
+const SESQUI = new Set(['nieuport', 'nieuport11', 'nieuport_fr', 'albatros', 'albatros_d3']); // a narrow lower wing on one spar, which twisted off in a dive
 export const clamp = (v, a = -1, b = 1) => (v < a ? a : v > b ? b : v);
 export const density = h => 1.225 * Math.pow(Math.max(0.1, 1 - 2.25577e-5 * h), 4.2559);
 
@@ -697,7 +822,7 @@ export class Aircraft {
     this.controls(dt);
     const t = this.t,
       rho = density(this.alt),
-      gust = this.rolling ? null : bumps(this.pos, (this.age += dt), this.alt, air.rough),
+      gust = this.rolling ? null : bumps(this.pos, (this.age += dt), this.alt, air.rough * (this.shaken ?? 1)),
       vb = toBody(this.q, gust ? this.v.map((k, i) => k - gust[i]) : this.v),
       V = Math.max(1, Math.hypot(...vb));
     this.speed = V;
@@ -713,7 +838,17 @@ export class Aircraft {
       bi = t.b / (2 * V),
       ci = t.c / (2 * V),
       [p, q, y] = this.w;
-    const W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, this.broken ? 0.42 : 1, this.broken ? 0.12 : 0),
+    const ice = this.ice || 0,
+      W = wings(
+        t,
+        vb[0],
+        vb[2],
+        gust ? p + gust[3] : p,
+        y,
+        V,
+        (this.broken ? 0.42 : 1) * (1 - 0.18 * ice),
+        (this.broken ? 0.12 : 0) + 0.022 * ice,
+      ),
       CY = -0.45 * be;
     this.gone = W.gone;
     this.drag = (W.yaw * (1 - W.gone)) / (0.045 * 0.44);
@@ -732,7 +867,8 @@ export class Aircraft {
         this.hp.engine *
         (t.idle + (1 - t.idle) * this.throttle) *
         (this.dead ? 0.3 : 1) *
-        (this.dry ? 0 : 1));
+        (this.dry ? 0 : 1) *
+        (this.choke ?? 1)); // choke: ice in the carburettor or a wet magneto (weather.js)
     const om = n * 2 * Math.PI,
       Qe = (power * 745.7) / om,
       Qp = (look(CP, J) * rD * t.D) / (2 * Math.PI);

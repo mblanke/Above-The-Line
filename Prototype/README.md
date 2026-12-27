@@ -10,7 +10,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/handling.mjs` | Prints how each type turns, rolls, stalls and spins (a few seconds) |
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js`, `jasta.js` | The rules of a career, and the April 1917 missions of 60 Squadron and Jasta 11, with sources |
+| `game/paintshop.js`, `paint.js`, `schemes.js`, `badges.js` | The paint shop: the screen; how a scheme gets onto the aircraft; real schemes with sources, and invented ones; badges, national marks and lettering |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
+| `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
 | `game/country.js` | The shape of the land and the front line |
@@ -18,6 +20,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
+| `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
+| `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |
@@ -27,7 +31,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
 | `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
-| `game/warfront.js` | Draws all that, with gun pits, men, wagons, winches and parachutes. Sources: `docs/front.md` |
+| `game/warfront.js` | Draws all that, with gun pits, men, winches and parachutes. Sources: `docs/front.md` |
 | `game/veil.js` | Keeps far clouds from showing through smoke |
 | `game/fx.js` | Fire, smoke, sparks, dust, shell bursts |
 | `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
@@ -44,10 +48,16 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/guns.cjs` | Photographs the guns firing, the drum change and the observers' guns |
 | `game/towns.js`, `buildings.js` | Street plans, how badly each house is hit, churches, wire |
 | `game/ruins.js` | Every house, whole or shelled: four stages of ruin, drawn brick by brick within about 500 m. Sources and guesses: `docs/ground-life.md` |
+| `game/traffic.js` | The timetable: which column or train is where at any second. No graphics, so a replay shows the same traffic as the flight. Sources and guesses: `docs/ground-life.md` |
+| `game/rolling.js` | The shapes of troops, horses, wagons, guns, lorries, buses, engines and trucks, at three distances |
+| `game/columns.js` | Draws the traffic, the railway tracks and engine smoke, and what happens when a column is shot at |
 | `game/land.js` | Paints roads, water and diggings; towns, woods, pit heaps |
-| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py`; nothing in them is photographed |
+| `game/soil.js`, `ground-skin/` | The surface: crops, rows, soil, mud and shell holes, worked out at each pixel. The close-up pictures are made by `Tools/soil/make.py` from photographs by Poly Haven (polyhaven.com, CC0: free for any use); wheat, plough and stubble are grown row by row, because no free photograph has them |
 | `game/trees.js` | April trees: grown once, solid near you, pictures of themselves farther off |
 | `game/sky.js` | Sky, haze, clouds, long shadows, and the steps from light to picture |
+| `game/weather.js` | Weather and hour of the day: rules only, no graphics. Clouds, fog and night hide aircraft; ice, wet magnetos, rough air. What is sourced and what is estimated: `docs/weather.md` |
+| `game/night.js`, `game/stars.json` | Moon and real stars, in the right place for the date. Star licence: `game/LICENSE-stars.txt` |
+| `game/wet.js` | Falling rain and snow, drops on the goggles, lightning and its sound, snow and wet on the land |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
 | `test/shaders.cjs` | Fails if the graphics card has to build a program in the middle of a fight, which stops the picture |
@@ -62,9 +72,12 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/school.js`, `schoolroom.js` | The flying school: `school.js` holds the nine lessons, what the instructor watches for and the sources; it runs without graphics. `schoolroom.js` draws the page, the card in the air and the report |
 | `test/pupil.mjs`, `school.test.mjs`, `school.cjs` | A stand-in pupil on the keys flies every lesson on both sides, and makes the usual mistakes; the same in the running game, with pictures (`node test/school.cjs out 1500 900 spin,landing`) |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
+| `test/paintshop.cjs`, `paint.test.mjs` | Paints, undoes, saves and flies like a player, with pictures; checks that every real scheme has a source |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
+| `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
+| `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |
