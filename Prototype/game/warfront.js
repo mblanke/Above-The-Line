@@ -3,7 +3,7 @@
 import { PICTURES } from './soil.js';
 import * as THREE from 'three';
 import { AIR } from './sky.js';
-import { VEIL, SOFT, veil } from './veil.js';
+import { SOFT } from './veil.js';
 import { front, ground, hash, WORKS, works, TOWNS } from './country.js';
 import { BATTERIES, POSTS, KITES, Barrage, barrel, dayOf } from './batteries.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
@@ -11,9 +11,9 @@ const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
 // Smoke that the graphics card moves by itself: each puff is written once, when it is born, so thousands cost nothing to keep
 class Smoke {
   constructor(scene, map, sun, sky, max) {
-    this.max = max; this.next = 0; this.t = 0; this.from = max; this.to = 0; const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.sky = sky; this.max = max; this.next = 0; this.t = 0; this.from = max; this.to = 0; const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.data = new Float32Array(max * 20); this.data.fill(0); for (let i = 0; i < max; i++) { this.data[i * 20 + 3] = -1e6; this.data[i * 20 + 7] = 1; } this.buf = new THREE.InstancedInterleavedBuffer(this.data, 20).setUsage(THREE.DynamicDrawUsage); ['a', 'b', 'c', 'd', 'e'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4))); g.instanceCount = max;
-    const m = this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { map: { value: map }, sun: { value: sun }, wx: { value: sky.wxv }, thick: sky.shared.thick, now: { value: 0 }, wind: { value: new THREE.Vector2() }, px: { value: .001 } },
+    const m = this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: { map: { value: map }, sun: { value: sun }, wx: { value: sky.wxv }, thick: sky.shared.thick, now: { value: 0 }, wind: { value: new THREE.Vector2() }, px: { value: .001 } },
       // a: place, birth. b: velocity, life. c: colour, strength. d: size, growth, drag, lift. e: heat, how fast it cools, turn, kind (0 smoke, 1 flash, 2 a ball of fire that shows from far off)
       vertexShader: `attribute vec4 a, b, c, d, e; uniform float now, px; uniform vec2 wind; uniform vec3 sun; varying vec2 u, v; varying vec4 k; varying vec3 lit, ray; varying float hot, kind;
         void main() { float t = now - a.w, f = t / b.w; if (t < 0. || f >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -22,23 +22,19 @@ class Smoke {
           ray = transpose(mat3(viewMatrix)) * w.xyz; gl_Position = projectionMatrix * w; u = position.xy; float n = floor(fract(e.z * 3.7) * 4.); v = (position.xy * .5 + .5 + vec2(mod(n, 2.), floor(n / 2.))) * .5; float near = min(1., far / (size * 1.6 + 1.)); k = vec4(c.rgb, c.a * min(1., t * 9. + .3) * pow(1. - f, .8) * near * near); hot = e.x * max(0., 1. - t / e.y);
           vec3 l = (viewMatrix * vec4(sun, 0.)).xyz; lit = vec3(l.x * q + l.y * sn, -l.x * sn + l.y * q, l.z); }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 wx; uniform float thick; varying vec2 u, v; varying vec4 k; varying vec3 lit, ray; varying float hot, kind; ${AIR} ${SOFT}
-        void main() { float f = clear(ray, cameraPosition.y, thick); if (kind > .5) {
-#ifdef SOLID
- discard;
-#endif
- float r = length(u), g = max(0., 1. - r); g = g * g * (1. + 5. * smoothstep(.55, 1., g)); gl_FragColor = vec4(k.rgb * g * k.a * (.35 + .65 * f), 0.); return; }
+        void main() { float f = clear(ray, cameraPosition.y, thick); if (kind > .5) { float r = length(u), g = max(0., 1. - r); g = g * g * (1. + 5. * smoothstep(.55, 1., g)); gl_FragColor = vec4(k.rgb * g * k.a * (.35 + .65 * f), 0.); return; }
           vec3 t = texture2D(map, v).rgb; float edge = 1. - clamp(k.a, 0., 1.), d = smoothstep(edge * .7, edge * .7 + .95, t.r) * min(1., k.a * 1.35) * smoothstep(1., .5, length(u) + (.5 - t.b) * .35); d = softly(d, u, k.a); if (d < .004) discard;
-${VEIL}
           float e = .008; vec3 n = normalize(vec3((texture2D(map, v - vec2(e, 0.)).g - texture2D(map, v + vec2(e, 0.)).g) * 2.4 + u.x * .55, (texture2D(map, v - vec2(0., e)).g - texture2D(map, v + vec2(0., e)).g) * 2.4 + u.y * .55, .7));
           float deep = texture2D(map, v + lit.xy * .05).r; vec3 col = k.rgb * (vec3(1.5, 1.34, 1.1) * max(0., dot(n, lit) * .7 + .3) * mix(1., .45, deep * smoothstep(-.2, .8, dot(-u, lit.xy) + .3)) + vec3(.75, .9, 1.1) * .42) * mix(.7, 1., t.g) * dimOf(wx);          // sunlight that wraps round, and the blue light of the sky in the shade
           col = mix(hazeAt(ray, wx), col, f); float core = hot * (.35 + t.b * 1.1) * t.r; vec3 fire = mix(vec3(.75, .09, .01), mix(vec3(1.7, .62, .1), vec3(2.6, 2., 1.1), smoothstep(.75, 1.25, core)), smoothstep(.12, .7, core)) * smoothstep(.04, .3, core); gl_FragColor = vec4(col * d * (1. - min(1., core * 1.3)) + fire * fire * 1.9 * d * (.3 + .7 * f), d * (1. - min(.85, core * .8))); }` });
-    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh); veil(this.mesh, scene); this.col = new THREE.Color();
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; scene.add(this.mesh); this.col = new THREE.Color();
   }
   add(x, y, z, color, o) {
     const i = this.next, D = this.data, q = i * 20, c = this.col.set(color), v = o.vel || [0, 0, 0]; this.next = (i + 1) % this.max; this.from = Math.min(this.from, i); this.to = Math.max(this.to, i);
     D[q] = x; D[q + 1] = y; D[q + 2] = z; D[q + 3] = this.t + (o.late || 0); D[q + 4] = v[0]; D[q + 5] = v[1]; D[q + 6] = v[2]; D[q + 7] = o.life; const b = o.bright || 1; D[q + 8] = c.r * b; D[q + 9] = c.g * b; D[q + 10] = c.b * b; D[q + 11] = o.alpha ?? .8; D[q + 12] = o.size; D[q + 13] = o.grow || 0; D[q + 14] = o.drag || .5; D[q + 15] = o.lift || 0; D[q + 16] = o.heat || 0; D[q + 17] = o.cool || 1; D[q + 18] = Math.random() * 6.3; D[q + 19] = o.flash || 0;
   }
-  update(dt, wind) { this.t += dt; this.mat.uniforms.now.value = this.t; this.mat.uniforms.wind.value.set(wind[1], -wind[0]); if (this.to >= this.from) { this.buf.addUpdateRange(this.from * 20, (this.to - this.from + 1) * 20); this.buf.needsUpdate = true; this.from = this.max; this.to = 0; } }          // three.js empties the list of ranges once it has sent them
+  update(dt, wind, cam) { this.t += dt; this.mat.uniforms.now.value = this.t; this.mat.blendSrcAlpha = cam.position.y > this.sky.deck.x ? THREE.OneFactor : THREE.ZeroFactor;   // smoke leaves its cover in the picture's alpha, so that sky.js keeps the clouds behind it. From above them it leaves none: the clouds are in front
+    this.mat.uniforms.wind.value.set(wind[1], -wind[0]); if (this.to >= this.from) { this.buf.addUpdateRange(this.from * 20, (this.to - this.from + 1) * 20); this.buf.needsUpdate = true; this.from = this.max; this.to = 0; } }          // three.js empties the list of ranges once it has sent them
   clear() { for (let i = 0; i < this.max; i++) this.data[i * 20 + 3] = -1e6; this.from = 0; this.to = this.max - 1; }
 }
 
@@ -144,7 +140,7 @@ export class Warfront {
       for (const c of this.chutes) { c.t += dt; const p = c.m.position, open = Math.min(1, Math.max(.15, (c.t - .8) / 1.2)), g = ground(-p.z, p.x); c.m.scale.set(open, 1, open); c.m.children[1].scale.x = c.m.children[1].scale.z = 1 / open; if (p.y > g) { p.y = Math.max(g, p.y - (open < .9 ? 16 : 5.5) * dt); p.x += wind[1] * dt; p.z -= wind[0] * dt; c.m.rotation.set(Math.sin(c.t * 1.3 + c.sway) * .12, c.sway, Math.cos(c.t * 1.1 + c.sway) * .12); } else { c.m.children[0].visible = false; c.m.rotation.x = c.m.rotation.z = 0; } }
       // a pall of dust and smoke that never quite clears
       this.pall = (this.pall ?? 0) - dt; if (this.pall < 0) { const heavy = this.day === 40; this.pall = heavy ? .5 : 1.6; const a = n + R(6000), b = front(a) + R(900); this.smoke.add(b, ground(a, b) + 45, -a, heavy ? 0x8d867a : 0xa39c8c, { size: 110 + Math.random() * 90, grow: .8, life: 70, alpha: .13, vel: [0, .4, 0], drag: .3 }); } }
-    this.smoke.update(dt, wind); this.smoke.mat.uniforms.px.value = Math.tan(cam.fov * Math.PI / 360) / 540;
+    this.smoke.update(dt, wind, cam); this.smoke.mat.uniforms.px.value = Math.tan(cam.fov * Math.PI / 360) / 540;
   }
   // Test aid: let the guns fire for a while before the picture is taken
   warm(secs, cam, wind, also = () => {}) { for (let t = 0; t < secs; t += .1) also(.1), this.update(.1, cam, wind, this.made, 50); }
