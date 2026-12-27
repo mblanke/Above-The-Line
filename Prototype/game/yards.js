@@ -12,7 +12,10 @@ const PICTURE = {
   grass: () => canvas(256, 256, g => { g.fillStyle = '#5a6239'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 5200, ['#676f42', '#4a5230', '#767548', '#625f3e'], .6, 5); g.strokeStyle = 'rgba(134,118,86,.8)'; g.lineWidth = 9; g.beginPath(); g.moveTo(40, 0); g.quadraticCurveTo(90, 120, 70, 256); g.stroke(); soft(g, 256, 256, 16); }),
   yard: () => canvas(256, 256, g => { g.fillStyle = '#85775d'; g.fillRect(0, 0, 256, 256); speck(g, 256, 256, 3600, ['#94866a', '#6c5f49', '#a3967a'], .6, 5); g.fillStyle = 'rgba(66,48,30,.85)'; g.beginPath(); g.ellipse(184, 78, 34, 24, .4, 0, 7); g.fill(); g.fillStyle = 'rgba(150,126,74,.7)'; for (let i = 0; i < 70; i++) g.fillRect(150 + hash(i, 6) * 66, 56 + hash(i, 7) * 44, 7, 1.6); g.fillStyle = '#74695a'; g.fillRect(18, 150, 60, 44); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(18, 194, 60, 5); soft(g, 256, 256, 16); }),
 };
-let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })]; }));
+// Draws a flat piece as if it lay up to half a metre higher, without moving it on the screen, so that bumps smaller than its cells do not come through
+const near = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { float d = length(mvPosition.xyz), up = abs(dot(mvPosition.xyz / d, (viewMatrix * vec4(0., 1., 0., 0.)).xyz)); gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - min(.3, min(1.6, .5 / max(up, .05)) / d)), 1.); }`); }; m.customProgramCacheKey = () => 'near'; return m; };
+let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, near(new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }))]; }));
 
 // Finds the free ground behind each house, once for each town. Kept on the plan
 function plots(P, size, wet) {

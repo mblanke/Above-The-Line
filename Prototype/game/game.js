@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Pilot, TYPES, air, clamp, dist, sightline } from './sim.js';
+import { Pilot, TYPES, air, clamp, dist, euler, sightline } from './sim.js';
 import { Battle, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
@@ -10,7 +10,7 @@ import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
 import { setHouses } from './towns.js';
-import { TOWNS, FIELDS, RIVERS } from './country.js';
+import { TOWNS, FIELDS, RIVERS, hash } from './country.js';
 import { sound } from './sound.js';
 import { Effects } from './fx.js';
 import { Tape, Replay } from './recorder.js';
@@ -57,17 +57,42 @@ class Quick {                                                               // a
   get foesLeft() { return this.b.planes.filter(p => p.side !== this.me.side && !p.out); }
   step(dt) { this.b.step(dt); if (this.me.crashed || !this.foesLeft.length) { this.wait = (this.wait || 0) + dt; if (this.wait > (this.me.crashed ? 3 : 5)) this.done = true; } }
 }
-class Free extends Quick { constructor(mine) { super(mine, 0, .5); this.b.planes = [this.me]; const home = this.me.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle; this.me.pos[0] = home[0] - 500; this.me.pos[1] = home[1]; this.me.pos[2] = -700; } step(dt) { this.b.step(dt); if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } } }
+// Free flight starts parked on your own airfield, facing along it, and goes on for as long as you like: land and take off again
+class Free extends Quick {
+  constructor(mine, aloft = false) {
+    super(mine, 0, .5); const a = this.me; this.b.planes = [a]; if (aloft) { a.pos = [FIELDS.filescamp[0] - 500, FIELDS.filescamp[1], -700]; return; } this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle; const [n, e] = this.home; this.way = a.side === 'A' ? Math.PI / 2 : -Math.PI / 2;
+    const at = [n + 125, e - 250 * Math.sin(this.way)]; a.pos = [...at, -ground(...at) - 2]; a.v = [0, 0, 0]; a.q = euler(0, .2, this.way); a.attitude(); a.speed = 0; a.rolling = true; a.throttle = 0; a.rpm = 450; this.still = 0;
+  }
+  get target() { return this.home && [this.home[0], this.home[1], -ground(...this.home) - 12]; } get order() { return this.home && this.me.flown && !this.me.rolling ? 'Your airfield' : ''; }
+  step(dt) {
+    this.b.step(dt); const a = this.me; if (a.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; return; }
+    if (a.rolling && a.flown && a.speed < 1.5) { a.flown = false; this.b.events.push({ kind: 'down safe', home: Math.hypot(a.pos[0] - this.home[0], a.pos[1] - this.home[1]) < 700 }); }
+  }
+}
 class Show { constructor() { const b = this.b = new Battle(); air.wind = [0, 0]; b.flak = () => {}; this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: .8, at: [0, -300, 800], heading: .4, sees: 9e3 }); b.add({ type: 'nieuport', side: 'A', skill: .7, at: [230, -130, 820], heading: .7, sees: 9e3 }); } get foesLeft() { return []; } step(dt) { this.b.step(dt); if (this.b.planes.some(p => p.out)) { this.wait = (this.wait || 0) + dt; if (this.wait > 7) this.done = true; } } }
 
 function start(kind, make) {
   clear(); run = make(); me = run.me; mode = kind; foe = null; seen = {}; best = { g: 0, v: 0 }; stick = [0, 0]; keyStick.clear(); hand = opt.control === 'mouse' ? 'mouse' : 'keys'; keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14; over = 0; flyby = null; paused = false;
   land.focus(me.pos[0], front(me.pos[0]) * .7 + me.pos[1] * .3); { const d = run.def || {}; sky.weather({ hour: d.hour, cover: d.cloud ?? { clear: .25, cloud: .55, grey: .8 }[d.sky] ?? .42, haze: d.haze, grey: d.grey }); }
-  for (const a of run.b.planes) body(a); if (kind !== 'menu') { seat(me); me.assist = opt.assist === 'yes'; } if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
+  for (const a of run.b.planes) body(a); if (kind !== 'menu') { seat(me); me.assist = opt.assist === 'yes'; if (kind !== 'film') stand(me); } if (run.home && run.way) lineUp(); if (kind !== 'film') tape = kind === 'menu' ? null : new Tape(run);
   if (run.late) { const more = run.def.foes.map(([type]) => body({ type, livery: '' })); for (const m of more) { m.used = false; m.group.visible = false; } }     // those who come later in the mission, built now so the flight does not stop for them
   for (const q of run.b.balloons) { const g = new THREE.Group(), c = proto('balloon').clone(); c.position.z = -13; g.add(c); g.rotation.y = -Math.PI / 2; const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -14, 0), new THREE.Vector3(0, -q.pos[2] * -1 - 0, 0)]), new THREE.LineBasicMaterial({ color: 0x35332e })); g.add(line); g.line = line; g.q = q; scene.add(g); gas.push(g); }
   document.body.dataset.mode = kind === 'menu' || kind === 'film' ? kind : 'fly'; for (const c of document.querySelectorAll('.card')) c.hidden = true; camPos.copy(P3(me.pos)).add(new THREE.Vector3(6, 3, 12)); pad.fire = false;
   if (kind !== 'menu') { sound.start(); $('view').focus(); } sky.warm(); acc = 0;
+}
+// Where the wheels and the tail skid touch, measured from the model itself
+const legs = {};
+function stand(a) {
+  a.gear = legs[a.type] ||= (() => {
+    const g = a.look3d.group, v = new THREE.Vector3(), at = g.position.clone(), q = g.quaternion.clone(); g.position.set(0, 0, 0); g.quaternion.identity(); g.updateMatrixWorld(true); let front = [9, 0], back = [9, 0];
+    g.traverse(o => { const p = o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position; if (!p || a.look3d.props.includes(o) || o.geometry.type === 'CircleGeometry' || o.geometry.type === 'PlaneGeometry') return; for (let i = 0; i < p.count; i += 2) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.z < .9 && v.z > -1.6 && v.y < front[0]) front = [v.y, v.z]; if (v.z > 2.4 && v.y < back[0]) back = [v.y, v.z]; } });
+    g.position.copy(at); g.quaternion.copy(q); const rest = clamp(Math.atan2(back[0] - front[0], back[1] - front[1]), .12, .3); return { rest, sit: -front[0], tail: -front[0] * Math.cos(rest) - front[1] * Math.sin(rest) };
+  })();
+  if (a.rolling) { a.q = euler(0, a.gear.rest, a.psi); a.attitude(); a.pos[2] = -ground(a.pos[0], a.pos[1]) - a.gear.tail; }
+}
+// The rest of the flight, parked in front of the sheds
+function lineUp() {
+  const [n, e] = run.home, look = me.side === 'A' ? '' : 'jasta'; for (let i = 0; i < 4; i++) { const at = [n + 182, e - 140 + i * 30], p = { type: me.type, livery: me.livery, pos: [...at, 0], q: euler(0, me.gear.rest, Math.PI + (hash(i, 4) - .5) * .12), rpm: 0, throttle: 0, surf: { a: 0, e: .5, r: 0 }, hp: { engine: 1, pilot: 1 }, stick: me.stick, t: me.t, rounds: 0, drums: 0, broken: 0, speed: 0, nz: 1, alt: 0, psi: 0, phi: 0, th: 0 }; p.pos[2] = -ground(...at) - me.gear.tail; place(p, 0, false); for (const c of p.look3d.crew || []) c.visible = false; p.look3d.parked = true; }
 }
 const menu = () => { $('film').hidden = true; start('menu', () => new Show()); if (sound.ctx) sound.tick(me, true); drawMenu(); if (!touch) $('camp').focus({ preventScroll: true }); };
 function say(t, s = 3) { $('say').textContent = t; $('say').classList.add('on'); sayT = s; }
@@ -118,7 +143,7 @@ function discharge(a, swung) { const g = a.look3d?.shot(a, swung); if (!g) retur
 const STILL = [0, 0, 0];                                                       // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
-  const film = mode === 'film', quiet = mode === 'menu' || mute; if (mode !== 'menu' && !film) steer(dt); run.step(dt); const news = run.b.take(); if (!film && tape) { tape.note(news); tape.step(); }
+  const film = mode === 'film', quiet = mode === 'menu' || mute; if (mode !== 'menu' && !film) steer(dt); run.step(dt); if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) { me.landed = me.crashed = true; me.cause ||= me.hp.engine < .5 ? 'Engine gone, landed in a field' : 'Landed in a field'; } const news = run.b.take(); if (!film && tape) { tape.note(news); tape.step(); }
   for (const e of news) {
     const a = e.a, far = p => cam.position.distanceTo(p), side = p => { const v = p.clone().sub(cam.position).normalize(); return v.dot(camRight); };
     if (e.kind === 'shot') { discharge(e.by, e.swung); if (!quiet) { const p = P3(e.by.pos); sound.shot(far(p), e.by === me, side(p)); } }
@@ -129,7 +154,7 @@ function tick(dt) {
     else if (e.kind === 'balloon') { if (e.q.burning > 0) { if (!film) say('The balloon is alight!', 4); const p = P3(e.q.pos); fx.blast(p, 2.4); if (!quiet) sound.shell(far(p) * .7, side(p)); } }
     else if (quiet) continue;
     else if (film) { if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3); }
-    else if (e.kind === 'contact') run.story || say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5); else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4); else if (e.kind === 'seen') say('Seen and noted.', 2.5); else if (e.kind === 'home') say(run.b.met || run.def.job === 'balloon' ? 'That will do. Home.' : 'Time to go home.', 4);
+    else if (e.kind === 'contact') run.story || say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5); else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4); else if (e.kind === 'seen') say('Seen and noted.', 2.5); else if (e.kind === 'up') { say(seen.up || mode !== 'free' ? 'Airborne' : 'You are flying. Land here whenever you like.', 3); seen.up = 1; } else if (e.kind === 'bounce') { sound.hit(); shake = .4; say('A bounce. Hold her off.', 1.5); } else if (e.kind === 'down safe') say(e.home ? 'Home, and in one piece. Throttle up to go again.' : 'Down safely. Throttle up to go again.', 6); else if (e.kind === 'home') say(run.b.met || run.def.job === 'balloon' ? 'That will do. Home.' : 'Time to go home.', 4);
     else if (e.kind === 'down' && a !== me) { const own = a.side === me.side, who = a.pilot || TYPES[a.type].name; if (e.by === me) say(`${a.pilot ? a.pilot + ', ' : ''}${TYPES[a.type].name} down. ${a.cause}.`, 5); else if (own && a.pilot && a.landed) say(`${who} is down in a field.`, 4); else if (own && a.pilot) say(`${who} is going down.`, 4); }
   }
   if (clearing > 0 && (clearing -= dt) <= 0) { clearing = 0; me.jam = 0; me.heat = .3; say('Guns clear', 1.5); }
@@ -162,7 +187,7 @@ function camera(dt) {
   else if (me.crashed || view === 2) { if (!flyby || flyby.distanceTo(g.position) > 230 || (me.crashed && flyby.distanceTo(g.position) > 60)) { flyby = g.position.clone().addScaledVector(P3(me.v), me.crashed ? 0 : 1.7).add(new THREE.Vector3(12, me.crashed ? 14 : 3, me.crashed ? 26 : 8)); flyby.y = Math.max(flyby.y, ground(-flyby.z, flyby.x) + 3); } cam.position.copy(flyby); cam.up.set(0, 1, 0); cam.lookAt(g.position); fov = 40; }
   else if (view === 1) { if (glance()) fwd.applyAxisAngle(up, glance()); const want = g.position.clone().addScaledVector(fwd, -18).addScaledVector(up, 3.4); if (track) want.copy(g.position).addScaledVector(foeP.clone().sub(g.position).normalize(), -18).add(new THREE.Vector3(0, 3.5, 0)); if (camAt) camPos.add(gv.copy(g.position).sub(camAt)); (camAt ||= new THREE.Vector3()).copy(g.position); camPos.lerp(want, 1 - Math.exp(-dt * 9)); if (camPos.distanceTo(g.position) > 30) camPos.copy(want); camUp.lerp(up, 1 - Math.exp(-dt * 5)).normalize(); cam.position.copy(camPos); cam.up.copy(track ? new THREE.Vector3(0, 1, 0) : camUp); cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30)); }
   else { const eye = me.look3d.eye.clone(); eye.y -= clamp((me.nz - 1) * .008, -.02, .04); cam.position.copy(eye.applyQuaternion(g.quaternion).add(g.position)); const q = new THREE.Quaternion(); if (track) { M4.lookAt(cam.position, foeP, up); q.setFromRotationMatrix(M4).premultiply(g.quaternion.clone().invert()); } else q.setFromEuler(new THREE.Euler(-.045, glance(), 0, 'YXZ')); headQ.slerp(q, 1 - Math.exp(-dt * 9)); cam.quaternion.copy(g.quaternion).multiply(headQ); fov = innerWidth < innerHeight ? 80 : 70; }
-  shake = Math.max(0, shake - dt * 2); const s = shake * .012 + Math.max(0, me.stress - .75) * .03 + (me.flash ? .0025 : 0); cam.rotateX((Math.random() - .5) * s); cam.rotateZ((Math.random() - .5) * s); if (Math.abs(cam.fov - fov) > .1) { cam.fov = fov; cam.updateProjectionMatrix(); }
+  shake = Math.max(0, shake - dt * 2); const s = shake * .012 + Math.max(0, me.stress - .75) * .03 + (me.flash ? .0025 : 0) + (me.rolling ? Math.min(.004, me.speed * .00016) : 0); cam.rotateX((Math.random() - .5) * s); cam.rotateZ((Math.random() - .5) * s); if (Math.abs(cam.fov - fov) > .1) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 
 // ---------- readouts and markers ----------
@@ -183,11 +208,13 @@ function hud(dt) {
   const T = run.target; if (T && run.order) mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true); for (; i < marks.length; i++) marks[i].hidden = true;
   $('order').hidden = !run.order; if (run.order) set($('order'), run.order);
   const once = (k, c, t, s) => { if (c && !seen[k]) { seen[k] = 1; say(t, s); } };
+  if (mode === 'free' && me.rolling && !me.flown) once('pull', me.speed > 24, touch ? 'Now pull back gently' : 'Now hold the down arrow, gently', 3);
+  if (mode === 'free' && !me.rolling && run.home) { const d = Math.hypot(me.pos[0] - run.home[0], me.pos[1] - run.home[1]), h = me.alt - ground(me.pos[0], me.pos[1]); if (h > 250 || d > 3500) seen.land = 0; once('land', seen.land === 0 && d < 1600 && h < 160, 'To land: throttle back, about 110 km/h, and level off just above the grass', 6); }
   once('jam', me.jam, touch ? 'Gun jam. Tap Clear.' : 'Gun jam. Press J to clear it.', 4); if (!me.jam) seen.jam = 0; once('drum', me.reload, 'Changing the drum. Keep turning.', 3); if (!me.reload) seen.drum = 0; once('creak', me.stress > .8 && !me.broken, 'She is creaking. Ease off!', 2.5); if (me.stress < .5) seen.creak = 0;
   once('fire', me.fire, 'You are on fire', 4); once('snap', me.broken, 'A wing is gone', 4); once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3); once('eng', me.hp.engine < .3, `Engine failing. Glide ${me.side === 'A' ? 'west' : 'east'} and land in a field.`, 5);
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1])); once('edge', far > SIZE * .46, 'You are leaving the front. Turn back.', 4); if (far < SIZE * .42) seen.edge = 0;
 }
-const SAY = { Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`, Famous: () => ({ hawker: 'He is right there. Keep your height.', voss: 'Two S.E.5as below you. More are coming.', last: 'The Camel ahead of you, low. Do not follow him too far.' })[run.id], Free: () => 'The sky is yours. Try a hard right turn, then a hard left.' };
+const SAY = { Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`, Famous: () => ({ hawker: 'He is right there. Keep your height.', voss: 'Two S.E.5as below you. More are coming.', last: 'The Camel ahead of you, low. Do not follow him too far.' })[run.id], Free: () => touch ? 'Throttle to full, keep straight, then pull back gently.' : 'Throttle to full (R, or 0). Keep her straight with left and right.' };
 
 // ---------- screens ----------
 // Says which graphics card draws the picture. A browser with acceleration switched off uses the processor instead, and no machine is fast enough for that
@@ -249,7 +276,7 @@ $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.
 // Draws nine hard scenes as fast as the card can, waiting for each frame to finish, so the screen's own refresh rate does not hide the answer
 async function rate(frames = 90, only = null) {
   const was = { reach: stream.reach, detail: opt.detail, ratio: renderer.getPixelRatio() }, gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), card = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown', px = new Uint8Array(4), rows = [], wait = ms => new Promise(r => setTimeout(r, ms)), lines = [];
-  const SCENES = [['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport')], ['Low over Vimy', [6500, -2700, 190], .9, () => new Free('nieuport')], ['Four against four', [6200, -2500, 700], .6, () => new Quick('nieuport', 4, .6)]]; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  const SCENES = [['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)], ['Low over Vimy', [6500, -2700, 190], .9, () => new Free('nieuport', true)], ['Four against four', [6200, -2500, 700], .6, () => new Quick('nieuport', 4, .6)]]; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
   start('free', SCENES[0][3]); show('bench'); $('benchcopy').hidden = true; set($('benchsay'), 'Measuring. This takes about a minute.'); $('benchr').replaceChildren();
   for (const [d, name] of [['4', 'Light'], ['2', 'Normal'], ['1', 'Full']]) { if (only && only !== d) continue; opt.detail = d; await reground(); stream.reach = 1.5; for (const [what, at, hd, make] of SCENES) {
     start('free', make); mode = 'bench'; document.body.dataset.mode = 'card'; show('bench'); set($('benchsay'), `Measuring ${name}: ${what}`); land.focus(at[0], at[1]); const shift = [at[0] - me.pos[0], at[1] - me.pos[1]]; for (const p of run.b.planes) { p.pos[0] += shift[0]; p.pos[1] += shift[1]; if (p === me) p.pos[2] = -at[2]; else p.pos[2] = Math.min(p.pos[2], -at[2]); } await stream.settle(at[0], at[1], at[2], 20000); land.refit(stream.stats.made, 1e4); await wait(60); const T = [];
@@ -314,13 +341,13 @@ function showEffect(what) {
 }
 // Test aid: photographs an aircraft's guns at work. what: fire, or a moment of the drum change (0 to 1), or a place for the observer to aim, [forward, right, down]
 function showGun(type, what, from) {
-  start('free', () => new Free(type)); paused = true; const a = me, seat = !from; a.pos = [1200, 1500, -900]; a.v = [44, 0, 0]; a.q = [1, 0, 0, 0]; a.rpm = 1200; const at = P3(a.pos); view = seat ? 0 : 1; if (Array.isArray(what)) { const L = Math.hypot(...what); a.aim = what.map(k => k / L); } if (typeof what === 'number') a.reload = 5 * (1 - what); fx.clear();
+  start('free', () => new Free(type, true)); paused = true; const a = me, seat = !from; a.pos = [1200, 1500, -900]; a.v = [44, 0, 0]; a.q = [1, 0, 0, 0]; a.rpm = 1200; const at = P3(a.pos); view = seat ? 0 : 1; if (Array.isArray(what)) { const L = Math.hypot(...what); a.aim = what.map(k => k / L); } if (typeof what === 'number') a.reload = 5 * (1 - what); fx.clear();
   const look = () => { if (seat) camera(1); else { cam.position.copy(at).add(new THREE.Vector3(...from)); cam.up.set(0, 1, 0); cam.fov = 34; cam.lookAt(at.clone().add(new THREE.Vector3(0, .75, 0))); cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); }; a.v = [0, 0, 0]; headQ.identity(); for (let i = 0; i < 40; i++) { look(); place(a, 1 / 60, seat); a.look3d.group.updateMatrixWorld(true); if ((what === 'fire' || Array.isArray(what)) && i % 3 === 0) { a.rounds--; discharge(a, Array.isArray(what)); } effects(1 / 60); } if (what === 'fire') { a.rounds--; discharge(a); place(a, .001, seat); a.flash = .03; }
   sun.target.position.copy(at); sun.position.copy(at).addScaledVector(sunDir, 60); if (what === 'fire') { flash.intensity = 14; a.look3d.guns.find(q => q.lit > 0)?.muzzle(flash.position); } for (let i = 0; i < 400 && stream.update(-cam.position.z, cam.position.x, cam.position.y, 60); i++); sky.render(); return renderer.domElement.toDataURL('image/jpeg', .92);
 }
 // Test aid: one still picture from a chosen place. at: [north, east, height above sea], bearing and pitch in degrees, weather as in sky.js, near: put an aircraft this many metres ahead
 async function look({ at, bearing = 90, pitch = -8, weather = {}, near = 0, type = 'albatros_d3', livery = '', turn = 90, bank = 0 }) {
-  start('free', () => new Free(type)); paused = true; if (livery) { me.look3d.group.visible = false; me.livery = livery; body(me); } sky.weather(weather); land.focus(at[0], at[1]); const b = bearing * Math.PI / 180, q = pitch * Math.PI / 180, d = [Math.cos(b) * Math.cos(q), Math.sin(b) * Math.cos(q), -Math.sin(q)]; me.pos = near ? [at[0] + d[0] * near, at[1] + d[1] * near, -at[2] + d[2] * near] : [at[0] - 60, at[1], -at[2] - 30]; const h = (bearing + turn) * Math.PI / 360, k = bank * Math.PI / 360; me.q = [Math.cos(h) * Math.cos(k), Math.cos(h) * Math.sin(k), Math.sin(h) * Math.sin(k), Math.sin(h) * Math.cos(k)]; me.v = [0, 0, 0];
+  start('free', () => new Free(type, true)); paused = true; if (livery) { me.look3d.group.visible = false; me.livery = livery; body(me); } sky.weather(weather); land.focus(at[0], at[1]); const b = bearing * Math.PI / 180, q = pitch * Math.PI / 180, d = [Math.cos(b) * Math.cos(q), Math.sin(b) * Math.cos(q), -Math.sin(q)]; me.pos = near ? [at[0] + d[0] * near, at[1] + d[1] * near, -at[2] + d[2] * near] : [at[0] - 60, at[1], -at[2] - 30]; const h = (bearing + turn) * Math.PI / 360, k = bank * Math.PI / 360; me.q = [Math.cos(h) * Math.cos(k), Math.cos(h) * Math.sin(k), Math.sin(h) * Math.sin(k), Math.sin(h) * Math.cos(k)]; me.v = [0, 0, 0];
   await stream.settle(at[0], at[1], at[2], 90000); land.refit(stream.stats.made, 1e4); place(me, .001, false); me.look3d.group.visible = near > 0; effects(.001); cam.fov = 62; cam.position.set(at[1], at[2], -at[0]); cam.up.set(0, 1, 0); cam.lookAt(at[1] + d[1] * 100, at[2] - d[2] * 100, -at[0] - d[0] * 100); cam.updateProjectionMatrix(); sun.target.position.copy(P3(me.pos)); sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60); for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++); sky.fresh = 1; for (let i = 0; i < 12; i++) sky.render(); return renderer.domElement.toDataURL('image/jpeg', .92);
 }
 window.atl = { look, sky, cam, get stream() { return stream; }, gun: showGun,  get run() { return run; }, get me() { return me; }, get foe() { return foe; }, set view(v) { view = v; }, get war() { return war; }, set war(v) { war = v; save(); }, brief, debrief, ending, opt, Pilot, west, skip: (secs, hand = () => {}) => { const m = mode; for (let i = 0; i < secs / DT && !run.done; i++) { hand(me, DT); mode = 'menu'; tick(DT); mode = m; } }, show: showEffect, rate, watch, seek, follow, orbit, get tape() { return tape; }, fly: (d, w = {}) => start('mission', () => new Mission(d, Math.random, w, false, 1, camp())) };   // for tests and for Claude Code

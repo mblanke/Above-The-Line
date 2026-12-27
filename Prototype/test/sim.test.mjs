@@ -94,3 +94,14 @@ test('keys: a tap is small, holding goes to the stop, and the help settles on an
   assert.ok(miss(true) < 3 && miss(false) > 5, `${miss(true)} ${miss(false)}`);
   const back = new Aircraft('albatros_d3', [-150, 0, -1200], 0, 150); assert.deepEqual(new KeyStick().step(0, 0, me, back, DT, true), [0, 0, 0], 'never turns towards one behind');
 });
+
+test('wheels: every machine you can fly takes off within 350 m and can be landed, and a hard arrival is a crash', () => {
+  const g = () => 0, gear = { rest: .2, sit: 1.6, tail: 1.6 };
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'albatros', 'dr1', 'se5a']) {
+    const a = new Aircraft(type, [0, 0, -1.6], 0, 0); a.gear = gear; a.v = [0, 0, 0]; a.rolling = true; a.throttle = 0; a.rpm = 450; let t = 0, up = 0; const go = () => { a.step(DT); t += DT; return a.wheels(g, DT); };
+    while (t < 4) go(); assert.ok(a.speed < 1.5, `${type} creeps at ${a.speed}`); a.throttle = 1;
+    while (t < 120 && a.alt < 100) { a.stick.pitch = a.rolling ? (a.speed > 25 ? .6 : 0) : clamp((.09 - a.th) * 3); a.stick.roll = clamp(-2 * a.phi); if (go() === 'up') up ||= a.pos[0]; } assert.ok(up > 80 && up < 350, `${type} ran ${up} m`); a.throttle = 0;
+    while (t < 300 && !(a.rolling && a.speed < .8) && !a.crashed) { const want = a.alt > 9 ? clamp((a.speed - 29) * .03 - .03, -.18, .05) : clamp(.02 + (9 - a.alt) * .02, -.05, .2); a.stick.pitch = a.rolling ? 0 : clamp((want - a.th) * 4); a.stick.roll = a.rolling ? 0 : clamp(-2 * a.phi); go(); } assert.ok(a.rolling && !a.crashed, `${type} landed: ${a.cause}`);
+  }
+  const b = new Aircraft('camel', [0, 0, -30], 0, 150); b.gear = gear; b.v[2] = 12; for (let i = 0; i < 600 && !b.crashed; i++) { b.stick.pitch = -.3; b.step(DT); b.wheels(g, DT); } assert.ok(b.crashed && !b.landed);
+});

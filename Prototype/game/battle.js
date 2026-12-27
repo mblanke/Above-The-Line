@@ -1,6 +1,6 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
 import { Aircraft, Guns, Pilot, air, clamp, dist, toWorld } from './sim.js';
-import { ground, front, SIZE } from './country.js';
+import { ground, front, torn, SIZE } from './country.js';
 
 export const west = p => p[1] < front(p[0]);          // on the British side of the lines
 export const own = (p, side) => west(p) === (side === 'A');
@@ -76,7 +76,7 @@ export class Battle {
   step(dt) {
     this.t += dt; const was = this.planes.map(p => p.out);
     for (const b of this.brains) this.think(b, dt);
-    for (const a of this.planes) { if (a.crashed) continue; const br = a.broken; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a }); if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a }); }
+    for (const a of this.planes) { if (a.crashed) continue; const br = a.broken; a.step(dt); if (this.guns.fire(a)) { a.flash = .03; this.events.push({ kind: 'shot', by: a }); } this.gunner(a, dt); if (!br && a.broken) this.events.push({ kind: 'snap', a }); if (a.gear) { const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500)); if (w) this.events.push({ kind: w, a }); } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a }); }
     for (let i = 0; i < this.planes.length; i++) for (let j = i + 1; j < this.planes.length; j++) { const a = this.planes[i], b = this.planes[j]; if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2) for (const [x, y] of [[a, b], [b, a]]) if (!x.broken) { x.snap(1, 'Collided in the air'); x.downedBy = y; this.events.push({ kind: 'snap', a: x }); } }
     this.guns.step(dt, this.planes, (ac, p, body) => this.events.push({ kind: 'hit', a: ac, p, body }), this.balloons);
     for (const q of this.balloons) { const b = q.burning; q.step(dt); if (q.burning && !b) this.events.push({ kind: 'balloon', q }); if (!q.lit && q.burning) { q.lit = true; this.events.push({ kind: 'balloon', q }); } }

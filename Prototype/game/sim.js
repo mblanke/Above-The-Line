@@ -235,6 +235,24 @@ export class Aircraft {
     if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < .45 && this.th > -.2 && this.speed < 44) { this.landed = true; this.cause ||= this.hp.engine < .5 ? 'Engine gone, landed in a field' : 'Landed in a field'; }
     this.crashed = true; this.cause ||= this.hp.engine < .3 ? 'Engine out, hit the ground' : 'Flew into the ground'; this.v = [0, 0, 0]; this.pos[2] = -(h + 1); return true;
   }
+  // Wheels, for an aircraft with a gear: { rest: how far the nose points up when parked, sit: height of its middle above the grass when level, tail: the same when parked }.
+  // On the ground the wheels hold it upright and straight and the stick only lifts or lowers the tail; the air does the rest. Returns what just happened, if anything.
+  // Rolling drag and how fast it can be steered are estimates
+  wheels(g, dt, rough = 0) {
+    const G0 = this.gear, [n, e] = this.pos, c = Math.cos(this.psi), s = Math.sin(this.psi), a = g(n + 2 * c, e + 2 * s), b = g(n - 2 * c, e - 2 * s), h = (a + b + g(n, e)) / 3, slope = Math.atan((a - b) / 4), floor = h + G0.sit + (G0.tail - G0.sit) * clamp((this.th - slope) / G0.rest, 0, 1);
+    if (!this.rolling) {
+      if (this.alt > floor) return ''; const sink = this.v[2] + slope * this.speed;
+      if (this.out || sink > 4.5 || Math.abs(this.phi) > .38 || this.th < -.16 || this.speed > 47) { this.ground(this.alt - 1); return this.landed ? 'landed' : 'crash'; }
+      this.pos[2] = -floor; if (sink > 1.8 && this.speed > 18) { this.v[2] = -sink * .3; this.trim = 0; return 'bounce'; } this.rolling = true; this.v[2] = 0;
+    } else if (this.alt > floor + .15 && this.v[2] < -.15) { this.rolling = false; this.flown = true; return 'up'; }
+    const lift = 1 + (this.nz - 1) / Math.min(1, dt * 12), on = this.alt <= floor + .06, load = clamp(1 - lift, 0, 1); if (this.alt < floor) { this.pos[2] = -floor; this.v[2] = Math.min(this.v[2], 0); }
+    let f = this.v[0] * c + this.v[1] * s, side = -this.v[0] * s + this.v[1] * c; const down = clamp((this.th - slope) / G0.rest, 0, 1);
+    if (rough > .3 && f > 7) { this.landed = true; this.crashed = true; this.cause ||= 'Nosed over in the shell holes'; this.v = [0, 0, 0]; return 'landed'; }
+    if (on) { side *= Math.exp(-7 * dt); const drag = 9.8 * load * (.05 + .15 * down + (this.throttle < .06 && f < 6 ? .12 : 0)) * dt; f = f > drag ? f - drag : f < -drag ? f + drag : 0; }
+    const steer = clamp(this.stick.yaw + this.stick.roll) * (f < 14 ? .55 * Math.min(1, Math.abs(f) / 4) : .55 * Math.max(.3, 1 - (f - 14) / 14)), k = clamp((f - 8) / 8, 0, 1);
+    const th = slope + clamp(G0.rest * (1 - k) + (.03 + this.stick.pitch * .17) * k, -.03, G0.rest + .02), to = this.th + (th - this.th) * Math.min(1, 2.6 * dt), psi = this.psi + steer * dt, c2 = Math.cos(psi), s2 = Math.sin(psi);
+    this.v[0] = f * c2 - side * s2; this.v[1] = f * s2 + side * c2; this.q = euler(this.phi * Math.exp(-5 * dt), to, psi); this.w = [0, 0, 0]; this.trim = 0; this.nz = 1; this.attitude(); this.run = f; this.speed = Math.hypot(f, side); return '';
+  }
   local(p) { return toBody(this.q, [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]]); }
 }
 
