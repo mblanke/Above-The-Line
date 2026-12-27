@@ -105,3 +105,22 @@ test('wheels: every machine you can fly takes off within 350 m and can be landed
   }
   const b = new Aircraft('camel', [0, 0, -30], 0, 150); b.gear = gear; b.v[2] = 12; for (let i = 0; i < 600 && !b.crashed; i++) { b.stick.pitch = -.3; b.step(DT); b.wheels(g, DT); } assert.ok(b.crashed && !b.landed);
 });
+
+test('handling: a turn holds its bank, a stall can be flown out of, and a spin stops when asked', async () => {
+  const { spin, handsOff } = await import('./handling.mjs');
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'albatros', 'dr1', 'se5a']) for (const side of [-1, 1]) {
+    // key over, then pull and keep pulling: the bank stays, the wings keep flying
+    const a = new Aircraft(type, [0, 0, -1200], 0, 160); let lo = 9, hi = 0, gone = 0; for (let t = 0; t < 25; t += DT) { a.stick.roll = t < 1.1 ? side : 0; a.stick.pitch = t > 1.1 ? 1 : 0; a.step(DT); if (t > 2.5) { lo = Math.min(lo, Math.abs(a.phi)); hi = Math.max(hi, Math.abs(a.phi)); gone = Math.max(gone, a.gone); } }
+    assert.ok(hi - lo < 18 * D && gone < .3, `${type} bank wandered ${((hi - lo) / D).toFixed(0)} degrees, stalled ${gone}`);
+    // assisted: full back and full pedal spins it, letting go brings it out in one piece
+    const b = new Aircraft(type, [0, 0, -2500], 0, 120); let span = 0; b.throttle = 0; for (let t = 0; t < 20 && b.speed > 28; t += DT) { b.stick.pitch = clamp((.05 - b.th) * 3 + b.v[2] * .1); b.step(DT); } for (let t = 0; t < 7; t += DT) { b.throttle = t < 1 ? 0 : 1; b.stick.pitch = 1; b.stick.yaw = side; b.step(DT); if (b.spin === side) span += DT; } assert.ok(span > 1.5, `${type} would not spin, ${span}`);
+    const h = b.alt; b.stick.pitch = b.stick.yaw = 0; for (let t = 0; t < 12; t += DT) b.step(DT); assert.ok(!b.broken && !b.spin && Math.abs(b.phi) < .3 && b.th > -.2 && h - b.alt < 350, `${type} came out badly: ${h - b.alt} m, bank ${b.phi}, nose ${b.th}`);
+    const s = spin(type, side); assert.ok(s.out < 3, `${type} took ${s.out} s to stop spinning`);
+  }
+  for (const type of ['nieuport', 'albatros_d3']) { const h = handsOff(type); assert.ok(Math.abs(h.bank) < 20 && Math.abs(h.pitch) < 15, `${type} hands off ${h.bank} ${h.pitch}`); }
+});
+test('rough air shakes it but does not throw it about', async () => {
+  const { air } = await import('../game/sim.js'), a = new Aircraft('nieuport', [0, 0, -500], 0, 150); let lo = 9, hi = -9; air.rough = .5;
+  try { for (let t = 0; t < 60; t += DT) { a.step(DT); if (t > 3) { lo = Math.min(lo, a.nz); hi = Math.max(hi, a.nz); } } } finally { air.rough = 0; }
+  console.log('load in rough air', lo.toFixed(2), hi.toFixed(2)); assert.ok(hi - lo > .08 && hi - lo < .9 && Math.abs(a.phi) < .35);
+});

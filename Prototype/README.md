@@ -6,6 +6,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | File | Holds |
 |---|---|
 | `game/sim.js` | Flight, engine, guns, damage, structural failure, enemy pilot |
+| `game/handling.js` | The wings in strips: roll damping, wing drop, stall, spin; rigging, slipstream on the tail, rough air. Used by `sim.js` |
+| `test/handling.mjs` | Prints how each type turns, rolls, stalls and spins (a few seconds) |
 | `game/battle.js` | Any number of aircraft, target choice, formation, observers, balloons, anti-aircraft fire |
 | `game/campaign.js`, `jasta.js` | The rules of a career, and the April 1917 missions of 60 Squadron and Jasta 11, with sources |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
@@ -31,7 +33,12 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/land.js` | Paints it; towns, woods, pit heaps |
 | `serve.py` | Runs the game on this computer, with measured ground if built |
 | `test/smoke.cjs` | Two-minute check that it starts and flies |
-| `game/game.js` | Controls, cameras, sound, menus |
+| `game/game.js` | Controls, cameras, sound, what the menus do |
+| `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
+| `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
+| `game/map.js` | The briefing map, drawn from the game's own ground |
+| `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
+| `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |

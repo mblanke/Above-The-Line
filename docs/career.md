@@ -33,6 +33,6 @@ documented, reconstructed or generated. Most links are secondary (squadron histo
 - Losses are heavier than in the real war. The computer's pilots fight to the end more often than real ones did.
 
 ## Measured, 27 December 2026
-With the new battle damage in the game, a stand-in pilot flew every mission 8 times. Every mission can be won; the hardest was won 1 time in 8 (`major`).
-In 34 flights, 60 Squadron's second flight did its job 26 times and lost 36 of 136 men.
+With the new handling and battle damage in the game, a stand-in pilot flew every mission 8 times. Every mission can be won; the hardest were won 1 time in 8 (`major`, `cagnicourt`, `crack`, `oppy`).
+In 36 flights, 60 Squadron's second flight did its job 34 times and lost 16 of 144 men.
 Nobody has flown these missions by hand yet.
