@@ -39,7 +39,15 @@ class Work:
         self.all = S.Cloth(self.p, self.f)
         self.arm = S.Cloth(self.p, [q for q in self.f if (t["sleeve"][q] > 0.6).all()])
         self.body = self.m.pose(REST)
-        self.soft = smooth(t["w"], self.f, 30)
+        # near the neck the coat stays with the back, or a raised arm would pull the collar and the straps apart
+        names = self.m.rig.names
+        pull = np.array([n.startswith(("shoulder", "upperarm")) for n in names])
+        near = np.clip((0.165 - np.abs(self.p[:, 0])) / 0.05, 0, 1) * (t["sleeve"] < 0.5)
+        w = t["w"].copy()
+        gone = (w[:, pull] * near[:, None]).sum(1)
+        w[:, pull] *= 1 - near[:, None]
+        w[:, names.index("spine01")] += gone
+        self.soft = smooth(w, self.f, 30)
         self.parts: list[dict] = []
 
     def wrist(self, s: str) -> tuple[np.ndarray, np.ndarray]:
@@ -85,16 +93,16 @@ BELT = 1.05
 
 def pocket(w: Work, mat: str, x: float, y: float, wide: float, high: float, flap: float, button: str | None, pleat: bool = True, tilt: float = 0.0) -> None:
     c = w.chest
-    w.add(S.flat(c, mat, x, y, wide, high, 0.0032, tilt, n=10, stiff=12))
+    w.add(S.flat(c, mat, x, y, wide, high, 0.0048, tilt, n=10, stiff=12))
     if pleat:
-        w.add(S.flat(c, mat, x, y - 0.004, wide * 0.3, high * 0.96, 0.0052, tilt, n=8, stiff=12))
+        w.add(S.flat(c, mat, x, y - 0.004, wide * 0.3, high * 0.96, 0.0066, tilt, n=8, stiff=12))
 
     def point(u: float, v: float) -> tuple[float, float]:
         return 0, -0.012 * (1 - abs(u)) * (0.5 - v * 0.5)
 
-    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0068, tilt, point, n=10, stiff=12))
+    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0082, tilt, point, n=10, stiff=12))
     if button:
-        w.add(S.stud(c, button, x + 0.0 + np.sin(tilt) * 0.03, y + high / 2 - flap * 0.72, 0.0078, 0.0078))
+        w.add(S.stud(c, button, x + 0.0 + np.sin(tilt) * 0.03, y + high / 2 - flap * 0.72, 0.0078, 0.0092))
 
 
 def german_officer(w: Work) -> None:

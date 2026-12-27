@@ -17,7 +17,7 @@ import { music } from './music.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
-import { Ceremony } from './awards.js';
+import { Ceremony, ready } from './awards.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { drawMap } from './map.js';
 import { edition } from './news.js';
@@ -281,7 +281,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   party = { list, then, trial, i }; paused = false; mode = 'award'; document.body.dataset.mode = 'award'; for (const c of document.querySelectorAll('.card')) c.hidden = true; $('film').hidden = true; $('award').hidden = false; for (const k of ['atext', 'ashade']) $(k).classList.remove('on'); $('afade').classList.add('on'); if (sound.ctx) sound.tick(me, true); music.scene(null, false, .8); music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)]; set($('awhen'), `${theirs ? 'La Brayelle' : 'Filescamp Farm'}${trial ? '' : ', evening of ' + day.date}`); set($('aname'), a.name); set($('awhy'), trial ? `Given for ${a.goal}.` : `${war.name === 'You' ? '' : war.name + ', '}${war.victories} confirmed ${war.victories === 1 ? 'victory' : 'victories'}, ${war.flights} ${war.flights === 1 ? 'mission' : 'missions'}.`); set($('aabout'), a.about); set($('anext'), trial ? 'A look ahead: you have not been given this. ' + (/^(role|command)/.test(a.id) ? 'The parade is staged.' : 'The parade is staged; the badge follows the real one.') : onward(s, a, C)); $('anext').hidden = !$('anext').textContent;
   $('aprev').hidden = !trial || i === 0; $('amenu').hidden = !trial; set($('ago'), trial ? i < list.length - 1 ? 'Next' : 'Done' : 'Continue');
-  setTimeout(() => { if (!party || party.list !== list || party.i !== i) return; clear(); land.focus(at[0], at[1]); sky.weather({ hour: 'evening', cover: .34, haze: 1.5 }); shown = new Ceremony({ scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park }, { at, award: a, theirs, before, mine: { type: C.type, livery: theirs ? 'me_' + opt.mark : '' }, lead: theirs ? 'baron' : '' }); shown.settled = 0; shown.step(0); sky.warm(); last = performance.now(); $('ago').focus({ preventScroll: true }); }, 60);
+  ready(theirs).then(() => new Promise(r => setTimeout(r, 60))).then(() => { if (!party || party.list !== list || party.i !== i) return; clear(); land.focus(at[0], at[1]); sky.weather({ hour: 'evening', cover: .34, haze: 1.5 }); shown = new Ceremony({ scene, cam, sky, sun, sunDir, flash, ground, env: dress.light, park }, { at, award: a, theirs, before, mine: { type: C.type, livery: theirs ? 'me_' + opt.mark : '' }, lead: theirs ? 'baron' : '' }); shown.settled = 0; shown.step(0); sky.warm(); last = performance.now(); $('ago').focus({ preventScroll: true }); }).catch(e => { console.error(e); if (party?.list === list && party.i === i) onAward(); });
 }
 const onAward = () => { if (!party) return; if (shown && !shown.named && !party.trial) { shown.skipTo(shown.role ? 11 : 10.7); return; } honour(party.list, party.then, { trial: party.trial, i: party.i + 1 }); };
 $('ago').onclick = onAward; $('aprev').onclick = () => honour(party.list, party.then, { trial: true, i: party.i - 1 }); const leaveAward = () => { const t = party?.then; if (shown) shown.close(); shown = party = null; $('award').hidden = true; t?.(); }; $('amenu').onclick = leaveAward;
