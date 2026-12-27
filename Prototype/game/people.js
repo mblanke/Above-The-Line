@@ -43,13 +43,15 @@ flesh = step(.1, vl.z) * step(vl.z, .3); float cloth = smoothstep(.3, .45, vl.z)
 float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0., fz = n3(q * 420.) - .5, m1 = n3(q * 23.) - .5, m2 = n3(q * 7. + 3.) - .5;
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
 hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near * (n3(q * 900.) * .00006 + n3(q * vec3(160., 60., 160.)) * .00025) + flesh * near * (n3(q * 1300.) * .00005 + n3(q * 480.) * .00012);`))
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .62), smoothstep(.0006, .003, length(fwidth(q)))); float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1) * faceDirection; vec3 bent = abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); float big = length(bent); if (big > 1e-14 && dot(bent, normal) > .3 * big) normal = bent / big; }')
-      .replace('#include <aomap_fragment>', 'float open = vl.w * vl.w * .75 + vl.w * .25; reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open * open; reflectedLight.directDiffuse *= mix(.55, 1., smoothstep(0., .6, vl.w)); reflectedLight.directSpecular *= smoothstep(.05, .55, vl.w);');
+      .replace('#include <aomap_fragment>', 'float open = vl.w * vl.w * .75 + vl.w * .25; reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open * open; reflectedLight.directDiffuse *= mix(.55, 1., smoothstep(0., .6, vl.w)); reflectedLight.directSpecular *= smoothstep(.05, .55, vl.w); reflectedLight.indirectDiffuse += material.diffuseColor * vec3(.085, .08, .07) * (.4 + .6 * open);')
+      // a button a pixel wide must not flash like a lamp: no highlight brighter than the bloom can bear, and none that is not a number
+      .replace('#include <opaque_fragment>', 'outgoingLight = vec3(outgoingLight.r >= 0. ? min(outgoingLight.r, 2.2) : 0., outgoingLight.g >= 0. ? min(outgoingLight.g, 2.2) : 0., outgoingLight.b >= 0. ? min(outgoingLight.b, 2.2) : 0.);\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'man' + (head ? 1 : 0); return m;
 }
-const mats = {}; export const light = { env: null, k: .5 };       // set env to the sky's reflections before the first man is made
+const mats = {}; export const light = { env: null, k: 1.1 };       // set env to the sky's reflections before the first man is made
 const lit = m => { m.envMap = light.env; m.envMapIntensity = light.k; return m; };
 export const cloth = () => lit(mats.cloth ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
 const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ map: store[`face_${f}.webp`], alphaTest: .45, alphaToCoverage: true, side: THREE.DoubleSide }), true));

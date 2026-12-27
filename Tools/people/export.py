@@ -10,18 +10,19 @@ import pickle
 import sys
 from pathlib import Path
 
-import bpy  # noqa: I001  (must come before the modules it brings)
+import bpy  # isort: skip  (bmesh and mathutils only exist once this is loaded)
 import bmesh
 import numpy as np
-from dress import BELT, HEAD
-from heads import LOOKS, subdivide
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from men import REST, Man
-from mh import Human, turn
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
+
+from dress import BELT, HEAD
+from heads import LOOKS, subdivide
+from men import REST, Man
+from mh import Human, turn
 
 # colour (as seen on a screen), roughness, metal, weave (0 none, .2 skin, .5 fine cloth, 1 cloth)
 GERMAN = {"coat": ("#6b7061", 0.94, 0, 1), "legs": ("#62655c", 0.95, 0, 1), "cap": ("#6b7061", 0.94, 0, 1), "piping": ("#8c2422", 0.92, 0, 0.6), "board": ("#a9a698", 0.6, 0.25, 0.8), "boot": ("#1c1611", 0.4, 0, 0), "belt": ("#33200f", 0.42, 0, 0), "button": ("#a38a55", 0.36, 1, 0), "black": ("#141416", 0.5, 0, 0), "red": ("#8c2020", 0.5, 0, 0), "silver": ("#bdbcb6", 0.36, 1, 0), "peak": ("#101012", 0.2, 0, 0), "sole": ("#17120d", 0.8, 0, 0)}
@@ -223,8 +224,8 @@ def hands(root: Path, body: np.ndarray, h: Human, w: np.ndarray, names: list[str
 
 
 def uniform(root: Path, work: Path, out: Path, name: str) -> None:
-    d = pickle.load(open(work / f"{name}.pkl", "rb"))
-    head = pickle.load(open(work / "head_aldous.pkl", "rb"))
+    d = pickle.loads((work / f"{name}.pkl").read_bytes())
+    head = pickle.loads((work / "head_aldous.pkl").read_bytes())
     h = Human(root)
     man = Man(h)
     parts = [q for q in d["parts"] if q["m"] != "skin"] + [hands(root, d["body"], h, man.rig.w, man.rig.names)]
@@ -232,10 +233,21 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     paint = PAINT[name]
     P, T = [q["p"] for q in parts], [tris(q["f"]) for q in parts]
     tree = tree_of(P + [face["p"]], T + [tris(face["f"])])
+    # The arms move: what they shade on the trunk, and it on them, would stay behind like a stain when they are raised
+    limb = [k for k, b in enumerate(man.rig.names) if b.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))]
+    arm = [q["w"][:, limb].sum(1) > 0.5 for q in parts]
+    apart = [tree_of(P, [t[a[t].any(1) == side] for t, a in zip(T, arm)]) for side in (False, True)]
     full = []
-    for q, p, t in zip(parts, P, T):
+    for q, p, t, a in zip(parts, P, T, arm):
         n = normals(p, t)
         o, shut = shade(p, n, tree)
+        own = np.zeros(len(p))
+        for side in (False, True):
+            k = a == side
+            if k.any():
+                own[k], hid = shade(p[k], n[k], apart[side])
+                shut[k] &= hid
+        o = 0.2 * o + 0.8 * own
         if q["m"] == "skin":
             c, look = q["c"], np.tile([0.62, 0, 0.2], (len(p), 1))
         else:
@@ -281,7 +293,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     h = Human(root)
     man = Man(h)
     names = man.rig.names
-    d = pickle.load(open(work / "british_mechanic.pkl", "rb"))
+    d = pickle.loads((work / "british_mechanic.pkl").read_bytes())
     coat, dark = ("#2b221b", 0.5) if theirs else ("#4d311e", 0.5), "#1d1713" if theirs else "#3a2417"
     parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat")]
     head = np.eye(len(names))[names.index("head")]
@@ -362,7 +374,7 @@ ATLAS = {"face": (0, 0, 1024, 2048), "hair": (1024, 0, 1024, 1024), "eyes": (102
 
 
 def face(root: Path, work: Path, out: Path, name: str) -> None:
-    d = pickle.load(open(work / f"head_{name}.pkl", "rb"))
+    d = pickle.loads((work / f"head_{name}.pkl").read_bytes())
     look, tex = d["look"], root / "textures"
     tint = np.array(look["tint"], np.float32)
     sheet = np.zeros((2048, 2048, 4), np.uint8)

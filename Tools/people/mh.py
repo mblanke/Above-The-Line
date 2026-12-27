@@ -15,7 +15,8 @@ TYPES = {"Uint32Array": "<u4", "Float32Array": "<f4", "Uint8Array": "u1", "Uint1
 
 
 def pack(path: Path) -> tuple[dict, dict[str, np.ndarray]]:
-    raw = gzip.open(path).read()
+    with gzip.open(path) as z:
+        raw = z.read()
     if raw[:4] != b"MHP1":
         raise ValueError(f"{path} is not a pack")
     n = int.from_bytes(raw[4:8], "little")
@@ -171,7 +172,7 @@ class Rig:
             r = pr
             if n in dirs:
                 a = e[i] - j[i]
-                if n.startswith("finger") or n.startswith("metacarpal"):
+                if n.startswith(("finger", "metacarpal")):
                     a = pr @ a
                     r = between(a, dirs[n]) @ pr
                 else:

@@ -9,11 +9,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import sew as S
-from men import REST, Man
-from mh import Human, turn
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
+
+import sew as S
+from garments import NECK
+from men import REST, Man
+from mh import Human, turn
 
 
 def smooth(w: np.ndarray, f: list, times: int) -> np.ndarray:
@@ -28,11 +30,29 @@ def smooth(w: np.ndarray, f: list, times: int) -> np.ndarray:
     return w
 
 
+def nape(t: dict, up: float = 1.492) -> dict:
+    """The neck of the coat is cut low behind. Sews in the missing cloth, up to where the collar covers it."""
+    p, f = t["p"], [list(q) for q in t["f"]]
+    seen = {(a, b) for q in f for a, b in zip(q, q[1:] + q[:1])}
+    edge = [(b, a) for a, b in seen if (b, a) not in seen and p[[a, b], 1].min() > 1.38 and p[[a, b], 2].max() < -0.01]
+    low = sorted({i for e in edge for i in e})
+    rows, n = 4, len(p)
+    place = {v: i for i, v in enumerate(low)}
+    a = p[low]
+    x = np.clip(a[:, 0] / (NECK[0] + 0.004), -0.98, 0.98)
+    top = np.c_[a[:, 0], np.maximum(a[:, 1], up), NECK[2] - (NECK[1] + 0.002) * np.sqrt(1 - x * x)]
+    new = np.concatenate([a + (top - a) * k / rows for k in range(1, rows + 1)])
+    at = lambda v, k: v if k == 0 else n + (k - 1) * len(low) + place[v]
+    f += [[at(a, k), at(b, k), at(b, k + 1), at(a, k + 1)] for a, b in edge for k in range(rows)]
+    out = {k: np.concatenate([t[k]] + [t[k][low]] * rows) for k in ("w", "sleeve")}
+    return {**out, "p": np.concatenate([p, new]).astype(p.dtype), "f": f}
+
+
 class Work:
     def __init__(self, root: str, work: str):
         self.m = Man(Human(Path(root)))
         self.g = {n: np.load(Path(work) / f"{n}.npz", allow_pickle=True) for n in ("tunic", "breeches", "boots")}
-        t = self.g["tunic"]
+        t = self.g["tunic"] = nape(self.g["tunic"])
         self.p, self.f = t["p"], [list(q) for q in t["f"]]
         arm = t["sleeve"] > 0.45
         self.chest = S.Cloth(self.p, [q for q in self.f if not arm[q].any()])
@@ -58,7 +78,20 @@ class Work:
         for x in q:
             self.parts += x if isinstance(x, list) else [x]
 
+    def under(self, p: np.ndarray, room: float = 0.007) -> np.ndarray:
+        """Keeps the breeches inside the skirt of the coat: the two were hung apart, and the wide thighs would show through."""
+        p = p.copy()
+        for i in np.flatnonzero(p[:, 1] > 0.735):
+            c, m = self.chest.near(p[i])
+            m = m if m @ (c - [np.clip(c[0], -0.07, 0.07), c[1], 0]) > 0 else -m
+            deep = room * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
+            over = (p[i] - c) @ m + deep
+            if 0 < over < 0.06:
+                p[i] -= m * over * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
+        return p
+
     def base(self, coat: str, legs: str, boot: str) -> None:
+        self.g["breeches"] = {**self.g["breeches"], "p": self.under(self.g["breeches"]["p"])}
         for n, mat in (("tunic", coat), ("breeches", legs), ("boots", boot)):
             g = self.g[n]
             self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 12)})
@@ -144,7 +177,7 @@ def german_officer(w: Work) -> None:
 
 
 def buckle(w: Work, mat: str, x: float, y: float, a: float, b: float) -> None:
-    h, n = w.chest.hit(np.array([x, y, 0.4]), np.array([0, 0, -1.0]))
+    h, _ = w.chest.hit(np.array([x, y, 0.4]), np.array([0, 0, -1.0]))
     path = []
     for t in np.linspace(0, 2 * np.pi, 44, endpoint=False):
         c, s = np.cos(t), np.sin(t)
@@ -478,5 +511,5 @@ if __name__ == "__main__":
     import pickle
 
     w = build(*sys.argv[1:4])
-    pickle.dump({"parts": w.parts, "body": w.body}, open(Path(sys.argv[2]) / f"{sys.argv[3]}.pkl", "wb"))
+    (Path(sys.argv[2]) / f"{sys.argv[3]}.pkl").write_bytes(pickle.dumps({"parts": w.parts, "body": w.body}))
     print(sys.argv[3], sum(len(q["p"]) for q in w.parts), "corners", sum(len(f) - 2 for q in w.parts for f in q["f"]), "triangles")
