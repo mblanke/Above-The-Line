@@ -626,6 +626,8 @@ function park(type, livery, at, psi) {
 }
 const menu = () => {
   $('film').hidden = true;
+  still.left = 2;
+  still.slow = 0;
   start('menu', () => new Show());
   if (sound.ctx) sound.tick(me, true);
   drawMenu();
@@ -1481,11 +1483,14 @@ const SAY = {
 
 // ---------- screens ----------
 // Says which graphics card draws the picture. A browser with acceleration switched off uses the processor instead, and no machine is fast enough for that
-function tellCard() {
+function drawnBy() {
   const g = renderer.getContext(),
     i = g.getExtension('WEBGL_debug_renderer_info'),
-    s = i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : '',
-    soft = /swiftshader|basic render|llvmpipe|software|warp/i.test(s),
+    s = i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : '';
+  return [s, /swiftshader|basic render|llvmpipe|software|warp/i.test(s)];
+}
+function tellCard() {
+  const [s, soft] = drawnBy(),
     name =
       s
         .match(/ANGLE \([^,]*, ([^,(]*)/)?.[1]
@@ -2329,6 +2334,7 @@ function size() {
   ui = clamp(Math.min(h / 950, w / 1500), 1, 2.4);
   document.documentElement.style.setProperty('--ui', ui.toFixed(2));
   renderer.setSize(w, h, false);
+  still.left = 2;
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
 }
@@ -2531,9 +2537,18 @@ let last = performance.now(),
   dips = 0,
   retries = 2;
 // A slow stretch lowers the picture's detail to keep it smooth. If the last half minute ran well, the next flight starts sharp again, twice at most: a computer that is simply too slow keeps what suits it
+// The menu must answer at once on any computer. Where the picture behind it cannot keep up, it is drawn once and then stands still.
+// The tests draw with the processor too, but want the whole game: they get this only with ?still
+const still = { on: false, left: 0, slow: 0 };
+function restful(dt) {
+  if (mode !== 'menu') return false;
+  still.slow = dt > 0.034 ? still.slow + dt : Math.max(0, still.slow - dt);
+  if (still.slow > 1.5 && !still.on && !navigator.webdriver) still.on = true;
+  return still.on && still.left-- <= 0;
+}
 function sharpen() {
   slow = 0;
-  if (!dips || !retries || performance.now() - dips < 3e4) return;
+  if (still.poor || !dips || !retries || performance.now() - dips < 3e4) return;
   dips = 0;
   retries--;
   sky.scale = 1;
@@ -2551,6 +2566,7 @@ async function reground() {
   scene.add(s.group);
   old.crew.forEach(w => w.terminate());
   stream = s;
+  still.left = 2;
 }
 // The flight is worked out 120 times a second, whatever the screen does. Each picture shows the moment between the last two steps, or motion looks jerky on a fast screen.
 // Returns what to put back once the picture is drawn
@@ -2585,7 +2601,7 @@ function frame(now) {
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
-  if (paused || document.body.dataset.mode === 'card') return;
+  if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate : 0) : dt;
   acc += now3;
@@ -2705,9 +2721,15 @@ function frame(now) {
 }
 dress.light = sky.mirror();
 menLight.env = dress.light;
-sky.grade(opt.detail);
+{
+  const ask = new URLSearchParams(location.search).has('still');
+  still.on = ask || (drawnBy()[1] && !navigator.webdriver);
+  still.poor = still.on;
+  if (still.on) renderer.setPixelRatio(0.6); // the processor draws: fewer points, plainest sky and ground
+}
+sky.grade(still.poor ? '4' : opt.detail);
 sky.casters = () => fields.casters(land.tall());
-stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || opt.detail));
+stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
 land = buildLand(scene, touch, stream);
 lines = new Warfront(scene, fx, sunDir, sky, touch);
 traffic = new Columns(scene, lines.smoke, sunDir, touch);
@@ -2736,21 +2758,19 @@ new ResizeObserver(size).observe($('view'));
 size();
 menu();
 tellCard();
+// The aircraft you are likely to take next is built now, cockpit and all, and the graphics card gets its programs while the menu shows. Otherwise the first fight starts with a stop.
+// Built before the menu appears, because it holds the picture up for a tenth of a second
+if (!still.poor) {
+  for (const type of new Set([opt.mine, rideNow(camp())])) {
+    const a = { type, livery: '' },
+      m = body(a);
+    seat(a);
+    m.used = m.group.visible = false;
+  }
+  sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
+}
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
-// While the menu shows, the aircraft you are likely to take next is built, cockpit and all, and the graphics card gets its programs. Otherwise the first fight starts with a stop
-for (const [i, type] of [...new Set([opt.mine, rideNow(camp())])].entries())
-  setTimeout(
-    () => {
-      if (mode !== 'menu') return;
-      const a = { type, livery: '' },
-        m = body(a);
-      seat(a);
-      m.used = m.group.visible = false;
-      sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
-    },
-    1500 + i * 1200,
-  );
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
