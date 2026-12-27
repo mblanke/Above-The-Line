@@ -41,7 +41,7 @@ export class Battle {
   }
   think(b, dt) {
     const a = b.ac, fl = ground(a.pos[0], a.pos[1]); if (a.dead || a.crashed) return;
-    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.dry && !a.t.gunner?.front)) b.quit = true; } }
+    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { const f = this.choose(b); if (f && !b.foe && a.side !== this.player?.side && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.spent && !a.t.gunner?.front)) b.quit = true; } }
     const homeE = a.side === 'A' ? -1 : 1;
     if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0)) return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
     if (this.avoid(a, fl)) return;

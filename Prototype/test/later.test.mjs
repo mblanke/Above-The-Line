@@ -20,7 +20,7 @@ test('S.E.5a fires a Vickers and a Lewis, changes drums, and keeps the Lewis whe
   const b = new Battle(rng(3)), a = b.add({ type: 'se5a', side: 'A', player: true, at: [0, -3000, 1500] }); let top = 0, own = 0, jams = 0, changes = 0, was = 0;
   a.trigger = true; b.flak = () => {};
   for (let i = 0; i < 90 / DT; i++) { if (a.jam) { jams++; a.jam = 0; } a.stick.roll = clamp(-2 * a.phi); a.stick.pitch = clamp((.03 - a.th) * 2); b.step(DT); for (const e of b.take()) if (e.kind === 'shot') e.top ? top++ : own++; if (a.top.reload && !was) changes++; was = a.top.reload; }
-  assert.equal(top, 388); assert.equal(own + jams, 400, 'a jam costs one round'); assert.equal(changes, 3); assert.ok(a.dry);
+  assert.equal(top, 388); assert.equal(own + jams, 400, 'a jam costs one round'); assert.equal(changes, 3); assert.ok(a.spent);
   const c = new Aircraft('se5a', [0, 0, -1000]), g = new Guns(() => .5); c.trigger = true; c.jam = 1; assert.ok(!g.fire(c) && g.fireTop(c)); assert.ok(!g.fireTop(new Aircraft('camel', [0, 0, -1000])));
 });
 test('S.E.5a: the Lewis crosses the Vickers at the sight, 120 m ahead', () => {

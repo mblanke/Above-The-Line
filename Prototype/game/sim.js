@@ -157,7 +157,7 @@ export class Aircraft {
     this.attitude();
   }
   get alt() { return -this.pos[2]; }
-  get dry() { return this.rounds <= 0 && this.drums <= 0 && !(this.top && (this.top.rounds > 0 || this.top.drums > 0)); }
+  get spent() { return this.rounds <= 0 && this.drums <= 0 && !(this.top && (this.top.rounds > 0 || this.top.drums > 0)); }
   get out() { return this.dead || this.crashed || this.broken !== 0; }
   attitude() {
     const [w, x, y, z] = this.q;
