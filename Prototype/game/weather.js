@@ -10,7 +10,7 @@ export const WEATHERS = {
   clear:    { name: 'Clear', cover: .25, haze: 1, grey: 0, rough: 1, temp: 9, wind: 5 },
   cloud:    { name: 'Broken cloud', cover: .55, haze: 1, grey: 0, rough: 1.15, temp: 8, wind: 7 },
   overcast: { name: 'Overcast', cover: 1.15, haze: 2, grey: .8, base: 950, deep: 520, gloom: .82, rough: 1.1, temp: 6, wind: 8 },
-  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, gloom: .6, rough: 1.5, temp: 6, wind: 10 },
+  rain:     { name: 'Rain', cover: 1.3, haze: 7, grey: .95, base: 720, deep: 900, rain: .65, wet: 1, gloom: .72, rough: 1.5, temp: 6, wind: 10 },
   storm:    { name: 'Thunderstorm', cover: 1.05, haze: 6, grey: .9, base: 800, deep: 2300, rain: 1, wet: 1, gloom: .5, rough: 2.8, temp: 11, wind: 14, bolts: 1 },
   snow:     { name: 'Snow', cover: 1.3, haze: 11, grey: .85, base: 620, deep: 800, snow: .8, lying: .85, gloom: .78, rough: 1.4, temp: -1, wind: 11 },
   mist:     { name: 'Morning mist', cover: .2, haze: 2.6, grey: .05, mist: 6, rough: .3, temp: 4, wind: 1 },
