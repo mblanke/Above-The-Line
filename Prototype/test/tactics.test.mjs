@@ -7,9 +7,9 @@ export function fight(seed, [ta, tb], clever, skill = .7, secs = 240) {
   for (const [type, side, d] of [[ta, 'A', -1], [tb, 'C', 1]]) { let lead = null; for (let i = 0; i < 4; i++) { const a = b.add({ type, side, skill, sees: 5000, at: [d * turn * 550 + i * 45, e + d * 500 + i * 40, 1500], heading: d * turn > 0 ? 3.9 : .8, lead, slot: [-45 * i, 45, -8] }); lead ||= a; if (!clever.includes(side)) { const q = a.brain, p = new Pilot(a, skill, r); Object.assign(p, { lead: q.lead, slot: q.slot, route: [], look: q.look, foe: null, sees: 5000, seen: new Map(), notices: Fighter.prototype.notices, habits: { eyes: 1, loyal: 0 } }); a.brain = p; b.brains[b.brains.indexOf(q)] = p; } } }
   while (b.t < secs) { b.step(DT); b.take(); } const lost = s => b.planes.filter(p => p.side === s && p.out).length; return { a: lost('A'), c: lost('C'), dug: b.planes.filter(p => /Flew into/.test(p.cause) && !p.lastHit).length };
 }
-// Each side flies each aircraft in turn, so that a better aircraft helps neither
-test('against the old pilots at equal skill, the new ones lose fewer than they shoot down', () => {
-  let us = 0, them = 0, dug = 0; for (let s = 1; s <= N; s++) for (const [x, y] of [['albatros_d3', 'nieuport'], ['nieuport', 'albatros_d3']]) { const f = fight(s, [x, y], 'A'); us += f.a; them += f.c; dug += f.dug; }
+// Each side flies each aircraft in turn, so that a better aircraft helps neither. Luck swamps a few dozen fights, so this one takes 100 and runs apart: npm run test:pilots (about 3 minutes)
+test('against the old pilots at equal skill, the new ones lose fewer than they shoot down', { skip: !process.env.FIGHTS && 'npm run test:pilots' }, () => {
+  let us = 0, them = 0, dug = 0; for (let s = 1; s <= +process.env.FIGHTS; s++) for (const [x, y] of [['albatros_d3', 'nieuport'], ['nieuport', 'albatros_d3']]) { const f = fight(s, [x, y], 'A'); us += f.a; them += f.c; dug += f.dug; }
   console.log('new lost', us, 'old lost', them, '| flew into the ground', dug); assert.ok(us < them, `${us} against ${them}`);
 });
 test('nobody can fight what he has not seen, and the tail and the sun hide things', () => {

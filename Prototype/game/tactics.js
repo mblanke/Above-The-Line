@@ -61,7 +61,14 @@ export class Fighter extends Pilot {
     else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? .7 : .85)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? .75 : 0; a.throttle = 0; }
     if (a.speed < 30) pull = Math.min(pull, .2);
     const load = a.nz / (a.t.gUlt * (.45 + .55 * a.hp.spar)); if (load > .72) pull = Math.min(pull, clamp((.95 - load) * 2, 0, 1)); if (a.speed * 3.6 > a.t.vne * .72) a.throttle = Math.min(a.throttle, .4);
-    if (a.jam && this.rand() < dt * .12) a.jam = 0; const k = Math.min(1, dt * (5 + 6 * this.skill)); s.roll += (clamp(roll) - s.roll) * k; s.pitch += (clamp(pull) - s.pitch) * k;
+    if (a.jam && this.rand() < dt * .12) a.jam = 0; const k = Math.min(1, dt * (5 + 6 * this.skill)); s.roll += (clamp(roll) - s.roll) * k; s.pitch += (clamp(pull) - s.pitch) * k; this.spare();
+  }
+  // Speed and load break wings together. In a fast dive: right way up first, engine off, then pull as hard as she will bear at this speed and no harder
+  spare() {
+    const a = this.ac, s = a.stick, v = a.speed * 3.6 / a.t.vne, soon = (a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 / a.t.vne; if (soon < .74 || a.th > -.3) return;
+    const steep = a.th < -.95;                                // nearly straight down there is no right way up, and any pull brings her out: rolling only wastes the height
+    if (!steep && Math.abs(a.phi) > 1.4) { a.throttle = 0; a.trigger = false; s.roll = a.phi > 0 ? -1 : 1; s.pitch = 0; return; }
+    if (v < .7 && !steep) return; const most = Math.min(1 + (.93 / (v * v * .98) - 1) * 10, .85 * a.t.gUlt * (.45 + .55 * a.hp.spar)); a.throttle = 0; if (steep) s.roll = 0; else if (v > .8) s.roll = clamp(-a.phi * 1.6); s.pitch = steep || v > .8 || s.pitch > 0 ? clamp((most - a.nz) * .8, 0, 1) : s.pitch;
   }
 
   turnTo(plan, secs) { if (plan !== this.plan) { this.since = 0; this.plan = plan; } this.keep = secs; }
@@ -93,16 +100,17 @@ export class Fighter extends Pilot {
     const R = dist(a.pos, foe.pos), l = a.local(foe.pos);
     this.stalk = this.plan === 'stalk' ? (this.stalk || 0) + dt : R > 900 ? 0 : this.stalk || 0;
     if ((this.next -= dt) <= 0) { this.decide(foe, floor, o.near); this.next = Math.max(this.keep, .15 + (1 - this.skill) * this.rand() * .9); }
-    if (this.plan === 'attack') { super.think(foe, dt, floor); if (R > this.habits.close * (foe.t?.gunner ? 1.5 : 1)) a.trigger = false; if (a.heat > .68) this.rest = true; else if (a.heat < .4) this.rest = false; if (this.rest && this.skill > .5 && R > 60) a.trigger = false; return; }     // short bursts, and a gun that jams less
+    if (this.plan === 'attack') { super.think(foe, dt, floor); this.spare(); if (R > this.habits.close * (foe.t?.gunner ? 1.5 : 1)) a.trigger = false; if (a.heat > .68) this.rest = true; else if (a.heat < .4) this.rest = false; if (this.rest && this.skill > .5 && R > 60) a.trigger = false; return; }     // short bursts, and a gun that jams less
     a.trigger = false; a.throttle = 1; const sun = o.sun || [0, 0, -1];
     if (this.plan === 'stalk') { const w = Math.min(R * .55, 420), f = foe.speed || 1; return this.steer(foe.pos.map((q, i) => i === 2 ? Math.min(a.pos[2] - 15, q - 160) : q + foe.v[i] * (R / 70) - foe.v[i] / f * w * .6 + sun[i] * w * .5), dt, floor, .5); }
     if (this.plan === 'cover') { const f = foe.speed || 1; return this.steer([foe.pos[0] - foe.v[0] / f * 170, foe.pos[1] - foe.v[1] / f * 170, foe.pos[2] - 130], dt, floor, .7); }
     if (this.plan === 'zoom') return this.hold(a.speed > 40 ? .5 : .2, this.way ?? a.psi, dt, floor);
     if (this.plan === 'feint') { a.throttle = 0; return this.hands((1.1 * this.jink - a.phi) * 2, a.th > -.9 ? -.25 : .2, dt, floor); }
-    // Somebody is behind him. Far off, or in the machine that turns better, turn into him; otherwise turn as tight as she goes, and turn back the moment he slides past
+    // Somebody is behind him. Far off, or in the machine that turns better, turn into him; otherwise spoil his aim, and turn back the moment he slides past
     const m = foe.local(a.pos), side = l[1] > 0 ? 1 : -1;
     if (R > 170 || match(a.type, foe.type).turn > 1.05 && R > 90) return this.steer(foe.pos, dt, floor);
     if ((this.swap = (this.swap || 0) - dt) <= 0) { const slide = m[0] < 45 || Math.abs(m[1]) > m[0] * .45; if (this.skill > .5 && slide) this.jink = side; else if (this.rand() < .25 + .35 * this.skill) this.jink = -this.jink; this.swap = .9 + this.rand() * (2.4 - this.skill); }
-    const dive = match(a.type, foe.type).turn < .97 && a.alt - floor > 500 ? .35 : 0; this.hands((this.jink * (1.25 + dive) - a.phi) * 1.8, .6 + .4 * this.skill, dt, floor);
+    if (this.skill > .5) return this.hands(this.jink, .8, dt, floor);                              // a corkscrew: measured, it takes half the hits of a tight turn. Novices only know the turn
+    this.hands((this.jink * 1.25 - a.phi) * 1.8, .6 + .4 * this.skill, dt, floor);
   }
 }

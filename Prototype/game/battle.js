@@ -15,7 +15,7 @@ export class Balloon {
 }
 
 export class Battle {
-  constructor(rand = Math.random) { this.rand = rand; this.guns = new Guns(rand); this.planes = []; this.brains = []; this.balloons = []; this.bursts = []; this.events = []; this.t = 0; this.archie = 0; this.player = null; this.sun = SUN.morning; }
+  constructor(rand = Math.random) { this.rand = rand; this.guns = new Guns(rand); this.planes = []; this.brains = []; this.balloons = []; this.bursts = []; this.events = []; this.t = 0; this.archie = 0; this.player = null; this.sun = SUN.morning; this.gang = 1; }
   // o: type, side, pilot, skill, at [n,e,alt], heading, lead, slot, route, job
   add(o) {
     const a = new Aircraft(o.type, [o.at[0], o.at[1], -o.at[2]], o.heading || 0, o.kmh || 145); a.side = o.side; a.pilot = o.pilot || ''; a.job = o.job || 'fight'; a.livery = o.livery || ''; if (o.weak) { a.hp.spar = o.weak; a.weak = true; }
@@ -33,8 +33,8 @@ export class Battle {
   deserted(a) { const near = this.planes.filter(p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1800); return !near.some(p => p !== a && p.side === a.side) && near.filter(p => p.side !== a.side).length > 1; }
   // The enemy most nearly in a position to shoot this aircraft down
   behind(a) { let best = null, R = 330; for (const f of this.foes(a)) { const l = f.local(a.pos), d = Math.hypot(...l); if (d < R && l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * .4 && a.local(f.pos)[0] < d * .2 && (f.job === 'fight' || f === this.player)) { R = d; best = f; } } return best; }
-  // Two friends already on the same man: they attack, the others stay above as a reserve
-  before(b) { const a = b.ac, R = dist(a.pos, b.foe.pos), near = p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1500; if (this.planes.filter(p => p.side === a.side && near(p)).length <= this.planes.filter(p => p.side !== a.side && near(p)).length) return false; return this.brains.filter(x => x !== b && x.foe === b.foe && x.ac.side === a.side && !x.ac.out && x.plan === 'attack' && dist(x.ac.pos, b.foe.pos) < Math.min(R, 260)).length > 1; }
+  // Friends already on the same man: `gang` of them attack, the others stay above as a reserve
+  before(b) { const a = b.ac, R = dist(a.pos, b.foe.pos), near = p => !p.out && p.job === 'fight' && !p.brain?.quit && dist(p.pos, a.pos) < 1500; if (this.planes.filter(p => p.side === a.side && near(p)).length <= this.planes.filter(p => p.side !== a.side && near(p)).length) return false; return this.brains.filter(x => x !== b && x.foe === b.foe && x.ac.side === a.side && !x.ac.out && x.plan === 'attack' && dist(x.ac.pos, b.foe.pos) < Math.min(R, 260)).length >= this.gang; }
   choose(b) {
     const a = b.ac; let best = null, low = 1e9;
     for (const f of this.foes(a)) {
@@ -54,8 +54,10 @@ export class Battle {
   }
   think(b, dt) {
     const a = b.ac, fl = ground(a.pos[0], a.pos[1]); if (a.dead || a.crashed) return;
-    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { if (b.seen) this.watch(b); const f = this.choose(b); if (f && !b.foe && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.spent && !a.t.gunner?.front)) b.quit = true; if (b.habits && b.skill < .45 && !b.habits.stays && !b.quit && f && this.deserted(a)) b.quit = true; } }
+    if ((b.look -= dt) <= 0) { b.look = .7 + this.rand() * .8; if (a.job === 'fight') { if (b.seen) this.watch(b); const f = this.choose(b); if (f && !b.foe && !this.met) { this.met = true; this.events.push({ kind: 'contact' }); } b.foe = f; if (a.hp.pilot < .5 || a.hp.engine < .45 || (a.spent && !a.t.gunner?.front) || (b.habits && !b.habits.stays && a.hp.spar < .55)) b.quit = true; if (b.habits && b.skill < .45 && !b.habits.stays && !b.quit && f && this.deserted(a)) b.quit = true; } }
     if (b.fight && a.job === 'fight' && !b.quit) { const f = this.trouble.get(a); if (f && f !== b.foe && this.aware(b, f)) { b.foe = f; b.next = 0; } }
+    // On the way home with somebody behind him he still fights for his life; nobody flies on straight and level
+    if (b.fight && b.quit) { const f = this.trouble.get(a); if (f && !this.avoid(a, fl)) return b.fight(b.foe = f, dt, fl, { sun: this.sun }); }
     const homeE = a.side === 'A' ? -1 : 1;
     if (b.quit && !(b.foe && dist(a.pos, b.foe.pos) < 260 && b.foe.local(a.pos)[0] > 0)) return b.go([a.pos[0], a.pos[1] + homeE * 3000, -Math.max(500, a.alt - 60)], dt, fl);
     if (this.avoid(a, fl)) return;
