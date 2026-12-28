@@ -10,10 +10,11 @@ const FACE = '"Old Standard TT", "Times New Roman", serif';
 
 // What part of the front to show: the route, the lines, and some room round them
 export function frame(def, west) {
+  if (def.view) return { ...def.view, route: [] };
   const N = [...def.points, ...(def.balloons || [])].map(q => q[0]), n0 = (Math.min(...N) + Math.max(...N)) / 2, deep = Math.max(...def.points.map(q => q[1])), span = Math.max(...N) - Math.min(...N);
   const S = Math.max(7200, (deep + 2600) * 1.16, span * 1.7), mid = deep > 3500 ? S / 2 - 1700 : 300;
   const start = west ? [def.points[0][0] - 500, front(def.points[0][0]) + (def.from ?? -1900) - 400] : [def.points[0][0] + 400, front(def.points[0][0]) + def.points[0][1] + (def.run ? def.run - 300 : 2600)];
-  return { n0, e0: front(n0) + mid, S, route: [start, ...def.points.map(([n, e]) => [n, front(n) + e])] };
+  return { n0, e0: front(n0) + mid, S, route: [...(def.way ? def.way.map(([n, e]) => [n, front(n) + e]) : [start]), ...def.points.map(([n, e]) => [n, front(n) + e])] };
 }
 // Height lines by marching squares
 function contours(at, cols, rows, level, line) {
@@ -27,7 +28,8 @@ function contours(at, cols, rows, level, line) {
 // How far the houses of a town reach to either side of its middle, leaving out the furthest tenth
 const wide = new Map(), extent = t => { if (!wide.has(t)) { const d = plan(t).homes.map(h => Math.abs(h.e - t.at[1])).sort((a, b) => a - b); wide.set(t, d.length > 9 ? d[Math.floor(d.length * .9)] : 160); } return Math.min(1500, wide.get(t)); };
 // side: 'A' British, 'C' German. what: the word beside the red circle
-export function drawMap(canvas, def, side, what) {
+// bare: without your orders on it, for the planning table, which draws its own. Returns where things are on the paper
+export function drawMap(canvas, def, side, what, bare = false) {
   const g = canvas.getContext('2d'), W = canvas.width, H = canvas.height, u = W / 1000, west = side === 'A', F = frame(def, west), M = 26 * u, w = W - 2 * M, X = e => W / 2 + (e - F.e0) / F.S * w, Y = n => H / 2 - (n - F.n0) / F.S * w, px = w / F.S;
   const half = F.S / 2, tall = half * (H - 2 * M) / w, inside = (n, e, r = 0) => Math.abs(n - F.n0) < tall + r && Math.abs(e - F.e0) < half + r, own = west ? -1 : 1;
   const trace = p => { g.beginPath(); p.forEach(([n, e], i) => i ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); }, seen = p => p.some(([n, e]) => inside(n, e, 2500));
@@ -59,11 +61,11 @@ export function drawMap(canvas, def, side, what) {
   // names: never two on top of each other, and none under the crayon
   const used = [], room = (x, y, a, b) => { if (x < M + 4 * u || x + a > W - M - 4 * u || y < M + 4 * u || y + b > H - M - 4 * u || used.some(q => x < q[0] + q[2] && q[0] < x + a && y < q[1] + q[3] && q[1] < y + b)) return false; used.push([x, y, a, b]); return true; };
   const print = (t, x, y, halo = paper) => { g.strokeStyle = halo; g.lineWidth = 5 * u; g.globalAlpha = .82; g.strokeText(t, x, y); g.globalAlpha = 1; g.fillText(t, x, y); };
-  const goals = (def.balloons || def.points).map(([n, off]) => [X(front(n) + off), Y(n)]), R = F.route.map(([n, e]) => [X(e), Y(n)]), foot = 74 * u; used.push([0, H - M - foot, 300 * u, foot], [W - M - 190 * u, H - M - foot, 190 * u, foot], [0, M, 190 * u, 44 * u], [W - M - 190 * u, M, 190 * u, 44 * u]);
+  const goals = (bare ? [] : def.balloons || def.points).map(([n, off]) => [X(front(n) + off), Y(n)]), R = (bare ? [] : F.route).map(([n, e]) => [X(e), Y(n)]), foot = 74 * u; used.push([0, H - M - foot, 300 * u, foot], [W - M - 190 * u, H - M - foot, 190 * u, foot], [0, M, 190 * u, 44 * u], [W - M - 190 * u, M, 190 * u, 44 * u]);
   for (const [x, y] of goals) used.push([x - 34 * u, y - 34 * u, 68 * u, 68 * u]);
   for (let i = 1; i < R.length; i++) for (let k = 0; k <= 12; k++) used.push([R[i - 1][0] + (R[i][0] - R[i - 1][0]) * k / 12 - 13 * u, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * k / 12 - 15 * u, 26 * u, 26 * u]);
   // the objective's own label goes on first, so that nothing pushes it out
-  const beside = def.job === 'look' ? def.points.map(([n, off]) => TOWNS.find(t => Math.hypot(t.at[0] - n, t.at[1] - front(n) - off) < 60)?.name || what) : goals.map(() => what), hand = `${27 * u}px "Special Elite", "Courier New", monospace`, notes = []; g.font = hand;
+  const beside = def.job === 'look' && !bare ? def.points.map(([n, off]) => TOWNS.find(t => Math.hypot(t.at[0] - n, t.at[1] - front(n) - off) < 60)?.name || what) : goals.map(() => what), hand = `${27 * u}px "Special Elite", "Courier New", monospace`, notes = []; g.font = hand;
   goals.forEach(([x, y], i) => { const L = g.measureText(beside[i]).width, right = x + 42 * u, left = x - 42 * u - L, spots = [[right, y], [left, y], [x - L / 2, y - 48 * u], [x - L / 2, y + 62 * u]]; const s = spots.find(([a, b]) => room(a, b - 22 * u, L, 32 * u)); if (s) notes.push([beside[i], ...s]); });
   const done = new Set(def.job === 'look' ? beside : []); for (const t of near.sort((a, b) => b.size - a.size)) {
     if (done.has(t.name)) continue; const z = (t.size > 3 ? 30 : t.size > 1.7 ? 24 : t.size > 1.2 ? 20 : 17.5) * u, name = t.size > 3 ? t.name.toUpperCase() : t.name; g.font = `${t.size > 1.7 ? 700 : 400} ${z}px ${FACE}`; g.fillStyle = INK; const L = g.measureText(name).width, x = X(t.at[1]), y = Y(t.at[0]), r = extent(t) * px + 5 * u;
@@ -76,9 +78,10 @@ export function drawMap(canvas, def, side, what) {
   // crayon: strokes laid twice, a little out of true
   const crayon = (p, c, l) => { g.strokeStyle = c; for (const k of [0, 1]) { g.globalAlpha = k ? .45 : .72; g.lineWidth = l * u * (k ? 1.35 : 1); g.beginPath(); p.forEach(([x, y], i) => { const a = x + (hash(i, k + 1) - .5) * 3 * u, b = y + (hash(i, k + 5) - .5) * 3 * u; i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); } g.globalAlpha = 1; };
   const way = []; for (let i = 1; i < R.length; i++) { const [a, b] = [R[i - 1], R[i]], n = 14, bend = Math.hypot(b[0] - a[0], b[1] - a[1]) * .05; for (let k = i > 1 ? 1 : 0; k <= n; k++) { const t = k / n, s = Math.sin(t * Math.PI) * bend; way.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - s]); } }
-  const last = way.at(-1), stop = way.filter(p => Math.hypot(p[0] - last[0], p[1] - last[1]) > 32 * u); g.setLineDash([20 * u, 13 * u]); crayon(stop, BLUE, 5); g.setLineDash([]);
+  if (!bare) { const last = way.at(-1), stop = way.filter(p => Math.hypot(p[0] - last[0], p[1] - last[1]) > 32 * u); g.setLineDash([20 * u, 13 * u]); crayon(stop, BLUE, 5); g.setLineDash([]);
   const tip = stop.at(-1), from = stop.at(-3) || stop[0]; if (tip && from !== tip) { const k = Math.atan2(tip[1] - from[1], tip[0] - from[0]); for (const s of [-1, 1]) crayon([tip, [tip[0] - Math.cos(k + s * .5) * 22 * u, tip[1] - Math.sin(k + s * .5) * 22 * u]], BLUE, 5); }
   crayon([[R[0][0] - 9 * u, R[0][1] - 9 * u], [R[0][0] + 9 * u, R[0][1] + 9 * u]], BLUE, 5); crayon([[R[0][0] - 9 * u, R[0][1] + 9 * u], [R[0][0] + 9 * u, R[0][1] - 9 * u]], BLUE, 5);
+  }
   for (const [x, y] of goals) { const c = []; for (let k = 0; k <= 30; k++) { const a = k / 30 * 6.9 - 1, r = (28 + k * .13) * u; c.push([x + Math.cos(a) * r * 1.06, y + Math.sin(a) * r * .94]); } crayon(c, RED, 5); }
   g.font = hand; g.fillStyle = RED; for (const [t, x, y] of notes) print(t, x, y + 4 * u);
 
@@ -91,4 +94,5 @@ export function drawMap(canvas, def, side, what) {
   for (const [x0, y0, x1, y1] of [[W / 3, 0, W / 3, H], [W * 2 / 3, 0, W * 2 / 3, H], [0, H / 2, W, H / 2]]) { const dx = x1 === x0 ? 1 : 0, r = 16 * u, k = g.createLinearGradient(x0 - r * dx, y0 - r * (1 - dx), x0 + r * dx, y0 + r * (1 - dx)); k.addColorStop(0, '#5a432000'); k.addColorStop(.49, '#5a432030'); k.addColorStop(.51, '#fffbe858'); k.addColorStop(1, '#fffbe800'); g.fillStyle = k; g.fillRect(x0 - r * dx, y0 - r * (1 - dx), dx ? 2 * r : W, dx ? H : 2 * r); }
   g.strokeStyle = INK; g.lineWidth = 2.4 * u; g.strokeRect(M, M, w, H - 2 * M); g.lineWidth = u; g.strokeRect(M - 6 * u, M - 6 * u, w + 12 * u, H - 2 * M + 12 * u);
   const v = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, W * .72); v.addColorStop(0, edge + '00'); v.addColorStop(1, edge + 'b0'); g.globalCompositeOperation = 'multiply'; g.fillStyle = v; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+  return { X, Y, N: y => F.n0 - (y - H / 2) * F.S / w, E: x => F.e0 + (x - W / 2) * F.S / w, u, M, W, H };
 }

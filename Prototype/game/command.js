@@ -43,8 +43,8 @@ export function errand(war, day, kind) {
 }
 // Flies a whole mission without a picture, with one of our own men where you would sit. A generator: take a slice at a time, so the screen never stops for it.
 // Uses the same aircraft, guns and pilots as the real thing, so a plan has real consequences
-export function* flown(Mission, def, war, { leader, men = [], skill, lost = {}, ease = 1, seed = 1, orders }) {
-  const keep = air.wind, r = rng(seed), m = new Mission({ ...def, flight: men, lead: men[0] }, r, lost, true, ease, war, war.livery?.[leader] || '', { men, orders, skill }), wind = air.wind; m.me.pilot = leader; const p = new Pilot(m.me, skill?.[leader] ?? .5, r); let look = 0, foe = null, n = 0; air.wind = keep;
+export function* flown(Mission, def, war, { leader, men = [], skill, lost = {}, ease = 1, seed = 1, orders, height, way }) {
+  const keep = air.wind, r = rng(seed), m = new Mission({ ...def, flight: men, lead: men[0] }, r, lost, true, ease, war, war.livery?.[leader] || '', { men, orders, skill, height, way }), wind = air.wind; m.me.pilot = leader; const p = new Pilot(m.me, skill?.[leader] ?? .5, r); let look = 0, foe = null, n = 0; air.wind = keep;
   while (!m.done && m.b.t < 920) {
     const was = air.wind; air.wind = wind; for (let i = 0; i < 60 && !m.done; i++, n++) { foe = (look -= 1 / 60) < 0 ? (look = 1, nearest(m)) : foe; if (low(m, foe)) p.go([m.me.pos[0], m.me.pos[1] - 900 * m.dir, -(ground(m.me.pos[0], m.me.pos[1]) + 700)], 1 / 60, ground(m.me.pos[0], m.me.pos[1])); else drive(m, p, foe, 1 / 60); m.step(1 / 60); m.b.take(); } air.wind = was; yield m.b.t;
   }

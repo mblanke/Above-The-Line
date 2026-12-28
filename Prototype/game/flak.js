@@ -16,7 +16,7 @@ export class Flak {
     const seen = b.planes.filter(p => !p.crashed && p.alt > 350 && west(p.pos) !== (p.side === 'A') && (!b.weather || b.weather.spotted(p)) && !b.foes(p).some(f => dist(f.pos, p.pos) < 220)); if (!seen.length) return;
     const p = seen[r() * seen.length | 0], q = this.post(p); if (!q) return; const R = Math.hypot(q.n - p.pos[0], q.e - p.pos[1], p.alt), T = 1 + R / 480, any = () => (r() - .5) * 2;
     let a = this.aim.get(p); const v = p.v, turned = !a || this.t - a.t > 30 || Math.hypot(v[0] - a.v[0], v[1] - a.v[1], (v[2] - a.v[2]) * 1.5) > 9; if (turned) this.aim.set(p, a = { off: [any(), any(), any()], close: 1 }); else { a.close = Math.max(.7, a.close * .85); a.off = a.off.map(k => k * .6 + any() * .4); } a.t = this.t; a.v = [...v];
-    const wild = (105 + p.alt * .065) * Math.max(.55, (b.wild || 1) * a.close);
+    const wild = (105 + p.alt * .065) * Math.max(.55, (b.wild || 1) * a.close * (b.charted ? Math.max(.7, Math.min(1.5, Math.hypot(q.n - p.pos[0], q.e - p.pos[1]) / 2400)) : 1)); // on a flight you planned, a battery you pass close by shoots better
     for (let g = 0; g < q.guns; g++) { const late = r() * .7, at = p.pos.map((k, i) => k + v[i] * (T + late) + a.off[i] * wild * (i === 2 ? .6 : 1) + any() * 24); this.shells.push({ t: this.t + T + late, at, p }); b.events.push({ kind: 'aagun', at: barrel(q, g), side: q.side, to: at }); }
   }
   burst({ at, p }) {

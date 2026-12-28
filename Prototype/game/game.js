@@ -1208,6 +1208,7 @@ function tick(dt) {
       run.story ||
         mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
+    else if (e.kind === 'petrol') say('Your petrol is getting low. Go home.', 5);
     else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
     else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
     else if (e.kind === 'up') {
@@ -1985,11 +1986,14 @@ function brief() {
   set($('btitle'), d.title);
   set($('btext'), d.brief);
   set($('btag'), TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
-  set($('fly'), boss ? 'Give your orders' : 'Take off');
+  set($('fly'), boss ? (office.table.may(d) ? 'Plan the flight' : 'Give your orders') : 'Take off');
   set($('blevel'), `Difficulty: ${levelOf(opt) ? levelName(opt) : 'your own'}`);
   $('bunit').replaceChildren(
     el('b', camp().name),
-    el('span', d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`),
+    el(
+      'span',
+      d.planned ? 'Your own plan' : d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`,
+    ),
   );
   show('brief');
   map(d);
@@ -2019,14 +2023,16 @@ function brief() {
     unhurried(land.laying(...at), 12).then(() => setTimeout(early, 400));
   }, 120);
 }
+const leave = () =>
+  office.table.may(flight(camp(), war)) ? office.table.open() : war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
 $('fly').onclick = () => {
   walking = false;
-  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+  leave();
 };
 // The same, but on your own two feet first. A leader gives his orders before he walks out
 $('walk').onclick = () => {
   walking = true;
-  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+  leave();
 };
 const myPaint = C => (C.side === 'C' ? (C.paint || 'me_') + opt.mark : C.mark || '');
 const takeOff = plan => {
@@ -2173,6 +2179,8 @@ function debrief(r) {
   );
   if (!dead) $('dn').append(office.ladder(el('li', null, 'climb'), war.grade > was.grade ? war.grade : null));
   $('dn').hidden = !$('dn').children.length;
+  $('dheld').replaceChildren(...(r.held || []).map(t => el('li', t)));
+  $('dheld').hidden = $('dheldh').hidden = !r.held?.length;
   set($('dfact'), d.fact);
   $('dsrc').replaceChildren(
     ...[...d.src.map(k => camp().sources[k]), ...(d.links || [])].map(k => {

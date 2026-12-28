@@ -2,6 +2,8 @@
 import { Mission, fresh } from './campaign.js';
 import { ahead, grade, missing } from './ranks.js';
 import { board } from './patrols.js';
+import { planner } from './planmap.js';
+import { settleUp, verdict } from './planning.js';
 import { aftermath, christen, flight, note } from './rivals.js';
 import { COMMAND, HEIGHTS, LEAD, ORDERS, SECOND, errand, flown, muster, partOf, place, plan, pool, refill, report, DEPUTY, standing, tally, wanted } from './command.js';
 
@@ -13,6 +15,8 @@ const START = `<fieldset id="startat"><legend>Start in</legend></fieldset><field
 export function career(g) {
   const { $, el, show } = g, C = g.camp, S = g.war; $('brief').insertAdjacentHTML('beforebegin', HTML); $('whobox').insertAdjacentHTML('beforeend', START); let P = null, busy = 0; const from = { at: 0, as: 0 };
   const radios = (box, name, list, value, pick) => { const l = $(box).querySelector('legend'); $(box).replaceChildren(l, ...list.map(([v, text, off]) => { const L = el('label'), i = el('input'); i.type = 'radio'; i.name = name; i.value = v; i.checked = v === value; i.disabled = !!off; i.onchange = () => pick(v); L.append(i, el('span', text)); return L; })); };
+  // the planning table: from there to the desk, or straight to the aircraft
+  const table = planner({ ...g, radios, desk: p => office(p), go: p => { muster(S(), C()); P = { ...plan(S(), C()), ...p }; P.skill = skills(); g.fly(P); } });
   const TITLES = () => C().posts || ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
   // ---------- starting ----------
   function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at]), from.as, v => from.as = v); }
@@ -23,7 +27,7 @@ export function career(g) {
   }
   // ---------- the desk ----------
   const wide = () => S().rank >= COMMAND, say = t => $('osay').textContent = t;
-  function office() { const s = S(); muster(s, C()); g.save(); P = plan(s, C()); draw(); say(HEIGHTS[P.height][1]); show('office'); $('ofly').focus(); if (!s.pending) return; hold(true);
+  function office(given = null) { const s = S(); muster(s, C()); g.save(); P = { ...plan(s, C()), ...given }; $('oheight').hidden = !!given; back = given ? table.open : g.brief; draw(); say(given ? '' : HEIGHTS[P.height][1]); show('office'); $('ofly').focus(); if (!s.pending) return; hold(true);
     second((t, home) => { if (!home) return say(t); hold(false); P.men = P.men.filter(m => !s.lost[m]); refill(s, C(), P); draw(); say(t || HEIGHTS[P.height][1]); $('ofly').focus(); }); }
   function draw() {
     const s = S(), d = flight(C(), s), all = pool(s, C()), mine = all.filter(m => P.men.includes(m.name)), rest = all.filter(m => !P.men.includes(m.name)), at = document.activeElement?.dataset?.man;
@@ -34,18 +38,18 @@ export function career(g) {
     radios('oheight', 'oheight', opts(HEIGHTS), P.height, pick('height', HEIGHTS)); radios('oorders', 'oorders', opts(ORDERS), P.orders, pick('orders', ORDERS)); $('osecond').hidden = $('ostay').hidden = !wide(); if (wide()) radios('osecond', 'osecond', opts(SECOND), P.second, pick('second', SECOND)); $('ostay').disabled = !P.men.length;
     $('owing').textContent = wide() ? `${standing(s, C())}. Today it wants the second flight to ${{ escort: 'look after the camera machines', patrol: 'go looking for a fight' }[wanted(s, C())]}.${C().id === 'sixty' && s.scold % 3 === 2 ? ' You have crossed the lines too often lately, and it has noticed.' : ''}` : ''; $('owing').hidden = !wide();
   }
-  $('oback').onclick = () => g.brief(); $('ofly').onclick = () => { if (!busy) { P.skill = skills(); g.fly(P); } };
+  let back = g.brief; $('oback').onclick = () => back(); $('ofly').onclick = () => { if (!busy) { P.skill = skills(); g.fly(P); } };
   const skills = () => Object.fromEntries(pool(S(), C()).map(m => [m.name, m.skill]));
   // Flies something in the background, a few milliseconds at a time
   function away(job, done, tell) { const id = ++busy; const turn = () => { if (id !== busy) return; const t = performance.now(); let q; do q = job.next(); while (!q.done && performance.now() - t < 14); if (q.done) { busy = 0; done(q.value); } else { tell?.(q.value); setTimeout(turn, 4); } }; setTimeout(turn, 30); }
-  $('ostay').onclick = () => { if (busy) return; const s = S(), [leader, ...men] = P.men; P.skill = skills(); hold(true); away(flown(Mission, flight(C(), s), C(), { leader, men, skill: P.skill, lost: s.lost, ease: g.ease() * DEPUTY, seed: seed(s), orders: P.orders }), r => { free(); g.debrief({ ...r, absent: true, claims: r.claims }); }, t => say(`${leader} has taken them out. You wait on the grass. ${Math.floor(t / 60)} minutes gone.`)); };
+  $('ostay').onclick = () => { if (busy) return; const s = S(), [leader, ...men] = P.men; P.skill = skills(); hold(true); away(flown(Mission, flight(C(), s), C(), { leader, men, skill: P.skill, lost: s.lost, ease: g.ease() * DEPUTY, seed: seed(s), orders: P.orders, height: P.height, way: P.way }), r => { free(); g.debrief({ ...r, absent: true, claims: r.claims }); }, t => say(`${leader} has taken them out. You wait on the grass. ${Math.floor(t / 60)} minutes gone.`)); };
   const hold = on => { for (const b of ['ofly', 'ostay', 'oback']) $(b).disabled = on; }, free = () => hold(false), seed = s => s.day * 97 + (s.sorties || 0) * 31 + s.flights * 13 + s.name.length + 5;
   // Leaving a screen stops whatever was being flown for it
   function stop() { busy = 0; free(); }
   // ---------- afterwards ----------
   // Call right after settle(). Tired men, losses, and a second flight that comes home a moment later
   function after(r, before) {
-    const s = S(), led = before.rank >= LEAD && P, d = before.sortie || C().missions[before.day], mine = r.absent ? P.men : led ? P.men : d.flight.filter(m => !before.lost.includes(m)), two = before.rank >= COMMAND && P, says = aftermath(s, C(), r, d); tally(s, C(), mine, r.lost, two ? P.away : [], !!before.sortie); s.pending = two ? { kind: P.second, asked: before.asked, men: P.away, skill: P.skill || {}, day: before.day, made: !!before.sortie, on: d.date, seed: seed(s) } : null; P = null; says.push(...christen(s, C(), d.date)); muster(s, C()); g.save(); return says;
+    const s = S(), led = before.rank >= LEAD && P, d = before.sortie || C().missions[before.day], mine = r.absent ? P.men : led ? P.men : d.flight.filter(m => !before.lost.includes(m)), two = before.rank >= COMMAND && P, says = aftermath(s, C(), r, d); if (P && r.plan) says.unshift(...settleUp(C(), s, d, P, r).slice(0, 2)); r.held = P && r.plan && !r.absent ? verdict(C(), d, P, r.plan) : []; delete s.scheme; tally(s, C(), mine, r.lost, two ? P.away : [], !!before.sortie); s.pending = two ? { kind: P.second, asked: before.asked, men: P.away, skill: P.skill || {}, day: before.day, made: !!before.sortie, on: d.date, seed: seed(s) } : null; P = null; says.push(...christen(s, C(), d.date)); muster(s, C()); g.save(); return says;
   }
   // Finishes the second flight and hands over one line about it. Safe to call again after a reload
   function second(tell) {
@@ -54,7 +58,7 @@ export function career(g) {
   }
   // ---------- what to fly today: the next historical mission, or an ordinary patrol first ----------
   function choose(redraw) {
-    const s = S(), next = C().missions[s.day], list = board(C(), s); radios('choice', 'choice', [...(next ? [[-1, `Mission: ${next.title}`]] : []), ...list.map((d, i) => [i, d.title])], s.sortie ? list.findIndex(d => d.kind === s.sortie.kind) : -1, v => { s.sortie = v < 0 ? null : list[v]; g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
+    const s = S(), next = C().missions[s.day], list = board(C(), s); radios('choice', 'choice', [...(next ? [[-1, `Mission: ${next.title}`]] : []), ...(table.may(list[0]) ? [[99, 'Plan one yourself']] : []), ...list.map((d, i) => [i, d.title])].slice(0, 4), s.sortie?.planned ? 99 : s.sortie ? list.findIndex(d => d.kind === s.sortie.kind) : -1, v => { if (v === 99) table.start(); else s.sortie = v < 0 ? null : list[v]; g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
     $('choicesay').textContent = next ? 'The mission, or patrols first, as many as you like' : 'The missions are done. Patrols go on as long as you like'; ladder($('bnext'));
   }
   // The rungs of the ladder in a row, how far you are towards the next one, and what is missing in words
@@ -64,5 +68,5 @@ export function career(g) {
     box.replaceChildren(el('b', L[g].rank), row, el('span', ahead(s, C()))); return box;
   }
   const mark = () => { const s = S(); return { rank: s.rank, grade: grade(s, C()), day: s.day, sortie: s.sortie, lost: Object.keys(s.lost), asked: s.rank >= COMMAND ? wanted(s, C()) : null }; };
-  return { begin, choose, ladder, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
+  return { begin, choose, ladder, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, table, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
 }

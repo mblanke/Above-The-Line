@@ -342,6 +342,7 @@ export const ROSTER = [
 
 const SKILLS = { Binnie: 0.7, Molesworth: 0.7, Knowles: 0.6, Pidcock: 0.65, Bower: 0.6, Hervey: 0.55, Young: 0.5, Penny: 0.55, Ross: 0.55 };
 const HITS = 30;
+const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export class Mission {
   // plan: what a leader decided in the office, see command.js. war: the campaign it belongs to. side A flies from the west, C from the east; `dir` is the way to the enemy
   constructor(def, rand = Math.random, lost = {}, captain = false, ease = 1, war = SIXTY, mark = '', plan = null) {
@@ -367,11 +368,19 @@ export class Mission {
     if (def.archie) B.wild = def.archie;
     B.weather = new Weather(def);
     B.sun = def.hour && !SUN[def.hour] ? null : SUN[def.hour] || SUN.morning; // no glare to hide in before sunrise, after sunset or at night
-    const start =
-        S === 'A'
+    // the way there, when a commander has drawn one (planning.js): turning points before the target, the first one where the flight begins
+    const drawn = plan?.way || def.way || null;
+    this.way = drawn ? drawn.slice(1).map(p => [p[0], E(p[0], p[1]), 1300 + above]) : [];
+    this.extra = drawn ? this.detour(drawn, def.points[0]) : 0;
+    this.log = plan || def.planned ? { packs: [], there: 0, first: null, dry: false } : null;
+    if (def.charted) B.charted = true;
+    const start = drawn
+        ? [drawn[0][0], E(...drawn[0]), (S === 'A' ? 1250 : 1500) + above]
+        : S === 'A'
           ? [n0 - 500, E(n0, def.from ?? -1900), 1250 + above]
           : [n0 + 400, E(n0, def.points[0][1] + (def.run || 2900)), 1500 + above],
-      hd = S === 'A' ? Math.PI / 2 + 0.15 : -Math.PI / 2 - 0.1,
+      next = this.way[0] || [n0, E(...def.points[0])],
+      hd = drawn ? Math.atan2(next[1] - start[1], next[0] - start[0]) : S === 'A' ? Math.PI / 2 + 0.15 : -Math.PI / 2 - 0.1,
       men = plan ? plan.men.filter(m => !lost[m]) : def.flight.filter(m => !lost[m]),
       route = def.points.map(p => [p[0], E(p[0], p[1]), (def.job === 'balloon' ? 1150 : 1300) + above]);
     this.men = men;
@@ -379,6 +388,12 @@ export class Mission {
     if (above > 0) B.wild = 0.75;
     const slot = i => {
       const s = VEE[i];
+      if (drawn)
+        return [
+          start[0] + s[0] * Math.cos(hd) - s[1] * Math.sin(hd),
+          start[1] + s[0] * Math.sin(hd) + s[1] * Math.cos(hd),
+          start[2] - s[2],
+        ];
       return [start[0] - s[1] * dir, start[1] + s[0] * dir, start[2] - s[2]];
     };
     let lead = null;
@@ -395,7 +410,7 @@ export class Mission {
         heading: hd,
         lead,
         slot: VEE[i],
-        route: i ? [] : route.map(p => [p[0] + 100, p[1], p[2] + 45]),
+        route: i ? [] : [...this.way, ...route].map(p => [p[0] + 100, p[1], p[2] + 45]),
         weak: def.weak ? 0.5 + rand() * 0.4 : 0,
       });
       if (!i) lead = a;
@@ -422,7 +437,8 @@ export class Mission {
     if (plan?.orders) for (const b of B.brains) b.sees = { close: 650, usual: 1500, free: 2800 }[plan.orders];
     if (def.wards)
       for (let i = 0; i < def.wards; i++) {
-        const p = def.points[0];
+        const p = def.points[0],
+          along = drawn && def.planned; // on a plan of yours the slow machines come the way you drew
         B.add({
           type: have((def.ward || war.ward)[0]),
           side: S,
@@ -430,10 +446,13 @@ export class Mission {
           livery: def.wardLivery || '',
           job: 'ward',
           skill: 0.3,
-          at: [p[0] + i * 160, E(p[0], p[1] - 500 * dir), 1050],
-          heading: 1.6 * dir,
+          at: along
+            ? [start[0] + Math.cos(hd) * 500 + i * 160, start[1] + Math.sin(hd) * 500, 1050]
+            : [p[0] + i * 160, E(p[0], p[1] - 500 * dir), 1050],
+          heading: along ? hd : 1.6 * dir,
           kmh: 112,
           route: [
+            ...(along ? this.way.map(q => [q[0] + i * 160, q[1], 1050]) : []),
             ...def.points.map(q => [q[0] + i * 160, E(q[0], q[1]), 1050]),
             ...def.points
               .slice()
@@ -444,6 +463,7 @@ export class Mission {
       }
     for (const [x, e, h] of def.balloons || []) B.balloons.push(new Balloon(x, E(x, e), h, X));
     if (!this.late) this.enemies();
+    for (const q of def.packs || []) this.pack(q);
     this.meetings = new Meetings(this);
     this.goals = def.job === 'look' || def.job === 'strafe' ? route.map(p => ({ at: p, seen: false, hits: 0 })) : [];
   }
@@ -476,7 +496,7 @@ export class Mission {
         heading: (-Math.PI / 2) * dir,
         lead: d.form ? lead : job ? null : lead,
         slot: s,
-        sees: this.above < 0 ? 1500 : 2600,
+        sees: Math.min(this.def.sees || 2600, this.above < 0 ? 1500 : 2600),
         route: [
           [d.points[0][0], d.form ? E(d.points[0][0], d.points[0][1] + 700) : E(d.points[0][0], job ? -900 : 500), at[2]],
           [d.foeAt[0], E(d.foeAt[0], d.foeAt[1]), at[2]],
@@ -488,6 +508,56 @@ export class Mission {
       }
       packs[key] ||= a;
     });
+  }
+  // How much longer the drawn way is than the usual one, in seconds
+  detour(way, to) {
+    const pts = [...way, to].map(p => [p[0], E(p[0], p[1])]);
+    let long = 0;
+    for (let i = 1; i < pts.length; i++) long += dist2(pts[i - 1], pts[i]);
+    return Math.max(0, long - Math.abs(to[1] - way[0][1])) / 38;
+  }
+  // An enemy patrol on its own piece of sky, up and down, whether you come or not
+  pack({ at: [n, off], foes, high = 0, told }) {
+    const B = this.b,
+      h = 1450 + high,
+      mine = [];
+    let lead = null;
+    foes.forEach(([type, pilot, skill], i) => {
+      const a = B.add({
+        type: have(type),
+        side: this.foe,
+        livery: this.def.foeLivery,
+        pilot,
+        skill: hone(skill, this.ease),
+        job: 'fight',
+        at: [n + VEE[i][1], E(n, off) - VEE[i][0] * this.dir, h],
+        heading: (-Math.PI / 2) * this.dir,
+        lead,
+        slot: VEE[i],
+        sees: Math.min(this.def.sees || 2600, this.above < 0 ? 1500 : 2600),
+        route: [
+          [n + 1100, E(n + 1100, off), h],
+          [n - 1100, E(n - 1100, off), h],
+        ],
+      });
+      a.roams = true;
+      lead ||= a;
+      mine.push(a);
+    });
+    this.log?.packs.push({ told, wait: this.def.packs.find(q => q.at[0] === n && q.at[1] === off)?.wait, met: false, mine });
+  }
+  // What the plan led to, for the page afterwards
+  watch() {
+    const { me, log, b } = this;
+    if (!log || me.out) return;
+    const goal = this.def.balloons?.[0] || this.def.points[0];
+    if (!log.there && Math.hypot(me.pos[0] - goal[0], me.pos[1] - E(goal[0], goal[1])) < 1200) log.there = b.t;
+    for (const f of b.planes) {
+      if (f.side !== this.foe || f.out || f.job !== 'fight' || dist(f.pos, me.pos) > 1100) continue;
+      log.first ||= { up: me.alt - f.alt, t: b.t };
+      const q = log.packs.find(q => q.mine.includes(f));
+      if (q) q.met = true;
+    }
   }
   get foesLeft() {
     return this.b.planes.filter(p => p.side === this.foe && !p.out);
@@ -504,6 +574,7 @@ export class Mission {
       return own(this.me.pos, this.side)
         ? `On your own side. Keep going ${this.side === 'A' ? 'west' : 'east'} until they turn back`
         : `Go home: fly ${this.side === 'A' ? 'west' : 'east'}, across the lines`;
+    if (this.way.length) return 'Fly the way you planned';
     if (this.def.call)
       return (
         this.def.call +
@@ -530,6 +601,7 @@ export class Mission {
         in1 = (f - p[1]) * this.dir > 1000;
       return [p[0], f - (in1 ? 3000 : 1300) * this.dir, p[2]];
     }
+    if (this.way.length) return [this.way[0][0], this.way[0][1], -this.way[0][2]];
     const g = this.goals.find(g => !g.seen);
     if (g) return [g.at[0], g.at[1], -g.at[2]];
     const q = this.b.balloons.find(q => !q.out);
@@ -548,6 +620,14 @@ export class Mission {
     const T = b.t;
     if (this.done) return;
     this.meetings.step(dt);
+    if (this.log && (this.peek = (this.peek || 0) - dt) < 0) {
+      this.peek = 0.5;
+      this.watch();
+    }
+    if (this.way.length) {
+      const [p, q] = [this.way[0], this.way[1] || [def.points[0][0], E(...def.points[0])]];
+      if (dist2(me.pos, p) < 650 || dist2(me.pos, q) < dist2(p, q) * 0.9) this.way.shift(); // there, or past it
+    }
     def.act?.(this, dt); // a day with a story of its own, see circus.js
     if (this.late > 1e8 && this.goals.some(g => g.hits > HITS / 2)) this.late = T + 8;
     if (this.late && b.balloons.some(q => q.winch || q.burning) && this.late > 1e8) this.late = T + 14;
@@ -567,7 +647,8 @@ export class Mission {
       over = !own(me.pos, this.side);
     if (over) this.timer += dt;
     const j = def.job,
-      fighters = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit);
+      more = this.extra,
+      fighters = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit && (!f.roams || dist(f.pos, me.pos) < 2200)); // a patrol far off is none of your business
     if (j === 'intercept' && !this.home && this.lead?.brain && this.lead !== me && !this.lead.brain.foe) {
       const f = this.prey.find(f => !f.out);
       if (f && T > 40) this.lead.brain.route = [[f.pos[0], f.pos[1], Math.max(500, f.alt + 40)]];
@@ -578,9 +659,14 @@ export class Mission {
         this.home = b.balloons.some(q => q.burning) && (b.balloons.every(q => q.burning) || T > 260);
       } else if (j === 'intercept')
         this.home =
-          this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > (this.def.until || 560);
-      else if (j === 'escort') this.home = (!fighters.length && T > 60) || T > 270;
-      else this.home = (b.met && !fighters.length) || this.timer > 170 || T > 330;
+          this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > (this.def.until || 560) + more;
+      else if (j === 'escort') this.home = (!fighters.length && T > 60 + more) || T > 270 + more;
+      else this.home = (b.met && !fighters.length && !this.way.length) || this.timer > 170 + more || T > 330 + more;
+      if (!this.home && def.petrol && T > def.petrol) {
+        this.home = true;
+        this.log.dry = true;
+        b.events.push({ kind: 'petrol' });
+      }
       if (this.home) {
         b.events.push({ kind: 'home' });
         for (const x of b.brains) {
@@ -690,6 +776,7 @@ export class Mission {
       others: b.planes.filter(p => p.side === this.foe && p.out && p.creditTo !== me).length,
       wards: def.wards ? [safe, wards.length] : null,
       time: b.t,
+      plan: this.log && { ...this.log, ok, packs: this.log.packs.map(({ mine, ...q }) => q) },
       fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds,
       hits: me.hitsMade,
       life: this.meetings.report(),
