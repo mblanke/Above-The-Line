@@ -1,5 +1,5 @@
 /* Films: the opening and the scenes between the chapters (cinema.js) */
-#cinema{position:fixed;inset:0;z-index:20;cursor:default;color:#efe6cf;text-shadow:0 1px 3px #000c,0 0 22px #000a}
+#cinema{position:fixed;inset:0;z-index:20;cursor:default;color:#efe6cf;text-shadow:0 1px 2px #000,0 0 6px #000c,0 0 26px #000c}
 #cinema[hidden]{display:none}
 [data-mode=cinema] #menu,[data-mode=cinema] #hud{display:none}
 #cinema>*{pointer-events:none}
