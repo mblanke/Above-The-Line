@@ -3333,7 +3333,7 @@ $('ctlback').onclick = () => {
 const raidsAhead = () => {
   if (window.atl && !still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants.ready(() => sky.warmLater())));
 };
-document.querySelector('[data-sheet=raids]').addEventListener('click', raidsAhead);
+for (const b of document.querySelectorAll('[data-sheet=raids],[data-also~=raids]')) b.addEventListener('click', raidsAhead);
 document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
