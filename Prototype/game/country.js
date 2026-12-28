@@ -1,13 +1,14 @@
-// The Arras front as it stood on 8 April 1917. Pure numbers, so tests can use it too.
+// The Arras front as it stood at the time the page was loaded for (artois.js). Pure numbers, so tests can use it too.
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
 // Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights are built (Tools/terrain/arras.py); then stream.js answers instead.
 import { PLACES as ARTOIS } from './places.js';
 import { FLANDERS } from './region.js';
+import * as AR from './artois.js';
 import { whole } from './pieces.js';
 import { REAL, FADE, MOTORWAY } from './lines.js';
 // The other front, Flanders 1917 (region.js): the same questions, answered from flanders/land.js. Null over Arras
 export const FL = FLANDERS ? await import('./flanders/land.js') : null;
-const PLACES = FL ? FL.PLACES : ARTOIS;
+const PLACES = FL ? FL.PLACES : ARTOIS, HERE = FL || AR;
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = FL ? FL.SIZE : 50000, CELL = 125, ORIGIN = FL ? FL.ORIGIN : [50.32, 2.8];
@@ -17,13 +18,20 @@ export const TOWNS = PLACES.map(([name, a, b, size]) => ({ name, at: place(a, b)
 export const FIELDS = FL ? Object.fromEntries(Object.entries(FL.FIELDS).map(([k, p]) => [k, place(...p)])) : { filescamp: place(50.3156, 2.5471), brayelle: place(50.3656, 3.0353), roucourt: place(50.3345, 3.14) };
 
 // ---------- the front line, north to south ----------
-const LINE = (FL ? FL.FRONTLINE : [[50.56, 2.79], [50.49, 2.803], [50.458, 2.808], [50.44, 2.79], [50.422, 2.762], [50.406, 2.75], [50.393, 2.757], [50.38, 2.769], [50.365, 2.777], [50.35, 2.785], [50.335, 2.794], [50.32, 2.801], [50.306, 2.81], [50.294, 2.813], [50.283, 2.807], [50.272, 2.804], [50.26, 2.806], [50.247, 2.8115], [50.235, 2.835], [50.22, 2.862], [50.206, 2.891], [50.194, 2.915], [50.18, 2.937], [50.16, 2.972], [50.14, 3.004], [50.08, 3.07]]).map(p => place(...p)).reverse();
-export const front = n => {                                                        // east coordinate of no man's land
+const traced = list => { const LINE = list.map(p => place(...p)).reverse(); return n => {
   if (n <= LINE[0][0]) return LINE[0][1]; if (n >= LINE.at(-1)[0]) return LINE.at(-1)[1]; let i = 1; while (LINE[i][0] < n) i++;
   const p = k => LINE[Math.max(0, Math.min(LINE.length - 1, k))], [a, b, c, d] = [p(i - 2), p(i - 1), p(i), p(i + 1)], h = c[0] - b[0], t = (n - b[0]) / h, m1 = (c[1] - a[1]) / (c[0] - a[0]) * h, m2 = (d[1] - b[1]) / (d[0] - b[0]) * h, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m1 + (3 * t2 - 2 * t3) * c[1] + (t3 - t2) * m2 + 26 * Math.sin(n / 210) + 14 * Math.sin(n / 77);
-};
-export const torn = n => { const lat = ORIGIN[0] + n / KN; if (FL) { const T = FL.TORN; let i = 1; while (i < T.length - 1 && T[i][0] < lat) i++; const [a, b] = [T[i - 1], T[i]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (lat - a[0]) / (b[0] - a[0]))); } return lat > 50.42 ? .6 : lat > 50.335 ? 1 : lat > 50.27 ? .8 : .28; };   // how badly shelled: two years on Vimy, a few weeks south of Beaurains
+}; };
+export const front = traced(HERE.FRONTLINE);                                       // east coordinate of no man's land
+export const torn = n => { const lat = ORIGIN[0] + n / KN; if (FL) { const T = FL.TORN; let i = 1; while (i < T.length - 1 && T[i][0] < lat) i++; const [a, b] = [T[i - 1], T[i]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (lat - a[0]) / (b[0] - a[0]))); } return AR.torn(lat); };   // how badly shelled
+// The line of the two years before the battle of Arras. Where the armies had moved on from it, its craters and trenches stayed. Until then, and over Flanders, it is the front itself
+export const scar = !FL && AR.OLDLINE ? traced(AR.OLDLINE) : front;
+export const scarred = scar === front ? torn : n => Math.abs(scar(n) - front(n)) < 30 ? torn(n) : AR.oldTorn(ORIGIN[0] + n / KN);
+export const oldTorn = n => AR.oldTorn(ORIGIN[0] + n / KN);
+export const gap = (n, e) => Math.min(Math.abs(e - front(n)), Math.abs(e - scar(n)));      // metres to the nearer of the two
+export const PAST = FL ? [] : AR.PAST.map(traced);                                 // every line before this one: the villages on them were ruined already
+export const APRIL = FL ? front : traced(AR.APRIL);
 
 // ---------- sea and floods (Flanders only) ----------
 const FLOODS = FL ? FL.flooding(place) : [];
@@ -54,13 +62,12 @@ if (!FL) { for (const v of RIVERS) if (REAL.rivers[v.name]) { v.p = REAL.rivers[
 const round = p => { for (let k = 0; k < 2; k++) { const q = [p[0]]; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p.at(-1)); p = q; } return p; }; for (const r of RIVERS) r.bank = r.real ? round(r.p) : r.p;
 export const ERASE = FL ? [] : MOTORWAY.map(([a, b]) => place(a, b));          // the motorway that was already open when the photos were taken
 export const SUBURBS = FL ? [] : FADE.map(([a, b, r]) => [...place(a, b), r]);          // built up since 1917: the old air photos fade out here
-export const TRENCHES = FL ? FL.TRENCHES.map(t => ({ name: t.name, p: t.p.map(q => place(...q)) })) : [                                                          // German rear lines, roughly
-  { name: 'Hindenburg Line', p: path([50.262, 2.822], [50.246, 2.832], [50.231, 2.858], [50.217, 2.89], [50.205, 2.905], [50.189, 2.927], [50.178, 2.97], [50.15, 3.03], [50.11, 3.09]) }, { name: 'Oppy to Méricourt', p: path('Lens', [50.398, 2.866], [50.362, 2.888], [50.33, 2.885], [50.3, 2.89], [50.27, 2.88]) },
-  { name: 'Drocourt to Quéant', p: path([50.397, 2.915], [50.36, 2.95], [50.325, 2.955], [50.29, 2.965], [50.245, 2.995], [50.19, 2.985]) }, { name: 'Point du Jour', p: path([50.372, 2.822], [50.35, 2.83], [50.322, 2.845], [50.302, 2.852], [50.27, 2.86], [50.25, 2.865]) },
-];
+// Rear lines. The named ones are German. `old`: a front line that was left behind, which is drawn on the ground but not on the maps
+const LEFT = scar === front ? [] : [-240, 150].flatMap(o => { const out = []; let p = []; for (let n = -SIZE / 2; n <= SIZE / 2; n += 200) { if (Math.abs(scar(n) - front(n)) > 900) p.push([n, scar(n) + o]); else if (p.length) { if (p.length > 3) out.push(p); p = []; } } if (p.length > 3) out.push(p); return out.map(p => ({ name: 'Old front line', old: true, p })); });
+export const TRENCHES = [...HERE.TRENCHES.map(t => ({ name: t.name, p: path(...t.p) })), ...LEFT];
 // Woods: [lat, lon, half length, half width, turn, smashed]. Named ones are real, sized by eye.
 export const WOODS = (FL ? FL.WOODS : [[50.3585, 2.829, 700, 260, .5, 1], [50.3745, 2.779, 700, 330, .6, 1], [50.386, 2.783, 420, 230, .4, 1], [50.349, 2.8915, 330, 230, 0, 1], [50.2665, 2.9185, 230, 200, 0, 1], [50.2735, 2.912, 260, 160, .3, 1], [50.176, 3.12, 1500, 1000, .2, 0], [50.398, 2.71, 1100, 420, .1, 1], [50.31, 2.625, 900, 420, .4, 0], [50.362, 2.675, 1100, 480, .3, 0], [50.427, 2.665, 1500, 420, .1, 0], [50.385, 3.02, 500, 300, .5, 0], [50.46, 3.07, 1300, 900, .4, 0], [50.435, 3.17, 1300, 900, 0, 0], [50.295, 3.03, 600, 260, .3, 0], [50.4, 2.93, 330, 230, .2, 0]]).map(([a, b, l, w, t, s]) => ({ at: place(a, b), l, w, t, smashed: !!s }));
-for (let i = 0; i < 260; i++) { const n = (hash(i, 71) - .5) * SIZE * .97, e = (hash(i, 72) - .5) * SIZE * .97; if (Math.abs(e - front(n)) > 1500 && dryland(n, e, 900) && !TOWNS.some(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 500 * t.size)) WOODS.push({ at: [n, e], l: 90 + hash(i, 73) * 260, w: 60 + hash(i, 74) * 130, t: hash(i, 75) * 3.1, smashed: false }); }       // small copses, invented
+for (let i = 0; i < 260; i++) { const n = (hash(i, 71) - .5) * SIZE * .97, e = (hash(i, 72) - .5) * SIZE * .97; if (gap(n, e) > 1500 && dryland(n, e, 900) && !TOWNS.some(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 500 * t.size)) WOODS.push({ at: [n, e], l: 90 + hash(i, 73) * 260, w: 60 + hash(i, 74) * 130, t: hash(i, 75) * 3.1, smashed: false }); }       // small copses, invented
 export const HEAPS = (FL ? [] : ['Lens', 'Liévin', 'Avion', 'Harnes', 'Loos-en-Gohelle', 'Hénin-Liétard', 'Méricourt', 'Billy-Montigny', 'Courrières', 'Dourges', 'Oignies', 'Bully-les-Mines', 'Sallaumines', 'Hersin-Coupigny', 'Mazingarbe', 'Drocourt', 'Waziers', 'Angres']).map((t, i) => { const [n, e] = town(t), a = hash(i, 5) * 6.3, R = 750 + hash(i, 6) * 500; return { at: [n + Math.cos(a) * R, e + Math.sin(a) * R], h: 22 + hash(i, 7) * 26 }; });   // pit heaps at the mining towns: real industry, invented spots
 
 // ---------- the battlefield, dug the same way for the picture and for the ground itself ----------
@@ -72,7 +79,7 @@ const BAY = 9, TRAVERSE = 6, STEP = 5.5;
 export const works = (o, n0, n1) => { const p = []; if (Math.abs(o) > 350) { for (let q = Math.floor(n0 / 25) - 2; q <= Math.ceil(n1 / 25) + 2; q++) p.push(dugout(o, q)); return p; } const L = BAY + TRAVERSE, back = Math.sign(o) * STEP, at = n => front(n) + o + (noise(n / 420, o) - .5) * Math.abs(o) * .5 + (noise(n / 60, o + 3) - .5) * 14; for (let q = Math.floor(n0 / L) - 2; q <= Math.ceil(n1 / L) + 2; q++) { const n = q * L, e = at(n), f = at(n + BAY); p.push([n, e], [n + BAY, f], [n + BAY, f + back], [n + L, at(n + L) + back]); } return p; };
 export const sap = c => { const out = [], side = c & 1 ? -1 : 1; let n = c * 230 + hash(c, 3) * 150, o = 95; out.push([n, front(n) + side * o]); while (o < 1100) { o += 45; n += (hash(c * 7.3, o) - .5) * 64; out.push([n, front(n) + side * o]); } return out; };  // communication trenches
 export const PIT = 15, pit = (i, j) => {                                                 // the shell hole in one 15 m square, if there is one
-  const n = (i + hash(i + 5, j)) * PIT, m = Math.min(1.1, torn(n)), d = Math.abs((j + hash(i, j + 5)) * PIT - front(n)), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? .72 : .3) };
+  const n = (i + hash(i + 5, j)) * PIT, x = (j + hash(i, j + 5)) * PIT, was = Math.abs(x - scar(n)) < Math.abs(x - front(n)), m = Math.min(1.1, was ? scarred(n) : torn(n)), d = gap(n, x), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? .72 : .3) };
 };
 export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.length; i++) { const [a, b] = [t.p[i - 1], t.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(L / 32); for (let s = 0; s < m; s++) { const q = s / m, z = s % 2 ? 6 : -6, w = (noise((a[0] + (b[0] - a[0]) * q) / 500, 8) - .5) * 160; p.push([a[0] + (b[0] - a[0]) * q + z, a[1] + (b[1] - a[1]) * q + z + w]); } } return { wide: t.name === 'Hindenburg Line', lines: (t.name === 'Hindenburg Line' ? [0, 170] : [0, 110]).map(o => p.map(([n, e]) => [n, e + o])) }; });
 

@@ -2,10 +2,13 @@
 // Most of it happened over the Somme, south of our map. Those missions say so (`moved`) and are flown over the country round Arras instead.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
 import { LADDER } from './ranks.js';
-import { by } from './later60.js';
+import { APRIL, town } from './country.js';
 import { SIXTY } from './campaign.js';
 import './pioneers.js';
 
+// These flights stand in for the Somme, where the enemy was close behind his trenches. The places are only borrowed, so each keeps the distance from the line
+// that it has on the line of April 1917: measured from the true line of 1916, Bapaume would be half an hour's flying each way
+const by = (name, dn = 0, de = 0) => { const [n, e] = town(name); return [n + dn, e + de - APRIL(n + dn)]; };
 const E3 = 'fokker_e3', E4 = 'fokker_e4', ALB = 'albatros_c1', LVG = 'lvg', ROL = 'roland', HAL = 'halberstadt', D2 = 'albatros_d2';
 const WIKI = 'https://en.wikipedia.org/wiki/', AERO = 'https://www.theaerodrome.com/aces/', off = place => `It happened ${place}, off the southern edge of our map.`;
 export const SOURCES = {

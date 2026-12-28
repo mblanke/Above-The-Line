@@ -20,7 +20,8 @@ import { drumming, felt } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash } from './country.js';
-import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
+import { FLANDERS, FLIGHT, FRONT, GO, GROUND, travel } from './region.js';
+import { frontFor } from './when.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
@@ -2059,6 +2060,15 @@ $('who').addEventListener('change', () => {
   }
   drawMenu();
 });
+// The line is not where it was when the page was loaded: load the page again with the line of this day, and come back to these orders
+function moved(d) {
+  const to = frontFor(camp(), d);
+  if (FLANDERS || to === FRONT) return false;
+  save();
+  curtain(`The front, ${d.date.replace(/^(Before|After) /, '')}`);
+  setTimeout(() => travel(to, 'camp'), 60);
+  return true;
+}
 function brief(started = false) {
   const films = !told && filming(),
     first = !war || started === true;
@@ -2074,6 +2084,7 @@ function brief(started = false) {
     music.card('brief', camp().id);
     return;
   }
+  if (moved(flight(camp(), war))) return;
   office.choose(brief);
   const d = flight(camp(), war),
     boss = war.rank >= 2 && !d.duel,
