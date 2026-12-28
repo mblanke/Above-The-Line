@@ -16,9 +16,10 @@ export const ENGINES = {
   hispano: { n: 8, pipe: 1.7, open: .5, clatter: .3, blades: 2, body: 125, banks: [0, 1, 0, 0, 1, 0, 1, 1] },
   raf8:    { n: 8, pipe: 2.1, open: .7, clatter: .9, blades: 4, body: 120, banks: [0, 1, 0, 0, 1, 0, 1, 1] },
   raf12:   { n: 12, pipe: 1.9, open: .65, clatter: .9, blades: 4, body: 130, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
+  renault: { n: 12, pipe: 2.0, open: .7, clatter: .7, blades: 2, body: 115, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
   falcon:  { n: 12, pipe: 1.0, open: .5, clatter: .4, blades: 2, body: 140, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
 };
-const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon' };
+const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon', dh5: 'rhone', nieuport28: 'gnome', spad13: 'hispano', fk8: 'beardmore', dh9: 'beardmore', breguet: 'renault' };
 // An aircraft added later still gets an engine of the right sort
 export const engineOf = (type, spins) => POWERED[type] || (spins ? 'clerget' : 'mercedes');
 export const BANDS = [380, 600, 900, 1250, 1650];                              // each loop is made at one of these speeds, so the pipes keep their own note while the engine changes speed

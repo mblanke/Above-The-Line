@@ -1167,7 +1167,7 @@ export class Guns {
       ac.jam = 1;
       return false;
     }
-    const s = ac.rounds % 2 ? g.y : -g.y,
+    const s = g.side ? g.side[ac.rounds % g.side.length] : ac.rounds % 2 ? g.y : -g.y, // side: guns that do not sit evenly about the middle
       j = () => (this.rand() - 0.5) * 0.007,
       E = g.elev || 0; // elev: how far above the nose the gun points
     const m = toWorld(ac.q, [g.x, s, g.z]),

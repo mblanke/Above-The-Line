@@ -2,7 +2,7 @@
 // Rules only; no graphics here, so Node can fly them. The page that fills one in is fightdesk.js.
 import { PILOTS_GUN } from './gunseat.js';
 import { Battle, front, ground } from './battle.js';
-import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js';
+import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js'; import './later-types.js';
 import { town } from './country.js';
 import { Weather, conditions } from './weather.js';
 
@@ -12,6 +12,7 @@ export const MACHINES = {
   albatros_d2: { side: 'C', ceil: 5200 }, albatros_d3: { side: 'C', ceil: 4400 }, albatros: { side: 'C', ceil: 4400 }, dr1: { side: 'C', ceil: 6100 }, d7: { side: 'C', ceil: 4900 }, fokker_e3: { side: 'C', ceil: 3600 },
   bristol: { side: 'A', ceil: 6000 }, strutter: { side: 'A', ceil: 5800 }, fe2b: { side: 'A', ceil: 3100 }, be2c: { side: 'A', ceil: 2300 }, re8: { side: 'A', ceil: 2600 }, dfw: { side: 'C', ceil: 3500 }, morane: { side: 'A', ceil: 5300 }, lvg: { side: 'C', ceil: 2500 },
   fokker_e1: { side: 'C', ceil: 2600 }, fokker_e4: { side: 'C', ceil: 3300 }, halberstadt: { side: 'C', ceil: 6300 }, bristol_scout: { side: 'A', ceil: 4600 }, fb5: { side: 'A', ceil: 2100 }, morane_l: { side: 'A', ceil: 2400 }, albatros_c1: { side: 'C', ceil: 2700 }, roland: { side: 'C', ceil: 4200 },
+  dh5: { side: 'A', ceil: 6800 }, nieuport28: { side: 'A', ceil: 5700 }, spad13: { side: 'A', ceil: 6400 }, fk8: { side: 'A', ceil: 3800 }, dh9: { side: 'A', ceil: 5400 }, breguet: { side: 'A', ceil: 5100 },
 };
 export const SKILLS = [['.25', 'Green'], ['.6', 'Veteran'], ['.97', 'Ace']];
 export const HEIGHTS = [['500', '500 m'], ['1300', '1,300 m'], ['2500', '2,500 m'], ['4000', '4,000 m'], ['5000', '5,000 m']];
@@ -27,7 +28,7 @@ export const WEATHERS = [
   ['clear', 'Clear', 'under a clear sky', { weather: 'clear' }], ['cloud', 'Broken cloud', 'among broken cloud', { weather: 'cloud' }], ['overcast', 'Overcast', 'under a grey sky', { weather: 'overcast' }], ['mist', 'Mist', 'with mist on the ground', { weather: 'mist' }],
   ['rain', 'Rain', 'in rain', { weather: 'rain' }], ['storm', 'Storm', 'in a thunderstorm', { weather: 'storm' }], ['snow', 'Snow', 'in snow', { weather: 'snow' }], ['fog', 'Fog', 'with fog on the ground', { weather: 'fog' }],
 ];
-export const CELL = { w: 480, h: 336 };                                              // one aircraft in silhouettes.png (test/silhouettes.cjs), in the order of MACHINES
+export const CELL = { w: 480, h: 336, n: 12 };                                              // one aircraft in silhouettes.png (test/silhouettes.cjs), in the order of MACHINES, n to a row
 export const MOST = 12, FLIGHTS = 3;                                            // aircraft on a side, you included, and different flights on a side
 
 export const START = { mine: 'camel', ours: [{ type: 'camel', n: 2, skill: '.6' }], theirs: [{ type: 'dr1', n: 3, skill: '.6' }], place: 'Arras', height: '2500', start: 'even', hour: 'noon', weather: 'cloud', waves: '1' };
@@ -42,7 +43,7 @@ export function tidy(p) {
 export const total = (plan, k) => plan[k].reduce((s, f) => s + f.n, k === 'ours' ? 1 : 0);
 
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const some = f => f.n === 1 ? `${/^(Al|F\.E|R\.E|S\.E)/.test(TYPES[f.type].name) ? 'an' : 'a'} ${TYPES[f.type].name}` : `${NUM[f.n]} ${TYPES[f.type].name}s`, join = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
+const some = f => f.n === 1 ? `${/^(Ai|Al|Ar|F\.E|R\.E|S\.E)/.test(TYPES[f.type].name) ? 'an' : 'a'} ${TYPES[f.type].name}` : `${NUM[f.n]} ${TYPES[f.type].name}s`, join = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
 const cap = s => s[0].toUpperCase() + s.slice(1), how = f => ({ '.25': 'green', '.6': 'veteran', '.97': 'ace' })[f.skill];
 export const title = p => { const l = {}; for (const f of [{ type: p.mine, n: 1 }, ...p.ours]) l[f.type] = (l[f.type] || 0) + f.n; const m = {}; for (const f of p.theirs) m[f.type] = (m[f.type] || 0) + f.n; const s = o => Object.entries(o).map(([type, n]) => `${n} ${TYPES[type].name}${n > 1 ? 's' : ''}`).join(', '); return `${s(l)} against ${s(m)}`; };
 export function describe(p) {
