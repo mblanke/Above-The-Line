@@ -30,10 +30,10 @@ export const KEYS = [
   { keys: ['KeyV'], group: 'look', word: 'gauges', does: 'Hold to look at the gauges' },
   { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by' },
   { keys: ['KeyG'], group: 'other', word: 'handling', does: 'Assisted or full control' },
-  { keys: ['Period'], group: 'other', word: 'photo', does: 'Take a photograph for your logbook' },
-  { keys: ['Backspace'], group: 'other', word: 'JUMP', does: 'Hold to jump with your parachute' },
+  { keys: ['Period'], group: 'other', word: 'photo', does: 'Take a photograph' },
+  { keys: ['Backspace'], group: 'other', word: 'JUMP', does: 'Hold to jump' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
-  { keys: ['Enter'], group: 'other', word: 'home', does: 'Straight home, once nobody is near or the fight goes nowhere' },
+  { keys: ['Enter'], group: 'other', word: 'home', does: 'Straight home, when all is done' },
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off

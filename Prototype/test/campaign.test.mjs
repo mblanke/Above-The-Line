@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Mission, MISSIONS, SIXTY, fresh, settle, ROSTER } from '../game/campaign.js'; import { JASTA, LIVERIES } from '../game/jasta.js';  import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js'; import { Pilot, rng } from '../game/sim.js'; import { drive, nearest } from '../game/command.js';
-import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { frontFor } from '../game/when.js'; import { FRONT } from '../game/region.js';
+import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { frontFor } from '../game/when.js'; import { LINE, FRONT } from '../game/region.js';
 // The front line stands where it stood on the day of the mission, and it is chosen when the game loads. So this file starts itself once for each front that is asked for, over Arras and over the Somme
 const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS].filter(w => !process.env.WAR || w.id === process.env.WAR), only = process.env.ONLY?.split(',');
 if (!process.env.ATL_FRONT) {
