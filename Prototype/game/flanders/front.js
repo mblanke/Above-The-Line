@@ -44,7 +44,7 @@ export const WOODS = [
 export const FIELDS = {
   filescamp: [50.8455, 2.5795], // Droglandt, 10 Naval Squadron in June and July 1917: the hamlet is sure, the field itself is set by eye
   // Marckebeke by Courtrai, Jasta 11 from June 1917; for the September flights Bisseghem beside it, which was bombed on 16 August. Both set by eye
-  brayelle: LINE === 'july' ? [50.8135, 3.216] : [50.8165, 3.207],
+  brayelle: LINE === 'july' ? [50.8135, 3.216] : [50.8313, 3.2256],
   roucourt: [51.1905, 3.128], // Varssenaere, a naval field: set by eye
 };
 export const NAMES = { filescamp: 'Droglandt', brayelle: LINE === 'july' ? 'Marckebeke' : 'Bisseghem', roucourt: 'Varssenaere' };

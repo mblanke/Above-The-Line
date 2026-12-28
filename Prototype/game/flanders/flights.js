@@ -65,7 +65,7 @@ export const FLIGHTS = {
       r.order = `Break the ring: ${n} of 3 down`;
       for (const b of r.b.brains) if (b.ac.side === 'A' && r.b.t > 420) b.quit = true;
       if (n >= 3) return r.end('won', 'The ring is broken', `You are flying home. That morning he was not. ${count(r)}`);
-      if (r.b.t > 600) r.end(n ? 'won' : 'lost', n ? 'They go home with gaps' : 'They all got home', count(r) || 'Not one of them fell to you.');
+      if (r.b.t > 480) r.end(n ? 'won' : 'lost', n ? 'They go home with gaps' : 'They all got home', count(r) || 'Not one of them fell to you.');
     },
   },
   black: {
@@ -183,7 +183,7 @@ export const FLIGHTS = {
       r.bomb([...[0, 1, 2].map(i => ({ at: [n + 209.5, e - 168 + i * 42], n: 9, e: 15 })), ...[0, 1, 2].map(i => ({ at: [n + 207, e - 40 + i * 30], n: 9, e: 11 }))], '20', 4, 2, h);
       r.run = E;
       r.me = r.b.add({ type: 'camel', side: 'A', player: true, pilot: 'You', at: [n + 212, e - 3600, h], heading: E, kmh: 165 });
-      r.hunters('albatros', [0.42, 0.34], [900, 1900, 500], 0.7);
+      r.hunters('albatros', [0.36, 0.28], [1500, 1900, 500], 0.95);
       r.nests = [[n + 40, e - 260], [n + 260, e + 160], [n - 120, e + 120]];
       r.men = { side: 'C', pilot: '', type: 'albatros', hitsMade: 0, kills: 0, ground: true, pos: [0, 0, 0] };
       r.heat = 0;
@@ -204,6 +204,7 @@ export const FLIGHTS = {
           b.guns.shoot(from, d.map(k => (k / L) * 745 + (b.rand() - 0.5) * 95), r.men, b.rand() < 0.5);
         }
       }
+      if (r.leftAt && b.t - r.leftAt > 150) for (const q of b.brains) q.quit = true; // they have their own field to see to
       bombard(r);
     },
   },
@@ -215,33 +216,34 @@ export const FLIGHTS = {
     hour: 'morning',
     cloud: 0.6,
     wind: 6,
-    foes: many('albatros', 5),
+    foes: many('albatros', 3),
     brief:
       'You are Captain Guynemer, twenty-two years old, with more than fifty victories. You are ill, and you have been told to rest. Beside you flies Lieutenant Bozon-Verduraz. Near Poelcapelle there is a German two-seater, alone, as if nobody had told him who hunts here. Look behind you before you go down, and again after.',
-    fact: 'Bozon-Verduraz turned to meet other Germans who were coming down, and when he looked again his captain was gone. A German patrol is said to have found the body; then the shells took it and the machine. Leutnant Wissemann of Jasta 3 was given the credit; the French official account says a two-seater\'s gunner did it. He flew a SPAD XIII; ours is the VII. The two-seater was a Rumpler; ours is a D.F.W. The five scouts and the weather are ours.',
+    fact: 'Bozon-Verduraz turned to meet other Germans who were coming down, and when he looked again his captain was gone. A German patrol is said to have found the body; then the shells took it and the machine. Leutnant Wissemann of Jasta 3 was given the credit; the French official account says a two-seater\'s gunner did it. He flew a SPAD XIII; ours is the VII. The two-seater was a Rumpler; ours is a D.F.W. The three scouts and the weather are ours.',
     src: ['Georges Guynemer, French Ministry of Defence, 2007', 'https://www.cheminsdememoire.gouv.fr/sites/default/files/editeur/BrochureGuynemerSGADMPA2007.pdf'],
     set(r) {
       const [n, e] = place(50.917, 2.958);
-      r.me = r.b.add({ type: 'spad', side: 'A', player: true, pilot: 'You', at: [n - 700, e - 1500, 3900], heading: 1.1, kmh: 180 });
-      r.b.add({ type: 'spad', side: 'A', pilot: 'Bozon-Verduraz', skill: 0.6, at: [n - 780, e - 1580, 3930], heading: 1.1, kmh: 180, lead: r.me, slot: [-80, -70, -20], sees: 2500 });
-      r.him = r.b.add({ type: 'dfw', side: 'C', pilot: '', job: 'run', skill: 0.55, at: [n, e, 3450], heading: 0.4, kmh: 145, route: [[n + 2500, e + 1500, 3400], [n + 3000, e + 9000, 3000]] });
+      r.me = r.b.add({ type: 'spad', side: 'A', player: true, pilot: 'You', at: [n - 300, e - 650, 3750], heading: 1.1, kmh: 180 });
+      r.b.add({ type: 'spad', side: 'A', pilot: 'Bozon-Verduraz', skill: 0.6, at: [n - 380, e - 730, 3780], heading: 1.1, kmh: 180, lead: r.me, slot: [-80, -70, -20], sees: 2500 });
+      r.him = r.b.add({ type: 'dfw', side: 'C', pilot: '', job: 'run', skill: 0.4, at: [n, e, 3450], heading: 0.4, kmh: 145, route: [[n + 2500, e + 1500, 3400], [n + 3000, e + 9000, 3000]] });
       r.come = () => {
         const m = r.me;
         let lead = null;
-        for (let i = 0; i < 5; i++) {
-          const a = r.b.add({ type: 'albatros', side: 'C', pilot: i ? '' : 'Wissemann', skill: i ? 0.44 : 0.6, at: [m.pos[0] + 1100 + 50 * i, m.pos[1] + 1500 + 45 * i, m.alt + 650 + 15 * i], heading: -2.2, kmh: 170, lead, slot: [-50 * i, 45 * (i % 2 ? 1 : -1), -10], sees: 6000 });
+        for (let i = 0; i < 3; i++) {
+          const a = r.b.add({ type: 'albatros', side: 'C', pilot: i ? '' : 'Wissemann', skill: i ? 0.3 : 0.45, at: [m.pos[0] + 1100 + 50 * i, m.pos[1] + 1500 + 45 * i, m.alt + 650 + 15 * i], heading: -2.2, kmh: 170, lead, slot: [-50 * i, 45 * (i % 2 ? 1 : -1), -10], sees: 6000 });
           lead ||= a;
         }
         r.b.events.push({ kind: 'word', text: 'Scouts above you, in the sun!', s: 4 });
       };
     },
     tick(r) {
-      if (!r.wave && (r.b.t > 45 || r.him.out)) {
-        r.wave = true;
+      if (!r.wave && (r.b.t > 75 || r.him.out)) {
+        r.wave = r.b.t;
         r.come();
       }
       const m = r.me,
         got = r.him.out;
+      if (r.wave && (r.b.t - r.wave > 200 || out(r, 'C') - got > 1)) for (const b of r.b.brains) if (b.ac.side === 'C') b.quit = true;
       if (!got && r.him.pos[1] > front(r.him.pos[0]) + 9000) r.away = true;
       r.order = got || r.away ? 'Get home, west' : 'The two-seater. Watch behind you';
       const left = r.b.planes.filter(p => p.side === 'C' && !p.out && p !== r.him && !p.brain.quit).length;

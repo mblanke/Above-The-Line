@@ -55,7 +55,12 @@ test(`every flight ends, and can go either way (${LINE})`, () => {
           if (m.ready) m.work();
         } else {
           if (!foe || foe.out || i % 240 === 0) foe = m.foesLeft.sort((a, b) => Math.hypot(...a.pos.map((q, j) => q - m.me.pos[j])) - Math.hypot(...b.pos.map((q, j) => q - m.me.pos[j])))[0];
-          if (foe && !foe.out && !(m.story.id === 'guynemer' && m.him.out)) p.think(foe, 1 / 120, floor);
+          const far = foe ? Math.hypot(...foe.pos.map((q, j) => q - m.me.pos[j])) : 1e9;
+          // once the work is done he goes home, and turns only on somebody who has caught him
+          if (foe && !foe.out && !((m.left || m.him?.out) && far > 500)) {
+            p.think(foe, 1 / 120, floor);
+            if (foe.raider && far > 130) m.me.trigger = false; // goes in close, as the briefing says
+          }
           else p.go([m.me.pos[0], m.me.pos[1] - 3000, -Math.max(900, floor + 400)], 1 / 120, floor);
         }
         m.step(1 / 120);
