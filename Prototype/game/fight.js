@@ -1,6 +1,6 @@
 // A fight you put together yourself: which aircraft, how many, how good, where, how high, at what hour and in what weather.
 // Rules only; no graphics here, so Node can fly them. The page that fills one in is fightdesk.js.
-import { PILOTS_GUN } from './gunseat.js';
+import { broke } from './leave.js'; import { PILOTS_GUN } from './gunseat.js';
 import { Battle, front, ground } from './battle.js';
 import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js'; import './later-types.js'; import './lafayette-types.js';
 import { town } from './country.js';
@@ -85,7 +85,7 @@ export function surprise(rand = Math.random) {
 const APART = 1900;
 export class Fight {
   constructor(plan, rand = Math.random) {
-    const p = this.plan = tidy(plan), b = this.b = new Battle(rand), us = MACHINES[p.mine].side; air.wind = [0, 0]; b.flak = () => {}; b.open = true; b.met = true;
+    const p = this.plan = tidy(plan), b = this.b = new Battle(rand), us = MACHINES[p.mine].side; air.wind = [0, 0]; b.flak = () => {}; b.open = true; b.met = true; this.loose = true;
     this.def = { ...skyOf(p), foes: p.theirs.flatMap(f => Array.from({ length: f.n }, () => [f.type])) }; this.rand = rand; this.us = us; this.them = us === 'A' ? 'C' : 'A'; this.wave = 0; this.waves = +p.waves; this.late = this.waves > 1; this.gone = 0;
     b.weather = new Weather(this.def); const near = this.near = clamp(b.weather.now.sees * .8 / APART, .19, 1);       // at night, start within sight of each other
     const all = b.foes; b.foes = function (a) { return all.call(this, a).filter(q => !q.left); };              // a man who got away is let go
@@ -133,7 +133,7 @@ export class Fight {
   report() {
     const m = this.me, foes = this.enemies, down = foes.filter(p => p.out).length, left = foes.length - down, mates = this.b.planes.filter(p => p.side === this.us && p !== m), won = !m.crashed, was = n => n === 1 ? 'is' : 'are', all = foes.length;
     const rows = [['They lost', `${down} of ${all}`], ...(mates.length ? [['Your side lost', `${mates.filter(p => p.out).length + (m.out ? 1 : 0)} of ${mates.length + 1}`]] : [])]; if (this.waves > 1) rows.push(['Flights met', `${this.wave} of ${this.waves}`]);
-    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: `${this.why}, with ${NUM[this.foesLeft.length]} of them still flying.`, rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : all === 2 ? 'Both are down.' : `All ${NUM[all] || all} are down.`, rows };
+    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: broke(this), rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : all === 2 ? 'Both are down.' : `All ${NUM[all] || all} are down.`, rows };
   }
 }
 const pace = type => clamp(TYPES[type].vne * .58, 115, 165);
