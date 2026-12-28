@@ -5,7 +5,8 @@ import { beside, circle, path, straight } from './flight-paths.js';
 import { BADGE, cast } from './awards.js';
 import { FIELDS } from './country.js';
 import { brevet } from './french.js';
-import { stars, wings } from './medals.js';
+import { wings } from './medals.js';
+import { british } from './insignia.js';
 import { GEAR } from './sheds.js';
 import { TYPES } from './sim.js';
 
@@ -441,7 +442,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
             extra: galon('captain'),
             dress(g) {
               badge(g);
-              if (!theirs && !french) for (const side of [1, -1]) stars(g, side, 3);
+              if (!theirs && !french) british(g, 'major');
             },
           });
           S.pals = [0, 1, 2].map(i => man(who.kit, who.men[i], { lod: 0, seed: i + 3, tall: [1.02, 0.96, 1][i], wide: [1, 1.06, 0.96][i], extra: galon(['adjudant', 'sergent', 'caporal'][i]), dress: badge }));

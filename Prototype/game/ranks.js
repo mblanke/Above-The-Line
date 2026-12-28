@@ -3,15 +3,15 @@
 // Each rung asks for so many flights and successes SINCE THE LAST ONE, so promotions keep coming. A success is a job done or a confirmed victory.
 // The ranks are real. How fast you rise is ours: see docs/career.md.
 //   rank: how you are called; name: what the parade is for; level: s.rank; was: the s.rank of careers saved before there was a ladder
-//   post: waits until war.vacancy; nco: not yet an officer; stars: on a British shoulder; stripes: on a French cuff
+//   post: waits until war.vacancy; nco: not yet an officer; badge: what he wears of it (insignia.js); look: a new badge that the parade shows from near by; stripes: on a French cuff
 const r = (id, level, flights, wins, rank, name, say, about, more = {}) => ({ id, level, flights, wins, rank, name: name || rank, say, about, goal: `${flights} flights and ${wins} ${wins === 1 ? 'success' : 'successes'} after the step before`, ...more });
 
 const BRITISH = {
-  sergeant: { id: 'start', level: 0, rank: 'Sergeant', nco: true, stars: 0 },
-  flight: r('role1', 0, 2, 1, 'Flight Sergeant', '', 'You are promoted to Flight Sergeant.', 'A crown above the three stripes. Not every pilot was an officer. James McCudden held this rank before he learnt to fly, and ended as a Major with the Victoria Cross.', { nco: true, stars: 0 }),
-  second: r('star1', 0, 2, 1, 'Second Lieutenant', '', 'You are given a commission: Second Lieutenant.', 'An officer now, with one star on the shoulder. McCudden was a Flight Sergeant when his commission came, on 1 January 1917.', { was: 0, stars: 1 }),
-  first: r('star2', 1, 2, 1, 'Lieutenant', '', 'You are promoted to Lieutenant.', 'Two stars on the shoulder now. They are the star of the Order of the Bath, in gilding metal.', { was: 1, stars: 2 }),
-  captain: r('star3', 2, 3, 2, 'Captain', '', 'You are promoted to Captain. The flight is yours.', 'Three stars, and the flight is yours. From now on the others follow you. The rank came with the job, and was often only temporary.', { was: 2, stars: 3 }),
+  sergeant: { id: 'start', level: 0, rank: 'Sergeant', nco: true, badge: 'sergeant' },
+  flight: r('role1', 0, 2, 1, 'Flight Sergeant', '', 'You are promoted to Flight Sergeant.', 'A crown above the three stripes. Not every pilot was an officer. James McCudden held this rank before he learnt to fly, and ended as a Major with the Victoria Cross.', { nco: true, badge: 'flight', look: true }),
+  second: r('star1', 0, 2, 1, 'Second Lieutenant', '', 'You are given a commission: Second Lieutenant.', 'An officer now, with one star on the shoulder. McCudden was a Flight Sergeant when his commission came, on 1 January 1917.', { was: 0, badge: 'second' }),
+  first: r('star2', 1, 2, 1, 'Lieutenant', '', 'You are promoted to Lieutenant.', 'Two stars on the shoulder now. They are the star of the Order of the Bath, in gilding metal.', { was: 1, badge: 'first' }),
+  captain: r('star3', 2, 3, 2, 'Captain', '', 'You are promoted to Captain. The flight is yours.', 'Three stars, and the flight is yours. From now on the others follow you. The rank came with the job, and was often only temporary.', { was: 2, badge: 'captain' }),
 };
 const GERMAN = {
   first: { id: 'start', level: 0, rank: 'Unteroffizier', nco: true },
@@ -27,12 +27,12 @@ const BOELCKE = 'A captain. Few fighter pilots got this far: Oswald Boelcke did 
 
 export const LADDER = {
   sixty: [BRITISH.sergeant, BRITISH.flight, BRITISH.second, BRITISH.first, BRITISH.captain,
-    r('role5', 2, 3, 2, 'Captain, deputy to the Major', 'Deputy to the Major', 'When the Major is away, the squadron is yours for the day.', 'Not a new rank: you stay a Captain. But you are the first of the flight commanders, and next in line.', { stars: 3 }),
-    r('command', 3, 3, 2, 'Major, commanding 60 Squadron', '', 'You are promoted to Major. The squadron is yours.', 'A crown in place of the stars. Eighteen pilots, and you decide who flies. In the real war Cochran-Patrick was given the squadron.', { was: 3, post: true, stars: 3 }),
-    r('role7', 3, 4, 2, 'Lieutenant-Colonel, still with 60 Squadron', 'Lieutenant-Colonel', 'You are promoted to Lieutenant-Colonel. A wing is waiting for you, and it can wait a little longer.', 'A crown and a star. A Lieutenant-Colonel had a wing of several squadrons, and a desk. That you go on flying with the squadron is our addition.', { stars: 3 })],
+    r('role5', 2, 3, 2, 'Captain, deputy to the Major', 'Deputy to the Major', 'When the Major is away, the squadron is yours for the day.', 'Not a new rank: you stay a Captain. But you are the first of the flight commanders, and next in line.', { badge: 'captain' }),
+    r('command', 3, 3, 2, 'Major, commanding 60 Squadron', '', 'You are promoted to Major. The squadron is yours.', 'A crown in place of the stars. Eighteen pilots, and you decide who flies. In the real war Cochran-Patrick was given the squadron.', { was: 3, post: true, badge: 'major', look: true }),
+    r('role7', 3, 4, 2, 'Lieutenant-Colonel, still with 60 Squadron', 'Lieutenant-Colonel', 'You are promoted to Lieutenant-Colonel. A wing is waiting for you, and it can wait a little longer.', 'A crown and a star. A Lieutenant-Colonel had a wing of several squadrons, and a desk. That you go on flying with the squadron is our addition.', { badge: 'colonel', look: true })],
   sq24: [BRITISH.sergeant, BRITISH.flight, BRITISH.second, BRITISH.first, BRITISH.captain,
-    r('command', 3, 2, 1, 'Captain, leading the squadron in the air', 'Leading 24 Squadron in the air', 'The Major hands you the squadron in the air.', 'You stay a Captain, and Major Hawker keeps the command, as he did until his death. But he leaves it to you who flies and where. That is our addition.', { was: 3, post: true, stars: 3 }),
-    r('role7', 3, 4, 2, 'Major, still with 24 Squadron', 'Major', 'You are promoted to Major. A squadron of your own is waiting, once this one can spare you.', 'A crown in place of the stars. Alan Wilkinson, a flight commander here, was made Major and given 23 Squadron in May 1917. That you stay on for now is our addition.', { stars: 3 })],
+    r('command', 3, 2, 1, 'Captain, leading the squadron in the air', 'Leading 24 Squadron in the air', 'The Major hands you the squadron in the air.', 'You stay a Captain, and Major Hawker keeps the command, as he did until his death. But he leaves it to you who flies and where. That is our addition.', { was: 3, post: true, badge: 'captain' }),
+    r('role7', 3, 4, 2, 'Major, still with 24 Squadron', 'Major', 'You are promoted to Major. A squadron of your own is waiting, once this one can spare you.', 'A crown in place of the stars. Alan Wilkinson, a flight commander here, was made Major and given 23 Squadron in May 1917. That you stay on for now is our addition.', { badge: 'major', look: true })],
   jasta: [GERMAN.first, GERMAN.sergeant, GERMAN.deputy, GERMAN.leutnant,
     wing({ rank: 'Leutnant, wingman to the Rittmeister', post: 'Wingman to the Rittmeister' }, 'The Rittmeister wants you on his wing.', 'Not a new rank: you stay a Leutnant. But from now on you fly beside the red Albatros.'), kette, GERMAN.ober,
     staffel('You now decide who flies. In the real war Karl Allmenröder led the Staffel after Lothar was wounded, and he was still a Leutnant.'), haupt(5, 3, 'Hauptmann, commanding Jasta 11', BOELCKE + ' The cavalry called the same rank Rittmeister, which is why Richthofen had that title.')],
