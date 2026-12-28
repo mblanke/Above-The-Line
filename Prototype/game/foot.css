@@ -13,3 +13,5 @@
 #ftouch{display:none}
 @media(pointer:coarse){#fkeys{display:none!important}#ftouch{display:block}#ftouch button{position:absolute;right:18px;pointer-events:auto;font:400 18px var(--type);min-height:52px;min-width:92px;background:#17242cb8;color:#fff6e2;border-radius:4px;touch-action:none}#fact{bottom:40px}#fleave{top:14px}#fpad{position:absolute;left:26px;bottom:30px;width:128px;height:128px;border:2px solid #fff8;border-radius:50%;pointer-events:auto;touch-action:none}#fpad i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#fff6e2aa}#fsay{bottom:30%;font-size:17px}}
 @media(prefers-reduced-motion:reduce){#foot *{transition:none!important}}
+/* nothing speaks over the pause card */
+#foot:has(#frest:not([hidden])) :is(#fsay, #fdo, #fdot, #fkeys) { visibility: hidden; }

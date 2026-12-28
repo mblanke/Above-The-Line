@@ -2481,7 +2481,7 @@ function footFrame(dt) {
   land.refit(stream.stats.made);
   land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
   sky.drift.x -= dt * 6;
-  if (foot.dark < 0.5) wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, run.b.t);
+  if (Math.max(foot.dark, foot.shed) < 0.5) wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, run.b.t);
   else wet.mesh.visible = false;
   if ((earT -= dt) < 0) {
     earT = 0.08;

@@ -597,12 +597,15 @@ export class OnFoot {
     this.shed += ((this.fittings?.deep(this.x, this.z) || 0) - this.shed) * (dt ? soft(dt, 2.4) : 0);
     const shed = this.shed,
       sky = w.sky;
-    sky.roof = 1 - k * 0.55 + shed * 2.6;
-    sky.bright = 1.02 + k * (this.o.night ? 0.5 : 0.75) + shed * 1.25;
+    // by night it is the lamps that light the men in the mess, not the sky
+    sky.roof = 1 - k * 0.55 + shed * 2.6 + (k * sky.night * 0.62) / max(0.05, sky.glowing);
+    sky.lamplit = k;
+    // eyes that are used to the night do not stay so in a lit room
+    sky.bright = (1.02 + k * (this.o.night ? 0.5 : 0.75) + shed * 1.25) / (1 + (max(0.65, sky.open) - 1) * k);
     // under a roof the light comes off boards and earth, not out of a blue sky
     this.blue ||= sky.fill.color.clone();
     sky.fill.color.copy(this.blue).lerp(EARTH, max(k, shed) * 0.75);
-    this.fittings?.light(min(1.2, sky.glowing * 0.75));
+    this.fittings?.light(min(1.2, sky.glowing * 0.75) / max(1, sky.open));
     if (m) {
       const near = m.step(dt, this.eye, this.playing);
       if (this.eye.distanceTo(m.group.position) < 14 || k > 0) {
@@ -675,6 +678,7 @@ export class OnFoot {
     f.crew.men = f.crew.men.filter(m => !gone.has(m));
     if (this.playing) w.music.scene(null, false, 1.5);
     w.sky.roof = 1;
+    w.sky.lamplit = 0;
     if (this.blue) w.sky.fill.color.copy(this.blue);
     w.flash.intensity = 0;
     w.flash.color.setHex(0xffc36a);

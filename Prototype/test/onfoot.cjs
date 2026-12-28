@@ -122,6 +122,16 @@ const root = path.join(__dirname, '../game'),
   await lit();
   console.log('seconds from the click to the walk', ((Date.now() - t0) / 1000).toFixed(1));
   await shot('mess');
+  // programs the graphics card has to build after the page has gone: each one stops the picture for a moment
+  const built = () =>
+    p.evaluate(() => {
+      const was = (window.known ||= new Set()),
+        all = atl.sky.renderer.info.programs,
+        late = all.filter(q => !was.has(q)).map(q => q.name);
+      for (const q of all) was.add(q);
+      return late;
+    });
+  await built();
   const a = await pass(0.1);
   await p.focus('#view');
   await p.keyboard.down('KeyW');
@@ -149,12 +159,15 @@ const root = path.join(__dirname, '../game'),
   await p.keyboard.press('KeyP');
   need(await p.evaluate(() => !document.querySelector('#frest').hidden), 'P opens the pause card');
   await shot('pause');
+  let late = await built();
+  need(!late.length, 'nothing built late in the mess ' + late);
   await tap('#fback');
   need((await p.evaluate(() => !document.querySelector('#brief').hidden && !atl.foot)), 'back to the orders');
   await shot('orders-again');
   await p.click('#walk');
   await until('foot');
   await lit();
+  await built();
   await p.evaluate(() => atl.foot.place('plane'));
   await pass(1);
   await shot('your-aircraft');
@@ -172,6 +185,8 @@ const root = path.join(__dirname, '../game'),
   need((await mode()) === 'fly' && (await p.evaluate(() => !atl.foot && atl.me.boot)), 'in the seat, and the men have the propeller');
   await p.waitForTimeout(1500);
   await shot('in-the-seat');
+  late = await built();
+  need(!late.length, 'nothing built late on the way to the seat ' + late);
   // nine seconds of the start, then the mission
   await p.evaluate(() => {
     for (let i = 0; i < 400 && atl.run.after; i++) atl.run.step(1 / 30);
