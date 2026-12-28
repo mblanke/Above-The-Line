@@ -36,6 +36,7 @@ OUT = REPO / "Prototype" / "game" / "flanders"
 ORIGIN, SIZE, CELL = (50.99, 2.83), 60000, 125  # the same numbers are in Prototype/game/region.js
 KN, KE = 111230.0, 111320 * math.cos(math.radians(ORIGIN[0]))
 BOX = (2.36, 50.70, 3.30, 51.40)  # west, south, east, north
+TILES = [(lat, lon) for lat in (50, 51) for lon in (1, 2, 3)]  # of the heights, one a degree
 RELEASE = "release/2026-12-16.0/theme="
 BUCKET = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/"
 THEMES = {
@@ -133,13 +134,12 @@ def fetch():
             table = pa.concat_tables(list(pool.map(rows, jobs)), promote_options="default")
         pq.write_table(table, dest)
         print(dest.name, table.num_rows, flush=True)
-    for lat in (50, 51):
-        for lon in (1, 2, 3):
-            name = f"Copernicus_DSM_COG_10_N{lat}_00_E{lon:03d}_00_DEM"
-            dest = DATA / f"{name}.tif"
-            if not dest.exists():
-                dest.write_bytes(web.request("GET", f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif").data)
-                print(dest.name, flush=True)
+    for lat, lon in TILES:
+        name = f"Copernicus_DSM_COG_10_N{lat}_00_E{lon:03d}_00_DEM"
+        dest = DATA / f"{name}.tif"
+        if not dest.exists():
+            dest.write_bytes(web.request("GET", f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif").data)
+            print(dest.name, flush=True)
     return 0
 
 
@@ -173,6 +173,11 @@ BIG = {
 SKIP = {"Comines-Warneton - Komen-Waasten", "Bredene-Bad", "Emelgem", "Herseaux - Herzeeuw", "Sint-Jozef / De Geite", "Madonna", "Hallebast", "Vosseslag", "Koksijde-Bad", "Bissezeele",
         "Assebroek", "Sint-Kruis", "Sint-Pieters", "Sint-Michiels", "Tourcoing"}  # fmt: skip
 EXTRA = ["Abele", "Droogland", "Nieuwpoort-Bad"]  # hamlets that matter here
+MORE = [["Messines", 50.7652, 2.8975, 1]]  # in the list of parts of Comines-Warneton under its two names; its church square is well known
+MADE_BY = "flanders.py"
+APART = False  # rivers that never meet on the map: look for a way within the piece of the network that lies nearest to both ends
+# Known heights to compare with: latitude, longitude, metres
+HILLS = {"CASSEL": (50.8005, 2.488, 176), "KEMMEL": (50.7797, 2.8127, 156), "PASSCHENDAELE": (50.9003, 3.0208, 50), "HILL60": (50.8239, 2.9292, 60), "DIXMUDE": (51.0333, 2.865, 5)}
 
 
 def places(db):
@@ -192,9 +197,7 @@ def places(db):
             t = f"{t} ({'east' if e > 0 else 'west'})"
         seen.add(t)
         out.append([t, round(p.y, 4), round(p.x, 4), BIG.get(t, 0.7)])
-    # Messines is in the list of parts of Comines-Warneton under its two names; its church square is well known
-    if not any(o[0] == "Messines" for o in out):
-        out.append(["Messines", 50.7652, 2.8975, 1])
+    out += [list(m) for m in MORE if not any(o[0] == m[0] for o in out)]
     return sorted(out, key=lambda o: -o[3])
 
 
@@ -211,12 +214,23 @@ class Net:
                 self.edges[a].append((b, d))
                 self.edges[b].append((a, d))
 
+    def bridge(self, gap):
+        """Joins what runs side by side less than gap metres apart, such as a river and its canal, at a price that makes a crossing rare."""
+        from scipy.spatial import cKDTree
+
+        ids = list(self.edges)
+        for i, j in cKDTree(np.array(ids) / 4).query_pairs(gap):
+            a, b = ids[i], ids[j]
+            d = math.dist(a, b) / 4 * 5 + 200
+            self.edges[a].append((b, d))
+            self.edges[b].append((a, d))
+
     def route(self, a, b):
         from scipy.spatial import cKDTree
 
         if self.pts is None:  # only what hangs together: an island of road leads nowhere
-            left, main = set(self.edges), []
-            while len(left) > len(main):
+            left, main, self.groups = set(self.edges), [], []
+            while left if APART else len(left) > len(main):
                 group, queue = [], [left.pop()]
                 while queue:
                     group.append(u := queue.pop())
@@ -225,9 +239,12 @@ class Net:
                             left.remove(v)
                             queue.append(v)
                 main = max(main, group, key=len)
+                if APART and len(group) > 40:
+                    self.groups.append((group, cKDTree(np.array(group) / 4)))
             self.pts = main
             self.tree = cKDTree(np.array(self.pts) / 4)
-        s, t = (self.pts[self.tree.query(p)[1]] for p in (a, b))
+        pts, tree = min(self.groups, key=lambda g: g[1].query(a)[0] + g[1].query(b)[0]) if self.groups else (self.pts, self.tree)
+        s, t = (pts[tree.query(p)[1]] for p in (a, b))
         best, prev, heap = {s: 0}, {}, [(0, 0, s)]
         while heap:
             _, d, u = heapq.heappop(heap)
@@ -274,7 +291,7 @@ MOTOR = {"motorway": None, "trunk": 2.5, "primary": 1, "secondary": 1, "tertiary
 def nets(db):
     import shapely
 
-    road, rail, water = Net(), Net(), Net()
+    road, rail, water, own = Net(), Net(), Net(), {}
     for kind, cls, name, g in db.execute(f"select subtype, class, names.primary, geometry from '{DATA}/segment.parquet' where subtype in ('road','rail')").fetchall():
         p = [place(y, x) for x, y in shapely.get_coordinates(shapely.from_wkb(bytes(g)))]
         if kind == "road" and MOTOR.get(cls):
@@ -285,11 +302,19 @@ def nets(db):
             rail.add(p, 1.25 if name and re.search("frontzate|vrijbos|stroroute|groene 62|spoorweg|guldensporen", name, re.IGNORECASE) else 2.2)
         elif kind == "road" and MOTOR.get(cls):
             rail.add(p, 3.2)
-    for g, cls in db.execute(f"select geometry, class from '{DATA}/water.parquet' where subtype in ('river','canal','stream')").fetchall():
+    for g, cls, name in db.execute(f"select geometry, class, names.primary from '{DATA}/water.parquet' where subtype in ('river','canal','stream')").fetchall():
         s = shapely.from_wkb(bytes(g))
         for part in getattr(s, "geoms", [s]):
             if part.geom_type == "LineString":
-                water.add([place(y, x) for x, y in part.coords], 1 if cls in ("river", "canal") else 4)
+                p = [place(y, x) for x, y in part.coords]
+                water.add(p, 1 if cls in ("river", "canal") else 4)
+                if APART and name:  # each by its own name, so that no point falls on a ditch beside it
+                    for n, _, _ in RIVERS:
+                        if n in name:
+                            own.setdefault(n, Net()).add(p, 1)
+    for n in own.values():
+        n.bridge(160)
+    water.own = own
     return road, rail, water
 
 
@@ -345,6 +370,8 @@ def heights(db, towns):
     def burn(sql, grow=0):
         g = shapely.from_wkb([bytes(r[0]) for r in db.execute(sql).fetchall()])
         g = g[np.isin(shapely.get_type_id(g), (3, 6))]
+        if not len(g):
+            return np.zeros((m, m), bool)
         g = shapely.transform(g, lambda c: np.column_stack([(c[:, 0] - ORIGIN[1]) * KE, (c[:, 1] - ORIGIN[0]) * KN]))
         a = rasterize(g, (m, m), transform=grid, all_touched=True).astype(bool)
         return nd.binary_dilation(a, iterations=grow) if grow else a
@@ -474,7 +501,7 @@ def build():
     towns = places(db)
     at = {t[0]: place(t[1], t[2]) for t in towns}
     print(len(towns), "places")
-    head = "// Written by Tools/terrain/flanders.py from Overture Maps (OpenStreetMap contributors, ODbL 1.0). Don't edit by hand.\n"
+    head = f"// Written by Tools/terrain/{MADE_BY} from Overture Maps (OpenStreetMap contributors, ODbL 1.0). Don't edit by hand.\n"
     text = head + "// [name of 1917, latitude, longitude, size]. Sizes are guesses.\nexport const PLACES = [\n" + "".join("  " + json.dumps(t, ensure_ascii=False) + ",\n" for t in towns) + "];\n"
     parts = sys.argv[2:] or ["lines", "ground", "houses"]
     (OUT / "places.js").write_text(text, encoding="utf-8")
@@ -491,7 +518,7 @@ def build():
             return out
 
         data = {
-            "rivers": [{"name": n, "w": w, "p": thin(whole(water, [place(*q) for q in p]), 4)} for n, w, p in RIVERS],
+            "rivers": [{"name": n, "w": w, "p": thin(whole(water.own.get(n, water), [place(*q) for q in p]), 4)} for n, w, p in RIVERS],
             "roads": named(road, ROADS),
             "rails": named(rail, RAILS),
         }
@@ -499,7 +526,7 @@ def build():
         (OUT / "lines.js").write_text(js, encoding="utf-8")
     if "ground" in parts:
         ground, sea, N, E = heights(db, towns)
-        line = coast(sea, N, E)
+        line = coast(sea, N, E) if sea.any() else None
         # heights in steps of 0.2 m; each is stored as the change from the one before it, two bytes where one will not do
         q = np.round(ground / 0.2).astype(int)
         d = np.diff(np.concatenate([np.zeros((q.shape[0], 1), int), q], axis=1), axis=1).ravel()
@@ -509,11 +536,11 @@ def build():
                 raw.append(v & 255)
             else:
                 raw += bytes([128, (v + 32768) >> 8, (v + 32768) & 255])
-        shore = json.dumps([line["from_"], line["step"], line["n"]], separators=(",", ":"))
-        note = "// Heights every 125 m, in steps of 0.2 m, from Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,\n// provided under COPERNICUS by the European Union and ESA; all rights reserved. Woods and buildings cut out by Tools/terrain/flanders.py.\n"
-        (OUT / "ground.js").write_text(note + f'export const COAST = {shore};\nexport const GROUND = "{base64.b64encode(bytes(raw)).decode()}";\n', encoding="utf-8")
+        shore = f'export const COAST = {json.dumps([line["from_"], line["step"], line["n"]], separators=(",", ":"))};\n' if line else ""
+        note = f"// Heights every 125 m, in steps of 0.2 m, from Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,\n// provided under COPERNICUS by the European Union and ESA; all rights reserved. Woods and buildings cut out by Tools/terrain/{MADE_BY}.\n"
+        (OUT / "ground.js").write_text(note + f'{shore}export const GROUND = "{base64.b64encode(bytes(raw)).decode()}";\n', encoding="utf-8")
         np.save(DATA / "ground125.npy", ground)
-        for t, true in {"CASSEL": (50.8005, 2.488, 176), "KEMMEL": (50.7797, 2.8127, 156), "PASSCHENDAELE": (50.9003, 3.0208, 50), "HILL60": (50.8239, 2.9292, 60), "DIXMUDE": (51.0333, 2.865, 5)}.items():
+        for t, true in HILLS.items():
             n, e = place(*true[:2])
             r, c = round((SIZE / 2 - n) / CELL), round((e + SIZE / 2) / CELL)
             print(f"  {t}: {ground[max(0, r - 1) : r + 2, max(0, c - 1) : c + 2].max():.0f} m, about {true[2]} on the map")
