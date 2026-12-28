@@ -7,7 +7,7 @@ import { clamp } from './sim.js';
 // gang: how many go for a man on his own at once
 export const FOES = {
   easy: { name: 'Beginners', ease: .55, gang: 1 },
-  gentle: { name: 'Gentler', ease: .78, gang: 2 },
+  gentle: { name: 'Gentler', ease: .88, gang: 2 },
   normal: { name: 'As they were', ease: 1, gang: 2 },
   hard: { name: 'Sharper', ease: 1.45, gang: 3 },
   brutal: { name: 'Deadly', ease: 1.75, gang: 4 },
@@ -15,7 +15,7 @@ export const FOES = {
 // frail: how much each hit does to you. punch: how much each of yours does to another aeroplane
 export const HARM = {
   kind: { name: 'Kind to you', frail: .4, punch: 1.5 },
-  mild: { name: 'Mild', frail: .65, punch: 1.2 },
+  mild: { name: 'Mild', frail: .8, punch: 1.1 },
   fair: { name: 'Equal', frail: 1, punch: 1 },
 };
 // aim: how much the keys ease the nose onto an enemy near the sight (Assisted only). forgive: she spares her own wings, and comes back to level when you let go (handling.js)
@@ -29,7 +29,7 @@ export const PARTS = { foes: FOES, harm: HARM, help: HELP, life: LIFE };
 
 export const LEVELS = {
   easy: { name: 'Easy', foes: 'easy', harm: 'kind', help: 'full', life: 'again', say: 'Enemy pilots are beginners and come one at a time. You can take more than twice the hits.' },
-  gentle: { name: 'Gentle', foes: 'gentle', harm: 'mild', help: 'full', life: 'again', say: 'Enemy pilots miss more and notice you later. You can take half as many hits again.' },
+  gentle: { name: 'Gentle', foes: 'gentle', harm: 'mild', help: 'full', life: 'again', say: 'Enemy pilots are a little worse than they were. You can take about a quarter more hits, and yours count for a little more.' },
   normal: { name: 'Normal', foes: 'normal', harm: 'fair', help: 'full', life: 'again', say: 'Enemy pilots as good as they were. Hits hurt you as much as them. The aircraft forgives your mistakes.' },
   hard: { name: 'Hard', foes: 'hard', harm: 'fair', help: 'half', life: 'again', say: 'Enemy pilots are sharper and come three at a time. The keys help you half as much with aiming.' },
   brutal: { name: 'Brutal', foes: 'brutal', harm: 'fair', help: 'none', life: 'one', say: 'Enemy pilots are deadly and hunt in packs. Pull too hard and the wings come off. If you are killed or captured, your career is over.' },

@@ -4,10 +4,10 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 
 | | Easy | Gentle | Normal | Hard | Brutal |
 |---|---|---|---|---|---|
-| Enemy skill | 55 % of what it was | 78 % | as it was | 45 % of the way to perfect | 75 % of the way to perfect |
+| Enemy skill | 55 % of what it was | 88 % | as it was | 45 % of the way to perfect | 75 % of the way to perfect |
 | How many go for a man alone at once | 1 | 2 | 2 | 3 | 4 |
-| What a hit does to you | 40 % | 65 % | the same as to them | the same | the same |
-| What your hits do to aircraft | 150 % | 120 % | the same as theirs | the same | the same |
+| What a hit does to you | 40 % | 80 % | the same as to them | the same | the same |
+| What your hits do to aircraft | 150 % | 110 % | the same as theirs | the same | the same |
 | Keys ease the nose onto an enemy near the sight (Assisted) | yes | yes | yes | half as much | no |
 | Spares her own wings, levels herself when you let go | yes | yes | yes | yes | no |
 | Shot down | you recover | you recover | you recover | you recover | career over |
@@ -22,15 +22,16 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 ## Measured
 `node test/levels.mjs`: a stand-in pilot of skill .7, all 65 missions, the same seeds for each level (28 December 2026).
 
-| | Job done | Shot down or crashed | Flights |
-|---|---|---|---|
-| Easy | 85 % | 14 % | 65 |
-| Gentle | 80 % | 12 % | 65 |
-| Normal | 62 %, then 68 % | 31 %, then 25 % | 65, then 130 |
-| Hard | 58 % | 36 % | 130 |
-| Brutal | 53 % | 45 % | 130 |
+| | Job done | Shot down or crashed |
+|---|---|---|
+| Easy | 85 % | 10 % |
+| Gentle | 78 % | 16 % |
+| Normal | 68 % | 25 % |
+| Hard | 58 % | 36 % |
+| Brutal | 53 % | 45 % |
 
-Easy and Gentle were flown on one set of seeds, Hard and Brutal on another; Normal on both. Chance alone moves these by about 4 points (130 flights) to 6 points (65). Easy and Gentle cannot be told apart by this pilot.
+130 flights a level (`FROM=1`, 2 of each mission). Chance alone moves each figure by about 4 points, so the order is sound but the size of one step is not exact.
+Gentle was first set at 78 % skill, 65 % damage and 120 % for your hits: over 65 flights it came out like Easy (12 % and 14 % shot down or crashed), so it was made harsher.
 The stand-in flies with a careful hand and does not use the keys, so it does not feel the help with aiming, or the loss of the forgiving hand. **Nobody has flown the levels by hand yet.**
 
 Tests: `test/level.test.mjs`; `node test/level-flow.cjs out` clicks through the page and starts flights.

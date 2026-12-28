@@ -16,7 +16,7 @@ test('normal changes nothing in a flight', () => {
 // The same hits, in the same places, on two aircraft that differ only in the level
 test('hits hurt less on the kinder levels, yours count for more, and equal means equal', () => {
   const left = (frail, punch = 1) => { const a = new Aircraft('nieuport', [0, 0, -1000]), by = new Aircraft('albatros_d3', [0, 0, -1000]), g = new Guns(() => .4); a.frail = frail; by.punch = punch; let n = 0; while (!a.dead && n < 50) { g.damage(a, true, -.5, by); n++; } return n; };
-  assert.equal(left(1), 3); assert.equal(left(.65), 5); assert.equal(left(.4), 8); assert.ok(left(1, 1.5) < 3); const g = new Guns(() => .4), a = new Aircraft('nieuport', [0, 0, -1000]); g.damage(a, true, -.5, { hitsMade: 0, kills: 0 }); assert.ok(a.hp.pilot < 1 && a.hp.pilot > .6);
+  assert.equal(left(1), 3); assert.equal(left(.8), 4); assert.equal(left(.4), 8); assert.ok(left(1, 1.5) < 3); const g = new Guns(() => .4), a = new Aircraft('nieuport', [0, 0, -1000]); g.damage(a, true, -.5, { hitsMade: 0, kills: 0 }); assert.ok(a.hp.pilot < 1 && a.hp.pilot > .6);
 });
 test('only brutal takes the forgiving hand away, and only the player is touched', () => {
   for (const [id, L] of Object.entries(LEVELS)) { const b = new Battle(rng(1)), me = b.add({ type: 'camel', side: 'A', player: true, at: [0, 0, 1000] }), foe = b.add({ type: 'dr1', side: 'C', at: [500, 0, 1000] }), brain = foe.brain.skill; apply({ b, me }, L); assert.equal(me.forgive, id !== 'brutal'); assert.deepEqual([foe.frail, foe.punch, foe.forgive, foe.brain.skill], [1, 1, false, brain]); }
