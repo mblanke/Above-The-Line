@@ -859,7 +859,7 @@ export class Clubroom {
         s.quad('plank', [x0, FLOOR, z1], [x1, FLOOR, z1], [x1, FLOOR, z0], [x0, FLOOR, z0], ['#a98660', 1], { turn: true, off: [x0, z0] });
       }
     for (const f of [-1, 1]) {
-      out.sheet('felt', 4, 6, (u, v) => [(v - 0.5) * (L + 0.7), E - 0.22 + (R - E + 0.22) * u, f * (Z + 0.45) * (1 - u)], (u, v) => ['#8a8881', 0.85 + hash(floor(v * 6), 5 + f) * 0.2], { size: [3.4, L], turn: true, flip: f < 0 });
+      out.sheet('felt', 4, 6, (u, v) => [(v - 0.5) * (L + 0.7), E - 0.22 + (R - E + 0.22) * u, f * (Z + 0.45) * (1 - u)], (u, v) => ['#8a8881', 0.85 + hash(floor(v * 6), 5 + f) * 0.2], { size: [3.4, L], turn: true, flip: f > 0 });
       s.sheet('plank', 8, round(L / 0.5), (u, v) => [(v - 0.5) * (L - 0.1), E + 0.02 + (R - E - 0.14) * u, f * (Z - 0.02) * (1 - u)], ['#d2bc94', 1], { size: [3.6, L], flip: f < 0 });
     }
     // roof trusses with tie beams, and what hangs from them

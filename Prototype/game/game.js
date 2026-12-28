@@ -2472,6 +2472,7 @@ function footFrame(dt) {
   const was = foot;
   if (!was.mess && !was.solids) return;
   place(me, dt, !!foot.aboard);
+  for (const c of me.look3d.crew || []) c.visible = false; // the seat is empty: it is yours
   effects(dt);
   foot.step(dt);
   if (foot !== was) return; // he has climbed in, or gone

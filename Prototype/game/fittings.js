@@ -19,7 +19,7 @@ const gloom =
   (z0, z1) =>
   ([, y, z]) => {
     const k = max(0, min(1, (z0 - z) / (z0 - z1)));
-    return 0.86 - 0.36 * k + max(0, 0.16 - k * 0.4) * (1 - min(1, y / 5));
+    return 1.05 - 0.35 * k + max(0, 0.16 - k * 0.4) * (1 - min(1, y / 5));
   };
 const turned = (s, x, y, z, ry, f, rx = 0, rz = 0) => {
   const was = s.m.clone(),
@@ -310,6 +310,8 @@ export class Fittings {
     const s = new Shop(),
       [N, E] = field.at;
     this.group = new THREE.Group();
+    this.sheds = [];
+    const panes = [];
     let k = 0;
     for (const [f, n, e, turn] of field.P.big([])) {
       const kind = Object.keys(SHED).find(q => String(f).includes(q));
@@ -319,8 +321,16 @@ export class Fittings {
         put = (x, z, ry, what, rx = 0) => turned(s, x, 0, z, ry, what, rx);
       s.at(E + e, ground(N + n, E + e), -(N + n), turn);
       s.dim = gloom(z0, z1);
+      this.sheds.push([E + e, -(N + n), turn, W, z0, z1]);
       const i = k++,
         back = z1 + 0.62;
+      // daylight in the windows, as it is seen from inside
+      const lights = kind === 'ironShed' ? [0, 1, 2, 3, 4].map(q => [z0 - 3.2 - q * 4.7, 2.1, 1.9, 1.1]) : kind === 'woodShed' ? [1, 3, 5].map(q => [z0 - q * 3 - 1.5, 2, 1.7, 1]) : [];
+      for (const o of [-1, 1])
+        for (const [z, y, w, h] of lights) {
+          const g = new THREE.PlaneGeometry(w - 0.06, h - 0.06).rotateY((-o * PI) / 2).translate(o * (W - 0.066), y + h / 2, z);
+          panes.push(g.toNonIndexed().applyMatrix4(s.m));
+        }
       // along the back wall
       put(-W * 0.45, back, 0, () => bench(s, small ? 2.6 : 3.4, i + 1));
       put(-W * 0.45, z1 + 0.27, 0, () => tools(s, 2));
@@ -345,8 +355,24 @@ export class Fittings {
       s.dim = null;
     }
     for (const m of s.meshes(env)) this.group.add(m);
+    this.pane = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+    for (const g of panes) this.group.add(new THREE.Mesh(g, this.pane));
+  }
+  // How far into a shed you are, 0 outside to 1, for the eye that gets used to the dark
+  deep(x, z) {
+    for (const [e, s, t, W, z0, z1] of this.sheds) {
+      const a = (x - e) * cos(t) - (z - s) * sin(t),
+        b = (x - e) * sin(t) + (z - s) * cos(t);
+      if (abs(a) < W && b < z0 + 1 && b > z1) return min(1, (z0 + 1 - b) / 8);
+    }
+    return 0;
+  }
+  // day: how bright the sky is
+  light(day) {
+    this.pane.color.setRGB(0.62, 0.7, 0.76).multiplyScalar(day);
   }
   close() {
+    this.pane.dispose();
     this.group.removeFromParent();
     for (const m of this.group.children) m.geometry.dispose();
   }

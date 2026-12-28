@@ -16,6 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z),
   cl = (v, a = -1, b = 1) => max(a, min(b, v)),
   wrap = a => atan2(sin(a), cos(a)),
   soft = (dt, k) => 1 - exp(-dt * k);
+const EARTH = new THREE.Color(0.86, 0.78, 0.66);
 const EYE = 1.68, // height of your eyes, metres
   GIRTH = 0.27, // half your width
   WALK = 1.75, // metres a second
@@ -45,6 +46,7 @@ export class OnFoot {
     this.resting = false;
     this.boarding = null;
     this.dark = 0;
+    this.shed = 0;
     this.eye = V(0, 0, 0);
     this.captions = 0;
     this.hinted = 0;
@@ -590,8 +592,15 @@ export class OnFoot {
       deep = m ? m.deep(this.x, this.z) : 0;
     this.dark += (deep - this.dark) * (dt ? soft(dt, 3.2) : 0);
     const k = this.dark;
-    w.sky.roof = 1 - k * 0.55;
-    w.sky.bright = 1.02 + k * (this.o.night ? 0.5 : 0.75);
+    this.shed += ((this.fittings?.deep(this.x, this.z) || 0) - this.shed) * (dt ? soft(dt, 2.4) : 0);
+    const shed = this.shed,
+      sky = w.sky;
+    sky.roof = 1 - k * 0.55 + shed * 2.6;
+    sky.bright = 1.02 + k * (this.o.night ? 0.5 : 0.75) + shed * 1.25;
+    // under a roof the light comes off boards and earth, not out of a blue sky
+    this.blue ||= sky.fill.color.clone();
+    sky.fill.color.copy(this.blue).lerp(EARTH, max(k, shed) * 0.75);
+    this.fittings?.light(min(1.2, sky.glowing * 0.75));
     if (m) {
       const near = m.step(dt, this.eye, this.playing);
       if (this.eye.distanceTo(m.group.position) < 14 || k > 0) {
@@ -664,6 +673,7 @@ export class OnFoot {
     f.crew.men = f.crew.men.filter(m => !gone.has(m));
     if (this.playing) w.music.scene(null, false, 1.5);
     w.sky.roof = 1;
+    if (this.blue) w.sky.fill.color.copy(this.blue);
     w.flash.intensity = 0;
     w.flash.color.setHex(0xffc36a);
     w.flash.distance = 9;
