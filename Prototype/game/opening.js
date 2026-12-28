@@ -50,7 +50,11 @@ const dawn = {
   shots: [
     {
       len: 7,
-      step: S => S.line(),
+      step(S) {
+        S.line();
+        // clear of the windsock, which stands far behind him
+        S.smith.n = B[0] + 172.2;
+      },
       view: (S, s, k) => ({ from: near(S, B, 171.5, -42 + 5 * k, 0.55 + 0.5 * k), to: near(S, B, 176, -10, 1.7), fov: 30, blur: 0.25, sharp: 18, box: 21, middle: near(S, B, 176, -20, 1), lift: 1 }),
     },
     // a mechanic pulls the propeller through

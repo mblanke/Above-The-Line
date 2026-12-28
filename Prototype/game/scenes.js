@@ -198,7 +198,7 @@ function cross(s) {
     },
     (u, v) => {
       const k = 1.05 + 0.5 * lump((u - 0.5) * 1.05 + 1, v * 2);
-      return ['#8a6a4a', k];
+      return ['#75634f', k];
     },
     { size: [2.4, 4], flip: true },
   );
@@ -206,7 +206,7 @@ function cross(s) {
     const a = i * 2.399,
       r = 0.42 + 0.2 * ((i * 0.618) % 1),
       d = 0.025 + 0.05 * ((i * 0.377) % 1);
-    s.box('cloth', d * 1.3, d * 0.7, d, cos(a) * r, d * 0.2, 1.17 + sin(a) * (r + 0.55), ['#8a6a4a', 0.75 + ((i * 0.23) % 0.5)], { ry: a * 3, rx: a });
+    s.box('cloth', d * 1.3, d * 0.7, d, cos(a) * r, d * 0.2, 1.17 + sin(a) * (r + 0.55), ['#75634f', 0.75 + ((i * 0.23) % 0.5)], { ry: a * 3, rx: a });
   }
   // the plate, with a name nobody can read from here
   s.box('plank', 0.3, 0.17, 0.018, 0, 0.72, 0.055, ['#b9a988', 1]);
