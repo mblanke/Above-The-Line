@@ -41,7 +41,7 @@ onmessage = async ({ data: { id, n, e, px, small } }) => {
     for (let i = 0; i < cover.length; i++) cover[i] = m[i * 4 + 3];
     const near = rows(sharp, px, false),
       over = rows(top, px, true),
-      dug = whole(holes(n));
+      dug = whole(holes(n, e));
     postMessage({ id, near, over, cover, dug }, [near.buffer, over.buffer, cover.buffer, dug[0].buffer]);
   } catch (e) {
     postMessage({ id, lost: String(e) });

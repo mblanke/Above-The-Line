@@ -2,7 +2,7 @@
 // look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
-import { SIZE, front, torn, PIT, FIELDS, FL, lean, placed } from './country.js';
+import { SIZE, front, torn, PIT, FIELDS, FL, OLD, lean, placed } from './country.js';
 import { uniforms as waves, words as watery } from './flanders/water.js';
 import { ACROSS, F, G, blocks, ROWS, TURF, WIDE, block, holes, pack, rgb, vec } from './crops.js';
 import { LAND } from './wet.js';
@@ -27,7 +27,9 @@ const HEAD = /* glsl */`
   float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
   vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 open(float v) { return lin(vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.); }
   float cr(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
-  float wet = 0.; vec2 lean = vec2(0.); ${SEA ? water.HEAD : ''}         // lean: how the small surface tips, east and north
+  float wet = 0.; vec2 lean = vec2(0.); ${SEA ? water.HEAD : ''}${FL?.WASTE ? `
+  // ground that was fought over and left behind: from one line to the other on this latitude
+  float left(float lx, float e, float v) { vec3 o = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 1), 0).xyz, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 1), 0).xyz, fract(lx)); return o.z * (.82 + v * .9) * smoothstep(-150., 450., e - o.x + v * 700.) * smoothstep(-150., 250., o.y - e + v * 700.); }` : ''}         // lean: how the small surface tips, east and north
   vec2 knot(ivec2 c) { return texelFetch(fields, ivec2(c.x * ${WIDE}, c.y), 0).xy; }
   // Close-up of one kind of ground. way: the direction its rows run. Gives colour against the average (1) and leaf; tips the surface
   vec4 close(vec2 p, float layer, vec2 way, vec2 dx, vec2 dy, float much) {
@@ -48,7 +50,7 @@ const COLOUR = /* glsl */`
   vec3 ground = mix(texture2D(map, vMapUv).rgb, texture2D(near, q).rgb, inbox); wet = smoothstep(mix(-.03, .02, inbox), mix(.07, .05, inbox), ground.b - ground.r);         // only the painted rivers are bluer than red
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
-  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x)${FL?.SLANT ? ' / max(1., texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).z)' : ''} / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet)${FL ? ' * ' + water.CHURNED : ''};
+  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x)${FL?.SLANT ? ' / max(1., texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).z)' : ''} / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = ${FL?.WASTE ? 'max((1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y), left(lx, at.x, (ns(at / 310.) - .5) * .8 + (m2 - .5) * .5))' : '(1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y)'} * (1. - wet)${FL ? ' * ' + water.CHURNED : ''};
   float far = smoothstep(-.012, .012, ground.g - ground.r) * .75 * (1. - wet), leafy = far, bare = 1., sunk = 0.;          // far: how leafy the painted fields are, by their green
            // bare: 0 on roads, streets and water, where no field shows
   if (sharp > 0.) {
@@ -118,7 +120,7 @@ export const PICTURES = { skin: { value: null }, grain: { value: null } };
 export function buildSoil() {
   const blank = (...c) => Object.assign(new THREE.DataArrayTexture(new Uint8Array(9 * 4).map((_, i) => c[i % 4]), 1, 1, 9), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, unpackAlignment: 1, needsUpdate: true }), skin = blank(128, 128, 90, 255), grain = blank(128, 128, 128, 255);
   PICTURES.skin.value = skin; PICTURES.grain.value = grain;
-  const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); line[i * 4 + 2] = lean(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
+  const LN = 1024, TWO = OLD ? 2 : 1, line = new Float32Array(LN * 4 * TWO); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); line[i * 4 + 2] = lean(q); if (OLD) line.set([OLD.from(q), OLD.to(q), OLD.how], (LN + i) * 4); } const lineMap = new THREE.DataTexture(line, LN, TWO, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
   const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
   return {
     uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT, ...(FL && !FL.DRY ? waves() : {}) },

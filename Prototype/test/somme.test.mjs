@@ -1,4 +1,4 @@
-// The Somme, the third front. The ground is chosen when the modules load, so this file asks for it first. Run it with ATL_FRONT=somme-july16, somme-sept16, somme-nov16 and somme-1918
+// The Somme, the third front. The ground is chosen when the modules load, so this file asks for it first. Run it with ATL_FRONT=somme- and each of july16, aug16, sept16, nov16, 1918 and 1918aug
 process.env.ATL_FRONT = process.env.ATL_FRONT || 'somme-sept16';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +20,8 @@ test('the ground is as high as the map says', () => {
 test('towns are on the side of the line that held them', () => {
   const held = {
     july16: [['Albert', 'Bray', 'Maricourt', 'Hébuterne', 'Amiens'], ['Thiepval', 'Pozières', 'Fricourt', 'Mametz', 'Beaumont-Hamel', 'Serre', 'Bapaume', 'Péronne', 'Curlu', 'Combles', 'Chaulnes']],
+    aug16: [['Pozières', 'Fricourt', 'Longueval', 'Maricourt', 'Hardecourt'], ['Thiepval', 'Combles', 'Guillemont', 'Ginchy', 'Flers', 'Martinpuich', 'Courcelette', 'Péronne', 'Chaulnes']],
+    '1918aug': [['Morlancourt', 'Harbonnières', 'Villers-Bretonneux', 'Hamel', 'Rosières'], ['Albert', 'Bray', 'Chaulnes', 'Péronne', 'Cappy', 'Bapaume']],
     sept16: [['Thiepval', 'Pozières', 'Flers', 'Combles', 'Morval', 'Maurepas'], ['Bapaume', 'Péronne', 'Beaumont-Hamel', 'Le Sars', 'Sailly-Saillisel', 'Chaulnes']],
     nov16: [['Beaumont-Hamel', 'Le Sars', 'Gueudecourt', 'Les Bœufs', 'Sailly-Saillisel', 'Combles'], ['Bapaume', 'Péronne', 'Le Transloy', 'Serre', 'Chaulnes', 'Miraumont']],
     1918: [['Villers-Bretonneux', 'Amiens', 'Corbie', 'Hébuterne', 'Vaux-sur-Somme'], ['Albert', 'Hamel', 'Moreuil', 'Bray', 'Cappy', 'Morlancourt', 'Beaumont-Hamel', 'Péronne', 'Bapaume']],
@@ -64,6 +66,24 @@ test('trains run behind both sides', async () => {
     for (let s = a; s < b; s += 400) {
       const i = Math.round(s / STRIDE);
       assert.equal(line.e[i] < c.front(line.n[i]), side === 'A');
+    }
+});
+test('the missions of both campaigns that belong here lie where they happened, on the right side, and can be flown', async () => {
+  const { HAWKER } = await import('../game/hawker.js'),
+    { CIRCUS } = await import('../game/circus.js'),
+    { Mission } = await import('../game/campaign.js'),
+    { MOVES, sommeFor } = await import('../game/somme/when.js');
+  for (const war of [HAWKER, CIRCUS])
+    for (const d of war.missions) {
+      const [line] = MOVES[war.id][d.id] || [];
+      assert.equal(sommeFor(war.id, d.id), line ? 'somme-' + line : '');
+      if (line !== LINE) continue;
+      assert.equal(d.moved, undefined, d.id);
+      const m = new Mission(d, rng(3), {}, false, 1, war),
+        [n, e] = d.points[0],
+        far = Math.hypot(m.me.pos[0] - n, m.me.pos[1] - e - c.front(n));
+      assert.ok(far > 400 && far < 9000, `${d.id} ${far.toFixed(0)}`);
+      for (const p of m.b.planes) assert.ok(Math.abs(p.pos[0]) < 26000 && Math.abs(p.pos[1]) < 26000 && p.alt > ground(p.pos[0], p.pos[1]) + 300, `${d.id} ${p.pos.map(Math.round)}`);
     }
 });
 test('every flight has its words and its source', () => {

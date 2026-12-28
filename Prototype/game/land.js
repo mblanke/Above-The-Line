@@ -29,6 +29,7 @@ import {
   gap,
   norths,
   stretch,
+  waste,
   dryland,
   seaward,
 } from './country.js';
@@ -520,7 +521,7 @@ export function* buildLand(scene, low, stream) {
       if (!inn(a, b) || !planted(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62)))
         return;
       const d = Math.abs(gap(a, b));
-      (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
+      (s || d < 1100 * torn(a) + 150 || waste(a, b) > 0.3 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
     };
     for (const w of WOODS) {
       const [a, b] = w.at;

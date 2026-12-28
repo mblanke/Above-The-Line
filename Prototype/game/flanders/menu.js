@@ -43,7 +43,7 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   $('toarras').onclick = () => away('arras');
   $('toarras').hidden = !FRONT;
   if (FRONT) {
-    document.querySelector('#cover .place').textContent = SOMME ? `Over the Somme, ${{ july16: 'summer 1916', sept16: 'September 1916', nov16: 'autumn 1916' }[LINE] || 'spring 1918'}` : 'Over Flanders, summer 1917';
+    document.querySelector('#cover .place').textContent = SOMME ? `Over the Somme, ${{ july16: 'before July 1916', aug16: 'August 1916', sept16: 'September 1916', nov16: 'autumn 1916', 1918: 'spring 1918' }[LINE] || 'August 1918'}` : 'Over Flanders, summer 1917';
     document.querySelector('#contents').addEventListener(
       'click',
       e => {

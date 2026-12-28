@@ -77,7 +77,7 @@ export const SOMME = {
     foes: [['strutter'], ['strutter'], ['strutter'], ['strutter'], ['strutter'], ['camel'], ['camel'], ['camel']],
     brief:
       'Yesterday the front broke in front of Amiens. Everything we have left must come back over the Somme, and everything that is to stop them must come forward over it, on a handful of bridges. The English know that too. Bombers are on their way to the bridge at Brie, with Camels above them. Lothar von Richthofen leads. Go for the bombers and leave the Camels to look for you.',
-    fact: 'The Royal Air Force flew some seven hundred sorties against these bridges and did not break one of them. On 9 August, 107 Squadron lost five of twelve D.H.9s in a single attack. Jagdgeschwader I had been reduced from fifty aircraft to eleven. Sopwith two-seaters stand in for the D.H.9s. That you are there, who flies beside you, the numbers and the courses are ours, and the trenches below are those of the week before.',
+    fact: 'The Royal Air Force flew some seven hundred sorties against these bridges and did not break one of them. On 9 August, 107 Squadron lost five of twelve D.H.9s in a single attack. Jagdgeschwader I had been reduced from fifty aircraft to eleven. Sopwith two-seaters stand in for the D.H.9s. That you are there, who flies beside you, the numbers and the courses are ours, and nobody has mapped the trenches below for us.',
     src: ['The RAF at the Battle of Amiens, Western Front Association', 'https://www.westernfrontassociation.com/world-war-i-articles/2026/august/the-raf-at-the-battle-of-amiens-8-11-august-1918/'],
     set(r) {
       const [n, e] = place(49.873, 2.925);

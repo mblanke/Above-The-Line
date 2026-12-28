@@ -1,10 +1,11 @@
 // Jagdgeschwader I in 1918, the Flying Circus: the triplane through the March offensive to 21 April, the weeks after it, and the Fokker D.VII on the Aisne.
-// Same tags and fields as campaign.js. None of it happened over Arras: every mission says where it really was (`moved`) and is flown over our ground instead.
+// Same tags and fields as campaign.js. Fifteen missions happened over the Somme and are flown there (somme/when.js). The others say where they really were (`moved`) and are flown over Arras instead.
 // Unless a fact names them, who flew beside you, how many enemies there were and how good they were are our choice. docs/circus.md keeps sourced, disputed and invented apart.
 import { LADDER } from './ranks.js';
 import { front, ground } from './country.js';
 import { by } from './later60.js';
 import { JASTA, MARKS } from './jasta.js';
+import { settle } from './somme/moves.js';
 
 // [north, metres east of the lines] on the latitude of a village of ours: only a way to spread the flights along the front
 const over = (name, e, dn = 0) => [by(name)[0] + dn, e];
@@ -120,6 +121,8 @@ export const MISSIONS = [
     fact: 'At a quarter past twelve Löwenhardt shot down an S.E.5a of 56 Squadron over Chaulnes, his 54th. Then his yellow Fokker touched the wing of Wenz\'s, from Jasta 11. Both men jumped. Wenz\'s parachute opened and Löwenhardt\'s did not. By the end of the war the Geschwader counted 644 victories and 52 of its own pilots killed in action.', src: ['lbio', 'loew', 'jg'] },
 ];
 
+settle('circus', MISSIONS);
+
 const MARCH = ['Gussmann', 'Steinhäuser', 'Wolff', 'Scholz', 'Just', 'Udet', 'Weiß', 'Wenzl'];
 export const PARTS = [
   { start: 'lothar', name: 'Before the attack, March 1918', when: 'March 1918', enemy: [CAMEL, S5], men: [LOTHAR, 'Gussmann', 'Steinhäuser', 'Wolff', 'Scholz', 'Just', LOEW], until: { [LOTHAR]: 'lecateau' } },
@@ -146,12 +149,12 @@ export const COATS = {
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])], place = id => MISSIONS.findIndex(m => m.id === id);
 export const CIRCUS = { id: 'circus', side: 'C', type: DR, ward: ['dfw', 'DFW'], wards: 'DFWs', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Flying Circus', join: 'Join the Flying Circus', unit: 'The Staffel', hq: 'The Geschwader', field: 'The Geschwader\'s airfield', paint: 'circus_', lead: 'baron',
-  ground: 'None of this happened over Arras. The ground, the towns and the trenches under you are those of Arras in April 1917.',
+  ground: 'The missions over the Somme are flown there, from Combles to Chaulnes. The others, before the offensive and on the Aisne, lie off our maps: under those you see Arras and its trenches of April 1917.',
   skill: { [RICHT]: .82, [LOTHAR]: .72, [LOEW]: .76, Udet: .76, [KIRSCH]: .7, 'Weiß': .68, Wolff: .62, 'Steinhäuser': .62, Gussmann: .58, Scholz: .56, Just: .52, Wenzl: .56, Karjus: .5, [WOLFRAM]: .46, Wedel: .6, Mohnicke: .62, Wenz: .5 },       // our estimates
   livery: { [RICHT]: 'j1_baron', [LOTHAR]: 'j1_lothar', 'Weiß': 'j1_white' }, ranks: JASTA.ranks,
   // He cannot be lost before his day: if he is shot down earlier, he walks home
   fated: { [RICHT]: 'april21' },
-  about: `${MISSIONS.length} missions, from March to August 1918: the red triplanes in the last great attack, 21 April, and what came after it. They really flew over the Somme and the Aisne. Here you fly their days over Arras.`,
+  about: `${MISSIONS.length} missions, from March to August 1918: the red triplanes in the last great attack, 21 April, and what came after it. Fifteen of them are flown over the Somme, where they happened.`,
   real: [RICHT, LOTHAR, 'Weiß', 'Wolff', 'Steinhäuser', LOEW, KIRSCH],
   vacancy: 'chipilly', end: 'You came through',
   ladder: LADDER.circus, steps: LADDER.circus.slice(1),

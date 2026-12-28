@@ -45,6 +45,27 @@ const LINES = {
     [49.826, 2.78],
     ...SOUTH16,
   ],
+  // Late July and August 1916: the second German line taken from Bazentin to Longueval, and the French at the gates of Péronne
+  aug16: [
+    ...NORTH16,
+    [50.085, 2.652],
+    [50.072, 2.664],
+    [50.058, 2.678],
+    [50.049, 2.7],
+    [50.044, 2.735],
+    [50.038, 2.775],
+    [50.028, 2.813],
+    [50.012, 2.822],
+    [49.995, 2.836],
+    [49.975, 2.872],
+    [49.95, 2.893],
+    [49.925, 2.9],
+    [49.905, 2.87],
+    [49.878, 2.83],
+    [49.85, 2.785],
+    [49.826, 2.782],
+    ...SOUTH16,
+  ],
   // After Thiepval, Combles and Morval had fallen, at the end of September 1916
   sept16: [
     ...NORTH16,
@@ -121,8 +142,38 @@ const LINES = {
     [49.74, 2.465],
     [49.68, 2.47],
   ],
+  // The evening of 9 August 1918, two days after the great attack. North of Albert nothing had moved
+  '1918aug': [
+    [50.3, 2.85],
+    [50.26, 2.815],
+    [50.235, 2.797],
+    [50.2, 2.765],
+    [50.172, 2.745],
+    [50.15, 2.715],
+    [50.137, 2.7],
+    [50.126, 2.665],
+    [50.112, 2.65],
+    [50.095, 2.645],
+    [50.06, 2.645],
+    [50.04, 2.648],
+    [50.02, 2.642],
+    [50, 2.64],
+    [49.98, 2.647],
+    [49.96, 2.665],
+    [49.935, 2.7],
+    [49.905, 2.733],
+    [49.87, 2.755],
+    [49.835, 2.765],
+    [49.8, 2.745],
+    [49.77, 2.722],
+    [49.72, 2.715],
+    [49.68, 2.715],
+  ],
 };
 export const FRONTLINE = LINES[LINE];
+// What is told once for two lines close together in time
+const L18 = LINE.startsWith('1918'),
+  K = { aug16: 'sept16', '1918aug': '1918' }[LINE] || LINE;
 // Places on the line as east by north, for asking which side of an older line something lay on
 const east = (line, lat) => {
   const p = LINES[line];
@@ -133,8 +184,8 @@ const east = (line, lat) => {
 };
 
 // How many more shell holes than at Arras, and how many of them hold water. Guesses
-export const POUNDED = { july16: 0.9, sept16: 1.7, nov16: 2.1, 1918: 1.1 }[LINE],
-  WET = { july16: 0.18, sept16: 0.35, nov16: 0.72, 1918: 0.3 }[LINE];
+export const POUNDED = { july16: 0.9, sept16: 1.7, nov16: 2.1, 1918: 1.1 }[K],
+  WET = { july16: 0.18, sept16: 0.35, nov16: 0.72, 1918: 0.3 }[K];
 // How badly the ground was shelled, 0 to 1.25, by latitude
 export const TORN = {
   july16: [
@@ -174,9 +225,11 @@ export const TORN = {
     [50.15, 0.5],
     [50.3, 0.6],
   ],
-}[LINE];
+}[K];
+// The ground that was fought over and left behind: between the line of 1 July 1916 and the present one, or that of the end of the battle. how: how much of it is still bare earth, 0 to 1. Guesses
+export const WASTE = LINE === 'july16' ? null : { from: LINES.july16, to: L18 ? LINES.nov16 : null, how: { aug16: 0.72, sept16: 0.85, nov16: 0.95, 1918: 0.42, '1918aug': 0.36 }[LINE] };
 // Where the guns were busiest [from, to], and shells a second on a kilometre there and elsewhere, from [the British and French, the Germans]. Guesses
-export const ATTACK = LINE === '1918' ? [49.83, 49.96] : [49.96, 50.095],
+export const ATTACK = K === '1918' ? [49.83, 49.96] : [49.96, 50.095],
   FIRE = {
     july16: [
       [0.2, 0.07],
@@ -194,7 +247,7 @@ export const ATTACK = LINE === '1918' ? [49.83, 49.96] : [49.96, 50.095],
       [0.12, 0.12],
       [0.03, 0.02],
     ],
-  }[LINE];
+  }[K];
 
 // German lines in the rear, roughly; in 1918, what was left of the lines of 1916
 export const TRENCHES = {
@@ -238,10 +291,10 @@ export const TRENCHES = {
     },
   ],
   1918: [{ name: 'Old line of 1916', p: LINES.july16.filter(([a]) => a < 50.12 && a > 49.76) }],
-}[LINE === 'nov16' ? 'sept16' : LINE];
+}[LINE === 'nov16' ? 'sept16' : K];
 
 const S = LINE !== 'july16', // the woods on the battlefield were stumps after the summer
-  L = LINE === '1918';
+  L = L18;
 // Woods: [lat, lon, half length, half width, turn, smashed]. Named ones are real, sized by eye
 export const WOODS = [
   [50.0415, 2.7855, 330, 300, 0.7, S], // High Wood
@@ -267,17 +320,17 @@ export const WOODS = [
 // Flying fields. The keys are those of the Arras fields, whose plans and buildings they borrow. The villages are right, the fields are set by eye
 export const FIELDS = {
   filescamp: [49.972, 2.309], // Bertangles: 24 Squadron in 1916, and again a British field in 1918
-  brayelle: L ? [49.9135, 2.7704] : LINE === 'nov16' ? [50.1521, 2.9707] : [50.0855, 2.9635], // Cappy; Lagnicourt; Bertincourt
+  brayelle: LINE === '1918aug' ? [49.8455, 2.9915] : L ? [49.9135, 2.7704] : LINE === 'nov16' ? [50.1521, 2.9707] : [50.0855, 2.9635], // Ennemain; Cappy; Lagnicourt; Bertincourt
   roucourt: L ? [50.0691, 2.9744] : [50.1037, 2.9526], // Léchelle; Vélu
 };
-export const NAMES = { filescamp: 'Bertangles', brayelle: L ? 'Cappy' : LINE === 'nov16' ? 'Lagnicourt' : 'Bertincourt', roucourt: L ? 'Léchelle' : 'Vélu' };
+export const NAMES = { filescamp: 'Bertangles', brayelle: LINE === '1918aug' ? 'Ennemain' : L ? 'Cappy' : LINE === 'nov16' ? 'Lagnicourt' : 'Bertincourt', roucourt: L ? 'Léchelle' : 'Vélu' };
 
 // How badly the houses of each place were hit, 0 to 1 (towns.js). Villages beside the line follow the rule for all fronts; these were fought over and left behind. By eye
 const FOUGHT = `Thiepval,Pozières,Ovillers,La Boisselle,Contalmaison,Bazentin-le-Petit,Bazentin-le-Grand,Longueval,Guillemont,Ginchy,Martinpuich,Courcelette,Flers,Montauban,Beaumont-Hamel,Hamel (north),Hardecourt,Fay,Dompierre,Soyécourt,Vermandovillers,Belloy-en-Santerre,Estrées,Hem,Morval`,
   LATER = `Le Sars,Gueudecourt,Les Bœufs,Beaucourt,Grandcourt,Sailly-Saillisel,Rancourt,Bouchavesnes,Berny-en-Santerre,Ablaincourt,Serre,Miraumont,Pys,Warlencourt,Le Transloy`;
 const names = s => s.split(',');
 // The Virgin of Albert leaned over the square from January 1915 until the tower fell in April 1918
-const HITS = { Albert: { july16: 0.42, sept16: 0.46, nov16: 0.48, 1918: 0.72 }[LINE], ...(S ? Object.fromEntries(names(FOUGHT).map(t => [t, 0.97])) : {}) };
+const HITS = { Albert: { july16: 0.42, sept16: 0.46, nov16: 0.48, 1918: 0.72 }[K], ...(S ? Object.fromEntries(names(FOUGHT).map(t => [t, 0.97])) : {}) };
 if (S) Object.assign(HITS, { Mametz: 0.9, Fricourt: 0.88, Maurepas: 0.9, Combles: 0.66, Curlu: 0.85, Frise: 0.9, Cléry: 0.9, Biaches: 0.93, Herbécourt: 0.75, Flaucourt: 0.8, Assevillers: 0.8 });
 if (LINE === 'nov16' || L) Object.assign(HITS, Object.fromEntries(names(LATER).map(t => [t, 0.95])));
 if (L) Object.assign(HITS, { Bapaume: 0.72, Péronne: 0.66, 'Villers-Bretonneux': 0.6, Hamel: 0.8, Chaulnes: 0.85, Moreuil: 0.6 });
@@ -323,4 +376,4 @@ export const CROPS = {
     { layer: 2, cover: 0, odds: 0.27, leaf: ['#8b8060'] },
     { layer: 0, cover: 0.84, odds: 0.16, leaf: ['#756c4c', '#7d7453', '#6a6546'] },
   ],
-}[LINE]; // none for 1918: spring, as at Arras
+}[LINE === '1918aug' ? 'july16' : K]; // none for the spring of 1918: as at Arras
