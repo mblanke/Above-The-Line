@@ -1,0 +1,62 @@
+{
+ "coast": {
+  "at": [
+   17300,
+   -8300,
+   120
+  ],
+  "bearing": 40,
+  "pitch": -12,
+  "weather": {
+   "cover": 0.3
+  }
+ },
+ "ypres": {
+  "at": [
+   -15180,
+   4300,
+   70
+  ],
+  "bearing": 235,
+  "pitch": -5,
+  "weather": {
+   "cover": 0.3
+  }
+ },
+ "floods": {
+  "at": [
+   8500,
+   -4500,
+   900
+  ],
+  "bearing": 35,
+  "pitch": -14,
+  "weather": {
+   "cover": 0.3
+  }
+ },
+ "salient": {
+  "at": [
+   -13500,
+   5200,
+   350
+  ],
+  "bearing": 70,
+  "pitch": -12,
+  "weather": {
+   "cover": 0.4
+  }
+ },
+ "mud": {
+  "at": [
+   -12500,
+   8200,
+   130
+  ],
+  "bearing": 100,
+  "pitch": -12,
+  "weather": {
+   "cover": 0.7
+  }
+ }
+}

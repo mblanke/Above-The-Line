@@ -1,0 +1,53 @@
+# Flanders 1917: what is sourced and what is not
+
+The second front: 60 by 60 km from Kemmel and Menin to the sea, with Dunkirk in the west and Bruges in the east. Pick it in the menu under **Flanders 1917**, or open the game with `#flanders` after its address. The game loads one front at a time, so changing over loads the page again.
+
+Tags as in `.claude/rules/history.md`. *Lead* means the source is Wikipedia or a web page: the book it cites still has to be checked.
+
+## The ground
+
+| In the game | Source or rule | State |
+|---|---|---|
+| Heights every 125 m (`flanders/ground.js`) | Copernicus DEM GLO-30, a radar survey of 2010 to 2015 with 30 m between points | Measured, then changed: woods and buildings are cut out by rule. **Hilltops read too low**: Cassel 129 m, where about 176 is given, Kemmel 133 of about 156. The given heights are from memory, UNSOURCED |
+| Coast, towns, rivers, canals, roads, railways (`places.js`, `lines.js`) | Overture Maps 2026-12-16.0, mostly OpenStreetMap | Surveyed today. Roads between two towns are today's shortest main road, which is often but not always the old one. Zeebrugge's harbour of after 1917 is not taken out |
+| 74,796 houses in 229 places (`houses.json`) | Overture footprints of today | **Which of them stood in 1917 is a guess.** Heights are guesses |
+| Dunes up to about 15 m, surf, sandbanks | Made by rule | Generated |
+| Crops, hedges, farm ponds | Made by rule | Generated |
+
+Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB), then `build`.
+
+## The war
+
+| In the game | Fact | Tag | source_ref |
+|---|---|---|---|
+| Two front lines, one for July and one for September | Traced by hand between villages, a few hundred metres either way at best | reconstructed | UNSOURCED: drawn from general knowledge of the battle, not from a map. To be checked against the trench maps |
+| The floods between Dixmude and Nieuport | The water lay between the river and the railway from Nieuport to Dixmude; the Belgians held the bank | reconstructed | Breton, *The Belgian Front*, Gutenberg 49328 |
+| Shape of the floods, islands, dykes, the marsh south of Dixmude | By eye | generated | UNSOURCED |
+| Ypres, Dixmude and Nieuport in ruins | How badly each is hit is set by eye | generated | UNSOURCED |
+| Cloth Hall and Saint Martin's as ruins | The Hall was about 125 m long, with a belfry of 70 m, and was a ruin by November 1916. Places and directions are those of the rebuilt ones. How much stood is by eye | reconstructed, *lead* | Wikipedia, Ypres Cloth Hall |
+| Shell holes: 1.4 times as many as at Arras in July, 2.6 times in September | Guesses | generated | UNSOURCED |
+| Rear lines (Wilhelm, Flandern I and II), woods | Roughly placed by hand | generated | UNSOURCED |
+| Droglandt, Marckebeke, Bisseghem, Varssenaere | The villages are right, the fields are set by eye. Their plans are those of the three Arras fields | generated | UNSOURCED |
+| Trains and columns | Real lines, invented traffic | generated | UNSOURCED |
+
+## The flights
+
+| Flight | Known | Ours | source_ref |
+|---|---|---|---|
+| Even he could be hit, 6 July | Richthofen is hit in the head by a formation of 20 Squadron and comes down near Wervicq; credit to Cunnell and Woodbridge, disputed | F.E.2b for F.E.2d, two companions, heights, hour, a wholly red D.V | *Lead*: Wikipedia, Donald Cunnell, citing Guttman and Dempsey 2009, pp. 85-88, and Gibbons, p. 152 |
+| The Black Flight, 21 July | Collishaw and four other Canadians of Naval Ten dive on about twenty scouts over Passchendaele; Collishaw claims three out of control | Nine opponents, evening, heights. "Sharman was dead the next day" is UNSOURCED here and to be checked | *Canadian Airmen and the First World War*, booklet 10, Department of National Defence |
+| Gothas over the sea, 4 July | 18 Gothas raid Harwich and Felixstowe about 7 in the morning; of 20 naval aircraft from Dunkirk five find them and attack without result | Six Gothas, G.V for G.IV, height, course, that you fly a Camel | *Lead*: Ian Castle, iancastlezeppelin.co.uk |
+| Low over Bisseghem, 16 August | Lieutenant Crang of 70 Squadron bombs the aerodrome from about 500 feet, fires into two canvas hangars with both guns, sets a hangar and a two-seater alight | The Camel (the booklet does not name the type), the plan of the field, machine guns, the scouts that follow | Same booklet |
+| Guynemer does not come back, 11 September | With Bozon-Verduraz he meets a two-seater near Poelcapelle and does not return | SPAD VII for XIII, D.F.W. for Rumpler, three scouts, weather | Ministère de la Défense, SGA/DMPA, *Guynemer*, 2007; the Rumpler and Wissemann: *lead*, Wikipedia |
+| Voss, alone, 23 September | As in `famous.js`, now over its own ground | As there | As there |
+
+A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
+
+## Not there yet
+- Finer ground. The game looks for it in `ground-flanders/`, beside `ground/`, in the same form as Arras. Nothing builds it yet: the Flemish 1 m survey (DHMV II) is the obvious source.
+- Night raids, flying school and the campaigns stay at Arras; choosing one goes back there.
+- The line does not move during a flight or between flights of the same month.
+
+## Credits that must stay in the game
+- Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- Map: © OpenStreetMap contributors, ODbL 1.0; Overture Maps Foundation. `places.js`, `lines.js` and `houses.json` are derived databases under the ODbL.
