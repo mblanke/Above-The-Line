@@ -85,7 +85,7 @@ documented, reconstructed or generated. Most links are secondary (squadron histo
 - The thresholds for medals and promotions. Yours is not a career anyone had: the real commanders of those months are named in the texts.
 - The ground, the trenches and the front line stay those of April 1917, also in 1918.
 - Three missions happened off our map and say so: `third`, `triplanes`, `fokker`.
-- Stand-ins: Sopwith Strutters, Bristols and S.E.5as for the D.H.5, Bristols for the D.H.9.
+- The D.H.5 and D.H.9 fly themselves (`game/later-types.js`). Which other types were in the air on those two days is our guess.
 - An enemy is 30 % less skilled when a deputy leads in your place (`DEPUTY` in `command.js`).
 - Losses are heavier than in the real war. The computer's pilots fight to the end more often than real ones did.
 

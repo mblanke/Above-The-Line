@@ -34,7 +34,7 @@ are `reconstructed`.
 - The British pilots named in the 21 April fight besides May and Brown: general knowledge, `source_ref: UNSOURCED`.
 - Briefings are written by us in the voice of the Staffel. Small touches such as the English jam at Léchelle are invented.
 - Your promotions, and the command of the Staffel after Weiß's death.
-- Stand-ins: R.E.8 for the Armstrong Whitworth F.K.8, Sopwith Strutter for the Breguet, the older Nieuport for the Nieuport 28.
+- The F.K.8, Breguet 14, SPAD XIII and Nieuport 28 are real types in the game (`game/later-types.js`, figures in `fm-types.md`). Nothing stands in for another aircraft here any more.
 - The newspaper uses real German papers of 1918, listed with links in `Prototype/game/earlynews.js`. We read the libraries’ machine reading, or a summary of it, not the pages. Numbers of victories are the army report’s own.
 
 ## Tests
