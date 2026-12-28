@@ -22,6 +22,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions. No graphics |
+| `game/jump.js`, `canopy.js` | Parachutes: who has one, the fall and what becomes of you; how they look, and the key. See `docs/parachutes.md` |
+| `test/jump.test.mjs`, `jump.cjs` | Checks them without graphics; jumps with the real key in a browser and photographs it |
 | `game/rivals.js` | Enemies who come back, duels, what the men of the squadron have done. No graphics. See `docs/rivals.md` |
 | `game/mess.js` | The squadron book, on the screen |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |

@@ -185,10 +185,10 @@ export function dress(proto, spec) {
       d.visible = fast || (!full && ac.rpm > 270);
       if (d.visible) d.turn(dt, ac.rpm, full);
     }
-    for (const q of crew) q.visible = !full;
+    for (const q of crew) q.visible = !full && !ac.man; // man: they have jumped
     for (const [near, away] of men) {
-      near.visible = far < 45;
-      away.visible = !near.visible;
+      near.visible = far < 45 && !ac.man;
+      away.visible = far >= 45 && !ac.man;
     }
     pit?.show(full);
     for (const f of flaps) {

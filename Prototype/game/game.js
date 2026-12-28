@@ -67,6 +67,8 @@ import { NOBODY, ask, clean, full, listed, named, rename, surname, twin } from '
 import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
 import { Smooth } from './smooth.js';
+import { settled as down } from './jump.js';
+import { Canopies } from './canopy.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -189,6 +191,7 @@ function lit(a) {
 let land,
   lines,
   traffic,
+  canopies,
   fields,
   specs,
   stream = null,
@@ -594,6 +597,7 @@ async function prepare(line, begin, where) {
     if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
+    await canopies.ready().catch(e => console.warn('The airmen did not load', e));
     land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
@@ -653,6 +657,7 @@ function start(kind, make) {
   if (kind !== 'film' && !run.raid) Warfront.kites(run.b, Balloon);
   giants.begin(run);
   second.begin(run, me, kind === 'film');
+  canopies.begin();
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
     seat(me);
@@ -823,8 +828,14 @@ addEventListener('keydown', e => {
   }
   keys[e.code] = true;
   if (FLYKEY.test(e.code)) hand = 'keys';
-  if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault();
+  if (/Arrow|Space|Tab|Quote|Slash|Backspace/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
+  // under a parachute there is nothing left to fly
+  if (me.man) {
+    if (e.code === 'KeyC' || e.code === 'KeyV') canopies.look();
+    if (e.code === 'KeyP' || e.code === 'Escape') pause();
+    return;
+  }
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
   if (signals && ORDER_KEYS[e.code]) {
@@ -855,7 +866,7 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   rig.keys = {};
-  pad.fire = lookFoe = false;
+  pad.fire = pad.jump = lookFoe = false;
   // Another window, or the other screen: the keys go there now, and nobody would be flying
   pause(true);
 });
@@ -869,6 +880,7 @@ const swapSeat = () => {
     headQ.identity();
   };
 const nextView = () => {
+  if (me.man) return canopies.look();
   second.down = false;
   view = (view + 1) % 3;
   say(['Cockpit', 'Chase', 'Fly-by'][view], 1.2);
@@ -961,6 +973,7 @@ V.addEventListener(
     for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => f(false));
   };
   hold($('tfire'), v => (pad.fire = v));
+  hold($('bail'), v => (pad.jump = v));
   hold($('tlook'), v => (lookFoe = v));
   $('tview').onclick = nextView;
   $('tthr').oninput = e => (me.throttle = +e.target.value);
@@ -1009,6 +1022,15 @@ function steer(dt) {
     yaw = 0,
     fire = pad.fire || keys.Space;
   const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
+  if (me.man) {
+    hanging = [
+      clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA') + pad.x),
+      clamp(k('ArrowUp', 'ArrowDown') + k('KeyW', 'KeyS') - pad.y),
+    ];
+    if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
+    return;
+  }
+  if (!run.lesson) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
@@ -1105,13 +1127,17 @@ function discharge(a, swung, top) {
   );
 }
 
+let hanging = [0, 0]; // under a parachute the keys turn your eyes
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
   const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
-  if (run.done) run.b.step(dt);
+  const aloft = !film && !quiet && me.man && !down(run.b, me.man); // under a parachute: the flight is not over until he is down
+  if (aloft) canopies.step(run.b, me);
+  else if (me.man && !me.crashed && !film) me.crashed = true; // wherever she went, he will never know
+  if (run.done || aloft) run.b.step(dt);
   else run.step(dt);
   if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) {
     me.landed = me.crashed = true;
@@ -1130,6 +1156,7 @@ function tick(dt) {
     }
     lines.event(e);
     giants.event(e);
+    if (!film) canopies.event(e, me, quiet);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
       side = p => {
@@ -1182,8 +1209,8 @@ function tick(dt) {
       if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
       else fx.crash(p, v, a.burns);
       if (!quiet) {
-        sound.crash(a === me ? 4 : far(p), side(p));
-        if (a.burns) sound.shell(a === me ? 9 : far(p), side(p));
+        sound.crash(a === me && !a.man ? 4 : far(p), side(p));
+        if (a.burns) sound.shell(a === me && !a.man ? 9 : far(p), side(p));
         if (far(p) < 60) shake = 1;
       }
     } else if (e.kind === 'torn') wounds.torn(a, e);
@@ -1343,6 +1370,7 @@ function effects(dt, lean = false) {
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
   second.update(dt);
+  canopies.update(run.b, mode === 'film' ? tape : null, air.wind);
   lines.update(dt, cam, air.wind, stream.stats.made);
   if (!lean) traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
@@ -1461,6 +1489,14 @@ function camera(dt) {
     cam.lookAt(p);
     cam.fov = 48;
     cam.updateProjectionMatrix();
+    return;
+  }
+  if (me.man && mode !== 'film') {
+    if (!paused) fov = canopies.camera(dt, run.b, me, hanging, glance());
+    shake = 0;
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
     return;
   }
   const aim = foe && !foe.crashed ? foe.pos : run.target,
@@ -1588,6 +1624,18 @@ function hud(dt) {
   if (sayT <= 0) $('say').classList.remove('on');
   $('black').style.opacity = clamp(me.black * 1.15, 0, 0.96);
   if (mode === 'menu') return;
+  if (me.man) {
+    const q = canopies.read(run.b, me, touch);
+    set($('spd'), Math.round(q.speed * 3.6) + ' km/h');
+    set($('alt'), Math.round(q.height) + ' m');
+    $('order').hidden = !q.order;
+    set($('order'), q.order);
+    marks.forEach((m, i) => {
+      if (i || me.crashed) m.hidden = true;
+    });
+    if (!me.crashed) mark(marks[0], me.pos, 'pal', 'Your aircraft', false);
+    return;
+  }
   best.g = Math.max(best.g, me.nz);
   best.v = Math.max(best.v, me.speed * 3.6);
   set($('spd'), Math.round(me.speed * 3.6) + ' km/h');
@@ -2221,6 +2269,18 @@ function finish() {
     set($('endt'), built.head);
     set($('endc'), built.text);
   }
+  if (me.man) {
+    set(
+      $('endt'),
+      {
+        landed: 'Down by parachute',
+        wounded: 'Down by parachute, and hurt',
+        prisoner: 'Down by parachute, and caught',
+        killed: 'Killed in action',
+      }[me.man.fate],
+    );
+    set($('endc'), me.man.cause + '.');
+  }
   pairs($('endr'), [
     ...(run.rows || []),
     [me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)],
@@ -2231,7 +2291,7 @@ function finish() {
     ['Top speed', Math.round(best.v) + ' km/h'],
   ]);
   show('end');
-  music.card('end', '', won || mode === 'free' || me.landed);
+  music.card('end', '', won || mode === 'free' || me.landed || !!me.man?.alive);
   $('again').focus({ preventScroll: true });
 }
 const clock = t => `${Math.floor(Math.round(t) / 60)} min ${Math.round(t) % 60} s`;
@@ -2279,6 +2339,7 @@ function debrief(r) {
       wounded: r.taken ? 'Shot down, and caught for a while' : 'Shot down, but alive',
     }[r.fate],
   );
+  if (r.jumped && r.fate === 'landed') set($('dt'), 'Down by parachute');
   if (r.absent) set($('dt'), r.ok ? 'They are back, job done' : 'They are back, job not done');
   set(
     $('dc'),
@@ -3937,12 +3998,12 @@ function picture(now) {
     if (run.done && !sinking()) break;
   }
   const real = between(acc / DT);
-  second.hide(second.manned && view === 0);
-  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed);
+  second.hide(second.manned && view === 0 && !me.man);
+  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed && !me.man);
   effects(now3);
   camera(dt);
   hud(dt);
-  const c = me.look3d.group.position;
+  const c = me.man && mode !== 'film' ? canopies.where(run.b, me) : me.look3d.group.position;
   sun.target.position.copy(c);
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
@@ -3960,12 +4021,12 @@ function picture(now) {
     cam,
     air.wind,
     renderer.domElement.height,
-    view === 0 && !second.down && mode !== 'menu' && !me.crashed,
+    view === 0 && !second.down && mode !== 'menu' && !me.crashed && !me.man,
     me.speed,
     run.b.weather?.bolt,
     run.b.t,
   );
-  if (mode !== 'menu' && mode !== 'film' && !me.crashed) {
+  if (mode !== 'menu' && mode !== 'film' && !me.crashed && !me.man) {
     if (me.ice > 0.2 && !seen.ice) say('Ice on the wings. She is heavy. Go lower, into warmer air.', 5);
     if (me.cough > 0 && !seen.cough) say('Rain in the magneto. Nurse her, she will pick up.', 4);
     if (me.ice > 0.2) seen.ice = true;
@@ -3974,7 +4035,7 @@ function picture(now) {
   wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
-    const watching = view === 2 || view > 3 || me.crashed,
+    const watching = view === 2 || view > 3 || me.crashed || !!me.man,
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
@@ -4069,6 +4130,7 @@ await breath();
 lines = new Warfront(scene, fx, sunDir, sky, touch);
 await breath();
 traffic = new Columns(scene, lines.smoke, sunDir, touch);
+canopies = new Canopies({ scene, cam, say, sound, box: $('bail') });
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
     lines.hush = 0.14;
@@ -4510,6 +4572,9 @@ window.atl = {
   },
   get foe() {
     return foe;
+  },
+  get canopies() {
+    return canopies;
   },
   get signals() {
     return signals;

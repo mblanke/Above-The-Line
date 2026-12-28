@@ -766,7 +766,7 @@ export class Aircraft {
     return this.frail * (this.forgive ? SOAK : 1);
   }
   get out() {
-    return this.dead || this.crashed || this.broken !== 0;
+    return this.dead || this.crashed || this.broken !== 0 || !!this.man; // man: whoever flew it has jumped (jump.js)
   }
   attitude() {
     const [w, x, y, z] = this.q;
@@ -779,7 +779,7 @@ export class Aircraft {
     const t = this.t,
       s = this.stick,
       f = this.surf;
-    if (this.dead) {
+    if (this.dead || this.man) {
       f.e = 0.15;
       f.a = 0.12;
       f.r = 0.1;
