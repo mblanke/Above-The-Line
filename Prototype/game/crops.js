@@ -1,11 +1,11 @@
 // Which crop stands in which field, and where the shell holes are: pure numbers and flat colours, so that the painter in land-worker.js can use them too
-import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS, FL } from './country.js';
+import { hash, noise, SIZE, front, gap, torn, PIT, pit, FIELDS, FL } from './country.js';
 import { CROPS as SUMMER } from './flanders/shore.js';
 export const F = 470, blocks = size => Math.ceil(size / 2 / F) + 2, G = blocks(SIZE), WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
 // April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
 export const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');
-export const CROPS = (FL ? SUMMER : [
+export const CROPS = (FL && !FL.DRY ? SUMMER : FL?.CROPS || [
   { layer: 0, cover: .86, odds: .2, leaf: ['#667040', '#5d6c3b', '#717545'] },             // pasture and clover
   { layer: 1, cover: .66, odds: .27, leaf: ['#5f7a3a', '#6a8040', '#54703a'] },            // winter wheat, a hand high
   { layer: 2, cover: 0, odds: .23, leaf: ['#8b8060'] },                                    // fresh plough
@@ -20,7 +20,7 @@ const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 4
 export const block = (() => { const kept = new Map(); return (i, j) => {
   const key = i * 4096 + j; let k = kept.get(key); if (k) return k; const A = corner(i, j), B = corner(i + 1, j), C = corner(i + 1, j + 1), D = corner(i, j + 1), turn = noise(i / 3.3 + 20, j / 3.3) > .5, m = 3 + Math.floor(hash(i + 7, j) * hash(j, i + 3) * 13), strips = []; let t = 0;
   // near the lines nobody has sown for two years: the fields run together under weeds
-  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(0, Math.min(1, 1.25 - Math.abs(e - front(n)) / (1500 + 3200 * torn(n))));
+  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(0, Math.min(1, 1.25 - Math.abs(gap(n, e)) / (1500 + 3200 * torn(n))));
   for (let q = 0; q < m; q++) {
     const u = q === m - 1 ? 1 : t + (1 - t) / (m - q) * (.55 + hash(i * 17 + q, j) * .9), s = hash(i * 13 + q, j * 7 + 5), v = hash(j * 11 + q, i * 3 + 2); let o = hash(i * 5 + q, j * 9 + 1), c = 0; while (c < CROPS.length - 1 && (o -= CROPS[c].odds) > 0) c++; if (hash(q + i, j * 3) < wild * 1.1) c = 4;
     const K = CROPS[c], tone = .9 + v * .2, earth = blend(LOAM[Math.floor(s * LOAM.length)], LOAM[0], wild * .5).map(x => x * tone), leaf = blend(K.leaf[Math.floor(v * K.leaf.length)], WEEDS, wild * .75).map(x => x * (.92 + s * .16)); strips.push({ from: t, to: u, layer: K.layer, seed: s * .98, earth, leaf, mean: blend(earth, leaf, K.cover) }); t = u;

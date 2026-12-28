@@ -1,6 +1,7 @@
 // Flanders in the terms country.js asks for: the grid of heights, the shore, the floods. Loaded only when that front is flown.
 import { COAST, GROUND } from './ground.js';
 import { FLOODS as FLOOD } from './front.js';
+import { unpack } from '../packed.js';
 export { PLACES } from './places.js';
 import { RIVERS as SURVEYED } from './lines.js';
 export { ROADS, RAILS } from './lines.js';
@@ -12,23 +13,7 @@ export const SIZE = 60000,
 const SEA = 0,
   POLDER = 0.9; // the floods lie level at this height
 
-// Heights as Tools/terrain/flanders.py packed them: the change from one to the next, in steps of 0.2 m
-export function heights() {
-  const raw = atob(GROUND),
-    m = SIZE / CELL + 1,
-    g = new Float32Array(m * m);
-  for (let j = 0, i = 0; j < m; j++)
-    for (let k = 0, z = 0; k < m; k++) {
-      let v = raw.charCodeAt(i++);
-      if (v === 128) {
-        v = raw.charCodeAt(i) * 256 + raw.charCodeAt(i + 1) - 32768;
-        i += 2;
-      } else if (v > 127) v -= 256;
-      z += v;
-      g[j * m + k] = z * 0.2;
-    }
-  return g;
-}
+export const heights = () => unpack(GROUND, SIZE / CELL + 1);
 
 // ---------- the shore ----------
 // It runs from west-south-west to east-north-east without ever turning back, so one distance north for each distance east describes it.

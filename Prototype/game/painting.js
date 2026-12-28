@@ -1,5 +1,5 @@
 // Paints the ground as it looks from the air: fields, roads, water, streets and trenches. No three.js here, because the painter also works in the background (land-worker.js)
-import { hash, noise, front, torn, TOWNS, FIELDS, RIVERS, ROADS, RAILS, WOODS, WORKS, sap, works, rear, FL } from './country.js';
+import { hash, noise, front, torn, TOWNS, FIELDS, RIVERS, ROADS, RAILS, WOODS, WORKS, sap, saps, beside, works, rear, FL } from './country.js';
 import { paintWater } from './flanders/shore.js';
 import { plan, reach } from './towns.js';
 import { dust } from './flanders/rubble.js';
@@ -149,7 +149,7 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
   if (fine)
     for (const o of [-150, 60, -60, 150]) {
       const p = [];
-      for (let q = Math.floor(n0 / 25); q <= (n0 + size) / 25; q++) p.push([q * 25, front(q * 25) + o + (noise(q / 9, o) - 0.5) * 26]);
+      for (let q = Math.floor(n0 / 25); q <= (n0 + size) / 25; q++) p.push(beside(q * 25, o + (noise(q / 9, o) - 0.5) * 26));
       line(p, 9, '#4d3a28', 0.4);
     }
   for (const f of Object.values(FIELDS)) {
@@ -175,7 +175,10 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
     dig(works(o, Q0 * 25, Q1 * 25));
     yield;
   }
-  if (fine) for (let c = Math.floor((n0 - 700) / 230); c < (n0 + size + 700) / 230; c++, yield) dig(sap(c), 0.8);
+  if (fine) {
+    const [c0, c1] = saps(n0, n0 + size);
+    for (let c = c0; c < c1; c++, yield) dig(sap(c), 0.8);
+  }
   for (const t of rear)
     for (const q of t.lines) {
       line(q, t.wide ? 40 : 14, '#6f6248', 0.3);
@@ -184,7 +187,7 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
-  if (FL) yield* paintWater(g, X, Y, k, n0, e0, size);
+  if (FL && !FL.DRY) yield* paintWater(g, X, Y, k, n0, e0, size);
   turf(g, X, Y);
   if (fine)
     for (const p of RAILS) {

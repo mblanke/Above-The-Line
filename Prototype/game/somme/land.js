@@ -12,6 +12,7 @@ export const SIZE = 60000,
   CELL = 125,
   ORIGIN = [50, 2.66];
 export const DRY = true, // nothing of the sea and the floods is worked out or drawn
+  SLANT = true, // the line runs east as much as north: see lean() in country.js
   CHALK = true; // white earth where it is dug, as round Arras
 export const heights = () => unpack(GROUND, SIZE / CELL + 1);
 export const shore = () => 1e9,

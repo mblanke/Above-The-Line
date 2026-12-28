@@ -1,11 +1,11 @@
 // The painter: draws the sharp pictures of the ground away from the game, so that new land can be laid out in flight without a stop.
 // It answers with bare rows, lowest first, the way the graphics card takes them, and with a smaller picture of where something covers the fields
-import { FLANDERS } from './region.js';
+import { HOUSES } from './region.js';
 
-// The game's modules may wait for a file of their own (Flanders), so questions are taken in before they are ready
+// The game's modules may wait for a file of their own (Flanders, the Somme), so questions are taken in before they are ready
 const load = async () => {
   const [painting, crops, towns, pieces] = await Promise.all([import('./painting.js'), import('./crops.js'), import('./towns.js'), import('./pieces.js')]);
-  const r = await fetch(new URL(FLANDERS ? './flanders/houses.json' : './houses.json', import.meta.url)).catch(() => null);
+  const r = await fetch(new URL('./' + HOUSES, import.meta.url)).catch(() => null);
   towns.setHouses(r?.ok ? await r.json().catch(() => null) : null);
   return { ...painting, ...crops, ...pieces };
 };
