@@ -3,6 +3,7 @@ import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
 import { ACES, Fighter, SUN, toward } from './tactics.js';
 import { ground, front, torn, SIZE } from './country.js';
 import { Flak } from './flak.js';
+import { crew } from './gunseat.js';
 
 export const west = p => p[1] < front(p[0]); // on the British side of the lines
 export const own = (p, side) => west(p) === (side === 'A');
@@ -70,6 +71,7 @@ export class Battle {
     if (o.player) {
       this.player = a;
       a.forgive = true;
+      crew(a); // the other man, if she has two seats: gunseat.js
       return a;
     }
     const b = new Fighter(a, o.skill ?? 0.5, this.rand, o.habits || ACES[o.pilot]?.habits);
@@ -331,7 +333,7 @@ export class Battle {
   // Observers with a gun that swings
   gunner(a, dt) {
     const g = a.t.gunner;
-    if (!g || a.out) return;
+    if (!g || a.out || a.crew?.step(this, dt)) return;
     if (a.mark && !a.mark.crashed) {
       const l = a.local(a.mark.pos),
         d = Math.hypot(...l) || 1;
@@ -369,6 +371,7 @@ export class Battle {
       a.gb % 3 === 0,
     );
     a.flash = 0.03;
+    a.crew?.spend();
     this.events.push({ kind: 'shot', by: a, swung: true });
   }
   // Everything the ground throws at aircraft: flak.js

@@ -333,9 +333,10 @@ function arm(body) {
         if (ac.dead) el = 1;
         let d = az - me.az;
         d -= Math.round(d / 6.28319) * 6.28319;
-        const f = 1 - Math.exp(-dt * 7);
+        const mine = ac.crew?.on, // you hold this one yourself (gunseat.js): it is where your hands are
+          f = mine ? 1 : 1 - Math.exp(-dt * 7);
         me.az += d * f;
-        me.el += (Math.max(-0.8, Math.min(1.3, el)) - me.el) * f;
+        me.el += (Math.max(-0.86, Math.min(1.3, el)) - me.el) * f;
         if (man) {
           const back = info.man.back,
             to = a && !ac.dead ? me.az + (aft && !back ? Math.PI : 0) : 0;
@@ -344,6 +345,7 @@ function arm(body) {
           faces += t * (1 - Math.exp(-dt * 5));
           man.rotation.y = faces;
           man.rotation.x = ac.dead ? 0.5 : 0;
+          man.visible = !(mine && ac.crew.eye);
         }
         hub.quaternion.setFromAxisAngle(AY, me.az);
         rig.quaternion.copy(level).multiply(tilt.setFromAxisAngle(AX, me.el));
