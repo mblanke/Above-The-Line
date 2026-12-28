@@ -1,7 +1,7 @@
 // How a pilot fights, on top of the flying in sim.js: what he sees, when he attacks, when he leaves, and how the aces differ.
 // He uses the same controls, engine and guns as you, and he can only fight what he has noticed.
 // The habits of named men come from the sources beside them. Every number is an ESTIMATE that turns the habit into flying.
-import { Pilot, TYPES, G, clamp, dist } from './sim.js';
+import { Pilot, TYPES, G, bite, clamp, dist } from './sim.js';
 
 export const HABITS = {
   height: .4,       // how much he wants to be above before he starts, 0 to 1
@@ -59,7 +59,7 @@ export class Fighter extends Pilot {
   hold(th, psi, dt, floor) { const a = this.ac; let t = psi - a.psi; t = Math.atan2(Math.sin(t), Math.cos(t)); this.hands((clamp(t * 1.4, -.9, .9) - a.phi) * 1.8, clamp((th - a.th) * 2.6 + (Math.abs(a.phi) > .4 ? .15 : 0), -.5, .6), dt, floor); }
   hands(roll, pull, dt, floor) {
     const a = this.ac, s = a.stick, g = a.alt - floor, sink = a.v[2]; s.yaw = 0;
-    if (g < sink * Math.abs(sink) / 28 + 90 + Math.max(0, sink) * Math.max(0, Math.abs(a.phi) - .5) / a.t.pMax || g < 110 || (Math.abs(a.phi) > 1.7 && g < 330)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0; if (g < 110 && sink > 5) pull = Math.max(pull, .8); if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05); }
+    if (g < sink * Math.abs(sink) / 28 + 90 + Math.max(0, sink) * Math.max(0, Math.abs(a.phi) - .5) / a.t.pMax || g < 110 || (Math.abs(a.phi) > 1.7 && g < 330)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0; if (g < 110 && sink > 5) pull = Math.max(pull, .8); if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05); pull *= bite(a); }
     else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? .7 : .85)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? .75 : 0; a.throttle = 0; }
     if (a.speed < 30) pull = Math.min(pull, .2);
     const load = a.nz / (a.t.gUlt * (.45 + .55 * a.hp.spar)); if (load > .72) pull = Math.min(pull, clamp((.95 - load) * 2, 0, 1)); if (a.speed * 3.6 > a.t.vne * .72) a.throttle = Math.min(a.throttle, .4);
@@ -68,9 +68,9 @@ export class Fighter extends Pilot {
   // Speed and load break wings together. In a fast dive: right way up first, engine off, then pull as hard as she will bear at this speed and no harder
   spare() {
     const a = this.ac, s = a.stick, v = a.speed * 3.6 / a.t.vne, soon = (a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 / a.t.vne; if (soon < .74 || a.th > -.3) return;
-    const steep = a.th < -.95;                                // nearly straight down there is no right way up, and any pull brings her out: rolling only wastes the height
+    const steep = a.th < -.95;                                // nearly straight down there is no right way up, and any pull brings her out. The wings still have to be held level: with the stick back and no aileron she screws herself round and round, nose down, all the way to the ground
     if (!steep && Math.abs(a.phi) > 1.4) { a.throttle = 0; a.trigger = false; s.roll = a.phi > 0 ? -1 : 1; s.pitch = 0; return; }
-    if (v < .7 && !steep) return; const most = Math.min(1 + (.93 / (v * v * .98) - 1) * 10, .85 * a.t.gUlt * (.45 + .55 * a.hp.spar)); a.throttle = 0; if (steep) s.roll = 0; else if (v > .8) s.roll = clamp(-a.phi * 1.6); s.pitch = steep || v > .8 || s.pitch > 0 ? clamp((most - a.nz) * .8, 0, 1) : s.pitch;
+    if (v < .7 && !steep) return; const most = Math.min(1 + (.93 / (v * v * .98) - 1) * 10, .85 * a.t.gUlt * (.45 + .55 * a.hp.spar)); a.throttle = 0; if (steep || v > .8) s.roll = clamp(-a.phi * 1.6); s.pitch = steep || v > .8 || s.pitch > 0 ? clamp((most - a.nz) * .8, 0, 1) : s.pitch;
   }
 
   turnTo(plan, secs) { if (plan !== this.plan) { this.since = 0; this.plan = plan; } this.keep = secs; }
