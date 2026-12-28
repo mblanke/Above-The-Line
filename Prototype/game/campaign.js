@@ -2,6 +2,7 @@
 //   documented    the event is in the squadron's own history
 //   reconstructed people and losses from loss records; the flying is ours
 //   generated     typical work of that month, not a recorded flight
+import { LADDER, grade, jobs, promote, ready, start, title } from './ranks.js';
 import { Battle, Balloon, air, own, front, ground, dist } from './battle.js';
 import { town } from './country.js';
 import { Weather } from './weather.js';
@@ -10,7 +11,6 @@ import { TYPES } from './sim.js';
 import { hone } from './level.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, hurt } from './command.js';
-import { ready } from './patrols.js';
 import { Meetings } from './rivals.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
 
@@ -768,34 +768,10 @@ export const SIXTY = {
       when: s => s.victories >= 16 && s.medals.includes('Distinguished Service Order'),
     },
   ],
-  promoted: [
-    'You are promoted to Lieutenant.',
-    'You are promoted to Captain. The flight is yours.',
-    'You are promoted to Major. The squadron is yours.',
-  ],
   vacancy: 'hendecourt',
   end: 'You came through',
-  steps: [
-    {
-      id: 'star2',
-      name: 'Lieutenant',
-      goal: 'three missions flown',
-      about: 'Two stars on the shoulder now. They are the star of the Order of the Bath, in gilding metal.',
-    },
-    {
-      id: 'star3',
-      name: 'Captain',
-      goal: 'six missions flown and three confirmed victories',
-      about: 'Three stars, and the flight is yours. From now on the others follow you.',
-    },
-    {
-      id: 'command',
-      name: 'Major, commanding 60 Squadron',
-      goal: 'ten missions and five confirmed victories, once Major Scott has gone',
-      about:
-        'A crown in place of the stars. Eighteen pilots, and you decide who flies. In the real war Cochran-Patrick was given the squadron.',
-    },
-  ],
+  ladder: LADDER.sixty,
+  steps: LADDER.sixty.slice(1),
 };
 // What comes after this award, in one line
 export function onward(s, a, war) {
@@ -807,6 +783,9 @@ export const fresh = (name = 'You') => ({
   v: 1,
   name,
   rank: 0,
+  grade: 0,
+  jobs: 0,
+  mark: { flights: 0, good: 0 },
   day: 0,
   victories: 0,
   claims: 0,
@@ -819,6 +798,8 @@ export const fresh = (name = 'You') => ({
 });
 export function settle(s, r, war = SIXTY) {
   // apply a mission's result; returns what changed
+  grade(s, war);
+  s.jobs = jobs(s) + (r.ok && !r.absent ? 1 : 0);
   const news = [],
     won = (news.won = []),
     gone = r.absent,
@@ -843,8 +824,16 @@ export function settle(s, r, war = SIXTY) {
   s.sortie = null;
   s.rode = day.ride || war.type;
   if (!gone && (r.fate === 'killed' || r.fate === 'prisoner')) {
-    s.past.push({ rank: s.rank, victories: s.victories, flights: s.flights, fate: r.fate, on: day.date, medals: s.medals });
-    Object.assign(s, { rank: 0, victories: 0, claims: 0, flights: 0, medals: [], rep: 0, scold: 0 });
+    s.past.push({
+      rank: s.rank,
+      title: title(s, war),
+      victories: s.victories,
+      flights: s.flights,
+      fate: r.fate,
+      on: day.date,
+      medals: s.medals,
+    });
+    Object.assign(start(s), { victories: 0, claims: 0, flights: 0, medals: [], rep: 0, scold: 0 });
     news.push('another');
     return news;
   }
@@ -857,18 +846,10 @@ export function settle(s, r, war = SIXTY) {
     );
   }
   const up = !gone && ready(s, war);
-  if (up && s.rank === 0) {
-    s.rank = 1;
-    news.push(war.promoted[0]);
-    won.push(war.steps[0]);
-  } else if (up && s.rank === 1) {
-    s.rank = 2;
-    news.push(war.promoted[1]);
-    won.push(war.steps[1]);
-  } else if (up && s.rank === 2) {
-    s.rank = COMMAND;
-    news.push(war.promoted[2]);
-    won.push(war.steps[2]);
+  if (up) {
+    const q = promote(s, war);
+    news.push(q.say);
+    won.push(q);
   } else if (s.rank === COMMAND && !gone && war.id === 'sixty' && (s.scold = (s.scold || 0) + 1) % 3 === 0) {
     s.rep -= 2;
     news.push('Wing has written again: squadron commanders are not to cross the lines.');

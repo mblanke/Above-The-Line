@@ -1,6 +1,7 @@
 // 24 Squadron, March to November 1916: Major Hawker's D.H.2s, the first British squadron of single-seat fighters. Same tags and fields as campaign.js.
 // Most of it happened over the Somme, south of our map. Those missions say so (`moved`) and are flown over the country round Arras instead.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
+import { LADDER } from './ranks.js';
 import { by } from './later60.js';
 import { SIXTY } from './campaign.js';
 import './pioneers.js';
@@ -85,6 +86,6 @@ export const HAWKER = { id: 'sq24', side: 'A', type: 'dh2', ward: ['be2c', 'B.E.
   about: `${MISSIONS.length} missions, from March to November 1916, under Major Hawker, V.C. You help to end the Fokker scourge, fight over the Somme, and then the Albatros comes.`,
   // the orders follow him from September to the day he was really lost
   fated: { 'Langan-Byrne': 'boelcke' },
-  real: ['Lerwill', 'Evans', 'Langan-Byrne', 'Hawker'], promoted: ['You are promoted to Lieutenant.', 'You are promoted to Captain. The flight is yours.', 'The Major hands you the squadron in the air.'], vacancy: 'byrne', end: 'You came through',
-  steps: [SIXTY.steps[0], SIXTY.steps[1], { id: 'command', name: 'Leading 24 Squadron in the air', goal: 'ten missions and five confirmed victories, from September 1916', about: 'You stay a Captain, and Major Hawker keeps the command, as he did until his death. But he leaves it to you who flies and where. That is our addition.' }],
+  real: ['Lerwill', 'Evans', 'Langan-Byrne', 'Hawker'], vacancy: 'byrne', end: 'You came through',
+  ladder: LADDER.sq24, steps: LADDER.sq24.slice(1),
   medals: SIXTY.medals };

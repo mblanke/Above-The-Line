@@ -11,7 +11,7 @@ for (const war of [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS].filter(w => !
     console.log(d.id.padEnd(9), 'won', ok, 'killed', dead, 'prisoner', pow, 'stuck', stuck, 'claims', (claims / N).toFixed(1), 'flight lost', (lost / N).toFixed(1), 'of', d.flight.length, 'min', (T / N / 60).toFixed(1), 'broke', weakBreak); assert.equal(stuck, 0, d.id + ' never ended'); assert.ok(ok >= Math.max(1, Math.floor(N * .2)), d.id + ' is too hard: ' + ok + ' of ' + N); }
 });
 test('the month adds up', () => {
-  const s = fresh(); const win = { fate: 'home', ok: true, claims: [{ what: 'Albatros D.III', ok: true }], lost: ['Cock'], wards: null }; settle(s, win); settle(s, win); const n = settle(s, win); assert.equal(s.rank, 1); assert.ok(n.length); assert.equal(s.lost.Cock, 'corps');
+  const s = fresh(); const win = { fate: 'home', ok: true, claims: [{ what: 'Albatros D.III', ok: true }], lost: ['Cock'], wards: null }; settle(s, win); const n = settle(s, win); settle(s, win); assert.equal(s.grade, 1); assert.ok(n.length); assert.equal(s.lost.Cock, 'corps');
   settle(s, { ...win, claims: [{ what: 'Albatros D.III', ok: false }], lost: [] }); assert.equal(s.victories, 3); assert.equal(s.claims, 4); settle(s, { fate: 'killed', ok: false, claims: [], lost: [] }); assert.equal(s.past.length, 1); assert.equal(s.rank, 0); assert.equal(s.day, 5);
   for (const d of MISSIONS) { for (const m of d.flight) assert.ok(ROSTER.includes(m), m); assert.ok(d.fact && d.src.length && ['documented', 'reconstructed', 'generated'].includes(d.tag)); }
 });

@@ -13,22 +13,30 @@ export function rich(k, i, j) { const S = sizeOf(k), n = (j + .5) * S, e = (i + 
 
 export async function makeTile(k, i, j, base, measured) {
   let mark = null; const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
-  if (measured) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); if (b.byteLength !== FULL * FULL * 2) return null; const h = new Uint16Array(b); const F = FL ? [] : mown(S, c, north, west); for (const [o, t, y] of F) h[o] = Math.round(h[o] + (Math.max(0, (y + 100) * 100) - h[o]) * t); if (k > 3 && !FL) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
+  if (measured) { const h = await (FL && !k ? halved(base, i, j) : surveyed(base, k, i, j)); if (!h) return null; const F = FL ? [] : mown(S, c, north, west); for (const [o, t, y] of F) h[o] = Math.round(h[o] + (Math.max(0, (y + 100) * 100) - h[o]) * t); if (k > 3 && !FL) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
   else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } if (FL) dunes(z, S, c, north, west); }
   if (k < 4) { const wet = banks(S, c, north, west), was = wet.length ? z.slice() : null; mark = new Int8Array(FULL * FULL); dig(z, k, S, c, north, west, mark); for (const [o, t] of wet) { z[o] += (was[o] - z[o]) * t; mark[o] *= 1 - t; } }
-  if (FL) drown(z, mark, S, c, north, west);
+  if (FL) drown(z, mark, S, c, north, west, measured);
   const h = new Uint16Array(FULL * FULL); for (let o = 0; o < h.length; o++) h[o] = Math.max(0, Math.min(65535, Math.round((z[o] + 100) * 100))); if (mark) h.mark = mark; return h;
+}
+async function surveyed(base, k, i, j) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); return b.byteLength === FULL * FULL * 2 ? new Uint16Array(b) : null; }
+// Flanders is measured every metre. Where trenches need a point every half metre, the ones between are the mean of their neighbours
+async function halved(base, i, j) {
+  const a = await surveyed(base, 1, i >> 1, j >> 1); if (!a) return null; const h = new Uint16Array(FULL * FULL), x0 = (i & 1) * 128, y0 = (1 - (j & 1)) * 128;
+  for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) { const p = (y0 + (y >> 1)) * FULL + x0 + (x >> 1), r = x & 1, d = (y & 1) * FULL; h[o] = Math.round((a[p] + a[p + r] + a[p + d] + a[p + d + r]) / 4); } return h;
 }
 // Flanders: the belt of dunes, on modelled ground only
 function dunes(z, S, c, north, west) {
   if (Math.min(seaward(north - S, west), seaward(north - S, west + S)) > 0 || Math.max(seaward(north, west), seaward(north, west + S)) < -1600) return;
   for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) z[o] += FL.dune(noise, -seaward(north - y * c, west + x * c), north - y * c, west + x * c);
 }
-// The sea and the floods lie level, whatever was dug or measured there, and the beach runs down to the one
-function drown(z, mark, S, c, north, west) {
-  const sea = Math.max(seaward(north, west), seaward(north, west + S), seaward(north, west + S / 2)) > -90, ring = FL.flooding(place).some(({ box: [a, b, u, v] }) => north > a && north - S < b && west < v && west + S > u); if (!sea && !ring) return;
+// The sea and the floods lie level, whatever was dug or measured there, and the beach runs down to the one.
+// Where the ground is measured, the sea walls of today are cut down to a slope of 6 in 100
+function drown(z, mark, S, c, north, west, measured) {
+  const RAMP = measured ? 260 : 80, look = Math.min(256, Math.max(1, Math.ceil(S / 250))); let sea = false; for (let q = 0; q <= look && !sea; q++) sea = seaward(north, west + S * q / look) > -RAMP - 150;          // the shore bends between the corners of a tile
+  const ring = FL.flooding(place).some(({ box: [a, b, u, v] }) => north > a && north - S < b && west < v && west + S > u); if (!sea && !ring) return;
   for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) {
-    const n = north - y * c, e = west + x * c, d = sea ? -seaward(n, e) : 1e9; if (d < 80) { const t = Math.max(0, d / 80); z[o] = FL.SEA + (Math.max(z[o], .9) - FL.SEA) * t * t * (3 - 2 * t); if (mark) mark[o] *= t; continue; }
+    const n = north - y * c, e = west + x * c, d = sea ? -seaward(n, e) : 1e9; if (measured && d < RAMP) z[o] = Math.min(z[o], 1.5 + Math.max(0, d) * .06); if (d < 80) { const t = Math.max(0, d / 80); z[o] = FL.SEA + (Math.max(z[o], .9) - FL.SEA) * t * t * (3 - 2 * t); if (mark) mark[o] *= t; continue; }
     if (ring) { const w = flooded(n, e); if (w > -14) { const t = Math.min(1, (w + 14) / 14); z[o] += (FL.POLDER - z[o]) * t; if (mark) mark[o] *= 1 - t; } }
   }
 }

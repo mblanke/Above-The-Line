@@ -28,7 +28,7 @@ test('the campaign is complete: people, paint, sources, dates, cockpits', () => 
 });
 test('medals and stripes come one at a time and only once', () => {
   const s = fresh('Test'), win = { fate: 'home', ok: true, claims: [{ what: 'Fokker E.III', ok: true }], lost: [], wards: null }, won = []; for (let i = 0; i < 9; i++) won.push(...(settle(s, win, L).won || []).map(w => w.id || w));
-  for (const id of ['croix', 'militaire', 'legion', 'galon1', 'galon2']) assert.equal(won.filter(w => w === id).length, 1, `${id} in ${won}`); assert.ok(!won.includes('galon3'), 'the lead falls vacant only after de Laage\'s death');
+  for (const id of ['croix', 'militaire', 'legion', 'galon1', 'galon2', 'galon4']) assert.equal(won.filter(w => w === id).length, 1, `${id} in ${won}`); assert.ok(!won.includes('galon3'), 'the lead falls vacant only after de Laage\'s death');
 });
 test('cuttings from home: credited, never early, each printed once, and no claim to have read the articles', () => {
   const seen = new Map(); L.missions.forEach((m, i) => { const e = edition(L.missions, i, 'F'); for (const n of e?.items || []) { assert.ok(!seen.has(n), n.head); seen.set(n, m.id); assert.ok(Date.parse(n.on) <= dayOf(m.date), `${n.head} before ${m.date}`); if (!n.cable) assert.ok(dayOf(m.date) - Date.parse(n.on) >= 9 * 864e5, n.head + ' crossed the sea too fast'); } });

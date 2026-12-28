@@ -394,18 +394,20 @@ ${VEIL}
     return f.k * 26 * (0.8 + 0.2 * Math.sin(this.time.value * 31) * Math.sin(this.time.value * 17.3));
   }
   shell(p, dark) {
-    const c = dark ? 0x1f1c19 : 0xb9b4a7;
+    // Black, but not a hole in the sky: soot in the sun still shows its folds. The heart is thick, the rim thin and drawn out by the throw
+    const c = dark ? [0x3a3632, 0x2e2b28, 0x47433f] : [0xc9c4b8, 0xb9b4a7, 0xa8a398];
     for (let i = 0; i < 3; i++)
       this.add(p, 0x1a1512, { size: 1.6, grow: 14, life: 0.22, heat: 1.6, cool: 1, vel: [R(9), R(9), R(9)], alpha: 1 });
-    for (let i = 0; i < 13; i++) {
-      const s = 9 + Math.random() * 13;
-      this.add(p, c, {
-        size: 1.6 + Math.random(),
-        grow: 1.5 + Math.random() * 1.4,
-        life: 8 + Math.random() * 7,
+    for (let i = 0; i < 18; i++) {
+      const s = 6 + Math.random() * 20,
+        rim = (s - 6) / 20;
+      this.add(p, c[i % 3], {
+        size: 2.1 - rim * 0.8 + Math.random() * 0.8,
+        grow: 1.3 + Math.random() * 1.2,
+        life: 8 + Math.random() * 7 - rim * 3,
         vel: [R(s), R(s) - 1, R(s)],
         drag: 3.2,
-        alpha: 0.9,
+        alpha: 0.85 - rim * 0.35,
       });
     }
   }

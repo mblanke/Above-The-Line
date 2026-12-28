@@ -30,5 +30,5 @@ for (const C of [DOUAI, HAWKER]) test(`${C.name} is complete: people, sources, d
 });
 test('eight victories were enough for the Pour le Mérite in January 1916, and everything comes once', () => {
   const s = fresh('Test'), win = { fate: 'home', ok: true, claims: [{ what: 'B.E.2c', ok: true }], lost: [], wards: null }, won = []; for (let i = 0; i < 20; i++) { const n = settle(s, win, DOUAI).won || []; if (n.some(w => w.id === 'merit')) assert.equal(s.victories, 8); won.push(...n.map(w => w.id)); }
-  for (const id of ['iron2', 'iron1', 'house', 'merit', 'role1', 'role2', 'command']) assert.equal(won.filter(w => w === id).length, 1, `${id} in ${won}`);
+  for (const id of ['iron2', 'iron1', 'house', 'merit', ...DOUAI.steps.map(q => q.id)]) assert.equal(won.filter(w => w === id).length, 1, `${id} in ${won}`);
 });

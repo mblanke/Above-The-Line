@@ -20,7 +20,7 @@ import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash } from './country.js';
-import { FLANDERS, GROUND } from './region.js';
+import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
@@ -39,6 +39,7 @@ import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
+import { called as addressed, grade, step, title } from './ranks.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed, men as roster } from './rivals.js';
 import { squadronBook, seen as about } from './mess.js';
@@ -123,6 +124,12 @@ const save = () => write(SLOT[camp().id], war);
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
 renderer.debug.checkShaderErrors = !!navigator.webdriver; // asking after errors makes the page wait for every program in turn; the tests still ask
+{
+  // three writes the material's name into each program. Without it two aircraft share theirs, and the browser finds more of what it has kept from the last visit
+  const gl = renderer.getContext(),
+    put = gl.shaderSource;
+  gl.shaderSource = (shader, words) => put.call(gl, shader, words.replace(/#define SHADER_NAME .*/, ''));
+}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -525,14 +532,16 @@ async function handOver(t) {
   t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
+const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco).then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
 // A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
 // In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
 const rehearsed = {},
   lined = {};
 let rehearsing = 0;
-tempo.gentle = () => rehearsing > 0 && document.body.dataset.mode === 'menu' && !behind;
+// In the air nothing of it is done at all (frame): it goes on when you have landed
+const open = () => !behind && /^(menu|fly|foot)$/.test(document.body.dataset.mode);
+tempo.gentle = () => rehearsing > 0 && open();
 async function rehearsal(C = camp()) {
   const theirs = C.side === 'C',
     french = C.id === 'lafayette';
@@ -558,10 +567,11 @@ async function rehearsal(C = camp()) {
       rehearsing--;
     }
   })());
-  if (document.body.dataset.mode === 'menu' || lined[C.id]) return;
+  if (open() || lined[C.id]) return;
   lined[C.id] = true;
   for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
     await breath();
+    if (open()) return void (lined[C.id] = false);
     proto(rideNow(C), livery);
   }
 }
@@ -580,6 +590,7 @@ async function prepare(line, begin, where) {
     if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
+    land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
     behind = 2;
@@ -1147,9 +1158,8 @@ function tick(dt) {
       a.fell = 0;
       const wet = drowned(a.pos[0], a.pos[1]);
       a.burns = !wet && (!!a.fire || v.length() > 38);
-      if (wet) a.pos[2] += 1.1; // half under
       place(a, 0, false);
-      wounds.crash(a, v, a.burns, e.at);
+      wounds.crash(a, v, a.burns, e.at, wet);
       if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
       else fx.crash(p, v, a.burns);
       if (!quiet) {
@@ -1162,7 +1172,7 @@ function tick(dt) {
       place(a, 0, false);
       wounds.over(a);
     } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
-      a.pos[2] += 0.7;
+      a.afloat = 0.01;
       splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.35);
     } else if (e.kind === 'archie') {
       const p = P3(e.at),
@@ -1295,14 +1305,15 @@ function shadeAll() {
     m.material.opacity = 0.62 * Math.max(0, 1 - up / 700) * (1 - sky.wx.r);
   });
 }
-function effects(dt) {
+// lean: for time that is worked out before a film's picture opens; the traffic on the roads can wait until it is seen
+function effects(dt, lean = false) {
   shadeAll();
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
   second.update(dt);
   lines.update(dt, cam, air.wind, stream.stats.made);
-  traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
+  if (!lean) traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
     const p = P3(a.pos);
     if (!a.crashed) {
@@ -1381,6 +1392,15 @@ function place(a, dt, full) {
   M4.makeBasis(b([0, 1, 0]), b([0, 0, -1]), b([-1, 0, 0]));
   g.quaternion.setFromRotationMatrix(M4);
   g.position.copy(P3(a.pos));
+  if (a.afloat) {
+    // down on the water in one piece: the engine is the heaviest part, so the nose goes under first
+    a.afloat += dt;
+    const k = 1 - Math.exp(-a.afloat / 9),
+      sway = Math.sin(a.afloat * 0.8) * 0.02;
+    g.rotateX(-0.2 * k + sway);
+    g.rotateZ(0.09 * k + Math.sin(a.afloat * 0.55) * 0.025);
+    g.position.y -= 0.7 + 0.9 * k;
+  }
   a.look3d.update(a, dt, full, cam.position.distanceTo(g.position));
   wounds.update(a, dt);
   a.flash = Math.max(0, (a.flash || 0) - dt);
@@ -1791,11 +1811,11 @@ function drawMenu() {
   $('newc').hidden = !war;
   $('whobox').hidden = !!war;
   $('mark').hidden = C.side !== 'C';
-  $('who').placeholder = C.ranks[0];
+  $('who').placeholder = C.ladder[0].rank;
   set(
     $('campsay'),
     on
-      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
+      ? `${war.name === 'You' ? '' : war.name + ', '}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -2148,7 +2168,7 @@ function debrief(r) {
       : news.map(n => el('li', n))),
     ...told.slice(0, 3).map(n => el('li', n[0].toUpperCase() + n.slice(1))),
   );
-  if (office.ahead()) $('dn').append(el('li', office.ahead()));
+  if (!dead) $('dn').append(office.ladder(el('li', null, 'climb'), war.grade > was.grade ? war.grade : null));
   $('dn').hidden = !$('dn').children.length;
   set($('dfact'), d.fact);
   $('dsrc').replaceChildren(
@@ -2209,22 +2229,17 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     theirs = C.side === 'C',
     field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
-    ids = [...C.steps, ...C.medals].map(q => q.id),
+    ids = C.medals.map(q => q.id),
     s = trial ? { medals: C.medals.slice(0, C.medals.indexOf(a) < 0 ? 0 : C.medals.indexOf(a)).map(m => m.name), rank: 0 } : war;
+  // the rung of the ladder he stands on in this scene: a medal seen from the menu is worn by a flight leader
+  const L = C.ladder,
+    up = L.findIndex(q => q.id === a.id),
+    on = up > 0 ? up : trial ? L.findIndex(q => q.level === 2) : grade(war, C);
   const before = trial
-    ? a.id === 'star3'
-      ? ['star2']
-      : C.medals.includes(a)
-        ? [...(C.medals.indexOf(a) ? ['star2'] : []), ...C.medals.slice(0, C.medals.indexOf(a)).map(m => m.id)]
-        : []
+    ? C.medals.slice(0, Math.max(0, C.medals.indexOf(a))).map(m => m.id)
     : ids.filter(k => {
         const m = C.medals.find(q => q.id === k);
-        return (
-          k !== a.id &&
-          (m
-            ? s.medals.includes(m.name) && !list.slice(i).includes(m)
-            : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
-        );
+        return m && k !== a.id && s.medals.includes(m.name) && !list.slice(i).includes(m);
       });
   party = { list, then, trial, i };
   paused = false;
@@ -2261,7 +2276,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
   // the ground is laid out while the files come and the faces are unpacked
-  const men = muster(C),
+  const men = muster(C, L[on]),
     off = () => !party || party.list !== list || party.i !== i;
   men.catch(() => {});
   new Promise(r => setTimeout(r, 60))
@@ -2287,6 +2302,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           theirs,
           french: C.id === 'lafayette',
           before,
+          rung: L[on],
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
           lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
           coats: C.coats,
@@ -2547,6 +2563,7 @@ function stepOut(o) {
         spins: !!me.t.spins,
         theirs,
         french,
+        call: war_ && addressed(war_, C),
         wind: air.wind,
         hour,
         title: d?.title,
@@ -2918,7 +2935,7 @@ function ending() {
       ...war.past,
       ...(war.log.at(-1)?.fate === 'killed' || war.log.at(-1)?.fate === 'prisoner'
         ? []
-        : [{ rank: war.rank, victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }]),
+        : [{ title: title(war, camp()), victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }]),
     ],
     wins = all.reduce((s, p) => s + p.victories, 0),
     real = camp().real;
@@ -2932,7 +2949,7 @@ function ending() {
     ...all.map((p, i) =>
       el(
         'li',
-        `${i + 1}. ${camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
+        `${i + 1}. ${p.title || camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
       ),
     ),
   );
@@ -3049,6 +3066,7 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
 }
 const flyTale = () =>
   go('famous', () => (FLIGHTS[tale] ? flanders(tale) : JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+const abroad = {};
 const atFront = flandersMenu({
   el,
   tell: (id, fly) => tell(id, FLIGHTS[id], fly),
@@ -3058,6 +3076,14 @@ const atFront = flandersMenu({
   },
   free: () => go('free', () => new Free(opt.mine)),
   leave: to => curtain(to),
+  // While the page about Flanders is read: what takes longest to make of that front
+  ahead: line =>
+    (abroad[line] ||= (async () => {
+      if (still.poor) return;
+      fetch('flanders/houses.json').then(r => r.blob());
+      while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
+      await sky.ahead(await land.abroad(line));
+    })().catch(e => console.warn('Not ready ahead of time', e))),
 });
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('stroll').onclick = () => walkOut({});
@@ -3103,8 +3129,7 @@ pages = setupMenu({
   touch,
   save: () => store.set(opt),
   say: set,
-  name: () =>
-    war ? (war.name === 'You' ? camp().ranks[war.rank].split(',')[0] : war.name) : $('who').value.trim() || camp().ranks[0].split(',')[0],
+  name: () => (war ? (war.name === 'You' ? title(war, camp()).split(',')[0] : war.name) : $('who').value.trim() || camp().ladder[0].rank),
 });
 window.early?.menu();
 const desk = setupDesk({
@@ -3194,11 +3219,18 @@ async function rate(frames = 90, only = null) {
     rows = [],
     wait = ms => new Promise(r => setTimeout(r, ms)),
     lines = [];
-  const SCENES = [
-    ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
-    ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
-    ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
-  ];
+  const SCENES = FLANDERS
+    ? [
+        ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
+        ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
+        ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
+        ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+      ]
+    : [
+        ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
+        ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
+        ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
+      ];
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   size();
   start('free', SCENES[0][3]);
@@ -3263,7 +3295,7 @@ async function rate(frames = 90, only = null) {
       pairs($('benchr'), rows);
     }
   }
-  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground`;
+  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground${FLANDERS ? ', Flanders' : ''}`;
   Object.assign(opt, { detail: was.detail });
   await reground();
   stream.reach = was.reach;
@@ -3681,7 +3713,7 @@ function between(k) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  serve();
+  if (document.body.dataset.mode !== 'fly' || behind) serve();
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (behind === 1) return;
@@ -3863,23 +3895,30 @@ fields = new Airfields({
   low: opt.detail === '4' || touch,
 });
 if (!still.poor) sky.warmLater().catch(() => {});
-await stream.settle(0, 0, 900);
+// A flight picked before the page was loaded again for this front: the menu and its world are left out, and everything is laid out for that flight
+const bound = FLANDERS && GO && (FLIGHT === 'free' ? new Free(opt.mine) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
-const parked = new Free(opt.mine),
+const parked = bound || new Free(opt.mine),
   { home } = parked,
   waits = [];
 await unhurried(land.laying(...heart(parked)));
 await breath();
-behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
-menu();
-behind = 0;
+if (bound) {
+  run = bound;
+  me = run.me;
+} else {
+  behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
+  menu();
+  behind = 0;
+}
 await breath();
 tellCard();
 desk.draw();
 // The aircraft you are likely to take next is built now, cockpit and all, and the graphics card gets its programs while the menu shows. Otherwise the first fight starts with a stop.
 // Built before the menu appears, because it holds the picture up for a tenth of a second
-if (!still.poor) {
+if (!still.poor && !bound) {
   for (const type of new Set([opt.mine, rideNow(camp())])) {
     const a = { type, livery: '' },
       m = body(a);

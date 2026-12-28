@@ -14,12 +14,12 @@ export async function openGround(base = GROUND, st = 1) {
 
 export class Stream {
   constructor(base, index, st) {
-    this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.low = index ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
+    this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.split = !!index?.split; this.low = index && !this.split ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
     this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.ink = []; this.st = st; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 }; this.last = {};
     const m = 256 / st + 1, ix = [], rim = rimOf(m); for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) { const a = y * m + x, b = a + m; ix.push(a, b, a + 1, b, b + 1, a + 1); } for (let r = 0; r < rim.length; r++) { const a = rim[r], b = rim[(r + 1) % rim.length], c = m * m + r, d = m * m + (r + 1) % rim.length; ix.push(a, b, c, b, d, c); } this.index = new THREE.BufferAttribute(new Uint32Array(ix), 1);
     this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js' + HASH, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
   }
-  has(k, i, j) { if (k < this.low || k > this.root) return false; if (!this.span) { const R = 2 ** (this.root - k); return i >= -R && i < R && j >= -R && j < R && (k > 3 || rich(k + 1, i >> 1, j >> 1)); } const s = this.span[k]; return !!s && i >= s[0] && i < s[1] && j >= s[2] && j < s[3]; }
+  has(k, i, j) { if (k < this.low || k > this.root) return false; if (!this.span) { const R = 2 ** (this.root - k); return i >= -R && i < R && j >= -R && j < R && (k > 3 || rich(k + 1, i >> 1, j >> 1)); } if (!k && this.split) return this.has(1, i >> 1, j >> 1) && rich(1, i >> 1, j >> 1); const s = this.span[k]; return !!s && i >= s[0] && i < s[1] && j >= s[2] && j < s[3]; }
   tile(k, i, j) { const id = k + '/' + i + '/' + j; let t = this.tiles.get(id); if (!t) this.tiles.set(id, t = { id, k, i, j, h: null, g: null, mesh: null, used: this.clock, tries: 0 }); return t; }
   async make(t, st) {
     t.busy = true; t.tries++; const { k, i, j } = t; let d = null;

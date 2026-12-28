@@ -1,6 +1,7 @@
 // Jagdgeschwader I in 1918, the Flying Circus: the triplane through the March offensive to 21 April, the weeks after it, and the Fokker D.VII on the Aisne.
 // Same tags and fields as campaign.js. None of it happened over Arras: every mission says where it really was (`moved`) and is flown over our ground instead.
 // Unless a fact names them, who flew beside you, how many enemies there were and how good they were are our choice. docs/circus.md keeps sourced, disputed and invented apart.
+import { LADDER } from './ranks.js';
 import { front, ground } from './country.js';
 import { by } from './later60.js';
 import { JASTA, MARKS } from './jasta.js';
@@ -143,7 +144,7 @@ export const COATS = {
   ...Object.fromEntries(Object.entries(MARKS).map(([k, [, hex]]) => ['circus_' + k, { ...RED, tail: c(hex), rudder: c(hex) }])),
 };
 
-const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])], place = id => MISSIONS.findIndex(m => m.id === id), step = (i, more) => ({ ...JASTA.steps[i], ...more });
+const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])], place = id => MISSIONS.findIndex(m => m.id === id);
 export const CIRCUS = { id: 'circus', side: 'C', type: DR, ward: ['dfw', 'DFW'], wards: 'DFWs', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Flying Circus', join: 'Join the Flying Circus', unit: 'The Staffel', hq: 'The Geschwader', field: 'The Geschwader\'s airfield', paint: 'circus_', lead: 'baron',
   ground: 'None of this happened over Arras. The ground, the towns and the trenches under you are those of Arras in April 1917.',
   skill: { [RICHT]: .82, [LOTHAR]: .72, [LOEW]: .76, Udet: .76, [KIRSCH]: .7, 'Weiß': .68, Wolff: .62, 'Steinhäuser': .62, Gussmann: .58, Scholz: .56, Just: .52, Wenzl: .56, Karjus: .5, [WOLFRAM]: .46, Wedel: .6, Mohnicke: .62, Wenz: .5 },       // our estimates
@@ -152,6 +153,6 @@ export const CIRCUS = { id: 'circus', side: 'C', type: DR, ward: ['dfw', 'DFW'],
   fated: { [RICHT]: 'april21' },
   about: `${MISSIONS.length} missions, from March to August 1918: the red triplanes in the last great attack, 21 April, and what came after it. They really flew over the Somme and the Aisne. Here you fly their days over Arras.`,
   real: [RICHT, LOTHAR, 'Weiß', 'Wolff', 'Steinhäuser', LOEW, KIRSCH],
-  promoted: ['The Rittmeister wants you near him.', 'You are to lead a Kette of your own. The others follow you now.', 'The Staffel is yours.'], vacancy: 'chipilly', end: 'You came through',
-  steps: [step(0, { name: 'The leader\'s wingman', about: 'Not a new rank: you stay a Leutnant. But you now fly in the leader\'s own Kette. He chose his men himself, and those who did not suit him were gone the same day.' }), step(1, {}), step(2, { goal: 'ten missions and five confirmed victories, after the death of Weiß', about: 'Still a Leutnant, as many Staffel leaders were. But you now decide who flies. In the real war Jasta 11 had one temporary leader after another that summer.' })],
+  vacancy: 'chipilly', end: 'You came through',
+  ladder: LADDER.circus, steps: LADDER.circus.slice(1),
   medals: JASTA.medals.map(m => m.id !== 'merit' ? m : { ...m, goal: 'twenty confirmed victories, twenty-four from June 1918', about: 'The Blue Max, Prussia\'s highest award for officers in war, worn at the throat. The number of victories it took kept rising. Löwenhardt was given his on 31 May 1918, with twenty-four.', when: (s, r, day) => s.victories >= (day < place('soissons') ? 20 : 24) }) };

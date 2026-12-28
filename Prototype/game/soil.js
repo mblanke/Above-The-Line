@@ -2,9 +2,9 @@
 // look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
-import { SIZE, front, torn, PIT, FIELDS, FL } from './country.js';
-import * as water from './flanders/water.js';
-import { ACROSS, F, G, ROWS, TURF, WIDE, block, holes, pack, rgb, vec } from './crops.js';
+import { SIZE, front, torn, PIT, FIELDS, FL, placed } from './country.js';
+import { uniforms as waves, words as watery } from './flanders/water.js';
+import { ACROSS, F, G, blocks, ROWS, TURF, WIDE, block, holes, pack, rgb, vec } from './crops.js';
 import { LAND } from './wet.js';
 
 function fieldMap() {
@@ -17,6 +17,9 @@ async function skins(t, name) {
   t.image = { data: new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer), width: c.width, height: c.width, depth: c.height / c.width }; t.dispose(); t.needsUpdate = true;
 }
 
+// The words of the ground's program, for the front that is loaded or for one that may be loaded next. They must be the same to the letter: the browser keeps built programs by their words
+function words({ SIZE, FIELDS, FL }) {
+const water = FL ? watery(FL) : null, G = blocks(SIZE);
 const spot = i => { const [n, e] = Object.values(FIELDS)[i]; return `vec2(${e.toFixed(1)}, ${n.toFixed(1)})`; };
 const HEAD = /* glsl */`
   precision highp sampler2DArray; varying float vMark, vUp, vLow; uniform sampler2D built, lineMap, photoAll, photoTile, near, over, fields, pits; uniform highp sampler2DArray skin, grain; uniform vec4 photoBox, tileBox; uniform float photoOn, pitRow, cell, snowy, soaked, lift; uniform vec3 box;
@@ -63,6 +66,7 @@ const COLOUR = /* glsl */`
     vec3 field = mix(earth, leaf * (1. + mott * .5), cover) * (1. + streak * .42);
     float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec4 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.rgb, balk * .85); } field *= k.rgb * above(at + seed * 50., layer < .5 ? 6. : 8., px, bare * (layer < .5 ? .5 : layer < 1.5 ? .34 : .5) * smoothstep(6.5, 3., px)); leafy = mix(far, cover, sharp);
     vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)) * (1. - turf); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec4 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.rgb; }
+    ${FL ? water.BRICK : ''}
     field = mix(field, what * (1. + mott * .5), on.a); wet = mix(wet, smoothstep(.02, .05, what.b - what.r) * on.a, inbox); ground = mix(ground, field, sharp * inbox + sharp * (1. - inbox) * step(on.a, -1.));
   }
   ground *= 1. + mott * .5 * (1. - wet);
@@ -101,6 +105,11 @@ const TILT = /* glsl */`#include <normal_fragment_maps>
 #if NUM_DIR_LIGHTS > 0
   { vec3 s = directionalLights[0].direction; float high = dot(s, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize(normal + s * leafy * (1. - wet) * .5 * smoothstep(.5, .12, high)); }          // blades stand up: a low sun shines on their sides, though it only grazes the ground
 #endif`;
+return { HEAD, COLOUR, TILT, SIZE, gleam: FL ? '(1.5 - .75 * sea)' : '1.5' };
+}
+export const HERE = words({ SIZE, FIELDS, FL });
+// The ground of Flanders as it will be once that front is loaded. line: july or september
+export async function abroad(line) { const F = await import('./flanders/land.js'), { POUNDED, FIELDS: at } = F.lined(line); return words({ SIZE: F.SIZE, FL: { ...F, POUNDED }, FIELDS: Object.fromEntries(Object.entries(at).map(([k, [a, b]]) => [k, placed(F.ORIGIN, a, b)])) }); }
 
 // How much lighter the ground is drawn, for a scene staged on it in low light
 export const LIFT = { value: 1 };
@@ -112,16 +121,16 @@ export function buildSoil() {
   const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
   const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
   return {
-    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT, ...(FL ? water.uniforms() : {}) },
+    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT, ...(FL ? waves() : {}) },
     ready: Promise.all([skins(skin, 'relief'), skins(grain, 'tone')]).catch(e => console.warn('ground close-ups missing: ' + e.message)),
     // digging works out the holes round a place, focus shows them
     digging: holes, focus([d, row]) { pits.image.data.set(d); pits.needsUpdate = true; pitRow.value = row; },
-    // Turns a plain material into ground. own: uniforms of this one material
-    dress(m, shared, own) {
+    // Turns a plain material into ground. own: uniforms of this one material. W: the words, if not those of this front
+    dress(m, shared, own, W = HERE) {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own, LAND);
-        s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${SIZE.toFixed(1)} + .5;`);
-        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * ' + (FL ? '(1.5 - .75 * sea)' : '1.5') + '; }'); };
-      m.customProgramCacheKey = () => 'ground'; return m;
+        s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${W.SIZE.toFixed(1)} + .5;`);
+        s.fragmentShader = s.fragmentShader.replace('void main() {', W.HEAD + '\nvoid main() {').replace('#include <map_fragment>', W.COLOUR).replace('#include <normal_fragment_maps>', W.TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * ' + W.gleam + '; }'); };
+      m.customProgramCacheKey = () => W === HERE ? 'ground' : 'ground abroad'; return m;
     },
   };
 }
