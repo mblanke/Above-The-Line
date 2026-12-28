@@ -1,0 +1,20 @@
+/* Films: the opening and the scenes between the chapters (cinema.js) */
+#cinema{position:fixed;inset:0;z-index:20;cursor:default;color:#efe6cf;text-shadow:0 1px 3px #000c,0 0 22px #000a}
+#cinema[hidden]{display:none}
+[data-mode=cinema] #menu,[data-mode=cinema] #hud{display:none}
+#cinema>*{pointer-events:none}
+#cfade{position:absolute;inset:0;background:#000}
+.cbar{position:absolute;left:0;right:0;top:0;height:max(0px,calc((100vh - 100vw/2.2)/2));min-height:5vh;background:#000}
+.cbar.low{top:auto;bottom:0}
+#ccard,#ctext,#ctitle{zoom:var(--ui,1)}
+#ccard{position:absolute;inset:0;margin:0;display:grid;place-content:center;padding:0 8vw;text-align:center;white-space:pre-line;font-size:clamp(20px,2.4vw,34px);line-height:1.5;letter-spacing:.02em;opacity:0;transition:opacity .7s}
+#ccard.on{opacity:1}
+#ctext{position:absolute;left:0;right:0;bottom:max(calc(5vh + 26px),calc((100vh - 100vw/2.2)/2 + 26px));margin:0 auto;width:min(860px,calc(100% - 40px));text-align:center;font-size:clamp(17px,1.65vw,24px);line-height:1.45;opacity:0;transition:opacity .5s}
+#ctext.on{opacity:1}
+#ctitle{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity 2.2s}
+#ctitle.on{opacity:1}
+#ctitle h2{margin:0;font-size:clamp(44px,8vw,128px);letter-spacing:.06em;line-height:1}
+#ctitle p{margin:14px 0 0;font-size:clamp(17px,1.9vw,27px)}
+#cskip{pointer-events:auto;position:absolute;right:clamp(12px,2vw,34px);bottom:max(8px,1vh);zoom:var(--ui,1);opacity:.6;transition:opacity .2s}
+#cskip:hover,#cskip:focus-visible{opacity:1}
+@media(max-width:760px){#ctext{bottom:calc(5vh + 64px)}}

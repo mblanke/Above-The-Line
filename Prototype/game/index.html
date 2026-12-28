@@ -30,7 +30,7 @@ body:has(#flight:not([hidden])) #keys{top:200px}.keylist span{display:block;marg
 body:not(:has(#flight:not([hidden]))) #keys .forflight,body:not(.crewed) :is(#keys .forcrew,#tseat,#tdown,#twork),body:not(.laden) :is(#tdown,#twork){display:none}
 @media(max-width:760px){#order{top:60px;left:10px;right:auto;text-align:left;font-size:15px;max-width:60vw}#say{top:96px!important}#say{font-size:17px}}
 </style>
-<link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="fight.css"></head><body data-mode="menu" data-side="C">
+<link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="fight.css"><link rel="stylesheet" href="cinema.css"></head><body data-mode="menu" data-side="C">
 <canvas id="view" tabindex="0" aria-label="Flight view"></canvas>
 <div id="hud"><div id="black"></div><div id="marks"></div><div id="order" hidden></div><div id="say" role="status"></div>
 <div id="read"><div><small>Speed</small><span id="spd"></span></div><div><small>Height</small><span id="alt"></span></div><div><small>Load</small><span id="gee"></span></div><div><small>Throttle</small><span id="thr"></span></div><div><small>Rounds</small><span id="amm"></span></div><div><small>Strain</small><i><b id="strain"></b></i></div></div>

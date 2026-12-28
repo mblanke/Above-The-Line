@@ -27,6 +27,8 @@ const WALK = Array.from({ length: 8 }, (_, i) => 'walk' + i), CLIP = { stand: ['
 export const STRIDE = 1.35, REACH = [26, 900];
 const ROOM = 40;
 
+// Also used by the films (cinema.js), where one man is posed anew for every picture
+export { strike, walk };
 function strike(f, o) {
   f.rest(); f.move.set(0, 0, 0); if (o.lean || o.turn) f.lean((o.lean || 0) * DEG, 0, (o.turn || 0) * DEG); f.solve();
   if (o.hip) for (const i of [0, 1]) { const L = f.plan.leg[i], S = f.pos[f.id('upperleg01' + '.R.L'.slice(i * 2, i * 2 + 2))], a = L.a.length(), b = L.b.length(), h = o.hip[i], k = o.knee?.[i] || 0, g = h - k, splay = (i ? 1 : -1) * .035; f.leg(i, V(S.x + splay, S.y - a * Math.cos(h) - b * Math.cos(g), S.z + a * Math.sin(h) + b * Math.sin(g)), { knee: V(splay * 3, .001, 1), toe: 8, heel: !i && o.heel ? o.heel : Math.max(-14, Math.min(85, g < 0 ? -g * DEG * .8 : -g * DEG * .4)) }); }

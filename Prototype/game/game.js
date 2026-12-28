@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js';
+import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline, toBody } from './sim.js';
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
@@ -26,6 +26,7 @@ import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
+import { Cinema } from './cinema.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
@@ -978,7 +979,7 @@ function discharge(a, swung, top) {
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
-  const film = mode === 'film',
+  const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
   run.step(dt);
@@ -1616,6 +1617,13 @@ addEventListener('keydown', e => {
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
   if (m === 'shop') {
     if (e.code === 'Escape') leaveShop(menu);
+    return;
+  }
+  if (m === 'cinema') {
+    if (/^(Escape|Space|Enter)$/.test(e.code)) {
+      e.preventDefault();
+      cinema.skip();
+    }
     return;
   }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
@@ -2269,6 +2277,171 @@ function awardFrame(dt) {
   sky.bright = 1.04;
   sky.drift.x -= dt * 6;
   for (const k of ['atext', 'ashade']) $(k).classList.toggle('on', S.named);
+  sky.render();
+}
+// ---------- films: the opening, and the scenes between the chapters (cinema.js) ----------
+let marked = false;
+const cinema = new Cinema({
+  scene,
+  cam,
+  sky,
+  sun,
+  sunDir,
+  ground,
+  toW,
+  toB: (a, v) => toBody(a.q, v),
+  euler,
+  music,
+  get run() {
+    return run;
+  },
+  get lines() {
+    return lines;
+  },
+  env: () => dress.light,
+  body: a => {
+    body(a);
+    stand(a);
+    return a;
+  },
+  legs: a => a.gear,
+  place,
+  effects,
+  star: a => a && (me = a),
+  hush: on => (mute = on),
+  tick: (dt, quiet) => {
+    const was = mute;
+    mute ||= quiet;
+    tick(dt);
+    mute = was;
+  },
+  wipe: () => {
+    fx.clear();
+    wounds.clear();
+    for (const a of run.b.planes)
+      Object.assign(a, {
+        fire: 0,
+        dead: false,
+        broken: 0,
+        crashed: false,
+        burns: false,
+        trail: null,
+        leakTrail: null,
+        aim: null,
+        flash: 0,
+        cinePhi: null,
+      }).hp.engine = 1;
+  },
+  fresh: () => (sky.fresh = 1),
+  enter: () => {
+    curtain();
+    paused = false;
+    mode = 'cinema';
+    document.body.dataset.mode = 'cinema';
+    for (const c of document.querySelectorAll('.card')) c.hidden = true;
+    $('film').hidden = true;
+    if (sound.ctx) sound.tick(me, true);
+    $('view').focus();
+  },
+  // The land, the weather and the front of one set
+  async open({ at, high = 60, look = at, weather, wind = [1, 3], date = '1917-04-09', war: secs = 0 }) {
+    marked = false;
+    await new Promise(r => setTimeout(r, 40));
+    clear();
+    run = { b: new Battle(), step() {}, me };
+    run.b.planes.length = 0;
+    sky.steady = true;
+    wet.begin(sky.weather(weather), cam);
+    air.wind = wind;
+    air.rough = 0;
+    lines.begin({ def: { date } });
+    traffic.begin({ def: { date }, b: run.b });
+    fields.near(...at);
+    fields.begin();
+    await unhurried(land.laying(...look));
+    await stream.settle(at[0], at[1], ground(...at) + high, 8000);
+    land.refit(stream.stats.made, 1e4);
+    cam.position.set(at[1], ground(...at) + high, -at[0]);
+    if (secs)
+      lines.warm(secs, cam, air.wind, dt => {
+        traffic.late += dt;
+        traffic.update(dt, cam, stream.stats.made);
+      });
+  },
+  load: ({ kits, faces: who, lods = [1], extra }) => loadMen(kits, who, lods, extra).then(present),
+  async ready({ at }, S) {
+    if (sound.ctx) sound.ready(S.planes);
+    await Promise.all([
+      sky.warmLater(),
+      fields.manned(...at).then(() => sky.warmLater()),
+      stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000),
+    ]);
+    sky.warm(wounds.warm);
+  },
+  through: () => {
+    if (!marked) sky.mark();
+    marked = true;
+    return sky.through();
+  },
+  lift: () => (last = performance.now()),
+  draw: cinemaFrame,
+  leave: () => {
+    clear();
+    run.b.planes.length = 0;
+    sky.lens = null;
+    sky.steady = false;
+    flash.intensity = 0;
+    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0006;
+    cam.up.set(0, 1, 0);
+    cam.near = 0.12;
+    cam.updateProjectionMatrix();
+    if (sound.ctx) sound.tick(me, true);
+    last = performance.now();
+  },
+});
+// A film by its name: opening, or a story scene as campaign/part
+async function filmed(name) {
+  return (await import('./opening.js')).OPENING;
+}
+function cinemaFrame(dt) {
+  const n = -cam.position.z,
+    e = cam.position.x,
+    h = cam.position.y;
+  stream.update(n, e, h);
+  land.refit(stream.stats.made, 4);
+  land.near(n, e, stream.stats.made, h - ground(n, e), dt ? 0.7 : 40);
+  const f = run.b.planes.find(p => p.flash > 0 && p.cineOn);
+  flash.intensity = f ? lit(f) : fx.light(flash);
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
+  sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
+  sky.drift.x -= dt * 6;
+  wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, 0);
+  if (sound.ctx && (earT -= dt) < 0) {
+    earT = 0.08;
+    // the ear is at the camera, and the nearest engine is the one it follows
+    const all = [...run.b.planes.filter(p => p.cineOn && p.rpm > 60 && !p.crashed), ...fields.engines()]
+      .map(p => {
+        const v = P3(p.pos).sub(cam.position),
+          d = v.length() || 1;
+        v.divideScalar(d);
+        return { ac: p, d, side: v.dot(camRight), pull: -P3(p.v).dot(v) };
+      })
+      .filter(o => o.d < 1500)
+      .sort((a, b) => a.d - b.d);
+    const near = all.shift();
+    if (near) me = near.ac;
+    sound.tick(me, !near, all.slice(0, 4), false, {
+      own: near && { d: near.d, side: near.side, pull: near.pull },
+      lines: Math.abs(e - front(n)),
+      heavy: lines.loud,
+      low: h - ground(n, e),
+      bullets: run.b.guns.list,
+      right: [-camRight.z, camRight.x, -camRight.y],
+    });
+  }
   sky.render();
 }
 function ending() {
@@ -3036,6 +3209,7 @@ function frame(now) {
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
+  if (mode === 'cinema' && document.body.dataset.mode === 'cinema') return paused || cinema.frame(dt);
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;
@@ -3567,6 +3741,8 @@ window.atl = {
     return shown;
   },
   awardFrame,
+  cinema,
+  film: filmed,
   set hold(v) {
     paused = v;
   },
