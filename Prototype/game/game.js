@@ -66,6 +66,7 @@ import { NOBODY, ask, clean, full, listed, named, rename, surname, twin } from '
 import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
 import { Smooth } from './smooth.js';
+import * as end from './leave.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -325,6 +326,7 @@ class Quick {
       b = (this.b = new Battle());
     air.wind = [0, 0];
     b.flak = () => {};
+    end.forget(b);
     const S = british ? 'A' : 'C',
       X = british ? 'C' : 'A';
     this.me = b.add({ type: mine, side: S, player: true, pilot: 'You', at: [-1500, -900, 1300], heading: 0.55, kmh: 160 });
@@ -368,14 +370,21 @@ class Quick {
     };
   }
   get foesLeft() {
-    return this.b.planes.filter(p => p.side !== this.me.side && !p.out);
+    return this.b.planes.filter(p => p.side !== this.me.side && !p.out && !p.left);
   }
   step(dt) {
     this.b.step(dt);
+    if ((this.look = (this.look || 0) - dt) < 0) {
+      this.look = 0.5;
+      end.letGo(this);
+    }
     if (this.me.crashed || !this.foesLeft.length) {
       this.wait = (this.wait || 0) + dt;
       if (this.wait > (this.me.crashed ? 3 : 5)) this.done = true;
     }
+  }
+  report() {
+    return end.report(this);
   }
 }
 // Free flight starts parked on your own airfield, facing along it, and goes on for as long as you like: land and take off again
@@ -806,6 +815,7 @@ function say(t, s = 3) {
 // The way back when nothing can happen any more, left out (Mission.clear in campaign.js)
 function straightHome() {
   if (mode === 'mission' && run.clear) run.finish();
+  else if (mode === 'quick') end.leave(run);
 }
 $('order').onclick = straightHome;
 
@@ -1674,15 +1684,13 @@ function hud(dt) {
       }
     });
   }
-  $('order').hidden = !run.order;
-  if (run.order)
-    set(
-      $('order'),
-      run.clear
-        ? `Nobody is near. ${touch ? 'Tap here' : 'Press Enter'} to be home at once, or fly ${me.side === 'A' ? 'west' : 'east'}`
-        : run.order,
-    );
-  $('order').classList.toggle('press', !!run.clear);
+  const enough = mode === 'quick' && !run.ended ? end.why(run) : '',
+    press = touch ? 'Tap here' : 'Press Enter';
+  $('order').hidden = !run.order && !enough;
+  if (enough) set($('order'), `${enough}. ${press} to go home`);
+  else if (run.order)
+    set($('order'), run.clear ? `Nobody is near. ${press} to be home at once, or fly ${me.side === 'A' ? 'west' : 'east'}` : run.order);
+  $('order').classList.toggle('press', !!(run.clear || enough));
   const once = (k, c, t, s) => {
     if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
     if (c && !seen[k]) {
@@ -2220,7 +2228,7 @@ function finish() {
   const glass = second.mosaic();
   $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
-  $('change').hidden = !built;
+  $('change').hidden = !run.plan;
   if (built?.head) {
     set($('endt'), built.head);
     set($('endc'), built.text);

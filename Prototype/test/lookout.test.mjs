@@ -25,3 +25,8 @@ test('the way home can be left out only when the work is done and nobody is near
   const { Mission, SIXTY } = await import('../game/campaign.js'), m = new Mission(SIXTY.missions[1], () => .5); assert.equal(m.clear, false); m.home = true; for (const f of m.foesLeft) f.pos = [f.pos[0], f.pos[1] + 9000, f.pos[2]]; assert.equal(m.clear, true);
   m.me.fire = 1; assert.equal(m.clear, false); m.me.fire = 0; m.foesLeft[0].pos = [m.me.pos[0] + 900, m.me.pos[1], m.me.pos[2]]; assert.equal(m.clear, false); m.foesLeft[0].pos[1] += 9000; m.finish(); assert.equal(m.done.fate, 'home'); assert.equal(m.clear, false);
 });
+test('a landing somebody forgot to flare is eased onto the grass, and his own pull comes first', () => {
+  const come = (type, help) => fall(type, 26, 0, -.09, 118, () => [0, 0], { set: a => { a.throttle = 0; }, help, secs: 25 }).a;
+  for (const t of ['albatros_d3', 'nieuport', 'fokker_e3']) { const bare = come(t, false), eased = come(t, true); assert.ok(bare.battered, `${t} breaks up without help`); assert.ok(eased.landed && !eased.battered, `${t} is down in one piece`); }
+  const l = new Lookout(), a = { v: [30, 0, 4], phi: 0, alpha: .05 }; l.up = 5; assert.equal(l.flare(a, 0, 1)[1], 1); assert.ok(l.flare(a, 0, 0)[1] > .3); assert.equal(l.flare({ ...a, alpha: .3 }, 0, 0)[1], 0);
+});
