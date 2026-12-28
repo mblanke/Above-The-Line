@@ -24,6 +24,7 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 | The floods between Dixmude and Nieuport | The water lay between the river and the railway from Nieuport to Dixmude; the Belgians held the bank | reconstructed | Breton, *The Belgian Front*, Gutenberg 49328 |
 | Shape of the floods, islands, dykes, the marsh south of Dixmude | By eye | generated | UNSOURCED |
 | Ypres, Dixmude and Nieuport in ruins | How badly each is hit is set by eye | generated | UNSOURCED |
+| Heaps of brick, stumps of wall and brick dust between those ruins, in 22 places hit at least half | Invented, by dice that depend on the place (`flanders/rubble.js`). Streets are kept open | generated | UNSOURCED |
 | Cloth Hall and Saint Martin's as ruins | The Hall was about 125 m long, with a belfry of 70 m, and was a ruin by November 1916. Places and directions are those of the rebuilt ones. How much stood is by eye | reconstructed, *lead* | Wikipedia, Ypres Cloth Hall |
 | Shell holes: 1.4 times as many as at Arras in July, 2.6 times in September | Guesses | generated | UNSOURCED |
 | Rear lines (Wilhelm, Flandern I and II), woods | Roughly placed by hand | generated | UNSOURCED |
