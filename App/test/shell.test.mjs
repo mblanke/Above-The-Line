@@ -14,6 +14,12 @@ test('files come only from the game and the ground folder', () => {
   const g = path.resolve('/g'), t = path.resolve('/t'), at = u => locate('atl://game/' + u, g, t); assert.equal(at(''), path.join(g, 'index.html')); assert.equal(at('sim.js?v=1'), path.join(g, 'sim.js')); assert.equal(at('ground/3/1/-2.bin'), path.join(t, '3/1/-2.bin'));
   for (const u of ['..%2f..%2fetc/passwd', 'ground/..%2f..%2fsecret', 'ground/%2e%2e%5c%2e%2e%2fsecret', '%00']) { const f = at(u); assert.ok(f === null || f.startsWith(g + path.sep) || f.startsWith(t + path.sep), `${u} gave ${f}`); } assert.equal(locate('atl://game/ground/index.json', g, null), null);
 });
+test('the ground of Flanders lies beside that of Arras', () => {
+  const g = path.resolve('/g'), t = path.resolve('/t/ground'), at = u => locate('atl://game/' + u, g, t);
+  assert.equal(at('ground-flanders/3/1/-2.bin'), path.resolve('/t/ground-flanders/3/1/-2.bin'));
+  for (const u of ['ground-flanders/..%2f..%2fsecret', 'ground-flanders/%2e%2e%2fground%2findex.json']) assert.equal(at(u), null);
+  assert.equal(locate('atl://game/ground-flanders/index.json', g, null), null);
+});
 test('the ground folder is found itself or one level down, and a wrong one is refused', () => {
   const d = tmp(), g = path.join(d, 'ground'); assert.equal(groundIn(d), null); fs.mkdirSync(g); fs.writeFileSync(path.join(g, 'index.json'), '{"cells":128,"levels":{}}'); assert.equal(groundIn(d), null); fs.writeFileSync(path.join(g, 'index.json'), '{"cells":256,"levels":{"3":[0,1,0,1]}}');
   assert.equal(groundIn(d), g); assert.equal(groundIn(g), g); assert.equal(findGround(path.join(d, 'gone'), [d]), g); assert.equal(findGround(null, []), null); fs.rmSync(d, { recursive: true });

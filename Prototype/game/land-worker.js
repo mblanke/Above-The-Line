@@ -1,14 +1,15 @@
 // The painter: draws the sharp pictures of the ground away from the game, so that new land can be laid out in flight without a stop.
 // It answers with bare rows, lowest first, the way the graphics card takes them, and with a smaller picture of where something covers the fields
-import { NEAR, pair } from './painting.js';
-import { holes } from './crops.js';
-import { setHouses } from './towns.js';
-import { whole } from './pieces.js';
+import { FLANDERS } from './region.js';
 
-const houses = fetch(new URL('./houses.json', import.meta.url))
-  .then(r => (r.ok ? r.json() : null))
-  .catch(() => null)
-  .then(setHouses);
+// The game's modules may wait for a file of their own (Flanders), so questions are taken in before they are ready
+const load = async () => {
+  const [painting, crops, towns, pieces] = await Promise.all([import('./painting.js'), import('./crops.js'), import('./towns.js'), import('./pieces.js')]);
+  const r = await fetch(new URL(FLANDERS ? './flanders/houses.json' : './houses.json', import.meta.url)).catch(() => null);
+  towns.setHouses(r?.ok ? await r.json().catch(() => null) : null);
+  return { ...painting, ...crops, ...pieces };
+};
+const ready = load();
 let easel = null;
 
 // thin: colours multiplied by their cover, as the card wants a picture that is partly clear
@@ -28,7 +29,7 @@ function rows(g, px, thin) {
 
 onmessage = async ({ data: { id, n, e, px, small } }) => {
   try {
-    await houses;
+    const { pair, holes, whole } = await ready;
     const board = s => new OffscreenCanvas(s, s).getContext('2d', { willReadFrequently: true });
     easel ||= [board(px), board(px), board(small)];
     const [top, sharp, mask] = easel;

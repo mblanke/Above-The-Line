@@ -45,6 +45,21 @@ const BUILD = {
     [[-10.6, [[13, .42], [13, .25], [18, .28]], [44, 40, 42, 38]], [10.6, [[13, .42], [13, .25], [16.5, .28]], [39, 42.5, 38.5, 41]]].forEach(([z, floors, top], k) => { let i = 0; s.tower(0, z, 9.5, floors, { thick: 1.7, pier: .27, top: () => top[(i++) % 4] - (hash(i, k) < .3 ? 3 : 0) }); for (const [x, y] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) s.box(x * 4.9 - 1.1, x * 4.9 + 1.1, -3, 26 + hash(x + y, k) * 13, z + y * 4.9 - 1.1, z + y * 4.9 + 1.1); });
     s.wall(0, -5.8, 0, 5.8, { bay: 4.7, sill: 1, head: 9, thick: 2, top: f => 15 - 3 * Math.sin(f * 3.1) }); s.rubble(-9, 0, 8, 12, 1.6, 26);
   },
+  // The Cloth Hall of Ypres: two long arcaded wings with a square belfry in the middle, burnt in November 1914 and shelled ever since
+  clothhall(s) {
+    const jag = (lo, hi, k) => (f, i) => { const v = hash(i + k, 6.3); return v < .3 ? lo * .3 : lo + (hi - lo) * hash(i * 3 + k, 4.4); };
+    for (const [x0, x1, lo, k] of [[-64, -8, 7, 1], [8, 64, 4, 40]]) { s.wall(x0, 12, x1, 12, { bay: 4.7, sill: 1, head: 5.5, thick: 1.6, pier: .3, top: jag(lo, 15, k) }); s.wall(x0, -10, x1, -10, { bay: 4.7, sill: 1, head: 5.5, thick: 1.6, pier: .3, top: jag(lo * .6, 11, k + 20) }); }
+    for (const x of [-64, 64]) s.wall(x, -10, x, 12, { bay: 5.5, sill: 2, head: 8, thick: 1.6, top: jag(6, 17, x + 90) }); for (const x of [-64, -30, 30, 64]) s.box(x - 1.6, x + 1.6, -3, [18, 21, 16, 19].map(v => v + s.r() * 4 - Math.abs(x) * .06), 10.4, 13.6);
+    let i = 0; s.tower(0, 2, 14, [[13, .4], [12, .3], [14, .3]], { thick: 2.6, pier: .3, top: () => [38, 25, 33, 28][(i++) % 4] }); for (const [x, y, h] of [[-1, -1, 36], [-1, 1, 41], [1, -1, 27], [1, 1, 33]]) s.box(x * 7 - 1.6, x * 7 + 1.6, -3, [h, h - 3, h + 1, h - 2], 2 + y * 7 - 1.6, 2 + y * 7 + 1.6);
+    s.rubble(-36, 0, 26, 9, 2.6, 60); s.rubble(36, 0, 26, 9, 3.2, 70); s.rubble(0, 14, 12, 7, 4, 30); s.rubble(0, 0, 66, 24, 1.3, 70);
+  },
+  // Saint Martin's beside it: the stump of the west tower, the bare walls of nave and transept
+  saintmartin(s) {
+    const jag = (lo, hi, k) => (f, i) => { const v = hash(i + k, 8.9); return v < .3 ? lo * .35 : lo + (hi - lo) * hash(i * 3 + k, 1.7); }; let i = 0;
+    s.tower(-40, 0, 13, [[12, .35], [11, .3], [12, .3]], { thick: 2.4, pier: .32, top: () => [34, 27, 20, 31][(i++) % 4] }); for (const z of [-6.5, 6.5]) s.wall(-33, z, 40, z, { bay: 7, sill: 7, head: 11, thick: 1.6, top: jag(9, 21, z + 20) }); for (const z of [-14, 14]) s.wall(-33, z, 5, z, { bay: 7, sill: 3, head: 8, top: jag(4, 10, z + 60) });
+    for (const x of [5, 18]) for (const e of [-1, 1]) s.wall(x, e * 7, x, e * 25, { bay: 6, sill: 5, head: 13, thick: 1.8, top: jag(9, 20, x + e * 5 + 100) }); for (const z of [-25, 25]) s.wall(5, z, 18, z, { bay: 6.5, sill: 5, head: 14, thick: 2, top: jag(15, 25, z + 130) });
+    s.rubble(-12, 0, 24, 8, 3, 50); s.rubble(12, 0, 9, 18, 3.4, 40); s.rubble(30, 0, 12, 8, 2.8, 26); s.rubble(0, 0, 46, 28, 1.2, 50);
+  },
   belfry(s, slate) {
     const y = s.tower(0, 0, 10, [[11, .4], [10, .3], [9, .3]], { thick: 1.8, pier: .32, top: () => 30 }); s.box(-6, 6, y - .6, y + 1.6, -6, 6);
     for (const x of [-1, 1]) for (const z of [-1, 1]) { s.box(x * 5.2 - 1.3, x * 5.2 + 1.3, y - 4, y + 4.5, z * 5.2 - 1.3, z * 5.2 + 1.3); slate.cone(x * 5.2, z * 5.2, y + 4.5, y + 10.5, 2.1, 8, 0); } slate.cone(0, 0, y + 1.6, y + 10, 6.4); s.box(-1.5, 1.5, y + 6, y + 10.6, -1.5, 1.5); slate.cone(0, 0, y + 10.6, y + 16, 2.4, 8, 0);

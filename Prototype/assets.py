@@ -28,11 +28,20 @@ USED = {
     "fokker_e3": "fokker_e3",
     "lvg": "lvg_c2",
     "morane": "morane_p",
+    "fokker_e1": "fokker_e1",
+    "fokker_e4": "fokker_e4",
+    "fb5": "vickers_fb5",
+    "morane_l": "morane_l",
+    "bristol_scout": "bristol_scout",
+    "halberstadt": "halberstadt_d2",
+    "roland": "roland_c2",
+    "albatros_c1": "albatros_c1",
     "gotha": "gotha_g5",
     "staaken": "staaken_r6",
     "sl11": "schutte_lanz_e_class",
     "l31": "zeppelin_r_class",
     "be2c_night": "raf_be2c",
+    "be2c_bomb": "raf_be2c",
     "balloon": "drachen_balloon",
     "caquot": "caquot_balloon",
 }
@@ -40,6 +49,8 @@ models = HERE.parent / "Models"
 specs = {k: json.loads((models / "specs" / f"{v}.json").read_text(encoding="utf-8")) for k, v in USED.items()}
 # 19 Squadron's SPADs were French-built and wore British roundels
 specs["spad"]["livery"]["marking"] = "roundel_gb"
+# 3 Squadron flew French-built Morane Parasols with British roundels
+specs["morane_l"]["livery"]["marking"] = "roundel_gb"
 # The French Nieuport 17: same airframe, French cockades, and one synchronised Vickers in place of the Lewis on its rail
 french = specs["nieuport_fr"] = copy.deepcopy(specs["nieuport"])
 french["livery"]["marking"] = "roundel_fr"
@@ -47,6 +58,7 @@ french["livery"].pop("fuselage_mark", None)
 french["armament"] = "1 x synchronised Vickers .303"
 french["guns"] = [{"x": 1.5, "y": 0, "z": 0.5}]
 # The night fighter was flown alone, with the front seat faired over and one Lewis on a fixed upward mounting. Where exactly it sat is an estimate
+specs["be2c_bomb"] |= {"crew": 1, "cockpits": specs["be2c_bomb"]["cockpits"][1:], "guns": []}  # the observer stayed at home, so that she could lift the bombs
 specs["be2c_night"] |= {"crew": 1, "cockpits": specs["be2c_night"]["cockpits"][1:], "guns": [{"x": 2.62, "z": 1.02, "kind": "lewis", "elev": 50}]}
 # The British flew Caquots too
 specs["caquot"]["livery"]["marking"] = "roundel_gb"

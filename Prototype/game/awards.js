@@ -8,10 +8,10 @@ import { GALONS, LOW, brevet, decorate, rankOf } from './french.js';
 
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 // Where each award is worn: [x, y] on the chest, metres
-const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+export const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
 const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
-const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
+export const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
 export const ready = (theirs, french = false) => { const c = cast(theirs, french); return Promise.all([load([c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
 // Metal and enamel mirror the sky of the field; cloth only a little
@@ -47,7 +47,7 @@ export function bearing(f, i, pilot, n, t = 0) {
 
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
-  constructor(w, { at, award, theirs, french = false, mine, lead, before = [] }) {
+  constructor(w, { at, award, theirs, french = false, mine, lead, coats, before = [] }) {
     Object.assign(this, { w, award, theirs, t: 0 }); const g = this.group = new THREE.Group(), h = this.h = w.ground(...at); this.at = at; this.F = V(Math.sin(FACING), 0, Math.cos(FACING)); this.L = V(Math.cos(FACING), 0, -Math.sin(FACING)); this.O = V(at[1], h, -at[0]);
     const stand = (f, a, b, turn = 0) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b); p.y = w.ground(-p.z, p.x); f.group.position.copy(p); f.group.rotation.y = FACING + turn; g.add(f.group); return f; };
     light.env = w.env; const C = cast(theirs, french), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: ['galon_' + r] } : {};
@@ -59,7 +59,7 @@ export class Ceremony {
     if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .02 : 0), y, { lift: .002, long: id === 'iron1' ? .02 : id === 'house' ? .055 : .046 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     if (this.thing) { this.place = this.thing.position.clone(); this.hang = this.spot && id === 'merit' ? this.spot.position.clone() : this.place.clone(); }
     // the man who gives it
-    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon('captain') }); badge(co); if (theirs) { atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) { stars(co, 1, 3); stars(co, -1, 3); }
+    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon('captain') }); badge(co); if (theirs) { if (!coats) atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) { stars(co, 1, 3); stars(co, -1, 3); }
     if (this.thing) { const m = new THREE.MeshStandardMaterial({ color: 0x2a1512, roughness: .5 }), v = new THREE.MeshStandardMaterial({ color: 0x3a2f5a, roughness: 1 }), q = this.box = new THREE.Group(), part = (a, b, c, m, y, z, turn = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(0, y, z); o.rotation.x = turn; o.castShadow = o.receiveShadow = true; q.add(o); }; part(.064, .016, .088, m, 0, 0); part(.056, .002, .08, v, .0085, 0); part(.064, .009, .088, m, .046, .058, -1.25); part(.056, .002, .08, v, .0445, .0525, -1.25); q.rotation.y = -.5; co.group.add(q); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
@@ -67,7 +67,7 @@ export class Ceremony {
     shine(g, w.env);
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
-    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
+    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, coats ? coats[0] : theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, coats ? coats[1] : 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
     w.scene.add(g); LIFT.value = 2.3; this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
     this.length = 23; this.role = /^(role|command|galon)/.test(id);
   }

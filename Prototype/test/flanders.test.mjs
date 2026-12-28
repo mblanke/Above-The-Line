@@ -1,0 +1,101 @@
+// Flanders, the second front. The ground is chosen when the modules load, so this file asks for it first
+process.env.ATL_FRONT = process.env.ATL_FRONT || 'flanders';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const c = await import('../game/country.js'),
+  { ORDER, FLIGHTS, fly } = await import('../game/flanders/flights.js'),
+  { Pilot, rng } = await import('../game/sim.js'),
+  { ground } = await import('../game/battle.js'),
+  { LINE } = await import('../game/region.js');
+const town = n => c.TOWNS.find(t => t.name === n).at;
+// N flights each; every flight must end. IDS picks some of them. Which line stands depends on ATL_FRONT: run it with flanders/voss17 too
+const N = +(process.env.N || 4),
+  ids = process.env.IDS?.split(',') || ORDER;
+
+test('the sea lies level, the land stands above it, and the front runs down to the beach', () => {
+  for (let e = -29000; e < 29000; e += 900) {
+    const n = c.FL.shore(e);
+    if (n + 900 < c.SIZE / 2) assert.ok(Math.abs(c.ground(n + 900, e)) < 0.01 || c.seaward(n + 900, e) > 0);
+    assert.ok(c.seaward(n + 50, e) > 0 && c.seaward(n - 50, e) < 0);
+  }
+  const mouth = town('Nieuport-Bains');
+  assert.ok(Math.abs(mouth[1] - c.front(mouth[0])) < 2500, 'the line ends near Nieuport-Bains');
+});
+test('towns are on the side of the line that held them', () => {
+  for (const n of ['Ypres', 'Poperinghe', 'Nieuport', 'Furnes', 'Dunkirk'].filter(n => c.TOWNS.some(t => t.name === n))) assert.ok(town(n)[1] < c.front(town(n)[0]), n);
+  for (const n of ['Ostend', 'Roulers', 'Menin', 'Passchendaele', 'Bisseghem', 'Dixmude'].filter(n => c.TOWNS.some(t => t.name === n))) assert.ok(town(n)[1] > c.front(town(n)[0]), n);
+});
+test('no town, field or wood lies in the water', () => {
+  for (const t of c.TOWNS) assert.ok(!c.drowned(...t.at), t.name);
+  for (const p of Object.values(c.FIELDS)) assert.ok(c.dryland(...p, 600));
+  for (const w of c.WOODS) assert.ok(!c.drowned(...w.at));
+});
+test('every flight has its words and its source', () => {
+  for (const id of ORDER) {
+    const f = FLIGHTS[id];
+    assert.ok(f.title && f.date && f.where && f.mine && f.brief && f.fact, id);
+    assert.match(f.src[1], /^https:/);
+  }
+});
+test(`every flight ends, and can go either way (${LINE})`, () => {
+  const how = {};
+  for (const id of ids) {
+    how[id] = [];
+    for (let k = 0; k < N; k++) {
+      const r = rng(k * 31 + 7),
+        m = fly(id, r),
+        p = new Pilot(m.me, 0.82, r);
+      let foe = null,
+        i = 0;
+      for (; i < 1500 * 120 && !m.done; i++) {
+        const floor = ground(m.me.pos[0], m.me.pos[1]);
+        if (m.rack && !m.left) {
+          const to = m.course;
+          p.go([to[0], to[1], -Math.max(to[2], floor + 100)], 1 / 120, floor);
+          if (m.ready) m.work();
+        } else {
+          if (!foe || foe.out || i % 240 === 0) foe = m.foesLeft.sort((a, b) => Math.hypot(...a.pos.map((q, j) => q - m.me.pos[j])) - Math.hypot(...b.pos.map((q, j) => q - m.me.pos[j])))[0];
+          const far = foe ? Math.hypot(...foe.pos.map((q, j) => q - m.me.pos[j])) : 1e9;
+          // once the work is done he goes home, and turns only on somebody who has caught him
+          if (foe && !foe.out && !((m.left || m.him?.out) && far > 500)) {
+            p.think(foe, 1 / 120, floor);
+            if (foe.raider && far > 130) m.me.trigger = false; // goes in close, as the briefing says
+          }
+          else p.go([m.me.pos[0], m.me.pos[1] - 3000, -Math.max(900, floor + 400)], 1 / 120, floor);
+        }
+        m.step(1 / 120);
+      }
+      assert.ok(m.done, `${id} did not end`);
+      assert.ok(m.result.head);
+      how[id].push(`${m.result.how}: ${m.result.head} ${Math.round(m.b.t)}s`);
+    }
+  }
+  console.log(JSON.stringify(how, null, 1));
+});
+test('an aircraft that comes down in the sea says so, wheels or no wheels', async () => {
+  const { Battle } = await import('../game/battle.js');
+  const e = -9000,
+    n = c.FL.shore(e) + 1500;
+  for (const gear of [null, { rest: 0.2, sit: 1.4, tail: 1.1 }]) {
+    const b = new Battle(rng(3)),
+      a = b.add({ type: 'camel', side: 'A', player: true, pilot: 'You', at: [n, e, 60], heading: 1, kmh: 130 });
+    b.flak = () => {};
+    if (gear) a.gear = gear;
+    a.throttle = 0;
+    a.stick.pitch = -0.2;
+    for (let i = 0; i < 120 * 60 && !a.crashed; i++) b.step(1 / 120);
+    assert.ok(a.crashed);
+    assert.match(a.cause, /water/);
+  }
+});
+test('trains run behind both sides, on dry land', async () => {
+  const { trains, STRIDE } = await import('../game/traffic.js');
+  assert.deepEqual([...new Set(trains.map(t => t.side))].sort(), ['A', 'C']);
+  for (const { line, a, b, side } of trains)
+    for (let s = a; s < b; s += 400) {
+      const i = Math.round(s / STRIDE),
+        [n, e] = [line.n[i], line.e[i]];
+      assert.ok(!c.drowned(n, e));
+      assert.equal(e < c.front(n), side === 'A');
+    }
+});

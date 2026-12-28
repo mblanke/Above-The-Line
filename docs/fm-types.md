@@ -41,3 +41,20 @@ Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea
 - Against the 1919 figures the D.VII is close from 3,000 m up (4,000 m in 1,332 s against 1,368; 5,000 m in 2,379 s against 2,285) and climbs too fast below that (1,000 m in 200 s against 255, though Herris gives 180).
 - S.E.5a guns: Vickers with 400 rounds, Lewis with one drum on the gun and three in the cockpit (King, *Armament of British Aircraft*, via https://flyingmachines.ru/Site2/Crafts/Craft25441.htm). Both fire on one trigger. Estimated: both guns' rate of fire, the 5 seconds to change a drum, and that the Lewis is set to cross the sight line at 120 m. Lewis jams are not modelled.
 - D.VII strength: the prototype's wing failed at about 10.5 times its load in February 1918 (Weyl, via https://flyingmachines.ru/Site2/Crafts/Craft25495.htm). The game's limit of 8 is an estimate below that, for a service machine.
+
+## Early war types, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Fokker E.I, 80 hp | 563 kg | 130 km/h; 1,000 m in 7 min | 130 km/h; 418 s | Keimel, Green, Grosz, via https://flyingmachines.ru/Site2/Crafts/Craft25488.htm |
+| Fokker E.IV, 160 hp | 724 kg | 170 km/h; 4.17 m/s at the start | 170 km/h; 1,000 m in 237 s | https://en.wikipedia.org/wiki/Fokker_E.IV |
+| Halberstadt D.II, 120 hp | 730 kg | 145 to 150 km/h; 1,000 m in 3.5 to 4 min | 151 km/h; 246 s | https://flyingmachines.ru/Site2/Crafts/Craft25497.htm |
+| Bristol Scout, 80 hp | 542 kg | 151 km/h; 3,048 m in 18.5 min | 151 km/h; 1,152 s | https://en.wikipedia.org/wiki/Bristol_Scout |
+| Vickers F.B.5, 100 hp | 930 kg | 113 km/h at 1,500 m; 1,500 m in 16 min | 113 km/h; 948 s | https://en.wikipedia.org/wiki/Vickers_F.B.5 |
+| Morane-Saulnier L, 80 hp | 655 kg | 125 km/h; 1,000 m in 8 min | 125 km/h; 488 s | https://flyingmachines.ru/Site2/Crafts/Craft25562.htm |
+| Albatros C.I, 150 hp | 1,190 kg | 132 km/h; 1,000 m in 9.75 min | 132 km/h; 580 s | https://flyingmachines.ru/Site2/Crafts/Craft25577.htm |
+| Roland C.II, 160 hp | 1,284 kg | 165 km/h; 1,000 m in 6 to 7 min | 165 km/h; 397 s | https://flyingmachines.ru/Site2/Crafts/Craft25587.htm |
+
+- The three from Wikipedia still need a better source. The E.IV's 1,000 m in 240 s is worked out from its climb of 4.17 m/s.
+- Handling, breaking loads and ammunition are estimates. The E.IV is heavier in the nose and turns more slowly than the E.III; by how much is an estimate.
+- Checked by `node --test test/early-war.test.mjs`.

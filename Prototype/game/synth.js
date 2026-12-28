@@ -18,7 +18,7 @@ export const ENGINES = {
   raf12:   { n: 12, pipe: 1.9, open: .65, clatter: .9, blades: 4, body: 130, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
   falcon:  { n: 12, pipe: 1.0, open: .5, clatter: .4, blades: 2, body: 140, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
 };
-const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', re8: 'raf12', bristol: 'falcon' };
+const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon' };
 // An aircraft added later still gets an engine of the right sort
 export const engineOf = (type, spins) => POWERED[type] || (spins ? 'clerget' : 'mercedes');
 export const BANDS = [380, 600, 900, 1250, 1650];                              // each loop is made at one of these speeds, so the pipes keep their own note while the engine changes speed
@@ -70,7 +70,7 @@ export const GUNS = {
   lewis:      { thud: 150, crack: 2100, tail: .055, works: [34, 70], ring: 1250, metal: .7 },
   parabellum: { thud: 122, crack: 2700, tail: .038, works: [22, 44], ring: 1950, metal: .35 },
 };
-const FIXED = { nieuport: 'lewis', nieuport11: 'lewis', dh2: 'lewis' };
+const FIXED = { nieuport: 'lewis', nieuport11: 'lewis', dh2: 'lewis', bristol_scout: 'lewis' };
 export const gunOf = (ac, swung) => swung ? (ac.side === 'C' ? 'parabellum' : 'lewis') : FIXED[ac.type] || (ac.type === 'se5a' && ac.rounds % 2 ? 'lewis' : ac.side === 'C' || /^(albatros|dr1|dfw|fokker|pfalz)/.test(ac.type) ? 'spandau' : 'vickers');
 const put = (d, rate, at, secs, f) => { const s = Math.round(at * rate), L = Math.min(d.length - s, Math.round(secs * rate)); for (let k = 0; k < L; k++) d[s + k] += f(k / rate, k); return d; };
 const peak = (d, p = .95) => { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= p / (m || 1); const F = Math.min(400, d.length); for (let i = 0; i < F; i++) d[d.length - 1 - i] *= i / F; return d; };

@@ -1,16 +1,17 @@
 // Which crop stands in which field, and where the shell holes are: pure numbers and flat colours, so that the painter in land-worker.js can use them too
-import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS } from './country.js';
+import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS, FL } from './country.js';
+import { CROPS as SUMMER } from './flanders/shore.js';
 export const F = 470; export const G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
 // April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
 export const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');
-export const CROPS = [
+export const CROPS = (FL ? SUMMER : [
   { layer: 0, cover: .86, odds: .2, leaf: ['#667040', '#5d6c3b', '#717545'] },             // pasture and clover
   { layer: 1, cover: .66, odds: .27, leaf: ['#5f7a3a', '#6a8040', '#54703a'] },            // winter wheat, a hand high
   { layer: 2, cover: 0, odds: .23, leaf: ['#8b8060'] },                                    // fresh plough
   { layer: 3, cover: .3, odds: .16, leaf: ['#a0935f', '#aa9b6c'] },                        // last year's stubble
   { layer: 0, cover: .86, odds: .14, leaf: ['#7a7553', '#857d5e', '#706e4e'] },            // left to weeds
-].map(c => ({ ...c, leaf: c.leaf.map(rgb) }));
+]).map(c => ({ ...c, leaf: c.leaf.map(rgb) }));
 // The flying fields are turf, kept short: no rows, no strips. Half their size north and east, and how round the corners are
 export const TURF = { leaf: rgb('#63703e'), earth: rgb('#6f6046'), half: [310, 430], round: 60 }, vec = c => `vec3(${c.map(v => ((v / 255) ** 2.2).toFixed(4)).join(', ')})`;
 const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 40) - .5) * .62) * F], mixp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];

@@ -1,5 +1,6 @@
 // Paints the ground as it looks from the air: fields, roads, water, streets and trenches. No three.js here, because the painter also works in the background (land-worker.js)
-import { hash, noise, front, torn, TOWNS, FIELDS, RIVERS, ROADS, RAILS, WOODS, WORKS, sap, works, rear } from './country.js';
+import { hash, noise, front, torn, TOWNS, FIELDS, RIVERS, ROADS, RAILS, WOODS, WORKS, sap, works, rear, FL } from './country.js';
+import { paintWater } from './flanders/shore.js';
 import { plan, reach } from './towns.js';
 import { paintFields, turf } from './crops.js';
 
@@ -181,6 +182,7 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
+  if (FL) yield* paintWater(g, X, Y, k, n0, e0, size);
   turf(g, X, Y);
   if (fine)
     for (const p of RAILS) {

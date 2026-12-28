@@ -155,7 +155,7 @@ export { BOOKS };
 export class School {
   // side: 'sixty' or 'jasta', which decides what you fly and where. control: keys, mouse, stick or touch
   constructor(id, side = 'sixty', control = 'keys', rand = Math.random) {
-    const L = this.lesson = LESSONS.find(l => l.id === id), british = side !== 'jasta', S = british ? 'A' : 'C'; this.side = side; this.control = control; this.def = { hour: 'morning', cloud: .3 };
+    const L = this.lesson = LESSONS.find(l => l.id === id), british = !/^(jasta|fa62)$/.test(side), S = british ? 'A' : 'C'; side = british ? 'sixty' : 'jasta'; this.side = side; this.control = control; this.def = { hour: 'morning', cloud: .3 };
     const b = this.b = new Battle(rand); b.flak = () => {}; air.wind = [0, 0]; this.type = british ? 'nieuport' : 'albatros_d3'; const f = british ? FIELDS.filescamp : FIELDS.brayelle; this.base = f; this.way = british ? Math.PI / 2 : -Math.PI / 2; this.out = Math.sin(this.way);
     if (L.field) this.home = f;
     this.me = b.add({ type: this.type, side: S, player: true, pilot: 'You', at: [f[0], f[1], ground(...f) + 900], heading: this.way, kmh: 150 }); this.aloft();
