@@ -76,6 +76,11 @@ Object.assign(FITS, {       // 1917 and 1918, after the British and French sets 
   dh9: { tag: 'generated', src: ['coombs'], board: { w: .58, top: .11, h: .3, arch: .02, wood: '#4c3828' }, stick: 'column', mix: true, pump: true, shutter: true, switches: [[.15, -.09], [.19, -.09]], level: [0, .076], dials: [D(revs, -.115, .02, .049), D(compass, 0, -.004, .048), D({ ...kft, max: 20, step: 4 }, .115, .02, .049), D(mph, .228, .015, .045), D(degC, -.225, .045, .033), D(lb, -.225, -.035, .031)] },
   breguet: { tag: 'generated', src: ['spad'], board: { w: .58, top: .11, h: .3, arch: .02, metal: '#4a4f4c' }, stick: 'column', mix: true, pump: true, shutter: true, switches: [[-.22, -.09], [-.18, -.09]], dials: [D(ft, -.06, .025, .054), D(fm, .062, .025, .05), D(clock, -.165, .04, .034), D({ ...degC, tint: 'white' }, .16, .04, .036), D(lb, .24, .03, .03), D(compass, 0, -.09, .046)] },
 });
+Object.assign(FITS, {       // The aircraft the Escadrille Lafayette met and protected: typical of their air forces, nothing checked
+  farman: { tag: 'generated', src: ['spad'], board: { w: .5, top: .09, h: .24, arch: 0, wood: '#7b5c3c' }, stick: 'column', mix: true, pump: true, switches: [[-.18, -.08]], dials: [D(fm, -.1, .01, .05), D(ft, .02, .012, .05), D(clock, .125, .03, .034), D(compass, .19, -.05, .036)] },
+  caudron_r4: { tag: 'generated', src: ['spad'], board: { w: .6, top: .1, h: .28, arch: 0, wood: '#6f5338' }, stick: 'column', mix: true, pump: true, switches: [[-.24, -.085], [-.2, -.085]], dials: [D(ft, -.13, .015, .05), D({ ...ft, unit: 'TOURS droite' }, 0, .015, .05), D(fm, .13, .015, .05), D(clock, .235, .03, .034), D(lb, -.235, .03, .03), D(compass, 0, -.1, .044)] },
+  aviatik: { tag: 'generated', src: ['d5390'], tube: true, stick: 'horns', pump: true, shutter: true, low: 'right', dials: [D(um, 0, .025, .054), D({ ...hm, slung: true }, .13, .015, .046), D(ltr, -.13, .012, .036)] },
+});
 FITS.be2c_night = { ...FITS.be2c, dials: [FITS.be2c.dials[2], ...FITS.be2c.dials.slice(0, 2), ...FITS.be2c.dials.slice(3)].map((d, i) => ({ ...d, r: d.r * (i ? 1 : 1.06) })) };
 export const cockpitSources = type => (FITS[type]?.src || ['none']).map(k => SRC[k]);
 

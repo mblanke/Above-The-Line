@@ -28,7 +28,7 @@ has only the Arras ground, so every mission is flown there. Each briefing names 
   promotions: Thenault really kept the command until January 1918, so your last step is to lead in the air.
 - American papers reach you 10 to 75 days late.
 - Uniforms (`Tools/people/french.py`), collar patches, cuff stripes, képi and pilot's badge: general knowledge, `source_ref: UNSOURCED`. The Indian head is simplified.
-- Stand-ins: Sopwith Strutters for Farmans, Breguets and the Caudron R.4; LVG C.II for the Aviatik.
+- The Farman F.40, Caudron R.4 and Aviatik C.I fly themselves (`game/lafayette-types.js`). Still standing in: Sopwith Strutters for whatever bombers flew on 18 August 1917, and Farmans alone for the mixed Farmans and Breguet-Michelins of the Oberndorf raid.
 
 ## Tests
 `node --test test/lafayette.test.mjs`, and `WAR=lafayette node test/campaign.test.mjs`. Nobody has flown it by hand yet.

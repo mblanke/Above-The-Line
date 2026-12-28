@@ -5,6 +5,7 @@ import { FITS, readings, swing, cockpitSources } from '../game/cockpits.js';
 import { Aircraft, TYPES, sightline } from '../game/sim.js';
 import '../game/pioneers.js';
 import '../game/later-types.js';
+import '../game/lafayette-types.js';
 import { eyeLevel } from '../game/models.js';
 import { readFileSync } from 'node:fs';
 const planes = JSON.parse(readFileSync(new URL('../game/planes.json', import.meta.url)));

@@ -77,3 +77,17 @@ Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea
 - Cockpits: only the SPAD XIII follows a list of instruments, that of the SPAD VII. The others are typical of their air force. The D.H.5, Nieuport 28, F.K.8, D.H.9 and Breguet have no source of their own (`source_ref: UNSOURCED`).
 - Engine sounds: the D.H.9's Puma borrows the sound of the Beardmore, also six cylinders in line.
 - Checked by `node --test test/later-types.test.mjs`.
+
+## Farman F.40, Caudron R.4 and Aviatik C.I, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Farman F.40, 130 hp | 1,120 kg | 135 km/h at 2,000 m; 2,000 m in 15 min | 135 km/h; 900 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft224572.htm |
+| Caudron R.4, 2 x 130 hp | 2,337 kg | 130 km/h at 2,000 m; 2,000 m in 18 min | 130 km/h; 1,089 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft224561.htm |
+| Aviatik C.I, 160 hp | 1,340 kg | 142 km/h; 1,000 m in 12 min; ceiling 3,500 m | 142 km/h; 1,000 m in 600 s (**estimate**) | Gray and Thetford, via https://en.wikipedia.org/wiki/Aviatik_C.I |
+
+- The Aviatik's published climb and ceiling do not fit together: with 12 min to 1,000 m she could not get above about 2,000 m in our flight model. The climb was set to that of the LVG C.II, with the same engine and nearly the same weight.
+- For the Caudron another author on the same page gives 1,650 kg and 7.5 min to 2,000 m. The heavier set is used.
+- The Caudron flies on one propeller in the flight model, with the power of both engines. Losing one engine is not modelled.
+- Observers' guns, handling and cockpits are estimates (`source_ref: UNSOURCED`).
+- Checked by `node --test test/lafayette-types.test.mjs`.

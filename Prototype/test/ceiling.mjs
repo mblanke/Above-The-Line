@@ -1,5 +1,5 @@
 // Prints how fast each type climbs at five heights, and the height where it still climbs .5 m/s: the `ceil` figures in game/fight.js. node test/ceiling.mjs (about 15 seconds)
-import { Aircraft, TYPES, clamp } from '../game/sim.js'; import '../game/pioneers.js'; import '../game/later-types.js';
+import { Aircraft, TYPES, clamp } from '../game/sim.js'; import '../game/pioneers.js'; import '../game/later-types.js'; import '../game/lafayette-types.js';
 export function climb(type, h) {
   let best = -99; for (const V of [26, 29, 32, 35, 38, 42]) {
     const a = new Aircraft(type, [0, 0, -h], 0, V * 3.6); let up = 0;
