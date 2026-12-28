@@ -14,8 +14,8 @@ test('the dead stay dead, and new men are numbered, never named', () => {
 test('flying wears men out and rest brings them back', () => {
   const s = boss(SIXTY), a = pool(s, SIXTY)[0].name, now = () => pool(s, SIXTY).find(m => m.name === a), first = now().skill; for (let i = 0; i < WORN + 2; i++) tally(s, SIXTY, [a], []); assert.ok(now().worn); assert.ok(now().skill < first); assert.ok(!plan(s, SIXTY).men.includes(a), 'the plan leaves a worn-out man at home'); for (let i = 0; i < 3; i++) tally(s, SIXTY, [], []); assert.ok(!now().worn); assert.ok(now().skill > first, 'and he has learnt something');
 });
-test('a flight leader with ten flights and five victories gets the squadron when the post falls vacant, not before', () => {
-  for (const war of WARS) for (const [late, rank] of [[-3, 2], [2, 3]]) { const s = fresh('Test'); Object.assign(s, { rank: 2, victories: 6, claims: 6, flights: 12, day: place(war, war.vacancy) + late }); settle(s, flight(), war); assert.equal(s.rank, rank, `${war.id} ${late}`); }
+test('a flight leader who has done enough gets the squadron when the post falls vacant, not before', () => {
+  for (const war of WARS) for (const [late, rank] of [[-3, 2], [2, 3]]) { const s = fresh('Test'); Object.assign(s, { rank: 2, grade: war.ladder.findIndex(q => q.post) - 1, mark: { flights: 5, good: 3 }, victories: 6, claims: 6, flights: 12, day: place(war, war.vacancy) + late }); settle(s, flight(), war); assert.equal(s.rank, rank, `${war.id} ${late}`); }
 });
 test('staying down brings you no flight and no victory, and the men still count', () => {
   const s = boss(JASTA), day = s.day, p = plan(s, JASTA), [leader, ...men] = p.men, r = finish(flown(Mission, JASTA.missions[day], JASTA, { leader, men, skill: {}, seed: 4 })); settle(s, { ...r, absent: true }, JASTA); assert.equal(s.day, day + 1); assert.equal(s.flights, 0); assert.equal(s.victories, 0); assert.equal(s.rank, COMMAND, 'a dead deputy does not end your career');

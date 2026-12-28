@@ -18,7 +18,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
-| `game/patrols.js` | Ordinary patrols made up by the game between the missions, and what each promotion takes. No graphics |
+| `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
+| `game/patrols.js` | Ordinary patrols made up by the game between the missions. No graphics |
 | `game/rivals.js` | Enemies who come back, duels, what the men of the squadron have done. No graphics. See `docs/rivals.md` |
 | `game/mess.js` | The squadron book, on the screen |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
@@ -106,6 +107,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/early-war.test.mjs` | The 1915 and 1916 aircraft against published figures; both early campaigns complete and sourced |
 | `test/circus.test.mjs`, `circus.cjs` | The Flying Circus complete and sourced, and 21 April as it happened; pictures of it |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
+| `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
 | `test/rivals.test.mjs`, `rivals-flow.cjs` | The rules of rivals and duels, old saved careers; and the book, the orders, a duel and the report played through the real screens, with pictures |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |

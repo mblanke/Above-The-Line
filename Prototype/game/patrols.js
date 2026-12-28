@@ -2,18 +2,8 @@
 // It counts for flights, victories, rank and medals. No real man dies in one: he is hurt and rests, because we do not invent anybody's death. No graphics, so Node can test it.
 import { TOWNS, front } from './country.js';
 import { clamp, rng } from './sim.js';
-import { muster, partOf, place, pool } from './command.js';
+import { muster, partOf, pool } from './command.js';
 import { cast, due, duel } from './rivals.js';
-
-// What each step up takes. settle() in campaign.js goes by the same table
-export const CLIMB = [{ flights: 3, wins: 0 }, { flights: 6, wins: 3 }, { flights: 10, wins: 5, post: true }];
-export const ready = (s, war) => { const c = CLIMB[s.rank]; return !!c && s.flights >= c.flights && s.victories >= c.wins && (!c.post || s.day >= place(war, war.vacancy)); };
-const few = (n, one, many) => `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || n} more ${n === 1 ? one : many}`;
-// The next step, and what is still missing, in one line
-export function ahead(s, war) {
-  const c = CLIMB[s.rank], step = war.steps[s.rank]; if (!c || !step) return ''; const f = Math.max(0, c.flights - s.flights), v = Math.max(0, c.wins - s.victories), need = [f && few(f, 'flight', 'flights'), v && few(v, 'confirmed victory', 'confirmed victories')].filter(Boolean).join(' and '), wait = c.post && s.day < place(war, war.vacancy) ? war.missions[place(war, war.vacancy)].date.replace(/,.*/, '') : '';
-  return `Next: ${step.name}. ${need ? `You need ${need}.` : wait ? '' : 'One more flight will do it.'}${wait ? `${need ? ' ' : ''}The post is free from the mission of ${wait}.` : ''}`.trim();
-}
 
 // What each kind of day says. `call` is the order on the screen in flight
 const WORDS = {

@@ -3,11 +3,37 @@
 Four careers: 60 Squadron (21 missions) and Jasta 11 (25), April 1917 to 1918, and the Escadrille Lafayette (19), May 1916 to December 1917, see `docs/lafayette.md`, and the Flying Circus (22), March to August 1918, see `docs/circus.md`. You can start in any part, as a new pilot,
 a flight leader, or in command from the second part on.
 
-| Post | How you get it | What you decide |
-|---|---|---|
-| New pilot | You start here | Nothing. Follow the leader |
-| Flight leader | Flights, victories and a good name | Which men fly with you, the height, how freely they may attack |
-| In command | 10 flights and 5 victories, once the post falls vacant | All of that, a second flight, who rests, and whether you go yourself |
+| Post | What you decide |
+|---|---|
+| New pilot | Nothing. Follow the leader |
+| Flight leader | Which men fly with you, the height, how freely they may attack |
+| In command | All of that, a second flight, who rests, and whether you go yourself |
+
+## The ladder
+Every campaign has its own ladder of real ranks and posts, in `Prototype/game/ranks.js`. A step takes 2 to 6 flights and 1 to 3 successes since the step before. A success is a job done or a confirmed victory. Patrols count, but nobody needs them.
+
+| Campaign | From the bottom up |
+|---|---|
+| 60 Squadron | Sergeant, Flight Sergeant, Second Lieutenant, Lieutenant, Captain (leads a flight), deputy to the Major, Major (has the squadron), Lieutenant-Colonel |
+| 24 Squadron | Sergeant, Flight Sergeant, Second Lieutenant, Lieutenant, Captain (leads a flight), leading the squadron in the air, Major |
+| Jasta 11 | Unteroffizier, Vizefeldwebel, Offizierstellvertreter, Leutnant, wingman to the Rittmeister, leader of a Kette, Oberleutnant, leader of the Staffel, Hauptmann |
+| Flying Circus | The same without Offizierstellvertreter |
+| Immelmann | Unteroffizier, Vizefeldwebel, Leutnant, a Fokker of your own, leading the Fokkers, Oberleutnant, in charge of the Fokkers, Hauptmann |
+| Lafayette | Caporal, Sergent, Adjudant (leads a patrol), Adjudant-chef, Sous-lieutenant (leads in the air), Lieutenant, Capitaine |
+
+A pilot who does well is promoted in these missions (`TELL=1 node --test test/ranks.test.mjs`): 60 Squadron 2, 4, 6, 9, 12, 16, 19 of 21. 24 Squadron 2, 4, 6, 9, 11, 15 of 17. Jasta 11 2, 4, 6, 8, 11, 14, 17, 22 of 25. Flying Circus 2, 4, 6, 9, 12, 15, 19 of 22. Immelmann 2, 5, 8, 11, 15, 18, 20 of 21. Lafayette 2, 5, 8, 12, 14, 17 of 19.
+
+**Faster than history.** Nobody rose from sergeant to major in twenty flights. What we checked:
+- James McCudden: Flight Sergeant 23 January 1916, commissioned from 1 January 1917, Major in April 1918 (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/James_McCudden)).
+- Alan Wilkinson of 24 Squadron: flight commander and temporary Captain 22 February 1916, temporary Major with 23 Squadron 10 May 1917 (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/Alan_Wilkinson_(RAF_officer))).
+- Oswald Boelcke: Hauptmann 21 May 1916, the youngest in the army (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/Oswald_Boelcke)).
+- Sebastian Festner of Jasta 11 was a Vizefeldwebel (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/Sebastian_Festner)). Wilhelm Reinhard led Jasta 11 for a time as Oberleutnant (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/Jasta_11)).
+- Raoul Lufbery: Adjudant after five victories, by 12 October 1916 (reconstructed, [Wikipedia](https://en.wikipedia.org/wiki/Raoul_Lufbery)).
+- source_ref: UNSOURCED for the rest: how the badges of the new ranks looked, and that a Lieutenant-Colonel, a second Major or a second Capitaine would have gone on flying with his old squadron. The game calls that last part its own addition.
+
+The scenes show sergeants in the plain tunic of the men. Their stripes, the Major's crown and the German shoulder straps of each rank are not drawn yet. An Adjudant-chef wears the stripe of an Adjudant.
+
+Careers saved before the ladder keep their rank, and what they have done beyond it counts towards the next.
 
 The post falls vacant on 5 August 1917 for 60 Squadron and 14 May 1917 for Jasta 11. In the Escadrille Lafayette, Captain Thenault keeps the command and you lead in the air from 26 June 1917.
 
@@ -15,7 +41,7 @@ The post falls vacant on 5 August 1917 for 60 Squadron and 14 May 1917 for Jasta
 - On every briefing you choose: the mission of that day, or one of three patrols the game makes up. New ones come after every flight. The rules are in `patrols.js`.
 - A patrol counts for flights, victories, rank, medals and tiredness. It never moves the date. After the last mission, "Keep flying patrols" goes on.
 - Patrols are invented, and the briefing says so. They have no sources, except for the enemy aces in them ([rivals.md](rivals.md)). No real man dies in one: he is hurt and rests.
-- Promotions take 3 flights; 6 flights and 3 victories; 10 flights and 5 victories. The screens say what is missing. Command also waits for the date the post is free (`war.vacancy`).
+- Promotions follow the ladder above. Command also waits for the date the post is free (`war.vacancy`).
 - Shot down or captured, you keep your rank and everything earned, and may fly the same day again. "Your pilot" has the old rule: one life, a new pilot starts.
 - Careers saved before this go on as they were. Pilots who died under the old rule stay dead.
 

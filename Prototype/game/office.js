@@ -1,6 +1,7 @@
 // The career's screens: a page between the parts of the war, and the desk where you give orders. The rules are in command.js.
 import { Mission, fresh } from './campaign.js';
-import { ahead, board } from './patrols.js';
+import { ahead, grade, missing } from './ranks.js';
+import { board } from './patrols.js';
 import { aftermath, christen, flight, note } from './rivals.js';
 import { COMMAND, HEIGHTS, LEAD, ORDERS, SECOND, errand, flown, muster, partOf, place, plan, pool, refill, report, DEPUTY, standing, tally, wanted } from './command.js';
 
@@ -15,7 +16,7 @@ export function career(g) {
   const TITLES = () => C().posts || ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
   // ---------- starting ----------
   function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at]), from.as, v => from.as = v); }
-  function begin(name) { const s = fresh(name), at = place(C(), C().parts[from.at].start); s.day = from.as === 2 ? Math.max(at, place(C(), C().vacancy)) : at; s.rank = from.as ? from.as + 1 : 0; s.rep = from.as === 2 ? 6 : 0; s.read = from.at ? from.at - 1 : 0; from.at = from.as = 0; return s; }
+  function begin(name) { const s = fresh(name), at = place(C(), C().parts[from.at].start); s.day = from.as === 2 ? Math.max(at, place(C(), C().vacancy)) : at; s.rank = from.as ? from.as + 1 : 0; if (s.rank) { delete s.grade; grade(s, C()); } s.rep = from.as === 2 ? 6 : 0; s.read = from.at ? from.at - 1 : 0; from.at = from.as = 0; return s; }
   // ---------- between the parts of the war ----------
   function chapter(then) {
     const s = S(), k = partOf(C(), s.day), p = C().parts[k]; if (!p.text || (s.read || 0) >= k) return false; const ride = C().missions[s.day].ride || C().type; s.read = k; $('chwhen').textContent = p.when; $('chhead').textContent = p.title; $('chtext').textContent = p.text; $('chnote').textContent = `You fly the ${g.name(ride)}. ${C().ground || 'The ground and the front line are still those of April 1917.'}`; show('chapter'); $('chgo').onclick = () => { g.save(); then(); }; $('chgo').focus(); return true;
@@ -54,8 +55,14 @@ export function career(g) {
   // ---------- what to fly today: the next historical mission, or an ordinary patrol first ----------
   function choose(redraw) {
     const s = S(), next = C().missions[s.day], list = board(C(), s); radios('choice', 'choice', [...(next ? [[-1, `Mission: ${next.title}`]] : []), ...list.map((d, i) => [i, d.title])], s.sortie ? list.findIndex(d => d.kind === s.sortie.kind) : -1, v => { s.sortie = v < 0 ? null : list[v]; g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
-    $('choicesay').textContent = next ? 'The mission, or patrols first, as many as you like' : 'The missions are done. Patrols go on as long as you like'; $('bnext').textContent = ahead(s, C());
+    $('choicesay').textContent = next ? 'The mission, or patrols first, as many as you like' : 'The missions are done. Patrols go on as long as you like'; ladder($('bnext'));
   }
-  const mark = () => { const s = S(); return { rank: s.rank, day: s.day, sortie: s.sortie, lost: Object.keys(s.lost), asked: s.rank >= COMMAND ? wanted(s, C()) : null }; };
-  return { begin, choose, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
+  // The rungs of the ladder in a row, how far you are towards the next one, and what is missing in words
+  function ladder(box, up = null) {
+    const s = S(), L = C().ladder, g = grade(s, C()), m = missing(s, C()), row = el('span', null, 'rungs'); row.setAttribute('aria-hidden', true);
+    L.forEach((q, i) => { const b = el('i', null, i === up ? 'new' : i <= g ? 'on' : ''); b.title = q.name || q.rank; if (i === g + 1) { const f = el('b'); f.style.width = `${Math.round(m.part * 100)}%`; b.append(f); } row.append(b); });
+    box.replaceChildren(el('b', L[g].rank), row, el('span', ahead(s, C()))); return box;
+  }
+  const mark = () => { const s = S(); return { rank: s.rank, grade: grade(s, C()), day: s.day, sortie: s.sortie, lost: Object.keys(s.lost), asked: s.rank >= COMMAND ? wanted(s, C()) : null }; };
+  return { begin, choose, ladder, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
 }
