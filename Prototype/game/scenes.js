@@ -50,20 +50,6 @@ const BEATS = {
     },
     view: (S, s, k) => ({ from: seen(S, 154.5, -3 - k, 0.7 + 0.2 * k), to: seen(S, 163, 36 - 14 * k, 1.7), fov: 30, blur: 0.3, sharp: 40 - 26 * k, box: 18, lift: 1 }),
   },
-  // you walk over to where they stand
-  walkover: {
-    least: 6,
-    begin: S => only(S, S.me, S.chief, S.pals[0], S.pals[1]),
-    step(S, s) {
-      row(S);
-      S.car1.visible = false;
-      going(S.me, on(S, 165, 2), on(S, 167, 20), s, 1.3);
-      put(S.chief, on(S, 167.1, 19), -sunward(S));
-      put(S.pals[0], on(S, 169, 20.2), -sunward(S) + 0.5);
-      put(S.pals[1], on(S, 170, 19.8), -sunward(S) - 0.2);
-    },
-    view: (S, s) => ({ from: seen(S, 163.7, -1.6 + s * 1.05, 1.25), to: seen(S, 167.4, 19, 1.75), fov: 34, blur: 0.4, sharp: 5, box: 10, lift: 1 }),
-  },
   // his hand
   hand: {
     least: 5,
@@ -173,8 +159,8 @@ const BEATS = {
 
 // A broken propeller nailed to a post, over turned earth
 function cross(s) {
-  const wood = ['#7a4a26', 1],
-    dark = ['#4b3522', 0.9];
+  const wood = ['#c08250', 1.25],
+    dark = ['#9a7c5c', 1.15];
   s.beam('plank', [0, -0.2, 0], [0, 1.42, 0], 0.085, dark);
   for (const o of [-1, 1]) {
     // one blade is shorter: it broke. Round the section with v, out along the blade with u
@@ -198,8 +184,39 @@ function cross(s) {
     );
   }
   s.tube('plank', [0, 1.12, 0.02], [0, 1.12, 0.11], 0.085, wood, { n: 14 });
-  s.sheet('cloth', 10, 12, (u, v) => [(u - 0.5) * 0.95, 0.26 * Math.sqrt(max(0, sin(u * PI) * sin(v * PI))) - 0.02 + 0.02 * sin(u * 31) * sin(v * 27), 0.25 + v * 1.9], ['#5b4631', 1], { size: [0.6, 1.2] });
-  s.box('plank', 0.3, 0.16, 0.02, 0, 0.72, 0.055, ['#d8ccb0', 1]);
+  // turned earth: a low heap, clods and spade cuts, darker where it is damp
+  const lump = (x, z) => sin(x * 9.1 + 2 * sin(z * 5.3)) * sin(z * 7.7 + x * 3.1) * 0.5 + sin(x * 23 + z * 11) * sin(z * 19 - x * 7) * 0.3 + sin(x * 47 + 3 * sin(z * 31)) * sin(z * 41) * 0.2;
+  s.sheet(
+    'cloth',
+    26,
+    40,
+    (u, v) => {
+      const x = (u - 0.5) * 1.05,
+        z = 0.2 + v * 1.95,
+        edge = max(0, 1 - Math.abs(2 * u - 1) ** 2.6) * max(0, 1 - Math.abs(2 * v - 1) ** 5);
+      return [x + 0.03 * lump(z, x), 0.17 * Math.sqrt(edge) + 0.055 * lump(x, z) * Math.sqrt(edge) - 0.03, z];
+    },
+    (u, v) => {
+      const k = 1.05 + 0.5 * lump((u - 0.5) * 1.05 + 1, v * 2);
+      return ['#75634f', k];
+    },
+    { size: [2.4, 4], flip: true },
+  );
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.399,
+      r = 0.42 + 0.2 * ((i * 0.618) % 1),
+      d = 0.025 + 0.05 * ((i * 0.377) % 1);
+    s.box('cloth', d * 1.3, d * 0.7, d, cos(a) * r, d * 0.2, 1.17 + sin(a) * (r + 0.55), ['#75634f', 0.75 + ((i * 0.23) % 0.5)], { ry: a * 3, rx: a });
+  }
+  // the plate, with a name nobody can read from here
+  s.box('plank', 0.3, 0.17, 0.018, 0, 0.72, 0.055, ['#b9a988', 1]);
+  for (const [w, y] of [
+    [0.2, 0.765],
+    [0.13, 0.735],
+    [0.22, 0.7],
+    [0.1, 0.672],
+  ])
+    s.box('plank', w, 0.011, 0.004, 0, y, 0.066, ['#2b2018', 1]);
 }
 
 // ---------- which beats, and what is said over them ----------
@@ -251,8 +268,8 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
     place = C.field || NAME[base];
   let beats, texts;
   if (what === 'arrival') {
-    beats = ['tender', 'walkover', 'hand', 'yours'];
-    texts = [`${place}. ${C.name}.`, boss ? 'You are the new commander.' : 'You are the new man.', boss ? 'They have had others before you.' : 'There is a bed free. Nobody says whose it was.', `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
+    beats = ['tender', 'hand', 'yours'];
+    texts = [`${place}. ${C.name}.`, boss ? 'You are the new commander. They have had others before you.' : 'You are the new man. There is a bed free. Nobody says whose it was.', `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
   } else if (what === 'end') {
     beats = alive ? ['chairs', 'away'] : ['grave', 'chairs'];
     texts = alive ? ['There were more of you when you came.', C.end ? `${C.end}.` : 'You came through.'] : ['Somebody else will have your bed.', 'The war goes on without you.'];
@@ -294,7 +311,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
               if (!theirs && !french) for (const side of [1, -1]) stars(g, side, 3);
             },
           });
-          S.pals = [0, 1, 2].map(i => man(who.kit, who.men[i], { seed: i + 3, tall: [1.02, 0.96, 1][i], wide: [1, 1.06, 0.96][i], extra: galon(['adjudant', 'sergent', 'caporal'][i]), dress: badge }));
+          S.pals = [0, 1, 2].map(i => man(who.kit, who.men[i], { lod: 0, seed: i + 3, tall: [1.02, 0.96, 1][i], wide: [1, 1.06, 0.96][i], extra: galon(['adjudant', 'sergent', 'caporal'][i]), dress: badge }));
           S.crew = [0, 1].map(i => man(who.crew, who.men[3 + i], { seed: i + 7, tall: [0.97, 1.03][i], wide: [1.06, 1][i] }));
           if (beats.includes('tender')) S.car1 = S.car(theirs ? 'german' : 'crossley');
           if (beats.includes('chairs')) {
