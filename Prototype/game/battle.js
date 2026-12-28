@@ -24,14 +24,15 @@ export class Balloon {
   get out() {
     return this.burning > 0;
   }
-  hit(p, rand) {
+  // ease: the level may let a balloon burn sooner for the player
+  hit(p, rand, ease = 1) {
     const x = (p[0] - this.pos[0]) / 11,
       y = (p[1] - this.pos[1]) / 6,
       z = (p[2] - this.pos[2]) / 5;
     if (x * x + y * y + z * z > 1 || this.burning > 8) return false;
     this.hits++;
     this.winch ||= 1;
-    if (!this.burning && rand() < 0.02 + this.hits * 0.0016) this.burning = 0.01;
+    if (!this.burning && rand() < (0.02 + this.hits * 0.0016) * ease) this.burning = 0.01;
     return true;
   }
   step(dt) {

@@ -15,7 +15,7 @@ import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
-import { KeyStick } from './keys.js';
+import { KeyStick, mark as aimed } from './keys.js';
 import { Lookout } from './lookout.js';
 import { brittle, drumming, felt } from './handling.js';
 import { begin, wrong } from './repair.js';
@@ -835,6 +835,12 @@ function say(t, s = 3) {
   sayT = s;
 }
 
+// The way back when nothing can happen any more, left out (Mission.clear in campaign.js)
+function straightHome() {
+  if (mode === 'mission' && run.clear) run.finish();
+}
+$('order').onclick = straightHome;
+
 // ---------- controls ----------
 // hand: what is flying at this moment. Pressing a flying key takes the stick from the mouse until you click
 const FLYKEY = /^(Arrow|Key[WASDQE]$)/;
@@ -868,6 +874,7 @@ addEventListener('keydown', e => {
     const t = signals.give(ORDER_KEYS[e.code], foe);
     if (t) say(t, 2.6);
   }
+  if (e.code === 'Enter') straightHome();
   if (e.code === 'KeyJ') clearJam();
   if (e.code === 'Backspace' && run.arcade) return arcade.again();
   if (e.code === 'KeyM') swapSeat();
@@ -1113,7 +1120,14 @@ function steer(dt) {
     return;
   }
   const byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
-    [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
+    [hx, hy, hz] = keyStick.step(
+      kx,
+      ky,
+      me,
+      aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+      dt,
+      byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0,
+    );
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
@@ -1767,7 +1781,14 @@ function hud(dt) {
     });
   }
   $('order').hidden = !run.order;
-  if (run.order) set($('order'), run.order);
+  if (run.order)
+    set(
+      $('order'),
+      run.clear
+        ? `Nobody is near. ${touch ? 'Tap here' : 'Press Enter'} to be home at once, or fly ${me.side === 'A' ? 'west' : 'east'}`
+        : run.order,
+    );
+  $('order').classList.toggle('press', !!run.clear);
   const once = (k, c, t, s) => {
     if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
     if (c && !seen[k]) {
