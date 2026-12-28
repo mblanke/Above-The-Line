@@ -50,7 +50,7 @@ Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`
 
 `Tools/terrain/flanders_fine.py fetch`, then `build`, makes `ground-flanders/` beside Arras's `ground/`: a height every metre over 61 by 61 km, about 6 GB to keep from the download and 10 GB for the game. The game uses it by itself when it is there. Needs `pip install numpy scipy pillow pyproj`; set `ATL_FLANDERS` and `ATL_TERRAIN` to folders with room.
 
-After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leaves out the houses that would stand on the side of a rampart or a bank (more than 2.5 m from corner to corner, a guess). Run it again when `flanders.py` has made `houses.json` anew. The bank along the east of Ypres is the old rampart, and the banks near Courtrai at 50.80 north, 3.21 east follow a railway, so both stay.
+After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leaves out the houses that would stand on the side of a rampart or a bank (more than 2.5 m from corner to corner, a guess; heaps of brick 1.2 m; Cassel on its hill is left alone). Run it again when `flanders.py` has made `houses.json` anew. The bank along the east of Ypres is the old rampart, and the banks near Courtrai at 50.80 north, 3.21 east follow a railway, so both stay.
 
 - **Source:** Digitaal Hoogtemodel Vlaanderen II, bare ground, 1 m, flown 2013 to 2015. Free for any lawful use, with the credit "Bron: Digitaal Vlaanderen" (Modellicentie voor gratis hergebruik, 1.0). West of the border: IGN, as at Arras.
 - **Heights** in Belgium count from low water at Ostend. The tool takes off 2.33 m to reach mean sea level. That figure is from memory, UNSOURCED; `build` prints how the result compares with the light version.

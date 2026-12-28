@@ -36,7 +36,7 @@ export function words(F) {
     if (d < 1500. && d > -60.) {
       float dry = d + (m2 - .5) * 46. + (m3 - .5) * 16., belt = smoothstep(1500., 700., d) * (1. - wet), tuft = m2 * .34 + m3 * .34 + m4 * .32;
       vec3 sand = mix(vec3(.47, .4, .285), vec3(.56, .49, .36), m2 * .5 + m3 * .5), marram = mix(vec3(.15, .165, .085), vec3(.235, .235, .13), m3);
-      ground = mix(ground, mix(sand, marram, smoothstep(.4, .58, tuft + (1. - smoothstep(.75, .97, vUp)) * -.3 + smoothstep(100., 700., d) * .16)), belt * (.92 - .45 * smoothstep(300., 1300., d)) * max(mix(1., bare, sharp), cut));          // a steep side of a dune is sand, also in a village
+      ground = mix(ground, mix(sand, marram, smoothstep(.4, .58, tuft + (1. - smoothstep(.75, .97, vUp)) * -.3 + smoothstep(100., 700., d) * .16)), belt * (.92 - .45 * smoothstep(300., 1300., d)) * max(mix(1., bare, sharp), cut * .55));          // a steep side of a dune is sandy earth, also in a village; pure sand there takes the blue of the sky in the shade and looks like water
       float beach = smoothstep(105., 82., dry); ground = mix(ground, sand * (1. + (m4 - .5) * .12), beach);
       ground = mix(ground, vec3(.27, .225, .155), smoothstep(46., 22., d + (m2 - .5) * 20.) * .85); lean *= 1. - beach * .9;        // where the tide has been
     }

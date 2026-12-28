@@ -31,7 +31,7 @@ function surveyed(t, d) {
   return { streets, homes: d.c ? stay.filter(h => Math.hypot(h.n - n0 - c[0], h.e - e0 - c[1]) > 15 * big) : stay, church: { at: [n0 + c[0], e0 + c[1]], turn: c[2], big }, hurt, R: reach(t), core: 0, real: true };
 }
 export function plan(t) {
-  if (!plans.has(t)) { const P = lay(t); plans.set(t, P); if (SIGHTS.some(q => q.town === t.name)) P.homes = P.homes.filter(h => !covered(h)); if (SIGHTS.some(q => q.town === t.name && q.church)) P.church.hidden = true; for (const h of P.homes) { h.harm = harm(t, h.n, h.e, h.id); h.hurt = h.harm > 1; } if (FL && P.hurt > SHELLED) P.litter = litter(P, covered); } return plans.get(t);
+  if (!plans.has(t)) { const P = lay(t); plans.set(t, P); if (SIGHTS.some(q => q.town === t.name)) P.homes = P.homes.filter(h => !covered(h)); if (SIGHTS.some(q => q.town === t.name && q.church)) P.church.hidden = true; for (const h of P.homes) { h.harm = harm(t, h.n, h.e, h.id); h.hurt = h.harm > 1; } if (FL && P.hurt > SHELLED) { const off = new Set(real[t.name]?.y); P.litter = litter(P, covered).filter(h => !off.has(+h.id.toFixed(1))); } } return plans.get(t);
 }
 function lay(t) {
   const known = real[t.name]; if (known?.h?.length > 12 * 16) return surveyed(t, known); const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
