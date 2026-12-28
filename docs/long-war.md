@@ -39,3 +39,5 @@ British: up to Major as in 60 Squadron, then Lieutenant-Colonel, Colonel, Brigad
 - Untested: how it feels over many evenings, flown by hand.
 
 `node test/longwar-flow.cjs out longA` (or `longC`) plays it through the real pages and takes pictures.
+
+The land is that of early April 1917 all through, whatever the date says (`frontFor` in `Prototype/game/when.js`): this war never fought the real battles that moved the line.

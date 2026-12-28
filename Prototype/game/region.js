@@ -1,7 +1,9 @@
 // Which front the game is flying over. It is chosen once, when the page loads, from the part of the address after the #:
-// nothing for Arras in April 1917, #flanders or #flanders/<flight> for Flanders in the summer of 1917. Changing front loads the page again (travel).
+// #arras-<line> for Arras at one of the times in when.js, #flanders or #flanders/<flight> for Flanders in the summer of 1917. Changing front loads the page again (travel).
+// Without a line it is the one your campaign was last flown over, and for a new player the eve of the battle of Arras.
 // The workers get the same # on their own address; tests without a page set ATL_FRONT.
 import { WHEN } from './flanders/when.js';
+import { FIRST, known } from './when.js';
 
 // Where the page was asked to go is also kept for as long as the tab is open, for places that load the game without its address
 const KEPT = 'atl-front',
@@ -24,14 +26,29 @@ export const FLANDERS = name === 'flanders';
 export const FLIGHT = asked,
   GO = now === 'go';
 // The line moved in August and September: each flight says on which of the two it is flown
-export const LINE = (FLANDERS && WHEN[asked]) || 'july';
-export const HASH = FLANDERS ? '#flanders/' + asked : '';
+const LAST = 'atl-line',
+  last = () => {
+    try {
+      return localStorage.getItem(LAST) || '';
+    } catch {
+      return '';
+    }
+  };
+const arras = [name.replace(/^arras-/, ''), last()].find(known) || FIRST;
+export const LINE = FLANDERS ? WHEN[asked] || 'july' : arras;
+// The name of the ground that is loaded, the first part of the address
+export const FRONT = FLANDERS ? 'flanders' : 'arras-' + arras;
+export const HASH = FLANDERS ? '#flanders/' + asked : '#' + FRONT;
 // Which address holds the measured ground of this front
 export const GROUND = FLANDERS ? 'ground-flanders/' : 'ground/';
 // Is this flight already on the ground that is loaded?
 export const here = id => FLANDERS && (WHEN[id] || 'july') === LINE;
 export function travel(to, id = '', start = false) {
   const l = globalThis.location;
+  if (known(to.replace(/^arras-/, '')))
+    try {
+      localStorage.setItem(LAST, to.replace(/^arras-/, ''));
+    } catch {} // no storage: the next visit begins with April 1917
   l.hash = [to, id, start ? 'go' : ''].filter(Boolean).join('/');
   keep(l.hash.slice(1));
   l.reload();
@@ -39,6 +56,6 @@ export function travel(to, id = '', start = false) {
 // The order has been carried out: loading the page again must not start the flight again
 export function arrived() {
   const at = FLANDERS ? 'flanders' + (asked ? '/' + asked : '') : '';
-  keep(at);
+  keep(at || FRONT);
   globalThis.history?.replaceState(null, '', globalThis.location.pathname + globalThis.location.search + (at && '#' + at));
 }

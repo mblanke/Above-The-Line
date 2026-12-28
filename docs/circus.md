@@ -5,7 +5,7 @@ the D.VII for the last five. The code is in `Prototype/game/circus.js`. No new a
 
 ## Moved
 **None of it happened over Arras.** The Geschwader flew over the Somme, then on the Aisne and the Marne. The game has only the Arras ground,
-so every day is flown there, and each briefing names the real place. Distances from the lines are ours. The front line is that of April 1917.
+so every day is flown there, and each briefing names the real place. Distances from the lines are ours. The front line is that of Arras on the date of the flight (`docs/front.md`).
 
 ## 21 April 1918
 You fly beside Richthofen. About 40 seconds after the fight begins a Camel runs for home and he follows it, over the lines and down to about

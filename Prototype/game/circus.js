@@ -147,7 +147,7 @@ export const COATS = {
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])], place = id => MISSIONS.findIndex(m => m.id === id);
 export const CIRCUS = { id: 'circus', side: 'C', type: DR, ward: ['dfw', 'DFW'], wards: 'DFWs', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Flying Circus', join: 'Join the Flying Circus', unit: 'The Staffel', hq: 'The Geschwader', field: 'The Geschwader\'s airfield', paint: 'circus_', lead: 'baron',
-  ground: 'None of this happened over Arras. The ground, the towns and the trenches under you are those of Arras in April 1917.',
+  ground: 'None of this happened over Arras. The ground and the towns under you are those of Arras, and the front is the one that ran there at the time.',
   skill: { [RICHT]: .82, [LOTHAR]: .72, [LOEW]: .76, Udet: .76, [KIRSCH]: .7, 'Weiß': .68, Wolff: .62, 'Steinhäuser': .62, Gussmann: .58, Scholz: .56, Just: .52, Wenzl: .56, Karjus: .5, [WOLFRAM]: .46, Wedel: .6, Mohnicke: .62, Wenz: .5 },       // our estimates
   livery: { [RICHT]: 'j1_baron', [LOTHAR]: 'j1_lothar', 'Weiß': 'j1_white' }, ranks: JASTA.ranks,
   // He cannot be lost before his day: if he is shot down earlier, he walks home

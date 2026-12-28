@@ -7,6 +7,7 @@ import {
   SIZE,
   height,
   front,
+  gap,
   torn,
   town,
   TOWNS,
@@ -501,7 +502,7 @@ export function* buildLand(scene, low, stream) {
           yield;
         }
       }
-      dug = yield* soil.digging(n);
+      dug = yield* soil.digging(n, e);
     }
     scene.add(homes);
     const [garden, ruins] = yield* settle(n, e, homes);
@@ -516,7 +517,7 @@ export function* buildLand(scene, low, stream) {
       const die = r() < 0.45;
       if (!inn(a, b) || !planted(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62)))
         return;
-      const d = Math.abs(b - front(a));
+      const d = gap(a, b);
       (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
     };
     for (const w of WOODS) {

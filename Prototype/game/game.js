@@ -22,7 +22,9 @@ import { begin, wrong } from './repair.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash, seaward } from './country.js';
-import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
+import { FLANDERS, FLIGHT, FRONT, GO, GROUND, travel } from './region.js';
+import { frontFor } from './when.js';
+import { EAGLES } from './artois.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
@@ -147,6 +149,8 @@ const CAMPAIGNS = {
     const C = CAMPAIGNS[opt.side] || SIXTY;
     return C.endless ? C.follow(war) : C; // the long war makes its days up as it goes
   };
+// The field on the German side: Jasta 11 moved to Roucourt in the middle of April 1917
+const east = () => (camp().id === 'jasta' && !FLANDERS ? EAGLES : 'brayelle');
 let war = null;
 war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -430,7 +434,7 @@ class Free extends Quick {
       a.pos = [FIELDS.filescamp[0] - 500, FIELDS.filescamp[1], -700];
       return;
     }
-    this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS.brayelle;
+    this.home = a.side === 'A' ? FIELDS.filescamp : FIELDS[east()];
     const [n, e] = this.home;
     this.way = a.side === 'A' ? Math.PI / 2 : -Math.PI / 2;
     const at = [n + 152, e - 235 * Math.sin(this.way)];
@@ -1888,7 +1892,9 @@ function hud(dt) {
     5,
   );
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1]));
-  once('edge', !run.def?.sea && far > SIZE * (run.def?.run ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
+  // Roucourt lies close to the edge of the map: nobody is told to turn back over their own field
+  const athome = run.home && Math.hypot(me.pos[0] - run.home[0], me.pos[1] - run.home[1]) < 4000;
+  once('edge', !run.def?.sea && far > SIZE * (run.def?.run || athome ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
@@ -2410,6 +2416,15 @@ $('who').addEventListener('change', () => {
   }
   drawMenu();
 });
+// The line is not where it was when the page was loaded: load the page again with the line of this day, and come back to these orders
+function moved(d) {
+  const to = frontFor(camp(), d);
+  if (FLANDERS || to === FRONT) return false;
+  save();
+  curtain(`The front, ${d.date.replace(/^(Before|After) /, '')}`);
+  setTimeout(() => travel(to, 'camp'), 60);
+  return true;
+}
 function brief(started = false) {
   const films = !told && filming(),
     first = !war || started === true;
@@ -2425,6 +2440,7 @@ function brief(started = false) {
     music.card('brief', camp().id);
     return;
   }
+  if (moved(flight(camp(), war))) return;
   if (warmap.due()) {
     warmap.open();
     music.card('brief', camp().id);
@@ -2738,7 +2754,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   }
   const C = camp(),
     theirs = C.side === 'C',
-    field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
+    field = theirs ? FIELDS[east()] : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
     ids = C.medals.map(q => q.id),
     s = trial ? { medals: C.medals.slice(0, C.medals.indexOf(a) < 0 ? 0 : C.medals.indexOf(a)).map(m => m.name), rank: 0 } : war;
@@ -2879,7 +2895,7 @@ const leaveShop = then => {
 function openShop(type = opt.mine) {
   shopBack = null;
   footLeave();
-  const field = german(type) ? FIELDS.brayelle : FIELDS.filescamp,
+  const field = german(type) ? FIELDS[east()] : FIELDS.filescamp,
     at = [field[0] + 172, field[1] - 70];
   paused = false;
   mode = 'shop';
@@ -2964,7 +2980,7 @@ class Parked extends Free {
     super(mine);
     const a = this.me,
       west_ = side === 'C';
-    this.home = west_ ? FIELDS.brayelle : FIELDS.filescamp;
+    this.home = west_ ? FIELDS[east()] : FIELDS.filescamp;
     this.way = west_ ? -Math.PI / 2 : Math.PI / 2;
     const at = [this.home[0] + 160, this.home[1] + (west_ ? -34 : -106)];
     a.pos = [...at, -ground(...at) - 2];
@@ -2985,7 +3001,9 @@ class Parked extends Free {
 }
 // What the airfield is called, on whichever front you are; a campaign may have a name of its own for it
 const fieldName = (theirs, C) =>
-  FLANDERS ? NAMES[theirs ? 'brayelle' : 'filescamp'] : C?.field || (theirs ? 'La Brayelle' : 'Filescamp Farm');
+  FLANDERS
+    ? NAMES[theirs ? 'brayelle' : 'filescamp']
+    : C?.field || (theirs ? (east() === 'roucourt' ? 'Roucourt' : 'La Brayelle') : 'Filescamp Farm');
 // campaign: this walk ends in the campaign's next flight; plan: the orders given for it; from: 'mess' or 'plane'
 function walkOut(o = {}) {
   const C = camp(),

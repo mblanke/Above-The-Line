@@ -290,14 +290,14 @@ export const MISSIONS = [
     sky: 'clear',
     flight: ['Clark', 'Young'],
     lead: 'Clark',
-    points: [[-500, 1600]],
-    balloons: [[-500, 1600, 900]],
+    points: [[-500, 2200]],
+    balloons: [[-500, 2200, 900]],
     foes: [
       [D3, '', 0.8],
       [D3, '', 0.7],
       [D3, '', 0.6],
     ],
-    foeAt: [-300, 3000],
+    foeAt: [-300, 3600],
     late: true,
     brief:
       'One more balloon. Clark goes with you. It is what comes afterwards that kills people: you will be low, alone and out of breath, and they will have seen the smoke.',
@@ -676,7 +676,9 @@ export class Mission {
         this.home = b.balloons.some(q => q.burning) && (b.balloons.every(q => q.burning) || T > 260);
       } else if (j === 'intercept')
         this.home =
-          this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > (this.def.until || 560) + more;
+          this.prey.every(
+            f => f.out || ((f.pos[1] - E(f.pos[0], dir > 0 ? Math.max(2600, def.points[0][1] + 2600) : -2600)) * dir > 0 && T > 60),
+          ) || T > (this.def.until || 560) + more;
       else if (j === 'escort') this.home = (!fighters.length && T > 60 + more) || T > 270 + more;
       else this.home = (b.met && !fighters.length && !this.way.length) || this.timer > 170 + more || T > 330 + more;
       if (!this.home && def.petrol && T > def.petrol) {

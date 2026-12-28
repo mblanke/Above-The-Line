@@ -83,7 +83,7 @@ documented, reconstructed or generated. Most links are secondary (squadron histo
 ## Our choice, not history
 - How good each man is, how many enemies there were unless the text says so, and most wingmen on most days.
 - The thresholds for medals and promotions. Yours is not a career anyone had: the real commanders of those months are named in the texts.
-- The ground, the trenches and the front line stay those of April 1917, also in 1918.
+- The front line follows the date of the flight (`docs/front.md`). Fields and trees stay those of April in every season.
 - Three missions happened off our map and say so: `third`, `triplanes`, `fokker`.
 - The D.H.5 and D.H.9 fly themselves (`game/later-types.js`). Which other types were in the air on those two days is our guess.
 - An enemy is 30 % less skilled when a deputy leads in your place (`DEPUTY` in `command.js`).
