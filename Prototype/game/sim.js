@@ -3,7 +3,28 @@
 // Camel, Nieuport 17 and Albatros D.III performance mirrors Data/aircraft. Albatros D.V, two-seaters, handling and every
 // structural limit are ESTIMATES.
 
-import { DEEP, buffet, bumps, look, rig, easing, hand, limits, lost, spare, spinning, steady, wash, wings } from './handling.js';
+import {
+  DEEP,
+  SOAK,
+  buffet,
+  bumps,
+  ease,
+  look,
+  rig,
+  easing,
+  grip,
+  hand,
+  limits,
+  lost,
+  nose,
+  onPurpose,
+  pull,
+  spare,
+  spinning,
+  steady,
+  wash,
+  wings,
+} from './handling.js';
 
 export const G = 9.80665;
 export const air = { wind: [0, 0], rough: 0 }; // metres a second, north and east; everything airborne drifts with it
@@ -734,6 +755,10 @@ export class Aircraft {
   get spent() {
     return this.rounds <= 0 && this.drums <= 0 && !(this.top && (this.top.rounds > 0 || this.top.drums > 0));
   }
+  // How much of a hit reaches it. The player's own aircraft, where flying is forgiving, soaks up most of it (handling.js)
+  get takes() {
+    return this.frail * (this.forgive ? SOAK : 1);
+  }
   get out() {
     return this.dead || this.crashed || this.broken !== 0;
   }
@@ -764,9 +789,14 @@ export class Aircraft {
     }
     if (!this.assist && !(this.forgive && this.falling)) {
       const g = rig(t);
-      f.e = clamp(g.e - (this.forgive ? hand(this, s.pitch) : s.pitch));
+      f.e = clamp(g.e - (this.forgive ? ease(this, hand(this, s.pitch)) : s.pitch));
       f.a = clamp(g.a + s.roll + (this.forgive ? steady(this, s.roll) : 0));
       f.r = -s.yaw;
+      if (this.forgive && this.spin && !onPurpose(this)) {
+        f.r = this.spin; // the feet stop a spin you did not ask for: opposite pedal, stick forward
+        f.e = 0.35;
+        f.a = 0;
+      }
     } else {
       const kick = s.pitch > 0.9 && Math.abs(s.yaw) > 0.8,
         soft = kick ? 1 : clamp((0.255 - this.alpha) / 0.05, -0.8, 1),
@@ -796,7 +826,7 @@ export class Aircraft {
         }
       }
       if (q > 0) q *= gGuard;
-      if (this.forgive && !kick) q = spare(this, q);
+      if (this.forgive && !kick) q = Math.min(spare(this, q), nose(this));
       const e = q - this.w[1];
       this.trim = clamp(this.trim + e * 2.5 * dt, -0.9, 0.9);
       f.e = clamp(-(1.6 * e + this.trim));
@@ -830,7 +860,7 @@ export class Aircraft {
         this.falling = true;
       } // otherwise the feet stop a spin: opposite pedal, stick forward
     }
-    const c = this.hp.controls;
+    const c = grip(this);
     f.e *= 0.4 + 0.6 * c;
     f.a *= (0.25 + 0.75 * c) * (this.forgive ? 0.75 + 0.25 * Math.min(1, this.hp.spar * 2) : 1); // wings shot past half answer slowly; with forgiving handling that comes in place of losing them
     f.r *= 0.4 + 0.6 * c;
@@ -882,7 +912,7 @@ export class Aircraft {
         t.hpPerRpm *
         this.rpm *
         (1.24 * sig - 0.24) *
-        this.hp.engine *
+        pull(this) *
         (t.idle + (1 - t.idle) * this.throttle * easing(this)) *
         (this.dead ? 0.3 : 1) *
         (this.dry ? 0 : 1) *
@@ -1218,7 +1248,7 @@ export class Guns {
     const h = ac.hp,
       r = this.rand(),
       was = ac.out,
-      f = ac.frail * (by.punch ?? 1);
+      f = ac.takes * (by.punch ?? 1);
     if (!body) h.spar = Math.max(0, h.spar - 0.045 * f);
     else if (x > 0.7) h.engine = Math.max(0, h.engine - (0.09 + r * 0.1) * f);
     else if (x > -0.1) {

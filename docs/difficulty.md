@@ -1,12 +1,12 @@
 # Difficulty
 
-One choice in the menu (Difficulty, also reached from the orders), from Easy to Brutal. **Normal is the game as it was before there were levels.** Code: `Prototype/game/level.js`. All of it is a choice for play, not history.
+One choice in the menu (Difficulty, also reached from the orders), from Easy to Brutal. Normal was the game as it was before there were levels; since 28 December the player's own aircraft is much tougher on every level but Brutal. Code: `Prototype/game/level.js`. All of it is a choice for play, not history.
 
 | | Easy | Gentle | Normal | Hard | Brutal |
 |---|---|---|---|---|---|
 | Enemy skill | 55 % of what it was | 88 % | as it was | 45 % of the way to perfect | 75 % of the way to perfect |
 | How many go for a man alone at once | 1 | 2 | 2 | 3 | 4 |
-| What a hit does to you | 40 % | 80 % | the same as to them | the same | the same |
+| What a hit does to you | 14 % | 28 % | 35 % | 35 % | the same as to them |
 | What your hits do to aircraft | 150 % | 110 % | the same as theirs | the same | the same |
 | Keys ease the nose onto an enemy near the sight (Assisted) | yes | yes | yes | half as much | no |
 | Spares her own wings, levels herself when you let go | yes | yes | yes | yes | no |
@@ -20,6 +20,7 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 - In Brutal, Assisted still stops a spin when you let go.
 
 ## Measured
+Before the player's aircraft was made tougher (`docs/handling.md`, "Damage"), so all but Brutal are easier now than this table says.
 `node test/levels.mjs`: a stand-in pilot of skill .7, all 65 missions, the same seeds for each level (28 December 2026).
 
 | | Job done | Shot down or crashed |
