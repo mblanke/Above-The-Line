@@ -17,6 +17,7 @@ import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, hash } from './country.js';
+import { FLANDERS, FLIGHT, GROUND, travel } from './region.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
 import { Effects } from './fx.js';
@@ -2991,7 +2992,7 @@ function sharpen() {
 async function reground() {
   sky.grade(opt.detail);
   const old = stream,
-    s = await openGround('ground/', +opt.detail);
+    s = await openGround(GROUND, +opt.detail);
   s.material = old.material;
   s.pictured = old.pictured;
   scene.remove(old.group);
@@ -3149,7 +3150,7 @@ function frame(now) {
         .catch(() => null),
     [a, b] = await Promise.all([
       get('planes.json'),
-      get('houses.json'),
+      get(FLANDERS ? 'flanders/houses.json' : 'houses.json'),
       loadMen(FLYERS, [], [1, 2]).catch(e => console.warn('The airmen did not load', e)),
     ]);
   specs = a;
@@ -3172,7 +3173,7 @@ sky.grade(still.poor ? '4' : opt.detail);
 size();
 const primed = still.poor ? null : sky.prime().catch(e => console.warn('Not ready ahead of time', e)); // the graphics programs are built beside the work below
 sky.casters = () => (fields ? fields.casters(land.tall()) : []);
-stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
+stream = await openGround(GROUND, +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
 land = await unhurried(buildLand(scene, touch, stream));
 await breath();
 lines = new Warfront(scene, fx, sunDir, sky, touch);

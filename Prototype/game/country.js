@@ -1,56 +1,67 @@
 // The Arras front as it stood on 8 April 1917. Pure numbers, so tests can use it too.
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
 // Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights are built (Tools/terrain/arras.py); then stream.js answers instead.
-import { PLACES } from './places.js';
+import { PLACES as ARTOIS } from './places.js';
+import { FLANDERS } from './region.js';
 import { whole } from './pieces.js';
 import { REAL, FADE, MOTORWAY } from './lines.js';
+// The other front, Flanders 1917 (region.js): the same questions, answered from flanders/land.js. Null over Arras
+export const FL = FLANDERS ? await import('./flanders/land.js') : null;
+const PLACES = FL ? FL.PLACES : ARTOIS;
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
-export const SIZE = 50000, CELL = 125, ORIGIN = [50.32, 2.8];
+export const SIZE = FL ? FL.SIZE : 50000, CELL = 125, ORIGIN = FL ? FL.ORIGIN : [50.32, 2.8];
 const KN = 111230, KE = 111320 * Math.cos(ORIGIN[0] * Math.PI / 180);
 export const place = (lat, lon) => [(lat - ORIGIN[0]) * KN, (lon - ORIGIN[1]) * KE];      // metres north and east of a point just north-east of Arras
-export const TOWNS = PLACES.map(([name, a, b, size]) => ({ name, at: place(a, b), size })), town = name => { const t = TOWNS.find(t => t.name === name); if (!t) throw Error('No such place: ' + name); return t.at; };
-export const FIELDS = { filescamp: place(50.3156, 2.5471), brayelle: place(50.3656, 3.0353), roucourt: place(50.3345, 3.14) };
+export const TOWNS = PLACES.map(([name, a, b, size]) => ({ name, at: place(a, b), size })), town = name => { const t = TOWNS.find(t => t.name === name); if (!t) { if (FL) return [0, 0]; throw Error('No such place: ' + name); } return t.at; };          // the Arras campaigns are read but not flown over Flanders
+export const FIELDS = FL ? Object.fromEntries(Object.entries(FL.FIELDS).map(([k, p]) => [k, place(...p)])) : { filescamp: place(50.3156, 2.5471), brayelle: place(50.3656, 3.0353), roucourt: place(50.3345, 3.14) };
 
 // ---------- the front line, north to south ----------
-const LINE = [[50.56, 2.79], [50.49, 2.803], [50.458, 2.808], [50.44, 2.79], [50.422, 2.762], [50.406, 2.75], [50.393, 2.757], [50.38, 2.769], [50.365, 2.777], [50.35, 2.785], [50.335, 2.794], [50.32, 2.801], [50.306, 2.81], [50.294, 2.813], [50.283, 2.807], [50.272, 2.804], [50.26, 2.806], [50.247, 2.8115], [50.235, 2.835], [50.22, 2.862], [50.206, 2.891], [50.194, 2.915], [50.18, 2.937], [50.16, 2.972], [50.14, 3.004], [50.08, 3.07]].map(p => place(...p)).reverse();
+const LINE = (FL ? FL.FRONTLINE : [[50.56, 2.79], [50.49, 2.803], [50.458, 2.808], [50.44, 2.79], [50.422, 2.762], [50.406, 2.75], [50.393, 2.757], [50.38, 2.769], [50.365, 2.777], [50.35, 2.785], [50.335, 2.794], [50.32, 2.801], [50.306, 2.81], [50.294, 2.813], [50.283, 2.807], [50.272, 2.804], [50.26, 2.806], [50.247, 2.8115], [50.235, 2.835], [50.22, 2.862], [50.206, 2.891], [50.194, 2.915], [50.18, 2.937], [50.16, 2.972], [50.14, 3.004], [50.08, 3.07]]).map(p => place(...p)).reverse();
 export const front = n => {                                                        // east coordinate of no man's land
   if (n <= LINE[0][0]) return LINE[0][1]; if (n >= LINE.at(-1)[0]) return LINE.at(-1)[1]; let i = 1; while (LINE[i][0] < n) i++;
   const p = k => LINE[Math.max(0, Math.min(LINE.length - 1, k))], [a, b, c, d] = [p(i - 2), p(i - 1), p(i), p(i + 1)], h = c[0] - b[0], t = (n - b[0]) / h, m1 = (c[1] - a[1]) / (c[0] - a[0]) * h, m2 = (d[1] - b[1]) / (d[0] - b[0]) * h, t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m1 + (3 * t2 - 2 * t3) * c[1] + (t3 - t2) * m2 + 26 * Math.sin(n / 210) + 14 * Math.sin(n / 77);
 };
-export const torn = n => { const lat = ORIGIN[0] + n / KN; return lat > 50.42 ? .6 : lat > 50.335 ? 1 : lat > 50.27 ? .8 : .28; };   // how badly shelled: two years on Vimy, a few weeks south of Beaurains
+export const torn = n => { const lat = ORIGIN[0] + n / KN; if (FL) { const T = FL.TORN; let i = 1; while (i < T.length - 1 && T[i][0] < lat) i++; const [a, b] = [T[i - 1], T[i]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (lat - a[0]) / (b[0] - a[0]))); } return lat > 50.42 ? .6 : lat > 50.335 ? 1 : lat > 50.27 ? .8 : .28; };   // how badly shelled: two years on Vimy, a few weeks south of Beaurains
+
+// ---------- sea and floods (Flanders only) ----------
+const FLOODS = FL ? FL.flooding(place) : [];
+export const seaward = (n, e) => FL ? n - FL.shore(e) : -1e9;                                    // metres out from the shore; below 0 on land
+export const flooded = (n, e) => FL ? FL.depth(FLOODS, noise, n, e) : -1e9;                       // metres inside the water; below 0 it is dry
+export const drowned = (n, e) => FL ? seaward(n, e) > 0 || flooded(n, e) > 0 : false;
+export const dryland = (n, e, r = 0) => !FL || seaward(n, e) < -r && flooded(n, e) < -Math.min(r, 80);
 
 // ---------- lines on the map ----------
 const path = (...p) => p.map(q => typeof q === 'string' ? town(q) : place(...q));
-export const RIVERS = [
+export const RIVERS = FL ? FL.RIVERS.map(r => ({ ...r, real: true })) : [
   { name: 'Scarpe', w: 22, p: path([50.351, 2.52], 'Aubigny-en-Artois', [50.348, 2.63], [50.338, 2.68], 'Marœuil', [50.313, 2.742], [50.305, 2.765], [50.3, 2.785], [50.2975, 2.81], [50.2965, 2.835], [50.2985, 2.873], [50.298, 2.9], [50.3055, 2.948], [50.322, 2.98], [50.331, 3.017], [50.334, 3.05], [50.35, 3.071], [50.368, 3.085], [50.39, 3.108], [50.42, 3.14], [50.425, 3.17]) },
   { name: 'Deûle canal', w: 24, p: path([50.334, 3.05], [50.36, 3.063], [50.398, 3.05], [50.418, 3.02], [50.437, 2.975], [50.458, 2.935], [50.468, 2.895], [50.505, 2.875], [50.55, 2.88]) },
   { name: 'Souchez', w: 8, p: path([50.378, 2.69], [50.386, 2.72], [50.394, 2.742], [50.408, 2.767], [50.413, 2.8], [50.422, 2.838], [50.445, 2.89]) },
   { name: 'Cojeul', w: 8, p: path([50.216, 2.8], [50.219, 2.838], [50.236, 2.866], [50.2505, 2.885], [50.2485, 2.93], [50.262, 2.985], [50.272, 3.02]) },
   { name: 'Sensée', w: 10, p: path([50.187, 2.855], [50.2, 2.88], [50.2147, 2.905], [50.2325, 2.914], [50.2475, 2.942], [50.262, 2.985], [50.275, 3.04], [50.274, 3.1], [50.267, 3.16]) },
 ];
-export const ROADS = [
+export const ROADS = FL ? FL.ROADS : [
   path('Arras', [50.31, 2.7855], [50.354, 2.7965], 'Vimy', [50.409, 2.829], 'Lens', [50.49, 2.812], [50.53, 2.8]), path('Arras', 'Saint-Laurent-Blangy', 'Gavrelle', 'Fresnes-lès-Montauban', [50.343, 2.99], 'Brebières', 'Lambres-lez-Douai', 'Douai'),
   path('Arras', 'Tilloy-lès-Mofflaines', 'Guémappe', 'Vis-en-Artois', 'Dury', 'Marquion', [50.172, 3.19]), path('Arras', 'Beaurains', 'Mercatel', 'Boyelles', 'Ervillers', 'Bapaume'), path('Arras', 'Sainte-Catherine', [50.3375, 2.747], 'Souchez', 'Aix-Noulette', [50.5, 2.64]),
   path('Arras', 'Dainville', 'Beaumetz-lès-Loges', [50.205, 2.5]), path('Arras', [50.316, 2.7], [50.337, 2.62], 'Savy-Berlette', [50.36, 2.46]), path('Lens', 'Sallaumines', 'Hénin-Liétard', 'Flers-en-Escrebieux', 'Douai'), path('Lens', 'Loos-en-Gohelle', 'Mazingarbe', 'Nœux-les-Mines', [50.52, 2.65]),
   path('Lens', 'Harnes', 'Carvin', [50.52, 3.0]), path('Douai', 'Cantin', 'Aubigny-au-Bac', [50.2, 3.2]), path('Thélus', 'Farbus', 'Bailleul-Sir-Berthoult', 'Gavrelle', 'Plouvain'), path('Bapaume', 'Vaulx-Vraucourt', 'Lagnicourt', 'Quéant', 'Marquion'), path('Arras', 'Roclincourt', 'Bailleul-Sir-Berthoult', 'Oppy', 'Izel-lès-Équerchin', 'Douai'),
   path('Izel-lès-Hameau', 'Hermaville', 'Aubigny-en-Artois'), path('Avesnes-le-Comte', 'Izel-lès-Hameau', 'Habarcq', 'Duisans', 'Arras'), path('Croisilles', 'Bullecourt', 'Quéant'), path('Croisilles', 'Fontaine-lès-Croisilles', 'Vis-en-Artois'), path('Feuchy', 'Monchy-le-Preux', 'Boiry-Notre-Dame', 'Dury'), path('Givenchy-en-Gohelle', 'Vimy', 'Méricourt', 'Hénin-Liétard'),
 ];
-export const RAILS = [path('Arras', [50.294, 2.803], [50.292, 2.84], 'Fampoux', 'Biache-Saint-Vaast', 'Vitry-en-Artois', 'Corbehem', 'Douai'), path([50.294, 2.803], [50.317, 2.823], [50.342, 2.843], [50.372, 2.829], [50.4, 2.838], 'Lens', 'Hénin-Liétard', 'Douai'), path('Arras', 'Achicourt', [50.215, 2.79], 'Achiet-le-Grand'), path('Arras', 'Marœuil', 'Aubigny-en-Artois', [50.36, 2.46]), path('Lens', 'Liévin', 'Bully-les-Mines', 'Nœux-les-Mines')];
-for (const v of RIVERS) if (REAL.rivers[v.name]) { v.p = REAL.rivers[v.name]; v.real = true; } REAL.roads.forEach((p, i) => { if (p) ROADS[i] = p; }); REAL.rails.forEach((p, i) => { if (p) RAILS[i] = p; });       // surveyed lines replace the hand-traced ones
+export const RAILS = FL ? FL.RAILS : [path('Arras', [50.294, 2.803], [50.292, 2.84], 'Fampoux', 'Biache-Saint-Vaast', 'Vitry-en-Artois', 'Corbehem', 'Douai'), path([50.294, 2.803], [50.317, 2.823], [50.342, 2.843], [50.372, 2.829], [50.4, 2.838], 'Lens', 'Hénin-Liétard', 'Douai'), path('Arras', 'Achicourt', [50.215, 2.79], 'Achiet-le-Grand'), path('Arras', 'Marœuil', 'Aubigny-en-Artois', [50.36, 2.46]), path('Lens', 'Liévin', 'Bully-les-Mines', 'Nœux-les-Mines')];
+if (!FL) { for (const v of RIVERS) if (REAL.rivers[v.name]) { v.p = REAL.rivers[v.name]; v.real = true; } REAL.roads.forEach((p, i) => { if (p) ROADS[i] = p; }); REAL.rails.forEach((p, i) => { if (p) RAILS[i] = p; }); }       // surveyed lines replace the hand-traced ones
 // Rounded corners for painting and digging; heights keep the plain line
 const round = p => { for (let k = 0; k < 2; k++) { const q = [p[0]]; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p.at(-1)); p = q; } return p; }; for (const r of RIVERS) r.bank = r.real ? round(r.p) : r.p;
-export const ERASE = MOTORWAY.map(([a, b]) => place(a, b));          // the motorway that was already open when the photos were taken
-export const SUBURBS = FADE.map(([a, b, r]) => [...place(a, b), r]);          // built up since 1917: the old air photos fade out here
-export const TRENCHES = [                                                          // German rear lines, roughly
+export const ERASE = FL ? [] : MOTORWAY.map(([a, b]) => place(a, b));          // the motorway that was already open when the photos were taken
+export const SUBURBS = FL ? [] : FADE.map(([a, b, r]) => [...place(a, b), r]);          // built up since 1917: the old air photos fade out here
+export const TRENCHES = FL ? FL.TRENCHES.map(t => ({ name: t.name, p: t.p.map(q => place(...q)) })) : [                                                          // German rear lines, roughly
   { name: 'Hindenburg Line', p: path([50.262, 2.822], [50.246, 2.832], [50.231, 2.858], [50.217, 2.89], [50.205, 2.905], [50.189, 2.927], [50.178, 2.97], [50.15, 3.03], [50.11, 3.09]) }, { name: 'Oppy to Méricourt', p: path('Lens', [50.398, 2.866], [50.362, 2.888], [50.33, 2.885], [50.3, 2.89], [50.27, 2.88]) },
   { name: 'Drocourt to Quéant', p: path([50.397, 2.915], [50.36, 2.95], [50.325, 2.955], [50.29, 2.965], [50.245, 2.995], [50.19, 2.985]) }, { name: 'Point du Jour', p: path([50.372, 2.822], [50.35, 2.83], [50.322, 2.845], [50.302, 2.852], [50.27, 2.86], [50.25, 2.865]) },
 ];
 // Woods: [lat, lon, half length, half width, turn, smashed]. Named ones are real, sized by eye.
-export const WOODS = [[50.3585, 2.829, 700, 260, .5, 1], [50.3745, 2.779, 700, 330, .6, 1], [50.386, 2.783, 420, 230, .4, 1], [50.349, 2.8915, 330, 230, 0, 1], [50.2665, 2.9185, 230, 200, 0, 1], [50.2735, 2.912, 260, 160, .3, 1], [50.176, 3.12, 1500, 1000, .2, 0], [50.398, 2.71, 1100, 420, .1, 1], [50.31, 2.625, 900, 420, .4, 0], [50.362, 2.675, 1100, 480, .3, 0], [50.427, 2.665, 1500, 420, .1, 0], [50.385, 3.02, 500, 300, .5, 0], [50.46, 3.07, 1300, 900, .4, 0], [50.435, 3.17, 1300, 900, 0, 0], [50.295, 3.03, 600, 260, .3, 0], [50.4, 2.93, 330, 230, .2, 0]].map(([a, b, l, w, t, s]) => ({ at: place(a, b), l, w, t, smashed: !!s }));
-for (let i = 0; i < 260; i++) { const n = (hash(i, 71) - .5) * SIZE * .97, e = (hash(i, 72) - .5) * SIZE * .97; if (Math.abs(e - front(n)) > 1500 && !TOWNS.some(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 500 * t.size)) WOODS.push({ at: [n, e], l: 90 + hash(i, 73) * 260, w: 60 + hash(i, 74) * 130, t: hash(i, 75) * 3.1, smashed: false }); }       // small copses, invented
-export const HEAPS = ['Lens', 'Liévin', 'Avion', 'Harnes', 'Loos-en-Gohelle', 'Hénin-Liétard', 'Méricourt', 'Billy-Montigny', 'Courrières', 'Dourges', 'Oignies', 'Bully-les-Mines', 'Sallaumines', 'Hersin-Coupigny', 'Mazingarbe', 'Drocourt', 'Waziers', 'Angres'].map((t, i) => { const [n, e] = town(t), a = hash(i, 5) * 6.3, R = 750 + hash(i, 6) * 500; return { at: [n + Math.cos(a) * R, e + Math.sin(a) * R], h: 22 + hash(i, 7) * 26 }; });   // pit heaps at the mining towns: real industry, invented spots
+export const WOODS = (FL ? FL.WOODS : [[50.3585, 2.829, 700, 260, .5, 1], [50.3745, 2.779, 700, 330, .6, 1], [50.386, 2.783, 420, 230, .4, 1], [50.349, 2.8915, 330, 230, 0, 1], [50.2665, 2.9185, 230, 200, 0, 1], [50.2735, 2.912, 260, 160, .3, 1], [50.176, 3.12, 1500, 1000, .2, 0], [50.398, 2.71, 1100, 420, .1, 1], [50.31, 2.625, 900, 420, .4, 0], [50.362, 2.675, 1100, 480, .3, 0], [50.427, 2.665, 1500, 420, .1, 0], [50.385, 3.02, 500, 300, .5, 0], [50.46, 3.07, 1300, 900, .4, 0], [50.435, 3.17, 1300, 900, 0, 0], [50.295, 3.03, 600, 260, .3, 0], [50.4, 2.93, 330, 230, .2, 0]]).map(([a, b, l, w, t, s]) => ({ at: place(a, b), l, w, t, smashed: !!s }));
+for (let i = 0; i < 260; i++) { const n = (hash(i, 71) - .5) * SIZE * .97, e = (hash(i, 72) - .5) * SIZE * .97; if (Math.abs(e - front(n)) > 1500 && dryland(n, e, 900) && !TOWNS.some(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 500 * t.size)) WOODS.push({ at: [n, e], l: 90 + hash(i, 73) * 260, w: 60 + hash(i, 74) * 130, t: hash(i, 75) * 3.1, smashed: false }); }       // small copses, invented
+export const HEAPS = (FL ? [] : ['Lens', 'Liévin', 'Avion', 'Harnes', 'Loos-en-Gohelle', 'Hénin-Liétard', 'Méricourt', 'Billy-Montigny', 'Courrières', 'Dourges', 'Oignies', 'Bully-les-Mines', 'Sallaumines', 'Hersin-Coupigny', 'Mazingarbe', 'Drocourt', 'Waziers', 'Angres']).map((t, i) => { const [n, e] = town(t), a = hash(i, 5) * 6.3, R = 750 + hash(i, 6) * 500; return { at: [n + Math.cos(a) * R, e + Math.sin(a) * R], h: 22 + hash(i, 7) * 26 }; });   // pit heaps at the mining towns: real industry, invented spots
 
 // ---------- the battlefield, dug the same way for the picture and for the ground itself ----------
 export const WORKS = [-1150, -640, -330, -190, -95, 95, 200, 350, 620, 900];       // fire, support and reserve trenches, metres east of the middle of no man's land
@@ -61,7 +72,7 @@ const BAY = 9, TRAVERSE = 6, STEP = 5.5;
 export const works = (o, n0, n1) => { const p = []; if (Math.abs(o) > 350) { for (let q = Math.floor(n0 / 25) - 2; q <= Math.ceil(n1 / 25) + 2; q++) p.push(dugout(o, q)); return p; } const L = BAY + TRAVERSE, back = Math.sign(o) * STEP, at = n => front(n) + o + (noise(n / 420, o) - .5) * Math.abs(o) * .5 + (noise(n / 60, o + 3) - .5) * 14; for (let q = Math.floor(n0 / L) - 2; q <= Math.ceil(n1 / L) + 2; q++) { const n = q * L, e = at(n), f = at(n + BAY); p.push([n, e], [n + BAY, f], [n + BAY, f + back], [n + L, at(n + L) + back]); } return p; };
 export const sap = c => { const out = [], side = c & 1 ? -1 : 1; let n = c * 230 + hash(c, 3) * 150, o = 95; out.push([n, front(n) + side * o]); while (o < 1100) { o += 45; n += (hash(c * 7.3, o) - .5) * 64; out.push([n, front(n) + side * o]); } return out; };  // communication trenches
 export const PIT = 15, pit = (i, j) => {                                                 // the shell hole in one 15 m square, if there is one
-  const n = (i + hash(i + 5, j)) * PIT, m = torn(n), d = Math.abs((j + hash(i, j + 5)) * PIT - front(n)), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0), luck = hash(i, j); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < .3 };
+  const n = (i + hash(i + 5, j)) * PIT, m = Math.min(1.1, torn(n)), d = Math.abs((j + hash(i, j + 5)) * PIT - front(n)), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0), luck = hash(i, j); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? .72 : .3) };
 };
 export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.length; i++) { const [a, b] = [t.p[i - 1], t.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(L / 32); for (let s = 0; s < m; s++) { const q = s / m, z = s % 2 ? 6 : -6, w = (noise((a[0] + (b[0] - a[0]) * q) / 500, 8) - .5) * 160; p.push([a[0] + (b[0] - a[0]) * q + z, a[1] + (b[1] - a[1]) * q + z + w]); } } return { wide: t.name === 'Hindenburg Line', lines: (t.name === 'Hindenburg Line' ? [0, 170] : [0, 110]).map(o => p.map(([n, e]) => [n, e + o])) }; });
 
@@ -87,7 +98,7 @@ function rough(n, e) {
   return z;
 }
 const M = SIZE / CELL + 1; let GRID = null;
-export function* gridding() { if (GRID) return GRID; const g = new Float32Array(M * M); for (let j = 0; j < M; j++, yield) for (let i = 0; i < M; i++) g[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return (GRID ||= g); }
+export function* gridding() { if (GRID) return GRID; if (FL) return (GRID = FL.heights()); const g = new Float32Array(M * M); for (let j = 0; j < M; j++, yield) for (let i = 0; i < M; i++) g[j * M + i] = rough(SIZE / 2 - j * CELL, i * CELL - SIZE / 2); return (GRID ||= g); }
 export const grid = () => GRID || whole(gridding());       // rows run north to south, like the drawn mesh
 export const setGrid = g => { GRID = g; };
 export const live = { height: null };                                               // set when measured ground is on disk
@@ -96,4 +107,4 @@ export const height = (n, e) => {
   const g = grid(), u = Math.max(0, Math.min(M - 1.001, (e + SIZE / 2) / CELL)), v = Math.max(0, Math.min(M - 1.001, (SIZE / 2 - n) / CELL)), i = Math.floor(u), j = Math.floor(v), x = u - i, y = v - j, k = j * M + i, a = g[k], b = g[k + M], c = g[k + M + 1], d = g[k + 1];
   return x + y <= 1 ? a + x * (d - a) + y * (b - a) : c + (1 - x) * (b - c) + (1 - y) * (d - c);
 };
-export const ground = (n, e) => Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? height(n, e) : 20;
+export const ground = (n, e) => Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? height(n, e) : FL && seaward(n, e) > 0 ? 0 : 20;

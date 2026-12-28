@@ -25,7 +25,10 @@ import {
   sap,
   works,
   rear,
+  FL,
+  dryland,
 } from './country.js';
+import { paintWater } from './flanders/water.js';
 import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
@@ -62,7 +65,7 @@ function offRails([n, e]) {
 }
 // and out of the water: a bend or a jitter can put a willow in the stream
 const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
-  free = q => offRails(q) && dry(q);
+  free = q => offRails(q) && dry(q) && dryland(q[0], q[1], 12);
 // Fields come from soil.js, worked out from their place on the ground, so the sharp and coarse pictures agree. over: leave them out, and paint only what lies on top
 function* paint(g, px, cn, ce, size, fine, over = false) {
   const k = px / size,
@@ -236,6 +239,7 @@ function* paint(g, px, cn, ce, size, fine, over = false) {
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
+  if (FL) yield* paintWater(g, X, Y, k, n0, e0, size);
   turf(g, X, Y);
   if (fine)
     for (const p of RAILS) {
@@ -630,7 +634,12 @@ export function* buildLand(scene, low, stream) {
     let r = seeded(77);
     const put = (a, b, h, s, v = r(), kind = 0) => {
       const die = r() < 0.45;
-      if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))) return;
+      if (
+        !inn(a, b) ||
+        !dryland(a, b, 12) ||
+        local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))
+      )
+        return;
       const d = Math.abs(b - front(a));
       (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
     };
@@ -695,7 +704,7 @@ export function* buildLand(scene, low, stream) {
             a = q * 9,
             x = f(a),
             y = f(a + 9);
-          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a)) continue;
+          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a) || !dryland(a, x, 5)) continue;
           bays.push([a + 4.5, (x + y) / 2, Math.atan2(9, y - x), 9.4]);
         }
       yield* inst(trees, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {

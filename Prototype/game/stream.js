@@ -1,11 +1,12 @@
 // Shows the ground as a tree of tiles. Four big tiles make the world; any tile close enough is swapped for the four finer
 // ones inside it, down to one height every half metre. Uses measured ground if Tools/terrain/arras.py has built it.
 import * as THREE from 'three';
-import { live, grid, gridding } from './country.js';
+import { live, grid, gridding, SIZE } from './country.js';
 import { ease } from './pieces.js';
+import { HASH, GROUND } from './region.js';
 import { FULL, sizeOf, rich, makeTile, meshOf, rimOf } from './tiles.js';
 
-export async function openGround(base = 'ground/', st = 1) {
+export async function openGround(base = GROUND, st = 1) {
   let index = null; try { const r = await fetch(base + 'index.json'); if (r.ok) index = await r.json(); if (index?.cells !== 256 || !index.levels) index = null; } catch { index = null; }
   await ease(gridding());
   const s = new Stream(new URL(base, document.baseURI).href, index, st); await s.pin(5); live.height = (n, e) => s.height(n, e); return s;
@@ -16,7 +17,7 @@ export class Stream {
     this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.low = index ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
     this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.ink = []; this.st = st; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 }; this.last = {};
     const m = 256 / st + 1, ix = [], rim = rimOf(m); for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) { const a = y * m + x, b = a + m; ix.push(a, b, a + 1, b, b + 1, a + 1); } for (let r = 0; r < rim.length; r++) { const a = rim[r], b = rim[(r + 1) % rim.length], c = m * m + r, d = m * m + (r + 1) % rim.length; ix.push(a, b, c, b, d, c); } this.index = new THREE.BufferAttribute(new Uint32Array(ix), 1);
-    this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
+    this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js' + HASH, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
   }
   has(k, i, j) { if (k < this.low || k > this.root) return false; if (!this.span) { const R = 2 ** (this.root - k); return i >= -R && i < R && j >= -R && j < R && (k > 3 || rich(k + 1, i >> 1, j >> 1)); } const s = this.span[k]; return !!s && i >= s[0] && i < s[1] && j >= s[2] && j < s[3]; }
   tile(k, i, j) { const id = k + '/' + i + '/' + j; let t = this.tiles.get(id); if (!t) this.tiles.set(id, t = { id, k, i, j, h: null, g: null, mesh: null, used: this.clock, tries: 0 }); return t; }
@@ -27,7 +28,7 @@ export class Stream {
     if (d.h) { t.h = d.h; t.g = d.g; this.stats.made++; } t.busy = false;
   }
   // Keep one whole level in memory, so there is always some ground under everything
-  async pin(k) { const R = Math.ceil(26000 / sizeOf(k)), all = []; for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) if (this.has(k, i, j)) { const t = this.tile(k, i, j); t.pinned = true; all.push(t); } let next = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (next < all.length) await this.make(all[next++], 0); })); }
+  async pin(k) { const R = Math.ceil(Math.max(26000, SIZE / 2 + 1000) / sizeOf(k)), all = []; for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) if (this.has(k, i, j)) { const t = this.tile(k, i, j); t.pinned = true; all.push(t); } let next = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (next < all.length) await this.make(all[next++], 0); })); }
   // Height from the finest tile in memory, on the same triangles the screen draws
   height(n, e) {
     // The question is mostly asked again a few metres on: the same tile answers until a new one has come

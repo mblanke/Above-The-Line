@@ -4,7 +4,7 @@ import { PICTURES } from './soil.js';
 import * as THREE from 'three';
 import { AIR } from './sky.js';
 import { SOFT } from './veil.js';
-import { front, ground, hash, WORKS, works, TOWNS } from './country.js';
+import { front, ground, hash, WORKS, works, TOWNS, dryland } from './country.js';
 import { BATTERIES, POSTS, KITES, Barrage, barrel, dayOf } from './batteries.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
 
@@ -106,7 +106,7 @@ export class Warfront {
   muster(n, e) { this.camp = [n, e]; this.todo.push(this.line(n, e)); }
   *line(n, e) {
     const H = { group: new THREE.Group(), jobs: [], fresh: [] };
-    if (Math.abs(e - front(n)) < 2600) for (const side of ['A', 'C']) { const list = [], s = side === 'A' ? -1 : 1; for (const o of WORKS) { if (o * s < 0 || Math.abs(o) > 640) continue; const p = works(o, n - MEN, n + MEN); for (let i = 1; i < p.length; i++) { if (i % 60 === 0) yield; const [a, b] = [p[i - 1], p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < L / 3; k++) { const q = hash(Math.round(a[0] * 7) + k, o); if (q > (Math.abs(o) < 100 ? .34 : .13)) continue; const t = hash(k + o, Math.round(a[0])); list.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (q * 40 % 1 - .5) * 2.4]); } } }
+    if (Math.abs(e - front(n)) < 2600) for (const side of ['A', 'C']) { const list = [], s = side === 'A' ? -1 : 1; for (const o of WORKS) { if (o * s < 0 || Math.abs(o) > 640) continue; const p = works(o, n - MEN, n + MEN); for (let i = 1; i < p.length; i++) { if (i % 60 === 0) yield; const [a, b] = [p[i - 1], p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < L / 3; k++) { const q = hash(Math.round(a[0] * 7) + k, o); if (q > (Math.abs(o) < 100 ? .34 : .13)) continue; const t = hash(k + o, Math.round(a[0])); if (!dryland(...a, 6)) continue; list.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (q * 40 % 1 - .5) * 2.4]); } } }
       const put = (o, [a, b, t]) => { o.position.set(b, ground(a, b), -a); o.rotation.y = -s * -Math.PI / 2 + t; }; this.mesh('man', COAT[side], list, put, H); this.mesh(side === 'A' ? 'bowl' : 'pot', 0, list, put, H); }
     // sandbags only near by: from farther off they are too small to see, and there are hundreds of pits
     for (const kind of ['field', 'heavy', 'flak']) this.mesh(kind + 'bags', 0, (kind === 'flak' ? POSTS : BATTERIES).filter(b => b.kind === kind && Math.hypot(b.n - n, b.e - e) < MEN).flatMap(b => Array.from({ length: b.guns }, (_, g) => [...barrel(b, g), (hash(g, b.id) - .5) * .3 + (b.side === 'A' ? -Math.PI / 2 : Math.PI / 2)])), (o, [a, b, t]) => { o.position.set(b, ground(a, b), -a); o.rotation.y = t; }, H);
