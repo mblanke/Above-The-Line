@@ -14,6 +14,7 @@ import {
   easing,
   grip,
   hand,
+  lean,
   limits,
   lost,
   nose,
@@ -848,7 +849,8 @@ export class Aircraft {
         }
         if (this.bank !== null) hold = clamp(Math.atan2(Math.sin(this.bank - this.phi), Math.cos(this.bank - this.phi)) * 1.6, -0.35, 0.35);
       }
-      f.a = clamp(1.1 * (s.roll * t.pMax + hold + level - this.w[0]) + s.roll * 0.25 + hold);
+      const over = this.forgive && !kick ? lean(this, s.roll) : s.roll;
+      f.a = clamp(1.1 * (over * t.pMax + hold + level - this.w[0]) + over * 0.25 + hold);
       f.r = clamp(-5 * this.beta - s.yaw * 0.9 + 0.5 * this.drag); // the feet also lead: rudder with the stick, against the wings' own swing
       if (kick) {
         f.r = -Math.sign(s.yaw);

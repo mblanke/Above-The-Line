@@ -68,6 +68,9 @@ Marc-Andre: "plane is still fragile and the slightet damage causes stalls". Ever
 
 Measured (keys, 0, 6 and 20 hits in one place, six types, climbing, pulling, turning, level, 40 s): Assisted stalled up to 4.4 s with a hit engine and 2.7 s unhurt, now never. Random clumsy keys, 168 flights of 60 s with 10 random hits: Assisted, stalled in 34 before and 7 after; Full, 24 % of the time before and 0.9 % after. Stand-in pilot, 125 missions, 3 flights each on the same seeds: won 291 before and 338 after, killed 44 and 18. So Normal is easier than it was. Not flown by Marc-Andre yet.
 
+## The hard turn, for the player (28 December, night)
+S and D held together rolled her past the vertical and wound her down in a spiral: 366 to 604 m lost in 15 s. In Assisted, on every level but Brutal, with the stick back she now stops at about 75 degrees of bank, flatter while the nose is below the horizon (`lean` in `handling.js`): 42 to 105 m lost in the same 15 s, turning 397 to 557 degrees. Without back stick she still rolls all the way round. The shake and sound of the stall wait in Assisted until half the wings have let go (`felt`); in such a turn there is none. Stand-in pilot, 106 missions, 3 flights each on the same seeds, with a slightly flatter limit (1.2 radians, now 1.3): won 283 against 289 before.
+
 ## Coming down (28 December, night)
 Marc-Andre: "if I can land a plane with a torn wing.. is the pilot automatically dead?" It was so: a lost wing counted as dead however she came down. Now the way she meets the ground decides (`arrival` in `sim.js`), for the player on every level. All limits are choices for play, not history.
 
