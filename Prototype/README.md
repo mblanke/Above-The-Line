@@ -21,6 +21,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
+| `game/longwar.js`, `game/warpage.js` | The long war, a career without a last mission: the rules, and the page with the map. See `docs/long-war.md` |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions. No graphics |
 | `game/jump.js`, `canopy.js` | Parachutes: who has one, the fall and what becomes of you; how they look, and the key. See `docs/parachutes.md` |
 | `test/jump.test.mjs`, `jump.cjs` | Checks them without graphics; jumps with the real key in a browser and photographs it |
@@ -115,6 +116,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
 | `test/planning.test.mjs`, `test/planning-flow.cjs` | The rules of planning, and the planning map played through in a browser |
 | `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
+| `test/longwar.test.mjs`, `test/longwar-flow.cjs` | The long war: 200 flights without an end, and whether choices matter; and played through the real pages, with pictures |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
 | `test/rivals.test.mjs`, `rivals-flow.cjs` | The rules of rivals and duels, old saved careers; and the book, the orders, a duel and the report played through the real screens, with pictures |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |

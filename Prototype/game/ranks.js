@@ -6,14 +6,14 @@
 //   post: waits until war.vacancy; nco: not yet an officer; stars: on a British shoulder; stripes: on a French cuff
 const r = (id, level, flights, wins, rank, name, say, about, more = {}) => ({ id, level, flights, wins, rank, name: name || rank, say, about, goal: `${flights} flights and ${wins} ${wins === 1 ? 'success' : 'successes'} after the step before`, ...more });
 
-const BRITISH = {
+export const BRITISH = {
   sergeant: { id: 'start', level: 0, rank: 'Sergeant', nco: true, stars: 0 },
   flight: r('role1', 0, 2, 1, 'Flight Sergeant', '', 'You are promoted to Flight Sergeant.', 'A crown above the three stripes. Not every pilot was an officer. James McCudden held this rank before he learnt to fly, and ended as a Major with the Victoria Cross.', { nco: true, stars: 0 }),
   second: r('star1', 0, 2, 1, 'Second Lieutenant', '', 'You are given a commission: Second Lieutenant.', 'An officer now, with one star on the shoulder. McCudden was a Flight Sergeant when his commission came, on 1 January 1917.', { was: 0, stars: 1 }),
   first: r('star2', 1, 2, 1, 'Lieutenant', '', 'You are promoted to Lieutenant.', 'Two stars on the shoulder now. They are the star of the Order of the Bath, in gilding metal.', { was: 1, stars: 2 }),
   captain: r('star3', 2, 3, 2, 'Captain', '', 'You are promoted to Captain. The flight is yours.', 'Three stars, and the flight is yours. From now on the others follow you. The rank came with the job, and was often only temporary.', { was: 2, stars: 3 }),
 };
-const GERMAN = {
+export const GERMAN = {
   first: { id: 'start', level: 0, rank: 'Unteroffizier', nco: true },
   sergeant: r('role1', 0, 2, 1, 'Vizefeldwebel', '', 'You are promoted to Vizefeldwebel.', 'The senior sergeant\'s rank. Sebastian Festner held it in Jasta 11, and was one of its best pilots.', { nco: true }),
   deputy: r('role2', 0, 2, 1, 'Offizierstellvertreter', '', 'You are made Offizierstellvertreter: an officer\'s work, without the commission.', 'A deputy officer. He did an officer\'s duty, but was not one.', { nco: true }),
@@ -25,6 +25,7 @@ const staffel = about => r('command', 3, 3, 1, 'Oberleutnant, commanding Jasta 1
 const haupt = (flights, wins, rank, about) => r('role7', 3, flights, wins, rank, 'Hauptmann', 'You are promoted to Hauptmann.', about);
 const BOELCKE = 'A captain. Few fighter pilots got this far: Oswald Boelcke did on 21 May 1916, ten days after his 25th birthday, as the youngest in the army.';
 
+export const rung = r;       // for longwar.js, which has a ladder of its own
 export const LADDER = {
   sixty: [BRITISH.sergeant, BRITISH.flight, BRITISH.second, BRITISH.first, BRITISH.captain,
     r('role5', 2, 3, 2, 'Captain, deputy to the Major', 'Deputy to the Major', 'When the Major is away, the squadron is yours for the day.', 'Not a new rank: you stay a Captain. But you are the first of the flight commanders, and next in line.', { stars: 3 }),
