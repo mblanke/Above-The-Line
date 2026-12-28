@@ -99,3 +99,56 @@ test('trains run behind both sides, on dry land', async () => {
       assert.equal(e < c.front(n), side === 'A');
     }
 });
+
+test('half-metre tiles are made from the measured metre ones and meet them', async () => {
+  const { makeTile, FULL } = await import('../game/tiles.js');
+  const was = globalThis.fetch,
+    asked = [];
+  // a slope that rises 1 cm for each metre north and 2 cm for each metre east, high above the floods
+  globalThis.fetch = async url => {
+    asked.push(url);
+    const [k, i, j] = url.match(/(\d+)\/(-?\d+)\/(-?\d+)\.bin/).slice(1).map(Number),
+      S = 128 * 2 ** k,
+      a = new Uint16Array(FULL * FULL);
+    for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) a[o] = 14000 + ((j + 1) * S - (y * S) / 256 + 21000) * 1 + (i * S + (x * S) / 256 - 20000) * 2;
+    return { ok: true, arrayBuffer: async () => a.buffer };
+  };
+  try {
+    // far behind the line, where nothing is dug
+    for (const [i, j] of [
+      [160, -160],
+      [161, -161],
+    ]) {
+      const h = await makeTile(0, i, j, 'x/', true);
+      for (const [x, y] of [
+        [0, 0],
+        [256, 256],
+        [101, 34],
+        [57, 201],
+      ]) {
+        const n = (j + 1) * 128 - y / 2,
+          e = i * 128 + x / 2;
+        assert.ok(Math.abs(h[y * FULL + x] - (14000 + n + 21000 + (e - 20000) * 2)) <= 1, `${i},${j} at ${x},${y}`);
+      }
+    }
+    assert.deepEqual([...new Set(asked)], ['x/1/80/-80.bin', 'x/1/80/-81.bin']);
+  } finally {
+    globalThis.fetch = was;
+  }
+});
+test("the ground's graphics program can be written out before this front is loaded, to the letter", async () => {
+  const { HERE, abroad } = await import('../game/soil.js');
+  assert.deepEqual(await abroad(LINE), HERE);
+});
+test('brick and broken walls lie between the ruins, clear of streets and houses, and always in the same place', async () => {
+  const { plan, setHouses } = await import('../game/towns.js'),
+    { readFileSync } = await import('node:fs'),
+    d = JSON.parse(readFileSync(new URL('../game/flanders/houses.json', import.meta.url))),
+    lay = () => (setHouses(d), plan(c.TOWNS.find(t => t.name === 'Ypres'))),
+    P = lay(),
+    first = JSON.stringify(P.litter);
+  assert.ok(P.litter.length > 1000, `${P.litter.length}`);
+  for (const q of P.litter) for (const h of P.homes) assert.ok(Math.hypot(q.n - h.n, q.e - h.e) > Math.min(h.long, h.deep) / 2);
+  assert.equal(JSON.stringify(lay().litter), first);
+  assert.equal(plan(c.TOWNS.find(t => t.name === 'Poperinghe')).litter, undefined);
+});

@@ -2,6 +2,7 @@
 import { hash, noise, front, torn, TOWNS, FIELDS, RIVERS, ROADS, RAILS, WOODS, WORKS, sap, works, rear, FL } from './country.js';
 import { paintWater } from './flanders/shore.js';
 import { plan, reach } from './towns.js';
+import { dust } from './flanders/rubble.js';
 import { paintFields, turf } from './crops.js';
 
 export const NEAR = 15000,
@@ -104,7 +105,7 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
       g.fill();
     }
     g.globalAlpha = 0.3;
-    g.fillStyle = P.hurt > 0.3 ? '#8f8776' : t.size > 2 ? '#7d7264' : '#5f6640';
+    g.fillStyle = P.litter ? '#74685b' : P.hurt > 0.3 ? '#8f8776' : t.size > 2 ? '#7d7264' : '#5f6640';
     if (P.real) {
       g.globalAlpha = 0.2;
       for (const h of P.homes) {
@@ -119,7 +120,8 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
       g.arc(X(h.e), Y(h.n), (t.size > 2 ? 13 : 21) * k, 0, 7);
       g.fill();
     }
-    if (fine) {
+    if (P.litter) dust(g, X, Y, k, P, fine);
+    else if (fine) {
       g.fillStyle = '#9b9182';
       g.globalAlpha = 0.38;
       for (const h of P.homes)

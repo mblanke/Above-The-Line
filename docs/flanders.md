@@ -24,6 +24,7 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 | The floods between Dixmude and Nieuport | The water lay between the river and the railway from Nieuport to Dixmude; the Belgians held the bank | reconstructed | Breton, *The Belgian Front*, Gutenberg 49328 |
 | Shape of the floods, islands, dykes, the marsh south of Dixmude | By eye | generated | UNSOURCED |
 | Ypres, Dixmude and Nieuport in ruins | How badly each is hit is set by eye | generated | UNSOURCED |
+| Heaps of brick, stumps of wall and brick dust between those ruins, in 22 places hit at least half | Invented, by dice that depend on the place (`flanders/rubble.js`). Streets are kept open | generated | UNSOURCED |
 | Cloth Hall and Saint Martin's as ruins | The Hall was about 125 m long, with a belfry of 70 m, and was a ruin by November 1916. Places and directions are those of the rebuilt ones. How much stood is by eye | reconstructed, *lead* | Wikipedia, Ypres Cloth Hall |
 | Shell holes: 1.4 times as many as at Arras in July, 2.6 times in September | Guesses | generated | UNSOURCED |
 | Rear lines (Wilhelm, Flandern I and II), woods | Roughly placed by hand | generated | UNSOURCED |
@@ -43,11 +44,25 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 
 A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
 
+Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`. Late graphics programs: `test/shaders.cjs` with the same setting.
+
+## The finer ground (Kronos only)
+
+`Tools/terrain/flanders_fine.py fetch`, then `build`, makes `ground-flanders/` beside Arras's `ground/`: a height every metre over 61 by 61 km, about 6 GB to keep from the download and 10 GB for the game. The game uses it by itself when it is there. Needs `pip install numpy scipy pillow pyproj`; set `ATL_FLANDERS` and `ATL_TERRAIN` to folders with room.
+
+- **Source:** Digitaal Hoogtemodel Vlaanderen II, bare ground, 1 m, flown 2013 to 2015. Free for any lawful use, with the credit "Bron: Digitaal Vlaanderen" (Modellicentie voor gratis hergebruik, 1.0). West of the border: IGN, as at Arras.
+- **Heights** in Belgium count from low water at Ostend. The tool takes off 2.33 m to reach mean sea level. That figure is from memory, UNSOURCED; `build` prints how the result compares with the light version.
+- **French heights** read 0.75 m higher than the Belgian ones where the two surveys overlap (median of 4,051 places), so the tool takes that off them.
+- **It is today's ground.** Motorways, trunk roads, landfills, quarries and reservoirs are replaced by the ground round them. Within 250 m of a motorway, 150 m of a trunk road, and in works, shops, building sites and golf courses, any bank or cutting narrower than 200 m that stands out by a metre goes too (`Data/terrain/flanders-modern.json`; widths by eye). Sea walls are cut to a slope of 6 in 100. Railways, harbours, lakes and other banks made since are still in it, and something older than 1917 may be lost beside a big road.
+- **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
+- Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
+
 ## Not there yet
-- Finer ground. The game looks for it in `ground-flanders/`, beside `ground/`, in the same form as Arras. Nothing builds it yet: the Flemish 1 m survey (DHMV II) is the obvious source.
+- The finer ground has gaps over Wallonia (Comines, Ploegsteert, Mouscron): see below.
 - Night raids, flying school and the campaigns stay at Arras; choosing one goes back there.
 - The line does not move during a flight or between flights of the same month.
 
 ## Credits that must stay in the game
+- Finer ground: Bron: Digitaal Vlaanderen (DHMV II); IGN, Licence Ouverte 2.0.
 - Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Map: © OpenStreetMap contributors, ODbL 1.0; Overture Maps Foundation. `places.js`, `lines.js` and `houses.json` are derived databases under the ODbL.

@@ -33,7 +33,7 @@ import { HASH } from './region.js';
 import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
-import { buildSoil } from './soil.js';
+import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
 import { Verge, hedges, willows } from './verge.js';
@@ -315,6 +315,8 @@ export function* buildLand(scene, low, stream) {
             i = smashed.findIndex(q => q.harm === h.harm && (!q.floors || q.floors === f));
           broken[i + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push({ ...h, close: false });
         } else (h.barn ? barns : whole).push(h);
+      for (const h of P.litter || [])
+        broken[smashed.findIndex(q => q.harm === h.harm) + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push({ ...h, close: false });
     }
     for (const [g, list] of [
       [homes.house, whole],
@@ -428,6 +430,17 @@ export function* buildLand(scene, low, stream) {
       b.flipY = false;
       b.needsUpdate = true;
       return b;
+    },
+    // near and over are filled from their canvases, or in strips like the others: rows then come lowest first and with their cover already multiplied in
+    strips = (pair, on) => {
+      if (pair[0] !== near) return;
+      near.flipY = over.flipY = !on;
+      over.premultiplyAlpha = !on;
+    },
+    lay = (load, t, rows, y) => {
+      const strip = new THREE.DataTexture(rows, big, STRIP);
+      t.generateMipmaps = y + STRIP >= big;
+      load.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, y));
     };
   let refused = false,
     half = null, // what is being built, to be cleared away if the work is dropped
@@ -454,6 +467,7 @@ export function* buildLand(scene, low, stream) {
     if (job?.got.near) {
       ({ cover, dug } = job.got);
       pair = spare ||= pair.map(blank);
+      strips(pair, true);
       for (const [t, rows] of [
         [pair[0], job.got.near],
         [pair[1], job.got.over],
@@ -461,9 +475,7 @@ export function* buildLand(scene, low, stream) {
         load.initTexture(t);
         yield 'shown';
         for (let y = 0; y < big; y += STRIP) {
-          const strip = new THREE.DataTexture(rows.subarray(y * big * 4, (y + STRIP) * big * 4), big, STRIP);
-          t.generateMipmaps = y + STRIP >= big;
-          load.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, y));
+          lay(load, t, rows.subarray(y * big * 4, (y + STRIP) * big * 4), y);
           if ((y / STRIP) % 2) yield 'shown';
         }
       }
@@ -596,12 +608,12 @@ export function* buildLand(scene, low, stream) {
     half = next = null;
     const was = [U.near.value, U.over.value];
     [U.near.value, U.over.value] = pair;
-    if (!load) for (const t of pair) t.needsUpdate = true;
-    // of the pictures no longer shown, the pair for flying is kept for the next time; the other is taken off the card, and comes back with needsUpdate
-    if (was[0] !== pair[0]) {
-      if (was[0] === near) for (const t of was) t.dispose();
-      spare = was[0] === near ? null : was;
+    if (!load) {
+      strips(pair, false);
+      for (const t of pair) t.needsUpdate = true;
     }
+    // the pictures no longer shown are kept for the next time: room on the card for new ones cannot be had without a stop
+    if (was[0] !== pair[0]) spare = was;
     U.box.value.set(e, n, NEAR);
     soil.focus(dug);
     verge?.forget();
@@ -695,7 +707,24 @@ export function* buildLand(scene, low, stream) {
   let last = [],
     key = '';
   return {
+    // A scrap of the ground of Flanders, never shown: only to have its graphics program built before that front is loaded
+    abroad: async line => {
+      const g = new THREE.PlaneGeometry(1, 1);
+      g.setAttribute('mark', new THREE.BufferAttribute(new Float32Array(4), 1));
+      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad(line)));
+      o.receiveShadow = true;
+      return o;
+    },
     laying: begin,
+    // Takes the room for the pictures that will be needed in flight, before the flight begins. load: the renderer
+    room: load => {
+      if (low || spare) return;
+      spare = [near, over].map(blank);
+      for (const t of spare) {
+        load.initTexture(t);
+        lay(load, t, new Uint8Array(big * STRIP * 4), 0); // the first strip is what makes the card clear all of it
+      }
+    },
     focus: (n, e) => whole(begin(n, e)),
     follow,
     at: () => now || [0, 0],

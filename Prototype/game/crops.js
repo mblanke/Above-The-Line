@@ -1,7 +1,7 @@
 // Which crop stands in which field, and where the shell holes are: pure numbers and flat colours, so that the painter in land-worker.js can use them too
 import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS, FL } from './country.js';
 import { CROPS as SUMMER } from './flanders/shore.js';
-export const F = 470; export const G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
+export const F = 470, blocks = size => Math.ceil(size / 2 / F) + 2, G = blocks(SIZE), WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
 // April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
 export const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');

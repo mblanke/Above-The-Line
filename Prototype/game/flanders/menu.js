@@ -1,13 +1,14 @@
 // The Flanders page of the menu, and what the rest of the menu does while that front is loaded: everything that belongs to Arras goes back there first
 import { FLANDERS, FLIGHT, GO, arrived, here, travel } from '../region.js';
 import { FLIGHTS, ORDER } from './flights.js';
+import { WHEN } from './when.js';
 
 const $ = id => document.getElementById(id);
 // These need the ground round Arras
 const ARRAS = ['school', 'famous', 'raids', 'jobs'];
 
-// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again
-export function flandersMenu({ el, tell, go, free, leave }) {
+// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of that front, with its line of july or september
+export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   const away = (...to) => {
       leave(to[0] === 'arras' ? 'Arras' : 'Flanders');
       setTimeout(() => travel(...to), 60);
@@ -17,12 +18,16 @@ export function flandersMenu({ el, tell, go, free, leave }) {
     const f = FLIGHTS[id],
       b = el('button');
     b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
-    b.onclick = () => tell(id, () => fly(id));
+    b.onclick = () => {
+      if (!FLANDERS) ahead(WHEN[id]);
+      tell(id, () => fly(id));
+    };
     $('flights').append(b);
   }
   $('overflanders').onclick = () => (FLANDERS ? free() : away('flanders', 'free', true));
   $('toarras').onclick = () => away('arras');
   $('toarras').hidden = !FLANDERS;
+  if (!FLANDERS) document.querySelector('[data-sheet=flanders]').addEventListener('click', () => ahead('july'));
   if (FLANDERS) {
     document.querySelector('#cover .place').textContent = 'Over Flanders, summer 1917';
     document.querySelector('#contents').addEventListener(
