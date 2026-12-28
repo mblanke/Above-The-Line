@@ -466,6 +466,12 @@ export class Sky {
   build(scene, cam) {
     const R = this.renderer,
       left = R.compile(scene, cam);
+    // three leaves out the programs that draw things into the shadow map
+    const cast = [];
+    scene.traverseVisible(o => o.castShadow && o.customDepthMaterial && cast.push([o, o.material]));
+    for (const [o] of cast) o.material = o.customDepthMaterial;
+    for (const m of R.compile(scene, cam)) left.add(m);
+    for (const [o, m] of cast) o.material = m;
     return new Promise(done => {
       const look = () => {
         for (const m of left) if (R.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m);
