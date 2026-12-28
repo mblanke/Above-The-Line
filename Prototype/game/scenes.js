@@ -155,7 +155,7 @@ const BEATS = {
     begin: S => only(S),
     step(S, s) {
       const line = straight([S.f[0] - 150, S.f[1] + S.zero - S.sun * 100, S.ground(...S.f) + 340], S.sun * (PI / 2) * 0.86, 42, 1.5);
-      S.ships.slice(0, 3).forEach((p, i) => S.fly(p, beside(line, [0, 17, -18][i], [0, 3, 5][i], [0, 0.42, 0.5][i]), s));
+      S.ships.slice(0, 3).forEach((p, i) => S.fly(p, beside(line, [0, -15, -31][i] * S.sun, [0, 2.5, 6][i], [0, -0.3, -0.62][i]), s));
     },
     view: (S, s, k) => ({ from: S.by(S.ships[0], -15 + 5 * k, 11 * S.sun - 3 * k, 1.2 - 2.2 * k), to: S.by(S.ships[0], 8, -3 * S.sun, 0.6), fov: 44, box: 24, free: true, shake: 1.1, lift: 1.2 }),
   },
@@ -177,13 +177,25 @@ function cross(s) {
     dark = ['#4b3522', 0.9];
   s.beam('plank', [0, -0.2, 0], [0, 1.42, 0], 0.085, dark);
   for (const o of [-1, 1]) {
-    const tip = o < 0 ? 0.95 : 0.7; // one blade is shorter: it broke
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * tip,
-        b = ((i + 1) / 6) * tip,
-        w = [0.07, 0.1, 0.145, 0.165, 0.155, 0.12][i];
-      s.box('plank', b - a + 0.012, w, 0.05 - i * 0.005, (o * (a + b)) / 2, 1.12 - w / 2, 0.055, wood, { rx: o * (0.5 - i * 0.06) });
-    }
+    // one blade is shorter: it broke. Round the section with v, out along the blade with u
+    const tip = o < 0 ? 1.05 : 0.72;
+    s.sheet(
+      'plank',
+      16,
+      12,
+      (u, v) => {
+        const r = 0.04 + u * (tip - 0.04),
+          wide = (0.05 + 0.055 * sin(min(1, r / 0.62) * PI * 0.5) - 0.06 * max(0, r - 0.72)) * (o < 0 && u > 0.93 ? Math.sqrt(max(0, 1 - ((u - 0.93) / 0.07) ** 2)) : 1),
+          thick = 0.034 - 0.024 * min(1, r / 0.9),
+          twist = o * (0.95 - 0.6 * min(1, r / 0.8)),
+          a = o * v * 2 * PI,
+          [y, z] = [cos(a) * wide, sin(a) * thick],
+          jag = o > 0 && u > 0.99 ? 0.05 * sin(v * 23) : 0;
+        return [o * (r + jag), 1.12 + y * cos(twist) - z * sin(twist), 0.065 + y * sin(twist) + z * cos(twist)];
+      },
+      wood,
+      { size: [tip, 0.4] },
+    );
   }
   s.tube('plank', [0, 1.12, 0.02], [0, 1.12, 0.11], 0.085, wood, { n: 14 });
   s.sheet('cloth', 10, 12, (u, v) => [(u - 0.5) * 0.95, 0.26 * Math.sqrt(max(0, sin(u * PI) * sin(v * PI))) - 0.02 + 0.02 * sin(u * 31) * sin(v * 27), 0.25 + v * 1.9], ['#5b4631', 1], { size: [0.6, 1.2] });

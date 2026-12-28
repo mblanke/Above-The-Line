@@ -1820,7 +1820,7 @@ const book = squadronBook({
 });
 $('tobook').onclick = () => book.open();
 function brief() {
-  const films = told !== war && filming(),
+  const films = !told && filming(),
     first = !war;
   if (first) {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
@@ -2412,8 +2412,9 @@ const cinema = new Cinema({
 // A film by its name: opening, or a story scene as campaign/part
 const filmed = async name => (name === 'opening' ? (await import('./opening.js')).OPENING : (await import('./scenes.js')).scene(name));
 // Films begin by themselves only for a hand on the button, and not where the graphics are too slow for them
-const filming = () => opt.films === 'yes' && !still.poor && !behind && !navigator.webdriver && !!window.event?.isTrusted;
-let told = null; // the career whose scene has just been seen or skipped: the next page is a page again
+const filming = () =>
+  opt.films === 'yes' && !behind && !!(window.event?.isTrusted || held) && (window.atl?.films ?? (!still.poor && !navigator.webdriver));
+let told = false; // a scene has just been seen or skipped: what comes now is a page
 // make: gives the film; then: what comes after it, with true if it was seen to its end
 function project(make, then) {
   if (cinema.on) return;
@@ -2452,9 +2453,9 @@ function sceneDue(first) {
       if (part && seen) war.read = k;
       if (done) war.closed = true;
       save();
-      told = war;
+      told = true;
       brief();
-      told = null;
+      told = false;
     };
   let fresh = first;
   try {

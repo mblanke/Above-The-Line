@@ -331,14 +331,23 @@ const lines = {
         S.ours.forEach((a, i) => S.fly(a, beside(straight([N + 420, E - 190, g + 330], 0.7, 46), i * 26, i * 12, i * 0.7), s));
       },
       pre: 5,
-      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.62, -(N + 10)), to: V(E + 22, S.ground(N + 10, E) + 175 - 70 * ease(k), -(N + 480)), fov: 46, shake: 0.6, box: 20, blur: 0.12, sharp: 300 }),
+      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.62, -(N + 10)), to: V(E + 22, S.ground(N + 10, E) + 175 - 70 * ease(k), -(N + 480)), fov: 46, shake: 0.6, box: 20 }),
       out: 1.4,
     },
   ],
 };
 
 // ---------- 3. Filescamp, evening ----------
-const home = path(2.2, [F[0] + 160, F[1] - 640, 190], [F[0] + 96, F[1] - 500, 172], [F[0] + 60, F[1] - 380, 158], [F[0] + 44, F[1] - 268, 147], [F[0] + 38, F[1] - 160, 139], [F[0] + 36, F[1] - 60, 134], [F[0] + 36, F[1] + 40, 131]);
+// in over the trees, round out and settle: metres north and east of the middle of the field, and above its grass
+const HOME = [
+  [222, -640, 62],
+  [158, -500, 44],
+  [122, -380, 29],
+  [106, -268, 16.5],
+  [100, -160, 7.5],
+  [98, -60, 2.6],
+  [98, 40, 1.6],
+];
 const evening = {
   at: [F[0] + 110, F[1] - 60],
   high: 4,
@@ -350,6 +359,7 @@ const evening = {
   build(S) {
     S.ours = [S.plane('nieuport', '', 'A')];
     const at = (n, e) => [F[0] + n, F[1] + e];
+    S.home = path(2.2, ...HOME.map(([n, e, up]) => [...at(n, e), S.ground(...at(n, max(e, -300))) + up]));
     S.wait = [
       S.man('british_officer', 'aldous', at(120, -30), -PI / 2 + 0.15, { seed: 3, tall: 1.02 }),
       S.man('british_officer', 'fenn', at(121.1, -30.3), -PI / 2 - 0.1, { seed: 6, tall: 0.97 }),
@@ -361,14 +371,14 @@ const evening = {
   shots: [
     {
       len: 6,
-      step: (S, s) => S.fly(S.ours[0], home, s * 0.9, { rpm: 900, throttle: 0.3 }),
+      step: (S, s) => S.fly(S.ours[0], S.home, s * 0.9, { rpm: 900, throttle: 0.3 }),
       view: (S, s, k) => ({ from: near(S, F, 119.4, -24.4 - 0.8 * k, 1.35), to: near(S, F, 121, -60, 3.2 + k), fov: 34, blur: 0.35, sharp: 6, box: 8, lift: 1.1 }),
       text: 'Three went out.',
     },
     {
       len: 6,
-      step: (S, s) => S.fly(S.ours[0], home, s + 6.2, { rpm: 700, throttle: 0.15, nose: 0.07 }),
-      view: (S, s, k) => ({ from: near(S, F, 62, -40, 1), to: S.on(S.ours[0], 0, 0, 0), fov: 24, blur: 0.12, sharp: 60, box: 16, lift: 1.1, shake: 0.8 }),
+      step: (S, s) => S.fly(S.ours[0], S.home, s + 6.2, { rpm: 700, throttle: 0.15, nose: 0.07 }),
+      view: (S, s, k) => ({ from: near(S, F, 126, -42, 1), to: S.on(S.ours[0], 0, 0, 0), fov: 24, blur: 0.12, sharp: 60, box: 16, lift: 1.1, shake: 0.8 }),
     },
     {
       len: 9,
