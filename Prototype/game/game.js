@@ -52,6 +52,7 @@ import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
 import { SeatView } from './seatview.js';
+import { heart } from './heart.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -449,8 +450,7 @@ class Show {
 // Setting up a flight takes a second or two of work that stops the picture. It is done behind a black page that says where you are going, and the page goes when everything is ready to be drawn.
 // Only a real click or key gets the page. A flight started by a script (the tests do that) begins at once
 // Lays out fields, houses and trees round a place. It takes up to a second, and nothing when you are still near the last one
-const middle = ([n, e]) => [n, front(n) * 0.7 + e * 0.3],
-  layOut = at => land.focus(...middle(at));
+const layOut = run => land.focus(...heart(run));
 let behind = 0; // 0: nothing hidden; 1: at work; 2 and up: pictures drawn behind the page
 const curtain = (line = '') => {
   const c = $('curtain');
@@ -531,7 +531,7 @@ function start(kind, make) {
   over = 0;
   flyby = null;
   paused = false;
-  if (kind !== 'menu') layOut(me.pos);
+  if (kind !== 'menu') layOut(run);
   {
     const w = kind === 'film' ? conditions(run.def || {}) : (run.b.weather ||= new Weather(run.def || {})).now;
     sky.weather(w);
@@ -1865,7 +1865,7 @@ function brief() {
   setTimeout(() => {
     if ($('brief').hidden || behind || still.poor) return;
     const wind = air.wind;
-    layOut(new Mission(d, Math.random, war.lost, false, 1, camp()).me.pos);
+    layOut(new Mission(d, Math.random, war.lost, false, 1, camp()));
     air.wind = wind;
     setTimeout(early, 400); // for the medal that may wait at the end of it
   }, 120);
@@ -3068,6 +3068,7 @@ function frame(now) {
   sun.target.position.copy(c);
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
+  if (mode !== 'menu') land.follow(-cam.position.z, cam.position.x, me.v, sky.renderer);
   land.refit(stream.stats.made);
   land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);
@@ -3209,9 +3210,10 @@ if (!still.poor) sky.warmLater().catch(() => {});
 await stream.settle(0, 0, 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
-const { home } = new Free(opt.mine),
+const parked = new Free(opt.mine),
+  { home } = parked,
   waits = [];
-await unhurried(land.laying(...middle(home)));
+await unhurried(land.laying(...heart(parked)));
 await breath();
 behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
 menu();
