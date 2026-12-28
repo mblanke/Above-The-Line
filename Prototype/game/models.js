@@ -76,6 +76,11 @@ export function dress(proto, spec) {
           m.metalness = 0.85;
         }
         if (/^(wood|ply)/.test(m.name)) m.roughness = 0.3;
+        // painted tube and oiled steel: bare metal would mirror the sky and come out navy blue
+        if (/^(steel|blued)/.test(m.name)) {
+          m.metalness = 0.3;
+          m.envMapIntensity = 0.6;
+        }
       }
     });
   const props = part('propeller'),

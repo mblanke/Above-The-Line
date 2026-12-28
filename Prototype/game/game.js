@@ -4377,6 +4377,7 @@ async function look({
   await stream.settle(at[0], at[1], at[2], 90000);
   land.refit(stream.stats.made, 1e4);
   land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 1e4);
+  cam.position.set(at[1], at[2], -at[0]); // before the aircraft, which leaves its guns out when the camera is far away
   place(me, 0.001, false);
   me.look3d.group.visible = near > 0;
   effects(0.001);
