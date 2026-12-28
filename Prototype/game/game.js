@@ -1170,7 +1170,16 @@ function tick(dt) {
         if (far(p) < 60) shake = 1;
       }
     } else if (e.kind === 'torn') wounds.torn(a, e);
-    else if (e.kind === 'landed' && e.over) {
+    else if (e.kind === 'brush') {
+      if (!quiet) {
+        sound.hit();
+        shake = 1;
+        say(
+          e.mate ? 'You touched wings with one of your own. Give him room!' : 'You touched him! The wings are badly torn. Keep clear.',
+          4,
+        );
+      }
+    } else if (e.kind === 'landed' && e.over) {
       place(a, 0, false);
       wounds.over(a);
     } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
@@ -1690,6 +1699,7 @@ function hud(dt) {
   once('fire', me.fire, 'You are on fire', 4);
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
+  once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
   once('snap', me.broken, 'A wing is gone', 4);
   once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3);
   once('eng', me.hp.engine < 0.3, `Engine failing. Glide ${me.side === 'A' ? 'west' : 'east'} and land in a field.`, 5);

@@ -384,6 +384,30 @@ export class Battle {
   flak(dt) {
     (this.aa ||= new Flak(this)).step(dt);
   }
+  // With forgiving handling, the player's first touch with an enemy tears both machines and throws them apart instead of taking a wing off (his own men are let through).
+  // With wings that are already in rags it is the real thing. Returns true when tearing is all that happens
+  brush(a, b) {
+    const me = this.player;
+    if (!me?.forgive || (a !== me && b !== me) || a.broken || b.broken) return false;
+    if (this.t < (me.touched || 0)) return true;
+    if (me.hp.spar < 0.31) return false;
+    me.touched = this.t + 3;
+    const him = a === me ? b : a,
+      d = me.pos.map((k, i) => k - him.pos[i]),
+      far = Math.hypot(...d) || 1;
+    for (const [x, y, way] of [
+      [me, him, 1],
+      [him, me, -1],
+    ]) {
+      const from = x.local(y.pos);
+      x.hp.spar = Math.max(0, x.hp.spar - 0.35);
+      x.lean += Math.sign(from[1]) * 3;
+      x.v = x.v.map((k, i) => k + ((way * d[i]) / far) * 5);
+      this.events.push({ kind: 'torn', a: x, from });
+    }
+    this.events.push({ kind: 'brush', a: me, him });
+    return true;
+  }
   step(dt) {
     this.t += dt;
     this.weather?.step(dt, this.planes, this.rand);
@@ -426,7 +450,7 @@ export class Battle {
           b = this.planes[j];
         // your own men are let through where flying is forgiving: a formation is hard enough to keep with keys
         if ((a.forgive || b.forgive) && a.side === b.side) continue;
-        if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2)
+        if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2 && !this.brush(a, b))
           for (const [x, y] of [
             [a, b],
             [b, a],
