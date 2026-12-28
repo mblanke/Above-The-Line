@@ -14,8 +14,8 @@ export function setupMenu({ opt, touch, save, name, say }) {
   addEventListener('keydown', e => { if (e.code === 'Escape' && document.body.dataset.mode === 'menu' && shut()) e.preventDefault(); });
 
   // the keyboard is drawn on the Controls page, on the pause screen and on the card the briefing opens
-  $('keys').replaceChildren(...strip()); listen(); const others = [...document.querySelectorAll('.kbdhere')];
-  const board = () => { const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
+  listen(); const others = [...document.querySelectorAll('.kbdhere')];
+  const board = () => { $('keys').replaceChildren(...strip(opt.control)); const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
   const words = () => {
     const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = { jasta: 'C', lafayette: 'F' }[opt.side] || 'A';
     say($('say-pilot'), opt.side === 'jasta' ? `${who}, ${one('mark').toLowerCase()} nose` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-level'), levelName(opt)); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);

@@ -2009,7 +2009,9 @@ function debrief(r) {
     $('dc'),
     r.fate === 'home'
       ? r.wards
-        ? `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
+        ? /^The /.test(wards)
+          ? `${wards} ${r.wards[0] ? 'got' : 'did not get'} back.`
+          : `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
         : ''
       : r.cause + '.',
   );
