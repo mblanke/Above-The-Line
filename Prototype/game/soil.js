@@ -54,8 +54,9 @@ function fieldMap() {
 }
 // Shell holes for the part of the front being fought over: place in their square, size, and whether they hold water
 const ROWS = 1024, ACROSS = 320;
-function holes(t, n) {
-  const d = t.image.data, i0 = Math.floor(n / PIT) - ROWS / 2; d.fill(0); for (let i = 0; i < ROWS; i++) { const j0 = Math.floor(front((i + i0) * PIT) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } t.needsUpdate = true; return i0;
+// Work in pieces (pieces.js): the numbers for the holes round a place, and the row they begin with
+function* holes(n) {
+  const d = new Uint8Array((ACROSS + 1) * ROWS * 4), i0 = Math.floor(n / PIT) - ROWS / 2; for (let i = 0; i < ROWS; i++) { if (!(i & 7)) yield; const j0 = Math.floor(front((i + i0) * PIT) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } return [d, i0];
 }
 // The close-up pictures made by Tools/soil/make.py, one layer under the other: slope and leaf in one, colour against its average in the other
 async function skins(t, name) {
@@ -157,7 +158,8 @@ export function buildSoil() {
   return {
     uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT },
     ready: Promise.all([skins(skin, 'relief'), skins(grain, 'tone')]).catch(e => console.warn('ground close-ups missing: ' + e.message)),
-    focus(n) { pitRow.value = holes(pits, n); },
+    // digging works out the holes round a place, focus shows them
+    digging: holes, focus([d, row]) { pits.image.data.set(d); pits.needsUpdate = true; pitRow.value = row; },
     // Turns a plain material into ground. own: uniforms of this one material
     dress(m, shared, own) {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own, LAND);

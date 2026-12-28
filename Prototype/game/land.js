@@ -39,6 +39,8 @@ import { walls, roof as roofShape, wire, wallMap, roofMap } from './buildings.js
 import { house, ruin, churchRuin, ruinMaterial, ruinShadow, KINDS, Close } from './ruins.js';
 const NEAR = 15000,
   seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
+  // each wood, road and town has dice of its own, so a tree stands where it stood whichever ground it is laid out with
+  dice = (a, b) => seeded(1 + Math.floor(hash(a, b) * 2e9)),
   mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
 
 // Is this place clear of the railways, with their banks? Kept as squares of 8 m that a line passes through
@@ -123,9 +125,9 @@ function* paint(g, px, cn, ce, size, fine, over = false) {
     line(p, 12, '#6a6157');
     if (fine) line(p, 3, '#38322c', 1, [4 * k, 5 * k]);
   }
-  const r = seeded(977);
   for (const w of WOODS) {
-    const [n, e] = w.at;
+    const [n, e] = w.at,
+      r = dice(n, e);
     if (Math.abs(n - cn) > size / 2 + w.l || Math.abs(e - ce) > size / 2 + w.l) continue;
     yield;
     g.save();
@@ -317,39 +319,48 @@ export function* buildLand(scene, low, stream) {
   let jobs = [],
     at = [0, 0, false],
     fine = -1;
-  let streets = null; // the houses and churches round the place that is laid out
+  let streets = null, // the houses and churches round the place that is laid out
+    added = 0,
+    next = null; // while new ground is being laid: what will stand on it, for refit
   const O = new THREE.Object3D(),
-    inst = (home, geom, material, list, put, tint) => {
+    // Many of one thing. Yields 'shown' when much has come into the scene since the last time, so that work done in flight waits for the next picture and the graphics card gets it in portions
+    inst = function* (home, geom, material, list, put, tint) {
+      if (added > 3000) {
+        added = 0;
+        yield 'shown';
+      }
+      added += list.length;
       if (material.isMeshStandardMaterial) weathered(material);
-      if (material.isMeshStandardMaterial && home === streets) facing(material);
+      if (material.isMeshStandardMaterial && home.userData.streets) facing(material);
       const I = new THREE.InstancedMesh(geom, material, Math.max(1, list.length)),
         c = new THREE.Color();
       I.count = list.length;
       // A kind with nothing standing still has its program built, and a coloured one cannot be built without colours
       if (tint) I.setColorAt(0, c);
-      list.forEach((t, i) => {
+      for (let i = 0; i < list.length; i++) {
         O.rotation.set(0, 0, 0);
-        put(O, t);
+        put(O, list[i]);
         O.updateMatrix();
         I.setMatrixAt(i, O.matrix);
-        if (tint) I.setColorAt(i, tint(c, t, i));
-      });
+        if (tint) I.setColorAt(i, tint(c, list[i], i));
+        if (i % 128 === 127) yield;
+      }
       home.add(I);
-      jobs.push({ I, list, put, stay: home === scene });
+      (next || jobs).push({ I, list, put, stay: home === scene });
       return I;
     };
   yield;
   const wall = new THREE.BoxGeometry(1, 1, 1);
   // pit heaps and winding towers; the airfields are in airfield.js
-  inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => {
+  yield* inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => {
     o.position.set(e, height(n, e) + h / 2 - 1, -n);
     o.scale.set(h * 1.75, h, h * 1.75);
   });
-  inst(scene, wall, mat(0x4b423a), HEAPS, (o, { at: [n, e], h }) => {
+  yield* inst(scene, wall, mat(0x4b423a), HEAPS, (o, { at: [n, e], h }) => {
     o.position.set(e + h * 2.4, height(n, e) + 11, -n);
     o.scale.set(5, 24, 5);
   });
-  inst(scene, wall, mat(0x8d5b45), HEAPS, (o, { at: [n, e], h }) => {
+  yield* inst(scene, wall, mat(0x8d5b45), HEAPS, (o, { at: [n, e], h }) => {
     o.position.set(e + h * 2.4 + 18, height(n, e) + 5, -n + 6);
     o.scale.set(26, 11, 16);
   });
@@ -427,13 +438,7 @@ export function* buildLand(scene, low, stream) {
     o.rotation.set(0, h.turn, 0);
     o.scale.set(h.long, h.tall * y, h.deep);
   };
-  function* settle(n, e) {
-    if (streets) {
-      scene.remove(streets);
-      streets.traverse(o => o.isInstancedMesh && o.dispose());
-    }
-    streets = new THREE.Group();
-    scene.add(streets);
+  function* settle(n, e, streets) {
     const whole = [],
       barns = [],
       broken = smashed.map(() => []),
@@ -460,8 +465,7 @@ export function* buildLand(scene, low, stream) {
         if (h.harm) {
           const f = h.tall < 4.6 ? 1 : h.tall < 7.6 ? 2 : 3,
             i = smashed.findIndex(q => q.harm === h.harm && (!q.floors || q.floors === f));
-          h.close = false;
-          broken[i + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push(h);
+          broken[i + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push({ ...h, close: false });
         } else (h.barn ? barns : whole).push(h);
     }
     for (const [g, list] of [
@@ -469,21 +473,15 @@ export function* buildLand(scene, low, stream) {
       [homes.barn, barns],
       [homes.barn, far],
     ]) {
-      const I = inst(streets, g, sm, list, stand, from(BRICK));
+      const I = yield* inst(streets, g, sm, list, stand, from(BRICK));
       I.customDepthMaterial = shade;
     }
-    const old = broken.map((list, i) => ({
-      list,
-      fine: smashed[i].fine,
-      I: inst(streets, smashed[i].plain, sm, list, standRuin, from(BRICK)),
-    }));
+    const old = [];
+    for (const [i, list] of broken.entries())
+      old.push({ list, fine: smashed[i].fine, I: yield* inst(streets, smashed[i].plain, sm, list, standRuin, from(BRICK)) });
     for (const I of streets.children) if (I.material === wm || I.material === rm) I.customDepthMaterial = dark;
     yield;
-    if (yard) {
-      scene.remove(yard);
-      yard.children.forEach(o => o.geometry.dispose());
-    }
-    yard = yards(
+    const yard = yield* yards(
       TOWNS.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < (low ? 3500 : 7000)),
       plan,
       !low,
@@ -498,12 +496,10 @@ export function* buildLand(scene, low, stream) {
           [0, -d],
         ].some(([a, b]) => !offRails([n + a, e + b])),
     );
-    scene.add(yard);
-    yield;
-    for (const o of yard.children) jobs.push({ yard: o });
+    for (const o of yard.children) next.push({ yard: o });
     // churches: nave, tower and slate spire; near the lines only a stump is left
-    inst(streets, kit.wall, wm, nave, stand, from([0xb8aa90, 0xa8957a]));
-    inst(streets, kit.barnRoof, rm, nave, stand, from([0x5a5653]));
+    yield* inst(streets, kit.wall, wm, nave, stand, from([0xb8aa90, 0xa8957a]));
+    yield* inst(streets, kit.barnRoof, rm, nave, stand, from([0x5a5653]));
     const on = (o, c, w, h, y) => {
       const b = c.big,
         q = 16 * b;
@@ -511,8 +507,8 @@ export function* buildLand(scene, low, stream) {
       o.rotation.set(0, c.turn, 0);
       o.scale.set(w * b, h * b, w * b);
     };
-    inst(streets, wall, mat(0xffffff), tower, (o, c) => on(o, c, 7.5, 24, 10), from([0xb8aa90, 0xa8957a]));
-    inst(streets, spire, mat(0x55524f), tower, (o, c) => on(o, c, 8, 17, 30.4));
+    yield* inst(streets, wall, mat(0xffffff), tower, (o, c) => on(o, c, 7.5, 24, 10), from([0xb8aa90, 0xa8957a]));
+    yield* inst(streets, spire, mat(0x55524f), tower, (o, c) => on(o, c, 8, 17, 30.4));
     const naves = stump.map(c => ({ ...c, id: c.n, long: 26 * c.big, tall: 8 * c.big, deep: 11 * c.big })),
       towers = stump.map(c => {
         const q = 16 * c.big;
@@ -526,11 +522,10 @@ export function* buildLand(scene, low, stream) {
           deep: 7.5 * c.big,
         };
       });
-    [naves, towers].forEach((list, i) =>
-      old.push({ list, fine: chapel[i].fine, I: inst(streets, chapel[i].plain, sm, list, standRuin, from([0xcdc4b2, 0xbdb3a1])) }),
-    );
+    for (const [i, list] of [naves, towers].entries())
+      old.push({ list, fine: chapel[i].fine, I: yield* inst(streets, chapel[i].plain, sm, list, standRuin, from([0xcdc4b2, 0xbdb3a1])) });
     for (const { I } of old) I.customDepthMaterial = shade;
-    close = low ? null : new Close(streets, old, sm, shade, standRuin);
+    return [yard, low ? null : new Close(streets, old, sm, shade, standRuin)];
   }
   yield;
   const sights = landmarks();
@@ -544,23 +539,47 @@ export function* buildLand(scene, low, stream) {
   const MASK = 2048,
     mask = document.createElement('canvas');
   mask.width = mask.height = low ? 1 : MASK;
-  const taken = (n, e) => {
+  const taken = (n, e, cover = covered, at = now) => {
       if (TOWNS.some(t => Math.abs(t.at[0] - n) < 900 * t.size && Math.hypot(t.at[0] - n, t.at[1] - e) < reach(t) * 0.62)) return true;
-      if (!covered) return false;
+      if (!cover) return false;
       const k = MASK / NEAR,
-        x = Math.floor((e - now[1] + NEAR / 2) * k),
-        y = Math.floor((now[0] + NEAR / 2 - n) * k);
-      return x < 0 || y < 0 || x >= MASK || y >= MASK || covered[(y * MASK + x) * 4 + 3] > 200;
+        x = Math.floor((e - at[1] + NEAR / 2) * k),
+        y = Math.floor((at[0] + NEAR / 2 - n) * k);
+      return x < 0 || y < 0 || x >= MASK || y >= MASK || cover[y * MASK + x] > 200;
     },
     verge = low ? null : new Verge(scene, height, taken);
-  // laying: the ground round a place, in pieces. Whoever starts it must see it through before anything else asks for ground
-  function* laying(n, e) {
-    e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e));
-    if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return;
-    now = [n, e];
-    jobs = jobs.filter(j => j.stay);
-    at = [0, 0, false];
-    fine = -1;
+  const EDGE = SIZE / 2 - NEAR / 2,
+    CELL = (NEAR / MASK) * 2, // the place is rounded to this, so that ground painted twice comes out the same
+    centre = (n, e) => [n, Math.max(-EDGE, Math.min(EDGE, e))].map(v => Math.round(v / CELL) * CELL),
+    known = (n, e) => now && Math.hypot(n - now[0], e - now[1]) < 2500,
+    gone = [],
+    empty = group => {
+      scene.remove(group);
+      group.traverse(o => {
+        if (!o.isMesh) return;
+        if (group === o.parent && group.userData.grove) {
+          if (!o.geometry.userData.keep) o.geometry.dispose();
+          o.material.dispose();
+        }
+        if (group.userData.yard) o.geometry.dispose();
+        o.dispose?.();
+      });
+    };
+  // laying: the ground round a place, in pieces. The old ground stays as it is until all of the new is ready, and everything outside the towns' far blocks comes out alike in both, so the change does not show.
+  // load: hands a picture to the graphics card; given when this is done in flight, where the new pictures need a pair of their own
+  let half = null, // what is being built, to be cleared away if the work is dropped
+    spare = null;
+  function* laying(n0, e0, load) {
+    const [n, e] = centre(n0, e0);
+    if (known(n, e)) return;
+    if (!load) drop();
+    // little memory: the old goes first
+    if (low) for (const g of [streets, grove, yard]) if (g) empty(g);
+    next = [];
+    const homes = new THREE.Group(),
+      trees = new THREE.Group();
+    homes.userData.streets = trees.userData.grove = true;
+    half = [homes, trees];
     yield* paint(top.getContext('2d'), big, n, e, NEAR, true, true);
     {
       const g = sharp.getContext('2d'),
@@ -576,44 +595,49 @@ export function* buildLand(scene, low, stream) {
       g.drawImage(top, 0, 0);
       yield;
     }
+    let cover = null;
     if (!low) {
-      const g = mask.getContext('2d', { willReadFrequently: true });
+      const g = mask.getContext('2d', { willReadFrequently: true }),
+        rows = 64;
       g.clearRect(0, 0, MASK, MASK);
       g.drawImage(top, 0, 0, MASK, MASK);
-      covered = g.getImageData(0, 0, MASK, MASK).data;
+      yield;
+      cover = new Uint8Array(MASK * MASK);
+      for (let y = 0; y < MASK; y += rows) {
+        const d = g.getImageData(0, y, MASK, rows).data;
+        for (let i = 0, o = y * MASK; i < MASK * rows; i++) cover[o + i] = d[i * 4 + 3];
+        yield;
+      }
     }
-    yield;
-    near.needsUpdate = over.needsUpdate = true;
-    soil.focus(n);
-    U.box.value.set(e, n, NEAR);
-    if (grove) {
-      scene.remove(grove);
-      grove.traverse(o => {
-        if (o.isMesh) {
-          if (!o.geometry.userData.keep) o.geometry.dispose();
-          o.material.dispose();
-          o.dispose?.();
-        }
-      });
+    // the pictures the ground is drawn with: the same pair again, or in flight the other one
+    let pair = [near, over];
+    if (load) {
+      pair = spare ||= pair.map(t => t.clone());
+      for (const t of pair) {
+        t.needsUpdate = true;
+        load(t);
+        yield 'shown';
+      }
     }
-    grove = new THREE.Group();
-    scene.add(grove);
+    scene.add(homes);
+    const [garden, ruins] = yield* settle(n, e, homes);
+    scene.add(trees);
     const live = [],
       dead = [],
-      r = seeded(77),
       H = NEAR * 0.56,
       inn = (a, b) => Math.abs(a - n) < H && Math.abs(b - e) < H,
-      local = TOWNS.filter(t => inn(...t.at)),
-      put = (a, b, h, s, v = r(), kind = 0) => {
-        if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))) return;
-        const d = Math.abs(b - front(a));
-        (s || d < 1100 * torn(a) + 150 ? (r() < 0.45 ? dead : []) : live).push([a, b, h, v, kind]);
-      };
-    yield* settle(n, e);
+      local = TOWNS.filter(t => inn(...t.at));
+    let r = seeded(77);
+    const put = (a, b, h, s, v = r(), kind = 0) => {
+      const die = r() < 0.45;
+      if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))) return;
+      const d = Math.abs(b - front(a));
+      (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
+    };
     for (const w of WOODS) {
       const [a, b] = w.at;
-      if (!inn(a, b)) continue;
-      yield;
+      if (Math.abs(a - n) > H + w.l || Math.abs(b - e) > H + w.l) continue;
+      r = dice(a, b);
       const c = Math.min(low ? 500 : 5200, (w.l * w.w) / 55);
       for (let i = 0; i < c; i++) {
         const t = r() * 6.3,
@@ -621,9 +645,11 @@ export function* buildLand(scene, low, stream) {
           x = Math.cos(t) * q * w.l,
           y = Math.sin(t) * q * w.w;
         put(a + x * Math.sin(w.t) + y * Math.cos(w.t), b + x * Math.cos(w.t) - y * Math.sin(w.t), 9 + r() * 8, w.smashed);
+        if (i % 128 === 0) yield;
       }
     }
     for (const p of ROADS) {
+      r = dice(...p[0]);
       yield;
       for (let i = 1; i < p.length; i++) {
         const [a, b] = [p[i - 1], p[i]],
@@ -633,28 +659,34 @@ export function* buildLand(scene, low, stream) {
             const f = s / L;
             put(a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / L) * o, a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / L) * o, 13 + r() * 5);
           }
+        if (i % 8 === 0) yield;
       }
     }
-    for (const t of TOWNS)
-      if (inn(...t.at))
-        for (let i = 0; i < (low ? 12 : 34); i++) {
-          const a = r() * 6.3,
-            q = reach(t) * (0.5 + r() * 0.5);
-          put(t.at[0] + Math.cos(a) * q, t.at[1] + Math.sin(a) * q, 6 + r() * 6);
-        }
-    for (const q of yard.trees) if (inn(q[0], q[1])) live.push(q);
+    for (const t of local) {
+      r = dice(...t.at);
+      yield;
+      for (let i = 0; i < (low ? 12 : 34); i++) {
+        const a = r() * 6.3,
+          q = reach(t) * (0.5 + r() * 0.5);
+        put(t.at[0] + Math.cos(a) * q, t.at[1] + Math.sin(a) * q, 6 + r() * 6);
+      }
+    }
+    for (const q of garden.trees) if (inn(q[0], q[1])) live.push(q);
     yield;
-    const sown = seeded(131);
-    for (const [a, b, h, v, kind] of willows(low, sown)) put(a, b, h, false, v, kind);
-    for (const q of hedges(
-      local.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 5000),
-      reach,
-      low,
-      sown,
-    ))
-      if (inn(q[0], q[1]) && !taken(q[0], q[1])) live.push(q);
+    r = seeded(77);
+    for (const [i, [a, b, h, v, kind]] of (banks ||= willows(low, seeded(131))).entries()) {
+      put(a, b, h, false, v, kind);
+      if (i % 128 === 0) yield;
+    }
+    for (const t of local) {
+      if (Math.hypot(t.at[0] - n, t.at[1] - e) >= 5000) continue;
+      yield;
+      for (const [i, q] of hedges([t], reach, low, dice(t.at[1], t.at[0])).entries()) {
+        if (inn(q[0], q[1]) && !taken(q[0], q[1], cover, [n, e])) live.push(q);
+        if (i % 128 === 0) yield;
+      }
+    }
     yield;
-    verge?.forget();
     if (!low) {
       const bays = [];
       for (const o of [-60, 60, -150, 150])
@@ -666,14 +698,68 @@ export function* buildLand(scene, low, stream) {
           if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a)) continue;
           bays.push([a + 4.5, (x + y) / 2, Math.atan2(9, y - x), 9.4]);
         }
-      inst(grove, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {
+      yield* inst(trees, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {
         o.position.set(b, height(a, b), -a);
         o.rotation.y = t;
         o.scale.set(L, 1.25, 7);
       });
     }
     yield* nursery(low);
-    forest(grove, inst, height, live.filter(free), dead.filter(free), low);
+    const stands = [[], []];
+    for (const [k, list] of [live, dead].entries())
+      for (let i = 0; i < list.length; i++) {
+        if (free(list[i])) stands[k].push(list[i]);
+        if (i % 64 === 0) yield;
+      }
+    yield* forest(trees, inst, height, ...stands, low);
+    const dug = yield* soil.digging(n);
+    // All is ready: the new takes the place of the old between two pictures
+    for (const g of [streets, grove, yard]) if (g && !low) load ? gone.push(g) && scene.remove(g) : empty(g);
+    [streets, grove, yard, close, now, covered] = [homes, trees, garden, ruins, [n, e], cover];
+    yard.userData.yard = true;
+    scene.add(yard);
+    jobs = [...jobs.filter(j => j.stay), ...next];
+    at = [0, 0, false];
+    fine = -1;
+    half = next = null;
+    if (load) {
+      spare = [U.near.value, U.over.value];
+      [U.near.value, U.over.value] = pair;
+    } else U.near.value.needsUpdate = U.over.value.needsUpdate = true;
+    U.box.value.set(e, n, NEAR);
+    soil.focus(dug);
+    verge?.forget();
+    yield 'shown';
+  }
+  let banks = null;
+  // Stops work that was begun in flight and is no longer wanted
+  function drop() {
+    if (half) for (const g of half) empty(g);
+    half = next = work = null;
+  }
+  // While you fly, the ground is laid out again further on, a little for each picture, long before you come to the edge of it.
+  // ahead: the way you are going, as metres north and east for each second. ms: how long it may take now
+  let work = null,
+    rest = 0;
+  function follow(n, e, ahead, load, ms = 1.5) {
+    if (low || !now) return;
+    if (gone.length && ++rest > 20) {
+      empty(gone.pop());
+      rest = 0;
+    }
+    if (!work) {
+      if (gone.length || Math.max(Math.abs(n - now[0]), Math.abs(e - now[1])) < 3500) return;
+      const v = Math.hypot(...ahead) || 1,
+        to = centre(n + (ahead[0] / v) * 2500, e + (ahead[1] / v) * 2500);
+      if (known(...to)) return;
+      work = laying(...to, load);
+    }
+    const t = performance.now();
+    do {
+      const { done, value } = work.next();
+      if (done) return (work = null);
+      if (value) return;
+    } while (performance.now() - t < ms);
   }
   // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
   // made: how many tiles have come in so far; nothing is done while that stays the same. True once all of it is done
@@ -726,6 +812,7 @@ export function* buildLand(scene, low, stream) {
   return {
     laying,
     focus: (n, e) => whole(laying(n, e)),
+    follow,
     at: () => now || [0, 0],
     refit,
     town,
