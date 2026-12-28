@@ -31,6 +31,7 @@ export const KEYS = [
   { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by' },
   { keys: ['KeyG'], group: 'other', word: 'handling', does: 'Assisted or full control' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
+  { keys: ['Enter'], group: 'other', word: 'home', does: 'Straight home, once nobody is near' },
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off

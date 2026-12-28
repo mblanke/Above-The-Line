@@ -9,6 +9,8 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 | What a hit does to you | 14 % | 28 % | 35 % | 35 % | the same as to them |
 | What your hits do to aircraft | 150 % | 110 % | the same as theirs | the same | the same |
 | Keys ease the nose onto an enemy near the sight (Assisted) | yes | yes | yes | half as much | no |
+| How close a round of yours must pass to his body, 1 is the real size | 4 | 3 | 2 | 1 | 1 |
+| The keys begin to help with aiming (Assisted) | 600 m, 34° off the nose | 600 m, 34° | 600 m, 34° | 380 m, 14° | never |
 | Spares her own wings, levels herself when you let go | yes | yes | yes | yes | no |
 | Shot down | you recover | you recover | you recover | you recover | career over |
 
@@ -41,3 +43,6 @@ Tests: `test/level.test.mjs`; `node test/level-flow.cjs out` clicks through the 
 `node test/clumsy.mjs [flights] [levels]` flies the first five missions of all six campaigns with somebody who has only the keys: he answers what he sees half a second late, holds a key at least a third of a second, pulls as hard as he can, never touches the throttle, shoots from 450 m and hardly looks at the ground. It is a model of a beginner, not a beginner.
 
 - **The ground (28 December 2026).** 45 % of 270 flights ended with him dead or down, nearly always an undamaged aircraft flown into the ground in a turning fight, 2.5 to 14 minutes in. The game never said a word about it. Now `game/lookout.js` warns him and, in the last moment, levels the wings and pulls: 2 % of 360 flights. It works with Assisted handling on every level but Brutal, with keys, stick, mouse and touch, and not in lessons, landings or with a wing gone. The aircraft flies as before; only the hands get help. `ALONE=1` flies without it.
+- **Hitting something.** He shot down nobody in 60 flights on Easy. The keys now help from further out and further off the nose, and rounds that pass close count (rows in the table above): about 0.6 victories a flight on Easy, 0.4 on Gentle and 0.2 to 0.3 on Normal, over 90 flights each. Hard and Brutal are as they were.
+- **Balloons.** The help with aiming never knew about balloons, and a balloon took about 25 hits to burn. Now the keys help with an enemy balloon within 700 m, and it catches fire 4, 3 or 2 times as easily on Easy, Gentle and Normal. The two early balloon missions went from 0 to 15 of 18 won.
+- **The way home.** A fight drifts with the men in it, up to 7 km behind the other side's lines, and the flight back could take minutes with nobody near. Once the work is done and no enemy is within 1.8 km, Enter (or a tap on the order) ends the mission at home. Not with a fire, a spin or a wing gone.
