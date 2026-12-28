@@ -64,7 +64,7 @@ export const felt = a => a.forgive && !a.lesson ? lim((a.buffet - .7) / .3, 0, 1
 // ---------- forgiving ----------
 // For the person at the keys (`forgive` on the aircraft; Battle.add sets it for the player). The physics is the same for everyone; what changes is what the hands on the
 // stick will do with it. A real pilot feels the load and the speed through the stick and stops in time. A key tells you nothing, so this feels it for you
-// Her wings are also far stronger than the real ones: Marc-Andre found the strain too high twice, and flying alone should never fill the bar. The bar shows a share of this strength,
+// Her wings are also far stronger than the real ones: playing showed twice that the strain was too high, and flying alone should never fill the bar. The bar shows a share of this strength,
 // so it goes red when the wings are shot to pieces. Without `forgive` (Brutal) both are the real figures
 const G0 = 9.80665, TOUGH = 2, FAST = 1.6;
 // What breaks the wings: the load up, the load down (both in g) and the speed (as a share of vne)

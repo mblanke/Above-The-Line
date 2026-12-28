@@ -63,6 +63,7 @@ import { JOBS, Sortie } from './twoseat.js';
 import { SeatView } from './seatview.js';
 import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
+import { Smooth } from './smooth.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -1696,7 +1697,7 @@ function hud(dt) {
   once('fire', me.fire, 'You are on fire', 4);
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
-  once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She answers slowly now: break off if you can.', 5);
+  once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
   once('snap', me.broken, 'A wing is gone', 4);
   once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3);
   once('eng', me.hp.engine < 0.3, `Engine failing. Glide ${me.side === 'A' ? 'west' : 'east'} and land in a field.`, 5);
@@ -3721,8 +3722,36 @@ function between(k) {
   }
   return real;
 }
+const smooth = new Smooth();
+let aloft = false,
+  spent = 0;
+// Counts the pictures while you fly, and hands the app one line afterwards. The app also puts off its updates while you are up
+function count(ms) {
+  const up = document.body.dataset.mode === 'fly' && mode !== 'foot';
+  if (up && !paused && !behind && !document.hidden) smooth.note(ms, spent);
+  if (up === aloft) return;
+  aloft = up;
+  window.atlApp?.flying?.(up);
+  if (up) return smooth.clear();
+  const line = smooth.line({
+    detail: String(opt.detail),
+    mode,
+    width: renderer.domElement.width,
+    height: renderer.domElement.height,
+    scale: +sky.scale.toFixed(2),
+    reach: +stream.reach.toFixed(2),
+    measured: stream.measured,
+  });
+  if (line) window.atlApp?.smooth?.(line);
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  count(now - last);
+  const from = performance.now();
+  picture(now);
+  spent = performance.now() - from;
+}
+function picture(now) {
   if (document.body.dataset.mode !== 'fly' || behind) serve();
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;

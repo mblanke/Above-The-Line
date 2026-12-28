@@ -45,6 +45,19 @@ Marc-Andre: "strain is still way too high ..". Measured on the keys, ten types: 
 
 Same seeds, old against new, stand-in pilot: 556 and 550 of 750 missions won, 113 and 114 killed. All of it is a choice for play, not history. The bullets about pulling, diving and wings giving above are the first, milder version; the letting go and the lifted nose are unchanged.
 
+## Every way the player's wing can come off (28 December, evening)
+Marc-Andre, on version 0.3.36 or earlier: "2 missions and i lose a wing right away". Which way it went is not known. With `forgive`:
+
+| Cause | Before | Now |
+|---|---|---|
+| Load and speed | broke past the real limits, sooner with hits | sound wings never break; the worst the keys could do to wings with nothing left did not break them either |
+| Bullets, shells | only weakened the wings, which then broke under load | the same weakening, but from half strength down she rolls up to a quarter slower, and at a third the screen says the wings are in rags |
+| Touching an enemy | one wing off, both machines, at once | both are torn (35 % of the wings) and thrown apart, with a warning; with wings already in rags it is the real thing |
+| Touching your own men | the same | they pass through |
+| A machine that starts weak (78 to 90 %) | broke sooner | sound, as far as flying goes |
+
+750 mission flights by a stand-in: 21 lost a wing before, all in collisions, and none now; 568 won against 556. Brutal keeps every real limit. The numbers are choices for play.
+
 ## Measured at 1,200 m in the game
 
 | Type | Stall | Full circle, left / right | To 60 degrees of bank, left / right | Spin, left / right |

@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
+import { Battle } from '../game/battle.js';
 import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
@@ -170,18 +171,22 @@ test('strain: without forgiving, as on Brutal, a long steep dive still takes the
   const dive = forgive => { const a = new Aircraft('albatros_d3', [0, 0, -3000], 0, 155); a.forgive = forgive; for (let t = 0; t < 25 && !a.broken; t += DT) { a.stick.pitch = t < 5 ? -1 : 0; a.step(DT); } return a; };
   assert.ok(dive(false).broken); assert.ok(!dive(true).broken);
 });
-
-test('wings, forgiving: only ramming enemies again and again can take the player\'s wing off, and Brutal keeps the first', async () => {
-  const { Battle } = await import('../game/battle.js');
+test('wings, forgiving: only ramming enemies again and again can take the player\'s wing off, and Brutal keeps the first', () => {
   // Two machines put on top of each other, `times` times. Returns the battle and the two of them
   const meet = (side, forgive, times) => {
     const b = new Battle(rng(3)), me = b.add({ type: 'albatros_d3', side: 'C', player: true, at: [0, 0, 1500] }), him = b.add({ type: 'nieuport', side, at: [0, 400, 1500] }); me.forgive = forgive;
     for (let k = 0; k < times; k++) { him.pos = me.pos.map((q, i) => q + (i === 1 ? 3 : 0)); him.v = [...me.v]; for (let t = 0; t < 4; t += DT) { b.step(DT); if (t > .5 && dist(me.pos, him.pos) < 30) him.pos[1] += 60; } } return { b, me, him };
   };
   const once = meet('A', true, 1); assert.ok(!once.me.broken && !once.him.broken && once.me.hp.spar < .8, 'one touch tears'); assert.equal(once.b.events.filter(e => e.kind === 'brush').length, 1);
-  const mate = meet('C', true, 5); assert.ok(!mate.me.broken && !mate.him.broken && mate.me.hp.spar >= .3, 'friends never cost a wing');
+  const mate = meet('C', true, 5); assert.ok(!mate.me.broken && !mate.him.broken && mate.me.hp.spar === 1, 'friends never cost a wing');
   assert.ok(meet('A', true, 3).me.broken, 'a third ram does'); assert.ok(meet('A', false, 1).me.broken, 'Brutal');
   // Wings with nothing left in them, and the worst the keys can do
   for (const assist of [true, false]) for (const type of ['nieuport', 'albatros_d3', 'camel', 'dr1', 'fokker_e3']) { const a = new Aircraft(type, [0, 0, -3000], 0, 155), k = new KeyStick(), s = [0, 0]; a.forgive = true; a.assist = assist; a.hp.spar = 0;
     for (let t = 0; t < 30; t += DT) { const h = k.step(t % 7 < 3 ? (t % 1 < .5 ? 1 : -1) : 0, t % 12 < 6 ? -1 : 1, a, null, DT, assist); s[0] += (h[0] - s[0]) * DT * 14; s[1] += (h[1] - s[1]) * DT * 14; a.stick.roll = s[0]; a.stick.pitch = s[1]; a.step(DT); assert.ok(!a.broken, `${type} ${assist}: ${a.cause}`); } }
+});
+test('no handling of the stick breaks sound wings where flying is forgiving', () => {
+  for (const type of ['nieuport', 'albatros_d3', 'camel']) for (let k = 0; k < 4; k++) {
+    const b = new Battle(rng(k + 1)), a = b.add({ type, side: 'A', player: true, pilot: 'You', at: [0, -9000, 3000], heading: 0, kmh: 170 }); a.forgive = true; a.assist = k % 2 === 0; a.throttle = 1;
+    const r = rng(k * 7 + 1); for (let t = 0, next = 0; t < 60 && !a.crashed; t += 1 / 120) { if (t > next) { next = t + 1 + r() * 4; a.stick.pitch = [1, 1, -1, 0][r() * 4 | 0]; a.stick.roll = [-1, 0, 1][r() * 3 | 0]; } b.step(1 / 120); assert.equal(a.broken, 0, type + ' ' + k + ' ' + a.cause); }
+  }
 });

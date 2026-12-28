@@ -384,29 +384,28 @@ export class Battle {
   flak(dt) {
     (this.aa ||= new Flak(this)).step(dt);
   }
-  // With forgiving handling, the player's first touch in the air tears both machines and throws them apart instead of taking a wing off. One of his own never costs a wing.
-  // Touch an enemy with wings that are already in rags and it is the real thing. Returns true when that is all that happens
+  // With forgiving handling, the player's first touch with an enemy tears both machines and throws them apart instead of taking a wing off (his own men are let through).
+  // With wings that are already in rags it is the real thing. Returns true when tearing is all that happens
   brush(a, b) {
     const me = this.player;
     if (!me?.forgive || (a !== me && b !== me) || a.broken || b.broken) return false;
     if (this.t < (me.touched || 0)) return true;
-    const him = a === me ? b : a,
-      mate = him.side === me.side;
-    if (!mate && me.hp.spar < 0.31) return false;
+    if (me.hp.spar < 0.31) return false;
     me.touched = this.t + 3;
-    const d = me.pos.map((k, i) => k - him.pos[i]),
+    const him = a === me ? b : a,
+      d = me.pos.map((k, i) => k - him.pos[i]),
       far = Math.hypot(...d) || 1;
     for (const [x, y, way] of [
       [me, him, 1],
       [him, me, -1],
     ]) {
       const from = x.local(y.pos);
-      x.hp.spar = Math.max(mate ? Math.min(x.hp.spar, 0.3) : 0, x.hp.spar - (mate ? 0.1 : 0.35));
+      x.hp.spar = Math.max(0, x.hp.spar - 0.35);
       x.lean += Math.sign(from[1]) * 3;
       x.v = x.v.map((k, i) => k + ((way * d[i]) / far) * 5);
       this.events.push({ kind: 'torn', a: x, from });
     }
-    this.events.push({ kind: 'brush', a: me, him, mate });
+    this.events.push({ kind: 'brush', a: me, him });
     return true;
   }
   step(dt) {
@@ -449,6 +448,8 @@ export class Battle {
       for (let j = i + 1; j < this.planes.length; j++) {
         const a = this.planes[i],
           b = this.planes[j];
+        // your own men are let through where flying is forgiving: a formation is hard enough to keep with keys
+        if ((a.forgive || b.forgive) && a.side === b.side) continue;
         if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2 && !this.brush(a, b))
           for (const [x, y] of [
             [a, b],
