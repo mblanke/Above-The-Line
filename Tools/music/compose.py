@@ -385,7 +385,7 @@ def film_dawn() -> tuple[Score, int]:
 def film_lines() -> tuple[Score, int]:
     """The opening film over the front, 56 seconds at two seconds a bar: the camera machines, five in the sun (bar 9), the dive (14), the fight (16), the fall (24)."""
     s = Score(120)
-    plan = "Dm Dm Bb Bb Gm Gm A A Cm Cm Ab Fm G7 G7 G7 Dm Dm Bb C Dm Bb Gm A".split()
+    plan = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A", "Cm", "Cm", "Ab", "Fm", "G7", "G7", "G7", "Dm", "Dm", "Bb", "C", "Dm", "Bb", "Gm", "A"]
     # the ground: a slow pulse, far guns, one clarinet
     s.pads(["celli", "violas"], 0, " ".join(plan[:8]), 44, 53, "basses", 36)
     s.hits("timpani", 0, 8, "x-----.-", 38, 44, 8)

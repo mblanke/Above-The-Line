@@ -110,9 +110,9 @@ const BEATS = {
     },
     step(S, s) {
       const up = i => () => ease((s - 1.6 - i * 0.13) / 0.7) * (1 - ease((s - 4.6 - i * 0.1) / 0.8));
-      [S.me, S.pals[0], S.pals[1], S.pals[2]].forEach((f, i) => put(f, on(S, -78.6 + i * 1.02, 2.5 + (i % 2) * 0.12), -sunward(S) - (i - 1.5) * 0.06, i === 1 || i === 2 ? Act.salute(up(i)) : Act.mourn));
+      [S.me, S.pals[0], S.pals[1], S.pals[2]].forEach((f, i) => put(f, on(S, -76.3 + (i % 2) * 0.14, -1.75 + i * 0.98 + (i > 1 ? 0.5 : 0)), PI + (1.5 - i) * 0.07 * S.sun, i === 1 || i === 2 ? Act.salute(up(i)) : Act.mourn));
     },
-    view: (S, s, k) => ({ from: seen(S, -80.2 - 0.5 * k, -4.6 + 0.4 * k, 0.8), to: seen(S, -77.2, 2, 1.45), fov: 36, blur: 0.35, sharp: 5, box: 6, lift: 1.1 }),
+    view: (S, s, k) => ({ from: seen(S, -83.4 + 0.5 * k, -1.5 + 0.7 * k, 0.72), to: seen(S, -77, 0.1, 1.22), fov: 36, blur: 0.3, sharp: 6.4, box: 6, lift: 1 }),
   },
   // waiting for the others to come home
   wait: {
@@ -289,7 +289,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
             const seats = [0, 1, 2, 3, 4].map(i => S.thing(on(S, 150 + i * 1.25, 2 + [0, 0.3, -0.1, 0.4, 0.1][i]), PI - sunward(S) + [0.1, -0.15, 0.05, 0.3, -0.1][i], GEAR.chair));
             S.chairs = [...seats, S.thing(on(S, 152.6, 3.3), 0.3, GEAR.table)];
           }
-          if (beats.includes('grave')) S.cross = S.thing(on(S, -77, 1.1), PI / 2 - sunward(S) + PI / 2, cross);
+          if (beats.includes('grave')) S.cross = S.thing(on(S, -77.6, 0), 0, cross);
         },
         shots: beats.map((k, i) => {
           const b = BEATS[k];
