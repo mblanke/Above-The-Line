@@ -15,6 +15,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
+| `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions, and what each promotion takes. No graphics |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
 | `game/country.js` | The shape of the land and the front line |

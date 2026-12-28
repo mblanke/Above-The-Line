@@ -7,6 +7,7 @@ import { town } from './country.js';
 import { Weather } from './weather.js';
 import { SUN } from './tactics.js';
 import { TYPES } from './sim.js';
+import { hone } from './level.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, hurt } from './command.js';
 import { ready } from './patrols.js';
@@ -464,7 +465,7 @@ export class Mission {
         type: have(type),
         side: this.foe,
         pilot,
-        skill: skill * this.ease,
+        skill: hone(skill, this.ease),
         job: job || 'fight',
         at,
         heading: (-Math.PI / 2) * dir,
