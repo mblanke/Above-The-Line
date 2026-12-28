@@ -1,6 +1,6 @@
 # The Somme, 1916 and 1918: what is sourced and what is not
 
-The third front: 60 by 60 km round 50.0 north, 2.66 east, from Amiens to Bapaume and Péronne. Pick a flight in the menu under **Other fronts**, or open the game with `#somme-july16` (or another line, below) after its address. The missions of 24 Squadron and of the Flying Circus that belong here go there by themselves; the game loads the other ground on the way, as it does for Flanders.
+The third front: 60 by 60 km round 50.0 north, 2.66 east, from Amiens to Bapaume and Péronne. Pick a flight in the menu under **Single missions**, **Other fronts**, or open the game with `#somme-july16` (or another line, below) after its address. The missions of 24 Squadron and of the Flying Circus that belong here go there by themselves; the game loads the other ground on the way, as it does for Flanders.
 
 Tags as in `.claude/rules/history.md`. *Lead* means the source is Wikipedia or a web page: the book it cites still has to be checked.
 
@@ -45,7 +45,7 @@ A stand-in pilot flew each of the two new ones 5 times. Ball: never lost, but ne
 ## The campaigns
 
 - **24 Squadron**: all 17 missions. **The Flying Circus**: 15 of 22. The other seven were fought on the Aisne, the Marne or elsewhere off this map and stay over Arras.
-- `somme/when.js` says which line and which place each mission has; `somme/moves.js` moves its points there. The places are those the missions name, put on the map by eye.
+- `frontFor` in `when.js` asks `somme/when.js` first; a mission that is not listed there goes to Arras as it stood that day (`docs/front.md`). `somme/when.js` says which line and which place each mission has; `somme/moves.js` moves its points there. The places are those the missions name, put on the map by eye.
 - No mission goes more than 6.5 km beyond the lines, and 24 Squadron starts at most 5.5 km from its first point. Allaines, Vélu and some others really lay deeper; flying there would take ten minutes and more.
 - Each moved mission was flown 6 times by the stand-in pilot on its new ground: 4 to 6 wins, none stuck.
 
