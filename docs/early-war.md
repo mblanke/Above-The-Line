@@ -59,4 +59,5 @@ five missions with one were flown again, eight times each: won 7, 8, 7, 8 and 7 
 - `node --test test/early-war.test.mjs`: speed and climb within 5 %, and both campaigns complete and sourced.
 - `WAR=fa62 node test/campaign.test.mjs` and `WAR=sq24 ...` fly every mission with a stand-in pilot. Each was won at least twice in six to eight tries.
   Hardest: `ecoust` (2 of 6), `propeller` and `tenraid` (2 of 8).
-- Nobody has flown them by hand yet.
+- `PAIR=fokker_e4,fb5 node test/shaders.cjs`: no graphics program is built in mid-flight.
+- Nobody has flown them by hand yet, and none of it has been seen on the RTX 4090.
