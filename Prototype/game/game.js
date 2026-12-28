@@ -39,7 +39,7 @@ import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
-import { called, grade, step, title } from './ranks.js';
+import { called as addressed, grade, step, title } from './ranks.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed, men as roster } from './rivals.js';
 import { squadronBook, seen as about } from './mess.js';
@@ -2534,7 +2534,7 @@ function stepOut(o) {
         spins: !!me.t.spins,
         theirs,
         french,
-        call: war_ && called(war_, C),
+        call: war_ && addressed(war_, C),
         wind: air.wind,
         hour,
         title: d?.title,
