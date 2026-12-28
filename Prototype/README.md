@@ -64,6 +64,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
 | `game/scars.js` | Furrows, craters and scorched grass where aircraft come down |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
+| `game/gaze.js` | The little thumb stick of a flight stick swings the view |
+| `game/strike.js` | Takes the last flight off a career; `atl_before` keeps the file as it was before it |
 | `game/signals.js`, `lights.js` | Orders to the men you lead: who sees a signal, how he answers, what he then does; and the coloured lights. See `docs/signals.md` |
 | `test/signals.test.mjs`, `signals.cjs` | Checks every order without graphics; plays them in a browser and photographs them |
 | `game/recorder.js` | Keeps a whole flight as numbers, 30 times a second, and plays it back as if it were the flight itself |

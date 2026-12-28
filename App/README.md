@@ -19,4 +19,4 @@ The game from `Prototype/game` in its own window. It plays with no internet, no 
 - **Measured ground** (8.7 GB) is not in the installer. The app looks in `ground` beside the program and in `atl-terrain` at the top of drives C to H; otherwise pick the folder in the menu.
 - Saves and settings are in `%APPDATA%\Above the Lines` and survive an uninstall. They are separate from the browser version's.
 - The installer is **not signed**, so Windows SmartScreen warns the first time.
-- Stick: `Prototype/game/stick.js`. The X56's USB numbers and axis order are sourced; the direction of its throttle and its buttons are estimates until tried on a real one.
+- Stick: `Prototype/game/stick.js`. The X56's USB numbers, axes and resting hat were read from a real one, and its stick's buttons are sourced. Which way its throttle and thumb stick count, and its throttle's buttons, are estimates. Its throttle sends nothing until it is touched.
