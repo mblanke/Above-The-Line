@@ -1,7 +1,6 @@
 """The finer Flanders ground against a pretend server with a known landscape: two surveys, a gap between them, a motorway and a bad answer."""
 
 import importlib
-import io
 import json
 import struct
 import threading
@@ -25,16 +24,19 @@ def tiff(a, x, y):
     """A float picture in 256 x 256 blocks with its place on the map, written by hand as the real server does."""
     n, b = a.shape[0], 256
     k = -(-n // b)
-    full = np.zeros((k * b, k * b), "<f4")
+    full = np.full((k * b, k * b), -9999, "<f4")
     full[:n, :n] = a
+    blocks = [full[r * b : r * b + b, c * b : c * b + b] for r in range(k) for c in range(k)]
+    kept = [(q > -9999).any() for q in blocks]  # the real server leaves out the empty ones
+    after = np.cumsum([0, *kept]) * b * b * 4
     tags = [(256, 3, [n]), (257, 3, [n]), (258, 3, [32]), (259, 3, [1]), (262, 3, [1]), (277, 3, [1]), (322, 3, [b]), (323, 3, [b])]
-    tags += [(324, 4, None), (325, 4, [b * b * 4] * k * k), (339, 3, [3]), (33550, 12, [1.0, 1.0, 0.0]), (33922, 12, [0.0, 0, 0, x, y, 0])]
+    tags += [(324, 4, None), (325, 4, [b * b * 4 * int(q) for q in kept]), (339, 3, [3]), (33550, 12, [1.0, 1.0, 0.0]), (33922, 12, [0.0, 0, 0, x, y, 0])]
     extra, first = b"", 8 + 2 + len(tags) * 12 + 4
     size = {3: "H", 4: "I", 12: "d"}
     room = first + k * k * 8 + 200
     body = b""
     for t, kind, v in tags:
-        v = [room + q * b * b * 4 for q in range(k * k)] if v is None else v
+        v = [int(room + after[q]) if kept[q] else 0 for q in range(k * k)] if v is None else v
         d = struct.pack(f"<{len(v)}{size[kind]}", *v)
         if len(d) <= 4:
             body += struct.pack("<HHI", t, kind, len(v)) + d.ljust(4, b"\0")
@@ -42,7 +44,7 @@ def tiff(a, x, y):
             body += struct.pack("<HHII", t, kind, len(v), first + len(extra))
             extra += d
     head = b"II*\0" + struct.pack("<IH", 8, len(tags)) + body + b"\0" * 4 + extra
-    return head.ljust(room, b"\0") + b"".join(full[r * b : r * b + b, c * b : c * b + b].tobytes() for r in range(k) for c in range(k))
+    return head.ljust(room, b"\0") + b"".join(q.tobytes() for q, on in zip(blocks, kept, strict=True) if on)
 
 
 class Server(BaseHTTPRequestHandler):
@@ -128,8 +130,10 @@ def test_motorway_is_taken_out(tmp_path, monkeypatch):
 
 
 def test_picture_reads_back():
-    from PIL import Image
+    import flanders_fine as ff
 
     a = np.random.default_rng(1).random((1000, 1000)).astype("f4")
-    im = Image.open(io.BytesIO(tiff(a, 3000.0, 5000.0)))
-    assert np.array_equal(np.array(im), a) and im.tag_v2[33922][3:5] == (3000.0, 5000.0)
+    a[:512, 256:] = -9999
+    for q in (a, np.full_like(a, -9999)):  # some blocks left out, and all of them
+        z, tie, _ = ff.picture(tiff(q, 3000.0, 5000.0))
+        assert np.array_equal(z, q) and tuple(tie[3:5]) == (3000.0, 5000.0)

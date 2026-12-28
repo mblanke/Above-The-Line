@@ -117,6 +117,21 @@ def pack(z):
     return np.where(ok, np.round((np.where(ok, z, 0) + 100) * 100), 0).astype("<u2")
 
 
+def picture(data):
+    """Heights, corner and step of an uncompressed picture in blocks. The server leaves out blocks with nothing in them (length 0), which Pillow takes for a cut-off file."""
+    tags = Image.open(io.BytesIO(data)).tag_v2
+    w, h, bw, bh = (tags[t] for t in (256, 257, 322, 323))
+    if tags.get(259, 1) != 1 or tags[258] != (32,) or tags[339] != (3,):
+        raise ValueError(f"packed in a way this does not read: {tags.get(259)}, {tags[258]}, {tags[339]}")
+    wide = -(-w // bw)
+    out = np.full((-(-h // bh) * bh, wide * bw), -9999, "f4")
+    for k, (at, size) in enumerate(zip(tags[324], tags[325], strict=True)):
+        if size:
+            y, x = k // wide * bh, k % wide * bw
+            out[y : y + bh, x : x + bw] = np.frombuffer(data[at : at + size], "<f4" if data[:2] == b"II" else ">f4").reshape(bh, bw)
+    return out[:h, :w], tags[33922], tags[33550]
+
+
 def from_wcs(i, j):
     """One square kilometre of bare ground, north row first. The answer is a letter in two parts, with the picture in the second."""
     x, y = i * RAW, j * RAW
@@ -127,9 +142,7 @@ def from_wcs(i, j):
     start = min((p for p in (data.find(b"II*\0"), data.find(b"MM\0*")) if p >= 0), default=-1)
     if start < 0:
         raise ValueError(f"no picture in the answer: {data[:300]!r}")
-    im = Image.open(io.BytesIO(data[start:]))
-    tie, cell = im.tag_v2[33922], im.tag_v2[33550]
-    a = np.array(im, "f4")
+    a, tie, cell = picture(data[start:])
     if a.shape != (RAW, RAW) or abs(tie[3] - x) > 0.01 or abs(tie[4] - y - RAW) > 0.01 or abs(cell[0] - 1) > 1e-6:
         raise ValueError(f"not the square asked for: {a.shape}, corner {tie[3:5]}, step {cell[0]}")
     return a
@@ -177,6 +190,8 @@ def download(name, get, jobs, workers):
             except Exception as e:  # noqa: BLE001 - any trouble: wait and ask again
                 if wait is None:
                     failed.append((q, str(e)))
+                    if len(failed) in (1, 10, 100):
+                        print(f"{name}: {len(failed)} failed, the last {q}: {str(e)[:200]}", flush=True)
                     return
                 time.sleep(wait)
         f = raw_file(name, *q)
