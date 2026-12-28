@@ -15,6 +15,19 @@ export function weathered(m) {
   }; m.customProgramCacheKey = function () { return key.call(this) + 'weathered'; }; return m;
 }
 
+// Buildings: walls and roofs turned away from the sun are not black, because the sunlit fields and the houses opposite throw warm light back at them. The light from the sky alone leaves that out.
+// How much is judged by eye
+export function facing(m) {
+  if (m.userData.facing) return m; m.userData.facing = true; const before = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (s, r) {
+    before.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+      { float up = (vec4(normal, 0.) * viewMatrix).y, high = max((vec4(directionalLights[0].direction, 0.) * viewMatrix).y, 0.); vec3 back = directionalLights[0].color * vec3(1., .86, .7) * (.17 + .24 * high) * (1. - .25 * max(up, 0.));
+        reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * 1.6 + back * BRDF_Lambert(material.diffuseColor); }
+#endif`);
+  }; m.customProgramCacheKey = function () { return key.call(this) + 'facing'; }; return m;
+}
+
 // One box of drops round the eye, for ever refilled: each drop leaves on one side and comes in on the other. The card works it all out from one number per drop
 const BOX = 34;
 const FALL = {

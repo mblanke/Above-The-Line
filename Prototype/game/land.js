@@ -33,7 +33,7 @@ import { buildSoil, paintFields, turf } from './soil.js';
 import { forest, nursery } from './trees.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
-import { weathered } from './wet.js';
+import { facing, weathered } from './wet.js';
 import { yards } from './yards.js';
 import { walls, roof as roofShape, wire, wallMap, roofMap } from './buildings.js';
 import { house, ruin, churchRuin, ruinMaterial, ruinShadow, KINDS, Close } from './ruins.js';
@@ -317,9 +317,11 @@ export function* buildLand(scene, low, stream) {
   let jobs = [],
     at = [0, 0, false],
     fine = -1;
+  let streets = null; // the houses and churches round the place that is laid out
   const O = new THREE.Object3D(),
     inst = (home, geom, material, list, put, tint) => {
       if (material.isMeshStandardMaterial) weathered(material);
+      if (material.isMeshStandardMaterial && home === streets) facing(material);
       const I = new THREE.InstancedMesh(geom, material, Math.max(1, list.length)),
         c = new THREE.Color();
       I.count = list.length;
@@ -378,8 +380,7 @@ export function* buildLand(scene, low, stream) {
   const dark = pitched(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
   const BRICK = [0xa58c7c, 0xbfb39c, 0xd2c9b6, 0x967a6b, 0xb3a18a, 0xa39384, 0xc7c0b2, 0x8f7468, 0xb8a898],
     from = c => (k, t, i) => k.set(c[Math.floor(hash((t.id ?? i) * 1.7, 4.4) * c.length)]);
-  let streets = null,
-    yard = null,
+  let yard = null,
     close = null;
   // Ruins: three storey heights, two of each kind; every one drawn plainly from afar and brick by brick close by (ruins.js)
   const smashed = [];
@@ -486,7 +487,16 @@ export function* buildLand(scene, low, stream) {
       TOWNS.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < (low ? 3500 : 7000)),
       plan,
       !low,
-      wetAt,
+      // no garden in the river, and none across a railway: it would hide the rails
+      (n, e, d) =>
+        wetAt(n, e, d) ||
+        [
+          [0, 0],
+          [d, 0],
+          [-d, 0],
+          [0, d],
+          [0, -d],
+        ].some(([a, b]) => !offRails([n + a, e + b])),
     );
     scene.add(yard);
     yield;

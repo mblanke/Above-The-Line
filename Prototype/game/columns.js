@@ -103,7 +103,7 @@ export class Columns {
   tall(l, i) { if (l.seen[i] !== this.made && (l.seen[i] < 0 || this.budget-- > 0)) { const t = l.turn[i], n = l.n[i], e = l.e[i]; l.h[i] = ground(n, e); l.g[i] = ground(n - Math.sin(t) * 4, e + Math.cos(t) * 4) - l.h[i]; l.seen[i] = this.made; } return l.h[i]; }
   // Railways are laid level: a bank carries them over every dip, never under the ground
   level(l, i) {
-    if (l.rSeen[i] !== this.made && (l.rSeen[i] < 0 || this.budget > 0)) {
+    if (l.rSeen[i] !== this.made && (l.rSeen[i] < 0 || this.budget > 40)) {
       const R = 4, at = j => this.tall(l, Math.max(0, Math.min(l.count - 1, j))); let sum = 0;
       for (let k = -R; k <= R; k++) { let top = -1e9; for (let j = -R; j <= R; j++) top = Math.max(top, at(i + k + j)); sum += top; }
       l.r[i] = sum / (2 * R + 1) + 0.75; l.rSeen[i] = this.made; this.budget -= 9;
@@ -192,6 +192,7 @@ export class Columns {
     if (this.laid && this.laid.made !== this.made && performance.now() - this.laid.at < 700 && Math.hypot(this.laid.x - x0, this.laid.z - z0) < 120) return;
     this.laid = { x: x0, z: z0, made: this.made, at: performance.now() }; this.budget = 4000; const I = this.way, A = {}, B = {}, R = this.low ? 600 : TRACK; let n = 0;
     for (const l of rails) for (let s = 5; s < l.L - 16 && n < 760; s += 10) { const i = Math.floor(s / STRIDE); if (Math.hypot(l.e[i] - x0, -l.n[i] - z0) > R) { s += 40; continue; } this.rail(l, s - 5, 0, A); this.rail(l, s + 5, 0, B); const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, h = Math.hypot(dx, dz); put((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, Math.atan2(dx, -dz), Math.atan2(dy, h)); I.instanceMatrix.array.set(M, n++ * 16); }
+    if (this.budget <= 40) this.laid.made = -1;                  // not all of it could be measured on the new ground this time: the rest would lie under it, so go on soon
     I.count = n; I.visible = n > 0; I.instanceMatrix.needsUpdate = true;
   }
   // ---------- under fire ----------

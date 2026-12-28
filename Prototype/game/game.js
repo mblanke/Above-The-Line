@@ -3526,6 +3526,10 @@ async function look({
   sun.target.position.copy(P3(me.pos));
   sun.position.copy(P3(me.pos)).addScaledVector(sunDir, 60);
   for (let i = 0; i < 400 && stream.update(at[0], at[1], at[2], 60); i++);
+  for (let i = 0; i < 4; i++) {
+    traffic.laid = null;
+    traffic.update(0, cam, stream.stats.made);
+  }
   sky.fresh = 1;
   {
     const v = near ? 42 / 60 : 0.02;
