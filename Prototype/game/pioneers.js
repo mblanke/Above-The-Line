@@ -13,8 +13,6 @@ Object.assign(TYPES, {
     rounds: 47, drums: 4, gun: { n: 1, y: -.45, z: -.42, x: 1, rate: .11, up: -3 }, qMax: 1.05, pMax: 1.6 },
   halberstadt: { name: 'Halberstadt D.II', S: 23.6, b: 8.8, c: 1.52, m: 730, I: [820, 980, 1650], cd0: .0535, ki: .2, cma: -.2, cmq: -10, cmde: -.8, cnb: .025, clda: .115, clp: -.44, D: 2.65, rotor: 8, spins: false, hpPerRpm: .0915, idle: .25, gUlt: 7, gNeg: -3, vne: 235,
     rounds: 500, gun: { n: 1, y: .18, z: -.52, x: 1.6, rate: .11, up: -5 }, qMax: 1.05, pMax: 1.5 },
-  // The B.E.2c as a bomber in 1915: no observer, and so nothing to shoot with
-  be2c_bomb: { ...TYPES.be2c, gunner: undefined, rounds: 0 },
   // ---------- two-seaters ----------
   fb5: { name: 'Vickers Gunbus', S: 35.5, b: 11.13, c: 1.68, m: 930, I: [1900, 1300, 2900], big: 1.3, pusher: true, cd0: 0.059, ki: 0.5217, cma: -.35, cmq: -12, cmde: -.85, cnb: .04, clda: .095, clp: -.45, D: 2.55, rotor: 14.5, spins: false, hpPerRpm: .0835, idle: .25, gUlt: 4.8, gNeg: -2, vne: 190,
     rounds: 0, qMax: .7, pMax: .85, gunner: { x: 1.6, z: -.75, front: true, arc: .5, spread: .05 } },
