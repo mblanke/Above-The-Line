@@ -104,3 +104,29 @@ function heavy(a) {
   const t = a.t, V = Math.max(a.speed, 20), n = mostLoad(a), q = .6 * V * V, cl = n * a.m * G0 / (q * t.S); if (cl > 1.15) return 1;
   return lim((-t.cma * ((cl - .25) / 4.1) - t.cmq * t.c / (2 * V) * G0 * (n - 1) / V) / (-t.cmde * .44) + rig(t).e, .08, 1);
 }
+
+// ---------- forgiving: damage ----------
+// Playing showed that a few holes ended a flight: every engine hit cost 9 to 19 % of the power for good, and an aircraft short of power, held up by a key, stalls.
+// So for `forgive` a hit does about a third of the harm, the first ones cost nothing in the air, and what is lost after that always leaves enough to fly home on. Choices for play, not history
+export const SOAK = .35;
+// Of what is left of a part (1 sound, 0 gone), how well it still works: whole down to `from`, then fading to `least`
+const works = (h, from, least) => least + (1 - least) * lim(h / from, 0, 1);
+// The share of the engine's power that is left, and how well the stick and the pedals still answer
+export const pull = a => a.forgive ? works(a.hp.engine, .5, .72) : a.hp.engine;
+export const grip = a => a.forgive ? works(a.hp.controls, .5, .7) : a.hp.controls;
+// The speed at which the wings just carry her, straight and level (m/s)
+export const slowest = a => Math.sqrt(2 * a.m * G0 / (1.225 * Math.exp(-Math.max(0, a.alt) / 9500) * a.t.S * 1.15));
+// How high she may point before she runs out of speed (radians): the slower, the lower, and below the horizon in time. Looks half a second ahead
+// With speed in hand and the stick held back she is let over the top instead: a loop is no stall
+const over = a => a.stick.pitch > .5 && a.th > 0 && a.w[1] > .35 && (a.th > 1 || Math.abs(a.phi) < .6) && a.speed - G0 * 1.05 * (1.57 - a.th) / a.w[1] > slowest(a);
+const highest = a => { if (over(a)) return 9; const v = (a.speed - G0 * Math.sin(Math.max(0, a.th)) * .5) / slowest(a); return Math.max(-.3, (v - 1.02) * 1.3); };
+// The most pitch rate to ask for (Assisted) so that a key held back never hangs her on the propeller. Only the right way up: over the top of a loop the way round is through.
+// The flying school teaches the stall, so there it does nothing
+export const nose = a => a.lesson || a.rolling || Math.abs(a.phi) > 1.4 ? 9 : lim((highest(a) - a.th) * 2.2, -.7, 9);
+// The same with every surface in your own hands: the stick comes forward by itself before the wings let go. Full back stick with full pedal is still a spin on purpose
+export const onPurpose = a => a.lesson || a.rolling || a.stick.pitch > .9 && Math.abs(a.stick.yaw) > .8;
+export function ease(a, p) {
+  if (onPurpose(a)) return p;
+  const near = (a.alpha + .16 * a.w[1] - .18) * 9, high = Math.abs(a.phi) > 1.4 ? -9 : (a.th + .35 * a.w[1] - highest(a)) * 2;
+  return Math.max(-.6, p - Math.max(0, near, high));
+}

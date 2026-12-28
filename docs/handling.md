@@ -58,6 +58,16 @@ Marc-Andre, on version 0.3.36 or earlier: "2 missions and i lose a wing right aw
 
 750 mission flights by a stand-in: 21 lost a wing before, all in collisions, and none now; 568 won against 556. Brutal keeps every real limit. The numbers are choices for play.
 
+## Damage, for the player (28 December, night)
+Marc-Andre: "plane is still fragile and the slightet damage causes stalls". Every engine hit used to cost 9 to 19 % of the power for good, and a key held back on what was left hung her on the propeller. On every level but Brutal (`forgive`), now, all of it a choice for play and not history:
+
+- A hit does 35 % of the harm (`SOAK` in `handling.js`), from bullets, shells and flaming onions alike. Brutal, and every other aircraft, keep the old figures.
+- Engine and controls work whole down to half gone, then fade to 72 % of the power and 70 % of the answer at worst (`pull`, `grip`). An empty tank still stops the engine.
+- She never hangs on her propeller: as she slows the nose comes down by itself, whatever key is held (`nose` in Assisted, `ease` in Full). With speed in hand and the stick held back she still goes over the top of a loop.
+- In Full the feet now stop a spin nobody asked for, as they did in Assisted. Full back stick with full pedal is still a spin on purpose, and the stall and spin lessons of the flying school are untouched.
+
+Measured (keys, 0, 6 and 20 hits in one place, six types, climbing, pulling, turning, level, 40 s): Assisted stalled up to 4.4 s with a hit engine and 2.7 s unhurt, now never. Random clumsy keys, 168 flights of 60 s with 10 random hits: Assisted, stalled in 34 before and 7 after; Full, 24 % of the time before and 0.9 % after. Stand-in pilot, 125 missions, 3 flights each on the same seeds: won 291 before and 338 after, killed 44 and 18. So Normal is easier than it was. Not flown by Marc-Andre yet.
+
 ## Measured at 1,200 m in the game
 
 | Type | Stall | Full circle, left / right | To 60 degrees of bank, left / right | Spin, left / right |

@@ -1702,7 +1702,13 @@ function hud(dt) {
   once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
   once('snap', me.broken, 'A wing is gone', 4);
   once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3);
-  once('eng', me.hp.engine < 0.3, `Engine failing. Glide ${me.side === 'A' ? 'west' : 'east'} and land in a field.`, 5);
+  const home = me.side === 'A' ? 'west' : 'east';
+  once(
+    'eng',
+    me.hp.engine < 0.3,
+    me.forgive ? `The engine is badly hit, but she still flies. Home is ${home}.` : `Engine failing. Glide ${home} and land in a field.`,
+    5,
+  );
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1]));
   once('edge', far > SIZE * (run.def?.run ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
   if (far < SIZE * 0.42) seen.edge = 0;

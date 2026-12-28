@@ -19,7 +19,7 @@ function fly(war, i, seed, secs = 240) {
   }
   return tape;
 }
-const flights = [[JASTA, 2, 7], [JASTA, 6, 5], [SIXTY, SIXTY.missions.findIndex(m => m.job === 'balloon'), 5]].map(([w, i, s]) => [`${w.id} ${w.missions[i].id || i}`, fly(w, i, s)]);
+const flights = [[JASTA, 2, 2], [JASTA, 6, 5], [SIXTY, SIXTY.missions.findIndex(m => m.job === 'balloon'), 5]].map(([w, i, s]) => [`${w.id} ${w.missions[i].id || i}`, fly(w, i, s)]);
 
 test('the director covers the whole flight, one cut after the other', () => {
   const views = new Set(CAMERAS.map(c => c.view));

@@ -190,3 +190,15 @@ test('no handling of the stick breaks sound wings where flying is forgiving', ()
     const r = rng(k * 7 + 1); for (let t = 0, next = 0; t < 60 && !a.crashed; t += 1 / 120) { if (t > next) { next = t + 1 + r() * 4; a.stick.pitch = [1, 1, -1, 0][r() * 4 | 0]; a.stick.roll = [-1, 0, 1][r() * 3 | 0]; } b.step(1 / 120); assert.equal(a.broken, 0, type + ' ' + k + ' ' + a.cause); }
   }
 });
+test('damage, forgiving: a key held back or over never stalls or spins the player, sound or shot about, and the hits cost little', () => {
+  const TYPES3 = ['nieuport', 'camel', 'se5a', 'dr1', 'albatros_d3', 'fokker_e3'], KEYS3 = { climb: t => [0, t % 2 < 1.2 ? 1 : 0], pull: () => [0, 1], turn: t => [t < 1 ? 1 : 0, t > .7 ? 1 : 0], level: () => [0, 0] };
+  for (const type of TYPES3) for (const hits of [0, 6, 12]) for (const part of hits ? [1, -.6, -2, null] : [null]) for (const [how, keys] of Object.entries(KEYS3)) {
+    const a = new Aircraft(type, [0, 0, -2000], 0, 140), g = new Guns(rng(3)), k = new KeyStick(), what = `${type} ${hits} hits at ${part ?? 'the wings'}, ${how}`; a.forgive = true; a.assist = true; let gone = 0, spun = 0;
+    for (let i = 0; i < hits; i++) g.damage(a, part !== null, part ?? 0, { kills: 0 });
+    if (hits > 6 && part === -.6) continue; // a dozen bullets in the seat may kill
+    assert.ok(!a.dead, what);
+    for (let t = 0; t < 25; t += DT) { const [x, y] = keys(t), h = k.step(x, y, a, null, DT); a.stick.roll += (h[0] - a.stick.roll) * DT * 14; a.stick.pitch += (h[1] - a.stick.pitch) * DT * 14; a.step(DT); gone += a.gone > .6 ? DT : 0; spun ||= a.spin; }
+    assert.ok(gone < .1 && !spun, `${what}: stalled ${gone.toFixed(1)} s`); assert.ok(a.alt > 1850, `${what}: down to ${a.alt.toFixed(0)}`);
+  }
+  const real = new Aircraft('camel', [0, 0, -2000], 0, 140); for (let i = 0; i < 4; i++) new Guns(rng(3)).damage(real, true, 1, { kills: 0 }); assert.ok(real.hp.engine < .65, 'without forgiving, as on Brutal and for everyone else, a hit still costs what it did');
+});
