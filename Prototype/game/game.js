@@ -696,22 +696,25 @@ const glance = () =>
   stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
 addEventListener('keydown', e => {
   if (document.body.dataset.mode !== 'fly' || e.target.matches('select,input')) return;
+  // the pause screen is a page to read: no key there may move the throttle or the camera, and Space presses its buttons
+  if (paused) {
+    if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) pause();
+    return;
+  }
   keys[e.code] = true;
   if (FLYKEY.test(e.code)) hand = 'keys';
   if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
-  if (signals && ORDER_KEYS[e.code] && !paused) {
+  if (signals && ORDER_KEYS[e.code]) {
     const t = signals.give(ORDER_KEYS[e.code], foe);
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
-  if (!paused) {
-    if (e.code === 'KeyM') swapSeat();
-    if (e.code === 'KeyN') second.work();
-    if (e.code === 'KeyY') lookDown();
-  }
+  if (e.code === 'KeyM') swapSeat();
+  if (e.code === 'KeyN') second.work();
+  if (e.code === 'KeyY') lookDown();
   if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10;
   if (e.code === 'KeyH') {
     keysOn = $('keys').hidden ? 1e9 : 0;
@@ -732,7 +735,9 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   rig.keys = {};
-  pad.fire = false;
+  pad.fire = lookFoe = false;
+  // Another window, or the other screen: the keys go there now, and nobody would be flying
+  pause(true);
 });
 const swapSeat = () => {
     if (second.swap()) view = 0;
@@ -753,7 +758,7 @@ const pause = on => {
   paused = on ?? !paused;
   $('pause').hidden = !paused;
   sound.tick(me, paused);
-  if (paused) $('resume').focus();
+  (paused ? $('resume') : $('view')).focus({ preventScroll: true });
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -1607,8 +1612,13 @@ function tellCard() {
   set($('card'), !s ? '' : soft ? 'Drawn by the processor, not a graphics card.' : `Drawn by ${name}.`);
 }
 // Menus by keyboard: up and down step through everything, left and right choose, Enter takes it, Escape goes back
-let shownAt = 0;
-new MutationObserver(() => (shownAt = performance.now())).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+// For half a second after a flight Space and Enter press nothing: the finger may still be on the trigger. Between menus they always work
+let shownAt = -1e3;
+new MutationObserver(l => l.some(m => m.oldValue === 'fly') && (shownAt = performance.now())).observe(document.body, {
+  attributes: true,
+  attributeFilter: ['data-mode'],
+  attributeOldValue: true,
+});
 addEventListener('keydown', e => {
   const m = document.body.dataset.mode;
   if ((m === 'fly' && !paused) || m === 'film') return;
