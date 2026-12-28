@@ -23,7 +23,7 @@ test('the instructor notices the usual mistakes', () => {
   says(fly('controls', 'sixty', () => ({ roll: -1 }), { secs: 3 }), /That is left/, 'the wrong key');
   says(fly('controls', 'sixty', r => r.i < 4 ? PUPIL.controls(r) : { pitch: -.5 }, { secs: 30 }), /pushes the nose down/, 'the wrong way up');
   says(fly('takeoff', 'jasta', r => ({ throttle: 1, roll: r.i === 1 ? .5 : 0 }), { secs: 14 }), /Swinging right/, 'swinging');
-  says(fly('takeoff', 'sixty', r => ({ throttle: 1, pitch: r.me.rolling ? r.i > 1 ? 1 : 0 : 1 }), { secs: 60 }), /Too steep|Too slow/, 'climbing too steeply');
+  says(fly('takeoff', 'sixty', r => { r.me.forgive = false; return { throttle: 1, pitch: r.me.rolling ? r.i > 1 ? 1 : 0 : 1 }; }, { secs: 60 }), /Too steep|Too slow/, 'climbing too steeply'); // forgiving flying lowers the nose in time, so this mistake is only there without it
   says(fly('turns', 'sixty', r => ({ roll: (47 * D - r.me.phi) * 2, pitch: r.i ? -.25 : 0 }), { secs: 14 }), /Pull|pull|height/, 'banking without pulling');
   says(fly('landing', 'sixty', r => ({ throttle: r.i ? .9 : .3, roll: -r.me.phi * 2 }), { secs: 60 }), /high|fast/i, 'too much engine');
   says(fly('stall', 'sixty', r => r.i < 2 ? PUPIL.stall(r) : { pitch: 1, throttle: 1 }, { secs: 20 }), /Let go of the stick/, 'still pulling');

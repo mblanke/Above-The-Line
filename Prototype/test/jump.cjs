@@ -1,4 +1,4 @@
-// Leaves an aircraft by parachute with the real key and photographs every part of it. node test/jump.cjs <outdir> [duel|burn|two]
+// Leaves an aircraft by parachute with the real key and photographs every part of it. node test/jump.cjs <outdir> [burn|two|mission]
 const { chromium } = require('playwright'),
   http = require('http'),
   fs = require('fs'),
@@ -49,7 +49,30 @@ const root = path.join(__dirname, '../game'),
     console.log('not ready:', errs.join(' / '), await p.evaluate(() => document.body.className));
     process.exit(1);
   });
-  await p.evaluate(() => document.getElementById('duel').click());
+  if (which === 'mission') {
+    // a campaign mission, to see that the report and the career hear of it
+    await p.evaluate(() => {
+      const a = window.atl;
+      a.war = {
+        v: 1,
+        name: 'Test Pilot',
+        rank: 0,
+        day: 1,
+        victories: 2,
+        claims: 2,
+        flights: 3,
+        medals: [],
+        lost: {},
+        past: [],
+        log: [],
+        rep: 5,
+      };
+      a.brief();
+      document.getElementById('fly').click();
+      document.getElementById('ofly')?.click();
+    });
+    await p.waitForFunction(() => window.atl.run.def && window.atl.run.b.t > 0);
+  } else await p.evaluate(() => document.getElementById('duel').click());
   await p.waitForFunction(() => window.atl.run.b.t > 0.1);
   await p.evaluate(() => window.atl.canopies.ready());
   await p.evaluate(burn => {
@@ -123,13 +146,31 @@ const root = path.join(__dirname, '../game'),
   await play(2);
   await shot('10-canopy-falls');
   await play(12);
-  await shot('11-end');
+  if (which !== 'mission') await shot('11-end');
   console.log(
     'end:',
     await p.evaluate(() =>
       [document.getElementById('endt').textContent, document.getElementById('endc').textContent, window.atl.mode].join(' | '),
     ),
   );
+  if (which === 'mission') {
+    await p.evaluate(() => (window.atl.hold = false));
+    await p.waitForFunction(() => document.getElementById('dt').textContent, null, { timeout: 60000 }).catch(() => {});
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: `${out}/12-report.png` });
+    const r = await p.evaluate(() => ({
+      head: document.getElementById('dt').textContent,
+      mode: document.body.dataset.mode,
+      day: window.atl.war.day,
+      flights: window.atl.war.flights,
+      last: window.atl.war.log.at(-1),
+    }));
+    console.log('report:', JSON.stringify(r));
+    if (!/parachute/i.test(r.head)) errs.push('the report does not speak of the parachute');
+    console.log(errs.length ? 'FAIL ' + errs.join(' / ') : 'OK, no errors');
+    await b.close();
+    process.exit(errs.length ? 1 : 0);
+  }
   if (!/parachute/i.test(await p.textContent('#endt'))) errs.push('the last page does not speak of the parachute');
   // and once more as a film: he must be there at the right moment, and the aircraft empty
   await p.evaluate(() => {

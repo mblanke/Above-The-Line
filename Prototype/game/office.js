@@ -3,6 +3,7 @@ import { Mission, fresh } from './campaign.js';
 import { ahead, grade, missing } from './ranks.js';
 import { board } from './patrols.js';
 import { planner } from './planmap.js';
+import { salt } from './named.js';
 import { settleUp, verdict } from './planning.js';
 import { aftermath, christen, flight, note } from './rivals.js';
 import { COMMAND, HEIGHTS, LEAD, ORDERS, SECOND, errand, flown, muster, partOf, place, plan, pool, refill, report, DEPUTY, standing, tally, wanted } from './command.js';
@@ -43,7 +44,7 @@ export function career(g) {
   // Flies something in the background, a few milliseconds at a time
   function away(job, done, tell) { const id = ++busy; const turn = () => { if (id !== busy) return; const t = performance.now(); let q; do q = job.next(); while (!q.done && performance.now() - t < 14); if (q.done) { busy = 0; done(q.value); } else { tell?.(q.value); setTimeout(turn, 4); } }; setTimeout(turn, 30); }
   $('ostay').onclick = () => { if (busy) return; const s = S(), [leader, ...men] = P.men; P.skill = skills(); hold(true); away(flown(Mission, flight(C(), s), C(), { leader, men, skill: P.skill, lost: s.lost, ease: g.ease() * DEPUTY, seed: seed(s), orders: P.orders, height: P.height, way: P.way }), r => { free(); g.debrief({ ...r, absent: true, claims: r.claims }); }, t => say(`${leader} has taken them out. You wait on the grass. ${Math.floor(t / 60)} minutes gone.`)); };
-  const hold = on => { for (const b of ['ofly', 'ostay', 'oback']) $(b).disabled = on; }, free = () => hold(false), seed = s => s.day * 97 + (s.sorties || 0) * 31 + s.flights * 13 + s.name.length + 5;
+  const hold = on => { for (const b of ['ofly', 'ostay', 'oback']) $(b).disabled = on; }, free = () => hold(false), seed = s => s.day * 97 + (s.sorties || 0) * 31 + s.flights * 13 + salt(s) + 5;
   // Leaving a screen stops whatever was being flown for it
   function stop() { busy = 0; free(); }
   // ---------- afterwards ----------
@@ -68,5 +69,5 @@ export function career(g) {
     box.replaceChildren(el('b', L[g].rank), row, el('span', ahead(s, C()))); return box;
   }
   const mark = () => { const s = S(); return { rank: s.rank, grade: grade(s, C()), day: s.day, sortie: s.sortie, lost: Object.keys(s.lost), asked: s.rank >= COMMAND ? wanted(s, C()) : null }; };
-  return { begin, choose, ladder, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, table, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
+  return { begin, newcomer: () => { const s = fresh(); s.rank = from.as ? from.as + 1 : 0; if (s.rank) delete s.grade; grade(s, C()); return s; }, choose, ladder, ahead: () => ahead(S(), C()), extra: () => { muster(S(), C()); S().sortie = board(C(), S())[0]; }, chapter, office, table, after, second, mark, stop, drawStart, get plan() { return P; }, set plan(p) { P = p; }, reset: () => { from.at = from.as = 0; } };
 }

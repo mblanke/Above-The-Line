@@ -2,6 +2,7 @@
 //   real      men who were on that front in those weeks. Their dates and paint come from the source beside them. That they hunt YOU is ours
 //   strangers unnamed pilots who beat you or your friends. We invent no names: your squadron calls them after the paint on their machines
 // A real man never dies here, because we do not invent anybody's death: he is hurt, and at the second fall he is out of your war. A stranger can die.
+import { full, named, salt } from './named.js';
 import { clamp, dist, rng } from './sim.js';
 import { own } from './battle.js';
 import { place, pool } from './command.js';
@@ -168,7 +169,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 // Call after settle(), once. r: the result with r.life from Meetings; d: the day as it was flown. Returns what to tell the player, most important first
 export function aftermath(s, war, r, d) {
   const L = r.life, says = [], tell = t => says.push(t), when = d.date, you = r.absent ? r.leader : 'You'; s.rivals ||= {}; if (!L) return says;
-  const born = f => { const l = PAINTED[war.side].filter(p => !s.rivals[p.id]); if (!l.length) return null; const p = l[(s.flights * 7 + s.day * 3 + s.name.length) % l.length], k = Object.keys(STYLES); return s.rivals[p.id] = { id: p.id, real: false, look: p.look, style: k[(s.flights * 5 + s.day) % k.length], skill: clamp(f.skill + .06, .5, .7), met: 0, beat: 0, downed: 0, falls: 0, got: [], since: when }; };
+  const born = f => { const l = PAINTED[war.side].filter(p => !s.rivals[p.id]); if (!l.length) return null; const p = l[(s.flights * 7 + s.day * 3 + salt(s)) % l.length], k = Object.keys(STYLES); return s.rivals[p.id] = { id: p.id, real: false, look: p.look, style: k[(s.flights * 5 + s.day) % k.length], skill: clamp(f.skill + .06, .5, .7), met: 0, beat: 0, downed: 0, falls: 0, got: [], since: when }; };
   for (const f of L.foes) {
     let q = s.rivals[f.name], fresh = false;
     if (f.rival) { if (f.near > 1500 && !f.you && !f.got.length && !f.out) continue; q ||= s.rivals[f.name] = { id: f.name, real: true, met: 0, beat: 0, downed: 0, falls: 0, got: [], since: when }; }
@@ -179,7 +180,7 @@ export function aftermath(s, war, r, d) {
     if (fresh) { tell(`The man who ${did} got away. ${p.look} is what people remember. The others call him ${q.id}.`); continue; }
     if (f.out) {
       q.falls++; if (f.by === 'You' && !r.absent) q.downed++; const by = f.by === 'You' ? you : f.by || 'Somebody'; let end;
-      if (f.lived && f.caught) { q.out = { how: 'prisoner', when }; end = q.real ? 'He came down on our side and is a prisoner in your war.' : 'He came down on our side, and he is a prisoner. He asked who you were.'; }
+      if (f.lived && f.caught) { q.out = { how: 'prisoner', when }; end = q.real ? 'He came down on our side and is a prisoner in your war.' : 'He came down on our side, and he is a prisoner. ' + (named(s) && !r.absent ? `He asked who you were, and now he knows: ${full(s, war)}.` : 'He asked who you were.'); }
       else if (q.real) { if (q.falls > 1) { q.out = { how: 'hospital', when }; end = 'He is alive, but he will not fly again in your war.'; } else { q.back = s.flights + 3; end = 'Word is that he is alive. He will be back.'; } }
       else if (f.lived) { q.back = s.flights + 2; end = 'He walked away from it. You have not seen the last of him.'; } else { q.out = { how: 'dead', when }; end = 'Nobody got out.'; }
       tell(`${by} shot down ${q.id}. ${end}`);

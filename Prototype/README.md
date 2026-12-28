@@ -18,6 +18,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
+| `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions. No graphics |
@@ -110,6 +111,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/early-war.test.mjs` | The 1915 and 1916 aircraft against published figures; both early campaigns complete and sourced |
 | `test/circus.test.mjs`, `circus.cjs` | The Flying Circus complete and sourced, and 21 April as it happened; pictures of it |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
+| `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
 | `test/planning.test.mjs`, `test/planning-flow.cjs` | The rules of planning, and the planning map played through in a browser |
 | `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
