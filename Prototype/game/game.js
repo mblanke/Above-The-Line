@@ -1161,7 +1161,9 @@ function tick(dt) {
       const wet = drowned(a.pos[0], a.pos[1]);
       a.burns = !wet && (!!a.fire || v.length() > 38);
       place(a, 0, false);
+      wounds.scars.coarse = far(p) > 220 ? 2.5 : 1;
       wounds.crash(a, v, a.burns, e.at, wet);
+      wounds.scars.coarse = 1;
       if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
       else fx.crash(p, v, a.burns);
       if (!quiet) {
