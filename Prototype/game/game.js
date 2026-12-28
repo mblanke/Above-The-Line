@@ -532,7 +532,9 @@ const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(
 const rehearsed = {},
   lined = {};
 let rehearsing = 0;
-tempo.gentle = () => rehearsing > 0 && document.body.dataset.mode === 'menu' && !behind;
+// In the air nothing of it is done at all (frame): it goes on when you have landed
+const open = () => !behind && /^(menu|fly|foot)$/.test(document.body.dataset.mode);
+tempo.gentle = () => rehearsing > 0 && open();
 async function rehearsal(C = camp()) {
   const theirs = C.side === 'C',
     french = C.id === 'lafayette';
@@ -558,10 +560,11 @@ async function rehearsal(C = camp()) {
       rehearsing--;
     }
   })());
-  if (document.body.dataset.mode === 'menu' || lined[C.id]) return;
+  if (open() || lined[C.id]) return;
   lined[C.id] = true;
   for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
     await breath();
+    if (open()) return void (lined[C.id] = false);
     proto(rideNow(C), livery);
   }
 }
@@ -3664,7 +3667,7 @@ function between(k) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  serve();
+  if (document.body.dataset.mode !== 'fly' || behind) serve();
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (behind === 1) return;
