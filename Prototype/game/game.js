@@ -17,6 +17,7 @@ import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
 import { drumming, felt } from './handling.js';
+import { begin, wrong } from './repair.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash } from './country.js';
@@ -905,6 +906,10 @@ function clearJam() {
     clearing = 1.6;
     sound.cock();
     say('Working the cocking handle', 1.6);
+  } else if (!clearing && !me.crashed) {
+    // the same key puts right the worst thing within the pilot's reach
+    const r = begin(me);
+    if (r) say(r.busy, me.mending.left);
   }
 }
 const V = $('view');
@@ -1248,7 +1253,8 @@ function tick(dt) {
     else if (e.kind === 'up') {
       say(seen.up || mode !== 'free' ? 'Airborne' : 'You are flying. Land here whenever you like.', 3);
       seen.up = 1;
-    } else if (e.kind === 'bounce') {
+    } else if (e.kind === 'mended') say(e.what === 'done' ? e.text : 'The repair is broken off.', 2.5);
+    else if (e.kind === 'bounce') {
       sound.bump();
       shake = 0.4;
       say('A bounce. Hold her off.', 1.5);
@@ -1720,9 +1726,18 @@ function hud(dt) {
     if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
     seen.spin = seen.stall = 0;
   }
-  once('fire', me.fire, 'You are on fire', 4);
-  once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
-  once('dry', me.dry, 'The tank is empty', 4);
+  const fault = me.mending ? null : wrong(me);
+  if (fault && (seen.fault !== fault.id || run.b.t - seen.told > 20)) {
+    seen.fault = fault.id;
+    seen.told = run.b.t;
+    say(fault.ask.replace('Press J', touch ? 'Tap Clear' : opt.control === 'stick' ? 'Press the jam button' : 'Press J'), 4);
+  }
+  if (!fault && !me.mending) {
+    seen.fault = '';
+    once('fire', me.fire, 'You are on fire', 4);
+    once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
+    once('dry', me.dry, 'The tank is empty', 4);
+  }
   once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
   once(
     'snap',
