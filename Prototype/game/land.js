@@ -6,8 +6,7 @@ import {
   noise,
   SIZE,
   height,
-  front,
-  gap,
+  belt,
   torn,
   town,
   TOWNS,
@@ -27,6 +26,11 @@ import {
   works,
   rear,
   FL,
+  beside,
+  gap,
+  norths,
+  stretch,
+  waste,
   dryland,
   seaward,
 } from './country.js';
@@ -517,8 +521,8 @@ export function* buildLand(scene, low, stream) {
       const die = r() < 0.45;
       if (!inn(a, b) || !planted(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62)))
         return;
-      const d = gap(a, b);
-      (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
+      const d = belt(a, b);
+      (s || d < 1100 * torn(a) + 150 || waste(a, b) > 0.3 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
     };
     for (const w of WOODS) {
       const [a, b] = w.at;
@@ -615,13 +619,12 @@ export function* buildLand(scene, low, stream) {
     if (!low) {
       const bays = [];
       for (const o of [-60, 60, -150, 150])
-        for (let q = Math.floor((n - 5200) / 9); q < (n + 5200) / 9; q++) {
-          const f = k => front(k) + o + (noise(k / 225, o) - 0.5) * 26,
-            a = q * 9,
-            x = f(a),
-            y = f(a + 9);
+        for (let q = Math.floor(stretch(n - 5200) / 9); q < stretch(n + 5200) / 9; q++) {
+          const f = k => beside(norths(k), o + (noise(k / 225, o) - 0.5) * 26),
+            [a, x] = f(q * 9),
+            [b, y] = f(q * 9 + 9);
           if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a) || !dryland(a, x, 5)) continue;
-          bays.push([a + 4.5, (x + y) / 2, Math.atan2(9, y - x), 9.4]);
+          bays.push([(a + b) / 2, (x + y) / 2, Math.atan2(b - a, y - x), 9.4]);
         }
       yield* inst(trees, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {
         o.position.set(b, height(a, b), -a);

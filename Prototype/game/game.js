@@ -21,14 +21,14 @@ import { brittle, drumming, felt } from './handling.js';
 import { begin, wrong } from './repair.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
-import { FIELDS, drowned, hash, seaward } from './country.js';
-import { FLANDERS, FLIGHT, FRONT, GO, GROUND, travel } from './region.js';
+import { FIELDS, FL, drowned, hash, seaward } from './country.js';
+import { FLANDERS, SOMME, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } from './region.js';
 import { frontFor } from './when.js';
 import { EAGLES } from './artois.js';
-import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
 import { flandersMenu } from './flanders/menu.js';
+import { SOMME as ON_SOMME, fly as somme } from './somme/flights.js';
 import { Navy } from './flanders/navy.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
@@ -150,7 +150,7 @@ const CAMPAIGNS = {
     return C.endless ? C.follow(war) : C; // the long war makes its days up as it goes
   };
 // The field on the German side: Jasta 11 moved to Roucourt in the middle of April 1917
-const east = () => (camp().id === 'jasta' && !FLANDERS ? EAGLES : 'brayelle');
+const east = () => (camp().id === 'jasta' && !FL ? EAGLES : 'brayelle');
 let war = null;
 war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -540,7 +540,7 @@ function opened() {
   held = window.early?.done() || null;
   if (!held) {
     held = 'front'; // what was chosen before the page loaded again for the other front
-    atFront(id => pages.open(id));
+    atFront.land(id => pages.open(id));
     held = null;
     return;
   }
@@ -1916,6 +1916,8 @@ const SAY = {
       black: 'Below you, over the ridge. Dive!',
       gothas: 'Below you, on their way home. Get in close.',
       guynemer: 'A two-seater, alone. Look behind you.',
+      ball: 'Three Rolands ahead, above you. Get underneath.',
+      bridges: 'They are coming from the west, below you. The bombers first.',
       voss17: 'Two S.E.5as below you. More are coming.',
     })[run.id],
   Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
@@ -2418,10 +2420,11 @@ $('who').addEventListener('change', () => {
 });
 // The line is not where it was when the page was loaded: load the page again with the line of this day, and come back to these orders
 function moved(d) {
-  const to = frontFor(camp(), d);
-  if (FLANDERS || to === FRONT) return false;
+  // a patrol between two missions is flown where the next of them is
+  const to = frontFor(camp(), camp().missions[war.day] || d);
+  if (to === FRONT) return false;
   save();
-  curtain(`The front, ${d.date.replace(/^(Before|After) /, '')}`);
+  curtain(`${to.startsWith('somme') ? 'The Somme' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`);
   setTimeout(() => travel(to, 'camp'), 60);
   return true;
 }
@@ -3001,8 +3004,8 @@ class Parked extends Free {
 }
 // What the airfield is called, on whichever front you are; a campaign may have a name of its own for it
 const fieldName = (theirs, C) =>
-  FLANDERS
-    ? NAMES[theirs ? 'brayelle' : 'filescamp']
+  FL
+    ? FL.NAMES[theirs ? 'brayelle' : 'filescamp']
     : C?.field || (theirs ? (east() === 'roucourt' ? 'Roucourt' : 'La Brayelle') : 'Filescamp Farm');
 // campaign: this walk ends in the campaign's next flight; plan: the orders given for it; from: 'mess' or 'plane'
 function walkOut(o = {}) {
@@ -3085,7 +3088,7 @@ function stepOut(o) {
       room: {
         map: chart,
         men: names,
-        name: d ? C.name : theirs || FLANDERS ? name : '60 Squadron',
+        name: d ? C.name : theirs || FL ? name : '60 Squadron',
         won: war_ ? war_.victories + (war_.unit || 0) : null,
         hour,
         night,
@@ -3571,7 +3574,7 @@ const WHERE = {
     return fieldName(theirs);
   },
   school: () => 'Flying school',
-  famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale] || FLIGHTS[tale]).title,
+  famous: () => (ON_SOMME[tale] || FAMOUS[tale] || RAIDS[tale] || JOBS[tale] || FLIGHTS[tale]).title,
 };
 const go = (kind, make) => {
   again = () =>
@@ -3598,7 +3601,10 @@ function tell(id, f, fly = flyTale) {
   set($('ttitle'), f.title);
   set($('ttext'), f.brief);
   set($('tmine'), f.mine);
-  set($('tmoved'), FLIGHTS[id] ? HERE : JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
+  set(
+    $('tmoved'),
+    FLIGHTS[id] || ON_SOMME[id] ? HERE : JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN,
+  );
   show('tale');
   if (JOBS[id]?.hour === 'night') raidsAhead();
   music.card('tale');
@@ -3609,15 +3615,25 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
   const b = el('button', f.title);
   b.textContent = '';
   b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
-  b.onclick = () => tell(id, f);
+  b.onclick = () => (ON_SOMME[id] ? atFront.somme(id) : tell(id, f));
   $(JOBS[id] ? 'jobs' : RAIDS[id] ? 'raids' : 'tales').append(b);
 }
 const flyTale = () =>
-  go('famous', () => (FLIGHTS[tale] ? flanders(tale) : JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+  go('famous', () =>
+    SOMME && ON_SOMME[tale]
+      ? somme(tale)
+      : FLIGHTS[tale]
+        ? flanders(tale)
+        : JOBS[tale]
+          ? new Sortie(tale)
+          : RAIDS[tale]
+            ? new Raid(tale)
+            : new Famous(tale),
+  );
 const abroad = {};
 const atFront = flandersMenu({
   el,
-  tell: (id, fly) => tell(id, FLIGHTS[id], fly),
+  tell: (id, fly) => tell(id, ON_SOMME[id] || FLIGHTS[id], fly),
   go: id => {
     tale = id;
     flyTale();
@@ -3786,18 +3802,24 @@ async function rate(frames = 90, only = null) {
     rows = [],
     wait = ms => new Promise(r => setTimeout(r, ms)),
     lines = [];
-  const SCENES = FLANDERS
+  const SCENES = SOMME
     ? [
-        ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
-        ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
-        ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
-        ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+        ['Low over Albert', [900, -900, 200], 1.2, () => new Free('nieuport', true)],
+        ['Low over the front', [5600, 3300, 190], 1.9, () => new Free('nieuport', true)],
+        ['Four against four', [3300, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
       ]
-    : [
-        ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
-        ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
-        ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
-      ];
+    : FLANDERS
+      ? [
+          ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
+          ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
+          ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
+          ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+        ]
+      : [
+          ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
+          ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
+          ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
+        ];
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   size();
   start('free', SCENES[0][3]);
@@ -3862,7 +3884,7 @@ async function rate(frames = 90, only = null) {
       pairs($('benchr'), rows);
     }
   }
-  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground${FLANDERS ? ', Flanders' : ''}`;
+  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground${FRONT && ', ' + FRONT}`;
   Object.assign(opt, { detail: was.detail });
   await reground();
   stream.reach = was.reach;
@@ -4450,7 +4472,7 @@ function picture(now) {
         .catch(() => null),
     [a, b] = await Promise.all([
       get('planes.json'),
-      get(FLANDERS ? 'flanders/houses.json' : 'houses.json'),
+      get(HOUSES),
       loadMen(FLYERS, [], [1, 2]).catch(e => console.warn('The airmen did not load', e)),
     ]);
   specs = a;
@@ -4504,7 +4526,10 @@ fields = new Airfields({
 });
 if (!still.poor) sky.warmLater().catch(() => {});
 // A flight picked before the page was loaded again for this front: the menu and its world are left out, and everything is laid out for that flight
-const bound = FLANDERS && GO && (FLIGHT === 'free' ? new Free(opt.mine) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+const bound =
+  ABROAD &&
+  GO &&
+  (FLIGHT === 'free' ? new Free(opt.mine) : SOMME ? ON_SOMME[FLIGHT] && somme(FLIGHT) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
 await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));

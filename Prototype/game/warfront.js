@@ -4,7 +4,7 @@ import { PICTURES } from './soil.js';
 import * as THREE from 'three';
 import { AIR } from './sky.js';
 import { SOFT } from './veil.js';
-import { front, ground, hash, WORKS, works, TOWNS, FL, drowned, dryland } from './country.js';
+import { front, gap, ground, hash, WORKS, works, TOWNS, FL, drowned, dryland } from './country.js';
 import { BATTERIES, POSTS, KITES, Barrage, barrel, dayOf } from './batteries.js';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, V3 = THREE.Vector3;
 
@@ -108,7 +108,7 @@ export class Warfront {
   muster(n, e) { this.camp = [n, e]; this.todo.push(this.line(n, e)); }
   *line(n, e) {
     const H = { group: new THREE.Group(), jobs: [], fresh: [] };
-    if (Math.abs(e - front(n)) < 2600) for (const side of ['A', 'C']) { const list = [], s = side === 'A' ? -1 : 1; for (const o of WORKS) { if (o * s < 0 || Math.abs(o) > 640) continue; const p = works(o, n - MEN, n + MEN); for (let i = 1; i < p.length; i++) { if (i % 60 === 0) yield; const [a, b] = [p[i - 1], p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < L / 3; k++) { const q = hash(Math.round(a[0] * 7) + k, o); if (q > (Math.abs(o) < 100 ? .34 : .13)) continue; const t = hash(k + o, Math.round(a[0])); if (!dryland(...a, 6)) continue; list.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (q * 40 % 1 - .5) * 2.4]); } } }
+    if (Math.abs(gap(n, e)) < 2600) for (const side of ['A', 'C']) { const list = [], s = side === 'A' ? -1 : 1; for (const o of WORKS) { if (o * s < 0 || Math.abs(o) > 640) continue; const p = works(o, n - MEN, n + MEN); for (let i = 1; i < p.length; i++) { if (i % 60 === 0) yield; const [a, b] = [p[i - 1], p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let k = 0; k < L / 3; k++) { const q = hash(Math.round(a[0] * 7) + k, o); if (q > (Math.abs(o) < 100 ? .34 : .13)) continue; const t = hash(k + o, Math.round(a[0])); if (!dryland(...a, 6)) continue; list.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (q * 40 % 1 - .5) * 2.4]); } } }
       const put = (o, [a, b, t]) => { o.position.set(b, ground(a, b), -a); o.rotation.y = -s * -Math.PI / 2 + t; }; this.mesh('man', COAT[side], list, put, H); this.mesh(side === 'A' ? 'bowl' : 'pot', 0, list, put, H); }
     // sandbags only near by: from farther off they are too small to see, and there are hundreds of pits
     for (const kind of ['field', 'heavy', 'flak']) this.mesh(kind + 'bags', 0, (kind === 'flak' ? POSTS : BATTERIES).filter(b => b.kind === kind && Math.hypot(b.n - n, b.e - e) < MEN).flatMap(b => Array.from({ length: b.guns }, (_, g) => [...barrel(b, g), (hash(g, b.id) - .5) * .3 + (b.side === 'A' ? -Math.PI / 2 : Math.PI / 2)])), (o, [a, b, t]) => { o.position.set(b, ground(a, b), -a); o.rotation.y = t; }, H);
@@ -126,7 +126,7 @@ export class Warfront {
   burst({ n, e, heavy, air, side }) {
     const y = ground(n, e), z = -n, S = this.smoke, k = heavy ? 1.9 : 1, d = this.eye ? Math.hypot(e - this.eye.x, y - this.eye.y, z - this.eye.z) : 9e3, many = d < 2500 ? 1 : .5; this.heard(d, e, y, z); this.loud = Math.min(1, this.loud + .012);
     if (air) { const h = y + 7 + Math.random() * 8; S.add(e, h, z, 0xffc26a, { size: 6, life: .1, flash: 1, alpha: 1, bright: 4 }); for (let i = 0; i < 3; i++) S.add(e + R(2), h + R(1), z + R(2), side === 'A' ? 0xdedad0 : 0xb9b3a2, { size: 3.4, grow: 1.4, life: 10 + Math.random() * 9, vel: [R(7), R(3) + .5, R(7)], drag: 1.8, alpha: .74 }); return; }
-    S.add(e, y + 2, z, 0xff9a45, { size: 9 * k, life: .15, flash: 1, alpha: 1, bright: 4 }); const chalk = hash(Math.floor(n / 90), Math.floor(e / 90)) < .4, wet = drowned(n, e), soil = wet ? 0xc9d0cc : chalk && !FL ? 0x9a917d : 0x4a3b29;
+    S.add(e, y + 2, z, 0xff9a45, { size: 9 * k, life: .15, flash: 1, alpha: 1, bright: 4 }); const chalk = hash(Math.floor(n / 90), Math.floor(e / 90)) < .4, wet = drowned(n, e), soil = wet ? 0xc9d0cc : chalk && (!FL || FL.CHALK) ? 0x9a917d : 0x4a3b29;
     for (let i = 0; i < 9 * many; i++) { const a = Math.random() * 6.3, w = (1.5 + Math.random() * 4) * k, up = (9 + Math.random() * 17) * Math.sqrt(k); S.add(e + R(1), y + .5, z + R(1), i % 3 || wet ? soil : 0x2a231c, { size: 1.5 * k, grow: 2.8 * k, life: 2 + Math.random() * 1.6 * k, vel: [Math.cos(a) * w, up, Math.sin(a) * w], drag: .7, lift: -9.5, alpha: .95 }); }
     // the cloud that stays: a dark foot, torn along by the wind and paler as it thins. Far off, fewer and larger puffs
     for (let i = 0, N = (heavy ? 11 : 7) * (many < 1 ? .7 : 1); i < N; i++) { const h = i / N; S.add(e + R(3.5 * k), y + 2 + h * 17 * k, z + R(3.5 * k), heavy && !wet ? [0x3b352e, 0x4b443b, 0x5f574b][i % 3] : i % 3 ? soil : 0x9b9282, { size: (2.2 + Math.random() * 2.6) * k, grow: (1 + Math.random() * 1.1) * k, life: 9 + Math.random() * 17, vel: [R(5 + h * 4), 3 + h * 15 * k + R(2), R(5 + h * 4)], drag: .75, lift: .7 + h * .6, alpha: .6 + Math.random() * .24 }); }

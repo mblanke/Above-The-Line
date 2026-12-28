@@ -1,10 +1,11 @@
 // 24 Squadron, March to November 1916: Major Hawker's D.H.2s, the first British squadron of single-seat fighters. Same tags and fields as campaign.js.
-// Most of it happened over the Somme, south of our map. Those missions say so (`moved`) and are flown over the country round Arras instead.
+// All of it happened over the Somme and is flown there: somme/when.js holds the places and somme/moves.js puts the missions there. The places and `moved` below hold only over Arras, where nobody flies them any more except the tests.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
 import { LADDER } from './ranks.js';
 import { APRIL, town } from './country.js';
 import { SIXTY } from './campaign.js';
 import './pioneers.js'; import './early-types.js';
+import { settle } from './somme/moves.js';
 
 // These flights stand in for the Somme, where the enemy was close behind his trenches. The places are only borrowed, so each keeps the distance from the line
 // that it has on the line of April 1917: measured from the true line of 1916, Bapaume would be half an hour's flying each way
@@ -73,6 +74,8 @@ export const MISSIONS = [
     fact: 'Four D.H.2s went up. One turned back with engine trouble, and we have put you in its place. Andrews was shot up, and Saundby drove a German off his tail. Hawker, alone and low down, circled with Manfred von Richthofen for a long time and was shot in the head on the way home. He was the eleventh of the Baron\'s eighty. The duel itself is among the Famous fights.', src: ['hawker', 'andrews', 'saund', 'mvr'] },
 ];
 
+settle('sq24', MISSIONS);
+
 export const PARTS = [
   { start: 'westwind', name: 'Bertangles, spring 1916', when: 'March to June 1916', enemy: [E3, E3], men: ['Andrews', 'Tidmarsh', 'Sibley', 'Cowan', 'Manfield', 'Wilkinson', 'Wilson', 'Summers', 'Saundby', 'Lerwill'], until: { Lerwill: 'grandcourt' } },
   { start: 'firstday', name: 'The Somme, summer 1916', when: 'July and August 1916', title: 'The big push', enemy: [E3, E4], men: ['Andrews', 'Cowan', 'Wilkinson', 'Evans', 'McKay', 'Saundby', 'Manfield', 'Wilson'],
@@ -83,7 +86,7 @@ export const PARTS = [
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];
 export const HAWKER = { id: 'sq24', duels: { albatros_d2: .8 }, side: 'A', type: 'dh2', ward: ['be2c', 'B.E.2c'], wards: 'B.E.s', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: '24 Squadron', join: 'Join 24 Squadron', unit: 'The squadron', hq: 'Wing', posts: ['New pilot', 'Flight commander', 'Leading in the air'], field: 'The squadron\'s aerodrome',
-  ground: 'The squadron lived at Bertangles, near Amiens, and fought mostly over the Somme. The field and the ground you see are ours at Filescamp and round Arras, with the trenches of April 1917.',
+  ground: 'The squadron lived at Bertangles, near Amiens, and fought over the Somme, and that is where you fly. The lie of the land is measured; the front lines, the woods and the plan of the field are ours.',
   skill: { Andrews: .7, Tidmarsh: .62, Sibley: .5, Cowan: .66, Manfield: .52, Wilkinson: .7, Wilson: .52, Summers: .48, Saundby: .58, Lerwill: .44, Evans: .64, McKay: .6, 'Langan-Byrne': .7, Crawford: .58, Long: .58, Hawker: .74 },       // our estimates
   livery: Object.fromEntries(men.map(m => [m, ''])), ranks: ['Second Lieutenant', 'Lieutenant', 'Captain', 'Captain, leading the squadron in the air'],
   about: `${MISSIONS.length} missions, from March to November 1916, under Major Hawker, V.C. You help to end the Fokker scourge, fight over the Somme, and then the Albatros comes.`,

@@ -1,5 +1,6 @@
 // Which front a day of the war is flown over. The line near Arras is drawn as it ran in seven stretches of time (artois.js); this file only knows the dates.
 // It stands by itself because region.js needs it before anything else is loaded. Sources and guesses: docs/front.md
+import { sommeFor } from './somme/when.js';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // The first day of each line, as year month day in one number
 export const LINES = [
@@ -24,5 +25,6 @@ export function lineOf(date) {
   const t = stamp(date);
   return t == null ? FIRST : LINES.findLast(l => l[1] <= t)[0];
 }
-// The first part of the address (region.js) for one flight of a campaign. The long war is made up and moves its own front, so it stays on the line it was written for
-export const frontFor = (C, d) => 'arras-' + (C.endless ? FIRST : lineOf(d.date));
+// The first part of the address (region.js) for one flight of a campaign: the Somme if it happened there (somme/when.js), and else Arras as it stood that day.
+// The long war is made up and moves its own front, so it stays on the line it was written for
+export const frontFor = (C, d) => sommeFor(C.id, d.id) || 'arras-' + (C.endless ? FIRST : lineOf(d.date));

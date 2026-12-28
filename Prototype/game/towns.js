@@ -1,6 +1,6 @@
 // Where the streets, houses and churches of each town stand. Town positions are real (places.js); street plans are invented in the
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
-import { TOWNS, hash, noise, front, torn, place, FL, PAST, APRIL, scar, oldTorn } from './country.js';
+import { TOWNS, hash, noise, front, gap, torn, place, FL, PAST, APRIL, scar, oldTorn } from './country.js';
 import { LENS_HIT, OLDLINE } from './artois.js';
 import { SHELLED, litter } from './flanders/rubble.js';
 // Landmarks drawn one by one in landmarks.js. church: it stands in place of the town's church; clear: half length and half width kept free of houses.
@@ -8,7 +8,7 @@ import { SHELLED, litter } from './flanders/rubble.js';
 export const SIGHTS = FL ? FL.SIGHTS.map(s => ({ ...s, at: place(...s.at) })) : [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3206, -1636], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.34972, 2.69282), turn: -.826, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.367717, 3.080497), turn: -.264, clear: [42, 14], color: 0xcfc3aa }];
 const covered = h => SIGHTS.some(q => { const n = h.n - q.at[0], e = h.e - q.at[1], c = Math.cos(q.turn), s = Math.sin(q.turn); return Math.abs(e * c + n * s) < q.clear[0] + 4 && Math.abs(n * c - e * s) < q.clear[1] + 4; });
 // How far from the line a place lies, in widths of the shelled belt; an earlier line counts as well, a little less
-const beside = (n, e) => { let x = Math.abs(e - front(n)) / (900 + 2400 * torn(n)); for (const was of PAST) x = Math.min(x, .05 + Math.abs(e - was(n)) / (900 + 2400 * (was(n) === scar(n) ? oldTorn(n) : .4))); return x; };
+const beside = (n, e) => { let x = Math.abs(gap(n, e)) / (900 + 2400 * torn(n)); for (const was of PAST) x = Math.min(x, .05 + Math.abs(e - was(n)) / (900 + 2400 * (was(n) === scar(n) ? oldTorn(n) : .4))); return x; };
 export const reach = t => 130 + t.size * 170, ruined = t => { if (FL?.HIT[t.name]) return FL.HIT[t.name]; if (t.name === 'Arras') return .18; if (t.name === 'Lens') return .06 + LENS_HIT; if (blown(t)) return .85; const x = beside(...t.at); return x < 1 ? 1 - .5 * x : 0; };
 /* How badly a house is hit: 0 whole, 1 roof broken open, 2 burnt out with its walls standing, 3 walls broken down, 4 a heap of brick.
    The rule is a guess that follows what is known: worst beside the line; in Arras worst round the squares, which were shelled in

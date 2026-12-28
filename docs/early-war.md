@@ -10,11 +10,10 @@ All eight can also be flown in the fight builder. The published figures and ours
 
 ## Moved
 - Fa. 62's field was La Brayelle at Douai, which is on our map, and so are most of its fights. Three missions happened just off the edge.
-- 24 Squadron lived at Bertangles and fought mostly over the Somme, south of our map. Here it flies from Filescamp and over the Arras ground.
+- 24 Squadron lived at Bertangles and fought mostly over the Somme. Since 28 December 2026 all 17 missions are flown there: see `docs/somme.md`.
 - Each briefing names the real place, and says so when it is off the map (`where`, `moved`).
 - The front line is that of the day near Arras (`docs/front.md`). Immelmann's flights are over their real places, which now lie as far behind the
-  German lines as they did then: Quéant and Bapaume are some 20 km back. 24 Squadron's flights stand in for the Somme, so each keeps the
-  distance from the line that it had on the line of April 1917.
+  German lines as they did then: Quéant and Bapaume are some 20 km back.
 
 ## Sourced
 - "What happened that day" in each mission links to what it rests on (`SOURCES` in both files).
