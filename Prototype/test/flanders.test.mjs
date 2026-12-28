@@ -136,3 +136,19 @@ test('half-metre tiles are made from the measured metre ones and meet them', asy
     globalThis.fetch = was;
   }
 });
+test("the ground's graphics program can be written out before this front is loaded, to the letter", async () => {
+  const { HERE, abroad } = await import('../game/soil.js');
+  assert.deepEqual(await abroad(LINE), HERE);
+});
+test('brick and broken walls lie between the ruins, clear of streets and houses, and always in the same place', async () => {
+  const { plan, setHouses } = await import('../game/towns.js'),
+    { readFileSync } = await import('node:fs'),
+    d = JSON.parse(readFileSync(new URL('../game/flanders/houses.json', import.meta.url))),
+    lay = () => (setHouses(d), plan(c.TOWNS.find(t => t.name === 'Ypres'))),
+    P = lay(),
+    first = JSON.stringify(P.litter);
+  assert.ok(P.litter.length > 1000, `${P.litter.length}`);
+  for (const q of P.litter) for (const h of P.homes) assert.ok(Math.hypot(q.n - h.n, q.e - h.e) > Math.min(h.long, h.deep) / 2);
+  assert.equal(JSON.stringify(lay().litter), first);
+  assert.equal(plan(c.TOWNS.find(t => t.name === 'Poperinghe')).litter, undefined);
+});

@@ -20,7 +20,7 @@ import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash } from './country.js';
-import { FLANDERS, GROUND } from './region.js';
+import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
@@ -123,6 +123,12 @@ const save = () => write(SLOT[camp().id], war);
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
 renderer.debug.checkShaderErrors = !!navigator.webdriver; // asking after errors makes the page wait for every program in turn; the tests still ask
+{
+  // three writes the material's name into each program. Without it two aircraft share theirs, and the browser finds more of what it has kept from the last visit
+  const gl = renderer.getContext(),
+    put = gl.shaderSource;
+  gl.shaderSource = (shader, words) => put.call(gl, shader, words.replace(/#define SHADER_NAME .*/, ''));
+}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -3031,6 +3037,7 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
 }
 const flyTale = () =>
   go('famous', () => (FLIGHTS[tale] ? flanders(tale) : JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+const abroad = {};
 const atFront = flandersMenu({
   el,
   tell: (id, fly) => tell(id, FLIGHTS[id], fly),
@@ -3040,6 +3047,14 @@ const atFront = flandersMenu({
   },
   free: () => go('free', () => new Free(opt.mine)),
   leave: to => curtain(to),
+  // While the page about Flanders is read: what takes longest to make of that front
+  ahead: line =>
+    (abroad[line] ||= (async () => {
+      if (still.poor) return;
+      fetch('flanders/houses.json').then(r => r.blob());
+      while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
+      await sky.ahead(await land.abroad(line));
+    })().catch(e => console.warn('Not ready ahead of time', e))),
 });
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('stroll').onclick = () => walkOut({});
@@ -3851,23 +3866,30 @@ fields = new Airfields({
   low: opt.detail === '4' || touch,
 });
 if (!still.poor) sky.warmLater().catch(() => {});
-await stream.settle(0, 0, 900);
+// A flight picked before the page was loaded again for this front: the menu and its world are left out, and everything is laid out for that flight
+const bound = FLANDERS && GO && (FLIGHT === 'free' ? new Free(opt.mine) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
-const parked = new Free(opt.mine),
+const parked = bound || new Free(opt.mine),
   { home } = parked,
   waits = [];
 await unhurried(land.laying(...heart(parked)));
 await breath();
-behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
-menu();
-behind = 0;
+if (bound) {
+  run = bound;
+  me = run.me;
+} else {
+  behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
+  menu();
+  behind = 0;
+}
 await breath();
 tellCard();
 desk.draw();
 // The aircraft you are likely to take next is built now, cockpit and all, and the graphics card gets its programs while the menu shows. Otherwise the first fight starts with a stop.
 // Built before the menu appears, because it holds the picture up for a tenth of a second
-if (!still.poor) {
+if (!still.poor && !bound) {
   for (const type of new Set([opt.mine, rideNow(camp())])) {
     const a = { type, livery: '' },
       m = body(a);

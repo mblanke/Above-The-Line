@@ -98,6 +98,7 @@ window.early = (() => {
   let kept = null, menu = false; const c = document.getElementById('curtain'), sheet = b => b.dataset.sheet || b.id === 'shut';
   const keep = e => { const b = e.target.closest?.('button'); if (!b || (menu && sheet(b))) return; e.stopImmediatePropagation(); e.preventDefault(); kept = b; if (sheet(b)) return; c.firstElementChild.textContent = 'One moment'; c.classList.add('on'); };
   addEventListener('click', keep, true);
+  if (/^#flanders\/.+\/go$/.test(location.hash)) { c.firstElementChild.textContent = 'Flanders'; c.classList.add('on'); }          // a flight was picked on the other front: no menu on the way
   return { menu() { menu = true; if (kept && sheet(kept)) { const b = kept; kept = null; b.click(); } }, done() { removeEventListener('click', keep, true); return kept; } };
 })();
 </script>

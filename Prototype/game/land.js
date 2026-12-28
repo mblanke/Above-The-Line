@@ -33,7 +33,7 @@ import { HASH } from './region.js';
 import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
-import { buildSoil } from './soil.js';
+import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
 import { Verge, hedges, willows } from './verge.js';
@@ -315,6 +315,8 @@ export function* buildLand(scene, low, stream) {
             i = smashed.findIndex(q => q.harm === h.harm && (!q.floors || q.floors === f));
           broken[i + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push({ ...h, close: false });
         } else (h.barn ? barns : whole).push(h);
+      for (const h of P.litter || [])
+        broken[smashed.findIndex(q => q.harm === h.harm) + Math.floor(hash(h.id, 8) * (h.harm === 4 ? 3 : 2))].push({ ...h, close: false });
     }
     for (const [g, list] of [
       [homes.house, whole],
@@ -695,6 +697,14 @@ export function* buildLand(scene, low, stream) {
   let last = [],
     key = '';
   return {
+    // A scrap of the ground of Flanders, never shown: only to have its graphics program built before that front is loaded
+    abroad: async line => {
+      const g = new THREE.PlaneGeometry(1, 1);
+      g.setAttribute('mark', new THREE.BufferAttribute(new Float32Array(4), 1));
+      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad(line)));
+      o.receiveShadow = true;
+      return o;
+    },
     laying: begin,
     focus: (n, e) => whole(begin(n, e)),
     follow,

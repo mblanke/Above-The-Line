@@ -1,6 +1,7 @@
 // Where the streets, houses and churches of each town stand. Town positions are real (places.js); street plans are invented in the
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
 import { TOWNS, hash, noise, front, torn, place, FL } from './country.js';
+import { SHELLED, litter } from './flanders/rubble.js';
 // Landmarks drawn one by one in landmarks.js. church: it stands in place of the town's church; clear: half length and half width kept free of houses.
 // Places and directions are measured: the abbey towers and Arras belfry from IGN laser heights, the rest from IGN BD TOPO
 export const SIGHTS = FL ? FL.SIGHTS.map(s => ({ ...s, at: place(...s.at) })) : [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3206, -1636], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.34972, 2.69282), turn: -.826, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.367717, 3.080497), turn: -.264, clear: [42, 14], color: 0xcfc3aa }];
@@ -29,7 +30,7 @@ function surveyed(t, d) {
   return { streets, homes: d.c ? homes.filter(h => Math.hypot(h.n - n0 - c[0], h.e - e0 - c[1]) > 15 * big) : homes, church: { at: [n0 + c[0], e0 + c[1]], turn: c[2], big }, hurt, R: reach(t), core: 0, real: true };
 }
 export function plan(t) {
-  if (!plans.has(t)) { const P = lay(t); plans.set(t, P); if (SIGHTS.some(q => q.town === t.name)) P.homes = P.homes.filter(h => !covered(h)); if (SIGHTS.some(q => q.town === t.name && q.church)) P.church.hidden = true; for (const h of P.homes) { h.harm = harm(t, h.n, h.e, h.id); h.hurt = h.harm > 1; } } return plans.get(t);
+  if (!plans.has(t)) { const P = lay(t); plans.set(t, P); if (SIGHTS.some(q => q.town === t.name)) P.homes = P.homes.filter(h => !covered(h)); if (SIGHTS.some(q => q.town === t.name && q.church)) P.church.hidden = true; for (const h of P.homes) { h.harm = harm(t, h.n, h.e, h.id); h.hurt = h.harm > 1; } if (FL && P.hurt > SHELLED) P.litter = litter(P, covered); } return plans.get(t);
 }
 function lay(t) {
   const known = real[t.name]; if (known?.h?.length > 12 * 16) return surveyed(t, known); const k = TOWNS.indexOf(t) + 1, R = reach(t), h = i => hash(k * 3.7, i * 1.3), at = (a, q, o = 0) => [t.at[0] + Math.sin(a) * q + Math.cos(a) * o, t.at[1] + Math.cos(a) * q - Math.sin(a) * o], streets = [], add = (p, w) => streets.push({ p, w });
