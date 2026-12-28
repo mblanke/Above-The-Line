@@ -1148,9 +1148,8 @@ function tick(dt) {
       a.fell = 0;
       const wet = drowned(a.pos[0], a.pos[1]);
       a.burns = !wet && (!!a.fire || v.length() > 38);
-      if (wet) a.pos[2] += 1.1; // half under
       place(a, 0, false);
-      wounds.crash(a, v, a.burns, e.at);
+      wounds.crash(a, v, a.burns, e.at, wet);
       if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
       else fx.crash(p, v, a.burns);
       if (!quiet) {
@@ -1163,7 +1162,7 @@ function tick(dt) {
       place(a, 0, false);
       wounds.over(a);
     } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
-      a.pos[2] += 0.7;
+      a.afloat = 0.01;
       splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.35);
     } else if (e.kind === 'archie') {
       const p = P3(e.at),
@@ -1382,6 +1381,15 @@ function place(a, dt, full) {
   M4.makeBasis(b([0, 1, 0]), b([0, 0, -1]), b([-1, 0, 0]));
   g.quaternion.setFromRotationMatrix(M4);
   g.position.copy(P3(a.pos));
+  if (a.afloat) {
+    // down on the water in one piece: the engine is the heaviest part, so the nose goes under first
+    a.afloat += dt;
+    const k = 1 - Math.exp(-a.afloat / 9),
+      sway = Math.sin(a.afloat * 0.8) * 0.02;
+    g.rotateX(-0.2 * k + sway);
+    g.rotateZ(0.09 * k + Math.sin(a.afloat * 0.55) * 0.025);
+    g.position.y -= 0.7 + 0.9 * k;
+  }
   a.look3d.update(a, dt, full, cam.position.distanceTo(g.position));
   wounds.update(a, dt);
   a.flash = Math.max(0, (a.flash || 0) - dt);
