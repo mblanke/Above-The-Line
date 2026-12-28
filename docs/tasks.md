@@ -21,6 +21,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [ ] **9. Real trenches**, traced from the 1917 maps (National Library of Scotland, CC-BY; want edition 6A of sheet 51B.NW).
 - [x] **10. Streets that match the 1950s photos**: `Prototype/game/houses.json`, 148,678 houses dated before 1932 in 255 places. It includes some rebuilding of the 1920s, so mining towns are larger than in 1917.
 - [x] **11. Mission recorder**, as in the 1990 game: `Prototype/game/recorder.js`, tested by `test/recorder.test.mjs` and `test/film.cjs`.
+  - [x] **Seven cameras for it** (27 December): director, cockpit, chase, enemy, fly-by, around and free, with slow motion on a kill, highlights only, one picture at a time, and names with flight paths. `Prototype/game/replay.js`, tested by `test/replay.test.mjs` and `test/replay.cjs`. Seen in software drawing only, not yet on the 4090.
 - [x] **12. Famous fights**: Hawker, Voss, Richthofen's last flight, in `Prototype/game/famous.js`, tested by `test/famous.test.mjs`. They are flown over Arras, not where they happened.
 - [x] **13. Landmarks**: `Prototype/game/landmarks.js`, placed by measurement (`SIGHTS` in `towns.js`).
 - [x] **15. A longer career, with command**: April 1917 to 1918 on both sides, 23 more missions, and a third promotion that gives you the squadron. `docs/career.md`, tested by `test/command.test.mjs`, `test/campaign.test.mjs` and `test/command-flow.cjs`.

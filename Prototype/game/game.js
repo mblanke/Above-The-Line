@@ -21,6 +21,7 @@ import { music } from './music.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
+import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay.js';
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
@@ -462,7 +463,8 @@ const placeAll = () => {
 function start(kind, make) {
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
-  if (kind !== 'film' && (mode === 'film' || view === 3)) view = seatView;
+  if (kind !== 'film' && (mode === 'film' || view > 2)) view = seatView;
+  paths.hide();
   sky.steady = false;
   clear();
   run = make();
@@ -679,10 +681,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
+  rig.keys[e.code] = false;
   if (e.code === 'KeyT') lookFoe = false;
 });
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
+  rig.keys = {};
   pad.fire = false;
 });
 const nextView = () => {
@@ -1224,7 +1228,9 @@ function camera(dt) {
   const aim = foe && !foe.crashed ? foe.pos : run.target,
     foeP = aim && P3(aim),
     track = lookFoe && foeP && !me.crashed;
-  if (mode === 'film' && view === 3) {
+  if (mode === 'film' && view === 5) fov = rig.free(cam, dt, g.position);
+  else if (mode === 'film' && view === 4 && foe) fov = rig.enemy(cam, dt, me, foe, reel.cut?.wide);
+  else if (mode === 'film' && (view === 3 || view === 4)) {
     const e = Math.cos(orbit.el) * orbit.r;
     cam.position.copy(g.position).add(new THREE.Vector3(Math.sin(orbit.az) * e, Math.sin(orbit.el) * orbit.r, Math.cos(orbit.az) * e));
     cam.position.y = Math.max(cam.position.y, ground(-cam.position.z, cam.position.x) + 2);
@@ -1254,7 +1260,10 @@ function camera(dt) {
     if (camAt) camPos.add(gv.copy(g.position).sub(camAt));
     (camAt ||= new THREE.Vector3()).copy(g.position);
     camPos.lerp(want, 1 - Math.exp(-dt * 9));
-    if (camPos.distanceTo(g.position) > 30) camPos.copy(want);
+    if (camPos.distanceTo(g.position) > 30) {
+      camPos.copy(want);
+      camUp.copy(up);
+    }
     camUp.lerp(up, 1 - Math.exp(-dt * 5)).normalize();
     cam.position.copy(camPos);
     cam.up.copy(track ? new THREE.Vector3(0, 1, 0) : camUp);
@@ -2389,8 +2398,10 @@ function size() {
 
 // ---------- watching the fight again ----------
 const orbit = { az: 0, el: 0.22, r: 17 },
-  RATES = [0.25, 0.5, 1, 2, 4],
-  VIEWS = ['Cockpit', 'Chase', 'Fly-by', 'Around'];
+  rig = new Rig(ground),
+  paths = new Paths(scene);
+// The replay's own state. auto: the director holds the camera. only: just the scenes, skipping what lies between. tags: names and paths are drawn
+const reel = { on: false, auto: true, only: false, tags: false, plan: null, bouts: null, cut: null };
 let back = 'end';
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
   called = a => (a === run.you ? 'You' : a.pilot || TYPES[a.type].name);
@@ -2400,8 +2411,12 @@ function watch(card) {
   start('film', () => new Replay(tape));
   run.you = me;
   run.playing = true;
-  if (view !== 3) seatView = view;
-  view = 3;
+  if (view < 3) seatView = view;
+  reel.plan = direct(tape);
+  reel.bouts = new Bouts(tape);
+  reel.only = false;
+  reel.on = true;
+  camera9(9);
   orbit.az = Math.PI - me.psi + 0.7;
   orbit.el = 0.22;
   orbit.r = 17;
@@ -2413,7 +2428,7 @@ function watch(card) {
   for (const m of marks) m.hidden = true;
   $('seek').max = tape.length;
   $('filmlen').textContent = mmss(tape.length);
-  $('filmview').textContent = VIEWS[view];
+  $('filmonly').hidden = !reel.plan.scenes.length;
   $('falls').replaceChildren(
     ...tape.moments.map(m => {
       const b = el('button', null, m.mine ? 'mine' : m.me ? 'you' : '');
@@ -2447,18 +2462,58 @@ function seek(t, whole = true) {
     }
     mute = false;
   }
-  camPos.copy(P3(me.pos)).add(new THREE.Vector3(6, 3, 12));
+  settled();
+  camPos.setScalar(1e7); // far off, so the chase camera is put straight where it belongs
+  reel.cut = null;
+  rig.cut();
+  if (reel.auto) onCut();
+}
+// After a jump there is no step before this one to draw between
+const settled = () => {
+  for (const a of run.b.planes) a.p0 = null;
+};
+// Hands the camera to one of the seven. 9 is the director, who then sets `view` for each cut
+function camera9(v) {
+  reel.auto = v === 9;
+  reel.cut = null;
+  flyby = null;
+  rig.cut();
+  if (reel.auto) onCut();
+  else {
+    if (v === 5) rig.take(cam);
+    if (v === 3 && view !== 3) orbit.r = 17;
+    view = v;
+    if (v === 0) seat(me);
+  }
+  for (const b of $('cams').children) b.setAttribute('aria-pressed', +b.dataset.view === v);
+}
+// The director: at each new cut, who to follow and from where
+function onCut() {
+  if (!reel.on) return; // the newspaper's photograph uses the same film, with no director
+  const c = cutAt(reel.plan.cuts, run.b.t);
+  if (c === reel.cut) return;
+  reel.cut = c;
+  view = c.view;
+  if (view === 3) {
+    orbit.r = c.r || 19;
+    orbit.el = 0.2;
+    orbit.az = Math.PI - (run.who(c.who)?.psi || 0) + (c.t % 2 < 1 ? 0.8 : -0.8);
+  }
+  follow(run.who(c.who));
+  rig.cut();
 }
 const follow = a => {
   if (!a) return;
   me = a;
-  seat(me);
+  if (view === 0) seat(me); // building a cockpit takes a moment, so only for those whose eyes we look through
   flyby = null;
-  camPos.copy(P3(me.pos)).add(new THREE.Vector3(6, 3, 12));
+  rig.cut();
+  camPos.setScalar(1e7); // far off, so the chase camera is put straight where it belongs
   headQ.identity();
 };
 const nextMan = () => {
     const l = run.b.planes.filter(p => !p.crashed || p === run.you);
+    if (reel.auto) camera9(3);
     follow(l[(l.indexOf(me) + 1) % l.length]);
   },
   nextFall = () => {
@@ -2466,8 +2521,7 @@ const nextMan = () => {
     if (m) {
       seek(m.t - 5);
       run.playing = true;
-      const e = tape.events.find(e => e.kind === 'down' && e.t === m.t);
-      if (e) follow(run.who(e.by) || run.who(e.a));
+      if (!reel.auto) follow([m.by, m.a].map(i => run.who(i)).find(a => a?.look3d));
     }
   };
 const play = () => {
@@ -2479,17 +2533,66 @@ const play = () => {
     run.rate = d ? RATES[clamp(i + d, 0, RATES.length - 1)] : RATES[(i + 1) % RATES.length];
   },
   filmView = () => {
-    view = (view + 1) % 4;
-    flyby = null;
-    $('filmview').textContent = VIEWS[view];
+    const now = reel.auto ? 9 : view;
+    camera9(CAMERAS[(CAMERAS.findIndex(c => c.view === now) + 1) % CAMERAS.length].view);
+  },
+  // Only the scenes: straight to the first one still to come
+  only = () => {
+    reel.only = !reel.only;
+    if (!reel.only) return;
+    camera9(9);
+    if (run.ended || !skipQuiet(true)) seek(reel.plan.scenes[0].t);
+    run.playing = true;
+  },
+  tags = () => {
+    reel.tags = !reel.tags;
+    if (!reel.tags) paths.hide();
+  },
+  // One picture forwards or back. Forwards plays it, so the smoke stays; back has to start again a little earlier
+  nudge = d => {
+    run.playing = false;
+    if (d < 0) return seek(run.b.t - 1 / 30);
+    mute = true;
+    for (let i = 0; i < 4; i++) tick(DT);
+    for (const a of run.b.planes) place(a, 1 / 30, a === me && view === 0);
+    effects(1 / 30);
+    settled();
+    mute = false;
   },
   close = () => {
+    reel.on = false;
+    document.body.classList.remove('watching');
+    paths.hide();
     $('film').hidden = true;
     run.playing = false;
     show(back);
     $(back === 'debrief' ? 'next' : 'again').focus();
   };
+// Between two scenes, jumps to the next one. Returns false when there is none
+function skipQuiet(first) {
+  const t = run.b.t,
+    S = reel.plan.scenes;
+  if (S.some(s => t >= s.t - 0.2 && t < s.end)) return true;
+  const next = S.find(s => s.t > t);
+  if (next) seek(next.t);
+  else if (!first) {
+    run.playing = false;
+    reel.only = false;
+  }
+  return !!next;
+}
+// The bar gets out of the way of a playing film, and comes back at any touch
+let barT = 0;
+const wakeBar = () => (barT = 3);
+for (const k of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(k, wakeBar, { passive: true });
 function filmHud(dt) {
+  barT = run.playing && !$('film').matches(':hover, :has(:focus-visible)') ? barT - dt : 3;
+  document.body.classList.toggle('watching', barT <= 0);
+  if (reel.only && run.playing) skipQuiet();
+  if (reel.auto) {
+    onCut();
+    if (view === 3 && run.playing) orbit.az += dt * 0.1;
+  }
   sayT -= dt;
   if (sayT <= 0) $('say').classList.remove('on');
   if (run.ended) run.playing = false;
@@ -2498,16 +2601,34 @@ function filmHud(dt) {
   set($('filmplay'), run.playing ? 'Pause' : 'Play');
   set($('filmrate'), { 0.25: '¼', 0.5: '½' }[run.rate] || run.rate + '×');
   set($('filmwho'), called(me));
-  foe = null;
-  let R = 1500;
+  $('filmonly').setAttribute('aria-pressed', reel.only);
+  $('filmtags').setAttribute('aria-pressed', reel.tags);
+  foe = opponent();
+  if (reel.tags) {
+    paths.draw(run, me);
+    let n = 0;
+    for (const a of run.b.planes)
+      if (!a.crashed && n < marks.length && !(a === me && view < 2) && cam.position.distanceTo(a.look3d.group.position) < 2500)
+        mark(marks[n++], a.pos, a.side === 'C' ? 'red' : 'pal', called(a), false);
+    for (; n < marks.length; n++) marks[n].hidden = true;
+  } else for (const m of marks) m.hidden = true;
+}
+// Whoever the followed pilot is fighting: from the director's cut, from the shots on the tape, or else the nearest
+function opponent() {
+  const cut = reel.auto && reel.cut?.foe != null && run.who(reel.cut.foe),
+    shots = cut || run.who(reel.bouts.at(run.all.indexOf(me), run.b.t));
+  if (shots && shots !== me && !shots.crashed) return shots;
+  let R = 1500,
+    near = null;
   for (const p of run.b.planes)
     if (p.side !== me.side && !p.crashed) {
-      const d = dist(p.pos, me.pos);
+      const d = dist(p.pos, me.pos) * (p === foe ? 0.7 : 1); // the one already in the picture stays, unless another is clearly nearer
       if (d < R) {
         R = d;
-        foe = p;
+        near = p;
       }
     }
+  return near;
 }
 $('seek').oninput = () => {
   run.playing = false;
@@ -2519,7 +2640,18 @@ $('seek').onchange = () => {
 };
 $('filmplay').onclick = play;
 $('filmrate').onclick = () => speed(0);
-$('filmview').onclick = filmView;
+$('cams').append(
+  ...CAMERAS.filter(c => !(touch && c.view === 5)).map((c, i) => {
+    const b = el('button', null, '');
+    b.append(el('kbd', String(i + 1)), c.name);
+    b.dataset.view = c.view;
+    b.title = c.hint;
+    b.onclick = () => camera9(c.view);
+    return b;
+  }),
+);
+$('filmonly').onclick = only;
+$('filmtags').onclick = tags;
 $('filmwho').onclick = nextMan;
 $('filmnext').onclick = nextFall;
 $('filmclose').onclick = close;
@@ -2527,10 +2659,16 @@ $('rewatch').onclick = () => watch('debrief');
 $('rewatch2').onclick = () => watch('end');
 addEventListener('keydown', e => {
   if (document.body.dataset.mode !== 'film' || (e.target.matches('button') && /Space|Enter/.test(e.code))) return;
+  rig.keys[e.code] = true;
+  if (/^Digit[1-7]$/.test(e.code)) return camera9(CAMERAS[e.code[5] - 1].view);
   const f = {
     Space: play,
     KeyP: play,
     KeyC: filmView,
+    KeyV: only,
+    KeyL: tags,
+    Comma: () => nudge(-1),
+    Period: () => nudge(1),
     KeyN: nextMan,
     KeyF: nextFall,
     KeyH: () => ($('film').hidden = !$('film').hidden),
@@ -2560,20 +2698,25 @@ addEventListener('keydown', e => {
   });
   V.addEventListener('pointermove', e => {
     if (e.pointerId !== id) return;
-    orbit.az -= (e.clientX - x) * 0.006;
-    orbit.el = clamp(orbit.el + (e.clientY - y) * 0.005, -1.3, 1.4);
+    if (view === 5) rig.turn(e.clientX - x, e.clientY - y);
+    else {
+      orbit.az -= (e.clientX - x) * 0.006;
+      orbit.el = clamp(orbit.el + (e.clientY - y) * 0.005, -1.3, 1.4);
+    }
     x = e.clientX;
     y = e.clientY;
-    if (view !== 3) {
-      view = 3;
-      $('filmview').textContent = VIEWS[3];
+    if (view !== 5 && (reel.auto || view !== 3)) {
+      const r = orbit.r;
+      camera9(3);
+      orbit.r = r;
     }
   });
   for (const k of ['pointerup', 'pointercancel']) V.addEventListener(k, () => (id = null));
   V.addEventListener(
     'wheel',
     e => {
-      if (mode === 'film') orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 5, 250);
+      if (mode === 'film' && view === 5) rig.speed = clamp(rig.speed * Math.exp(-e.deltaY * 0.001), 3, 300);
+      else if (mode === 'film') orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 5, 250);
     },
     { passive: true },
   );
@@ -2651,7 +2794,7 @@ function frame(now) {
   if (mode === 'shop') return shop && shopFrame(dt);
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
-    now3 = film ? (run.playing ? dt * run.rate : 0) : dt;
+    now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;
   acc += now3;
   while (acc >= DT) {
     for (const a of run.b.planes) {
@@ -2698,7 +2841,7 @@ function frame(now) {
   wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
-    const watching = view === 2 || me.crashed,
+    const watching = view === 2 || view > 3 || me.crashed,
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
@@ -3231,6 +3374,9 @@ window.atl = {
   seek,
   follow,
   orbit,
+  reel,
+  rig,
+  camera9,
   get tape() {
     return tape;
   },
