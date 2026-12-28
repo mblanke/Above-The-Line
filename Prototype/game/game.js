@@ -701,7 +701,7 @@ function start(kind, make) {
     if (run.late) sound.ready(run.def.foes.map(([type]) => ({ type, t: TYPES[type] })));
     $('view').focus();
   }
-  music.heat = 0;
+  music.calm();
   music.scene(kind === 'menu' ? 'theme' : null, false, 3);
   if (!behind) sky.warm(wounds?.warm);
   acc = 0;
@@ -1150,6 +1150,7 @@ function tick(dt) {
       if (!a.balloon) wounds.hit(a, e);
       if (a === me && !quiet) {
         sound.hit();
+        music.hurt();
         shake = 0.5;
       }
     } else if (e.kind === 'snap') {
@@ -1217,6 +1218,7 @@ function tick(dt) {
         if (!quiet) sound.shell(far(p) * 0.7, side(p));
       }
     } else if (quiet) continue;
+    else if (e.kind === 'down' && e.by === me && !film) music.won();
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'word') say(e.text, e.s ?? 5);
@@ -3975,8 +3977,10 @@ function picture(now) {
       bullets: run.b.guns.list,
       right: toW(me, [0, 1, 0]),
     });
-    if (!film)
-      music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
+    if (!film) {
+      const near = Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5);
+      music.fight(near, 0.08, { hot: me.trigger && near < 400, gone: me.out || me.crashed });
+    }
   }
   if (second.wanted.length) second.develop();
   sky.render();
