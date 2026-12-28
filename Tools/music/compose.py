@@ -307,6 +307,230 @@ def fight() -> tuple[Score, int]:
     return s, 32
 
 
+def lafayette() -> tuple[Score, int]:
+    """The Escadrille Lafayette before a flight: a quick march in six-eight with a singing middle part. A beat here is an eighth note."""
+    s = Score(324, 6)
+    a = "D5:2 B4 G4:2 B4 | D5:3 G5:3 | E5:2 D5 C5:2 E5 | D5:6 | C5:2 B4 A4:2 C5 | B4:2 D5 G4:3 | A4:2 B4 A4:2 E4 | D4:6"
+    z = "D5:2 B4 G4:2 B4 | D5:3 G5:3 | E5:2 F#5 G5:2 E5 | D5:6 | C5:2 B4 A4:2 C5 | B4:2 C5 D5:2 B4 | A4:2 B4 C5:2 F#4 | G4:6"
+    m = "E4:2 F#4 G4:2 A4 | B4:3 E5:3 | D5:2 C5 B4:2 A4 | B4:6 | C5:2 D5 E5:2 C5 | B4:3 G4:3 | A4:2 G4 F#4:2 E4 | D4:3 F#4:3"
+    t = "G4:3 E5:3 | D5:4 C5:2 | A4:3 F5:3 | E5:6 | D5:2 E5 F5:3 | E5:3 C5:3 | D5:2 C5 B4:2 A4 | G4:6"
+    u = "G4:3 E5:3 | D5:4 C5:2 | A4:3 F5:3 | A5:6 | G5:2 F5 E5:3 | D5:3 E5:3 | F5:2 D5 B4:3 | C5:6"
+    ca, cz, cm = "G G C G Am G A7 D", "G G C G Am G/D D7 G", "Em Em G Em C G/B A7 D7"
+    ct, cu = "C C F C G7 C D7 G", "C C F F C G G7 C"
+
+    def march(bar: int, chords: str, loud: int) -> None:
+        for i, w in enumerate(chords.split()):
+            tones, root = chord(w)
+            for k in (0, 3):
+                s.add("basses", (bar + i) * 6 + k, 1.4, 36 + (root if k == 0 or w[-1] == "7" else (root + 7) % 12), loud)
+            for k in (2, 5):
+                for p in tones[:3]:
+                    s.add("pizz", (bar + i) * 6 + k, 0.6, 55 + (p - 7) % 12, loud - 12)
+
+    s.hits("drums", 0, 4, "x.xx.xx.xxxx", SNARE, 44, 14)
+    s.tune("trumpet", 2, "D4:2 D4 G4:2 G4 | B4:3 D5:3", 74, lead=False)
+    for bar, tune, chords, loud in ((4, a, ca, 70), (12, z, cz, 72), (20, m, cm, 70), (28, z, cz, 78)):
+        march(bar, chords, loud)
+        s.pads(["violas", "violas", "celli"], bar, chords, 42, 58, None)
+        s.tune("clarinet" if bar == 20 else "trumpet", bar, tune, loud + 8)
+        s.hits("drums", bar, 8, "x..x.xx..x.x", SNARE, 38)
+    s.tune("flute", 12, z, 66, 12, lead=False)
+    s.tune("violins", 20, m, 66, lead=False)
+    s.tune("flute", 28, z, 72, 12, lead=False)
+    s.hits("drums", 35, 1, "X-----------", CYMBAL, 46)
+    for bar, tune, chords in ((36, t, ct), (44, u, cu)):
+        s.pads(STR, bar, chords, 54, 57)
+        s.tune("violins", bar, tune, 84)
+        s.tune("horns", bar, tune, 56, -12, lead=False)
+    s.rolls("drums", 51 * 6, 6, SNARE, 20, 76)
+    for bar, tune, chords in ((52, a, ca), (60, z, cz)):
+        march(bar, chords, 86)
+        s.pads(BRASS, bar, chords, 66, 55, "tuba", 34, 0.6)
+        s.tune("trumpet", bar, tune, 94)
+        s.tune("violins", bar, tune, 88, 12, lead=False)
+        s.tune("flute", bar, tune, 80, 12, lead=False)
+        s.hits("drums", bar, 8, "X..x.xX..xxx", SNARE, 54, 8)
+        s.hits("drums", bar, 8, "X-----x-----", BASS_DRUM, 70)
+        s.hits("drums", bar, 1, "X-----------", CYMBAL, 62)
+    s.hits("drums", 68, 4, "x.xx.xx.xxxx", SNARE, 50, -20)
+    s.tune("horns", 68, "D4:2 D4 G4:2 G4 | B4:3 G4:3 | D4:6", 58, lead=False)
+    return s, 72
+
+
+def fa62() -> tuple[Score, int]:
+    """Douai, the winter of 1915, one monoplane at a time: a lonely horn over a harp."""
+    s = Score(72)
+    a = "A3 C4 E4:2 | D4:1.5 C4:.5 B3:2 | C4 E4 A4:2 | G4:3 E4 | F4:1.5 E4:.5 D4 F4 | E4:2 C4:2 | D4 C4 B3 D4 | E4:4"
+    z = "A3 C4 E4:2 | D4:1.5 C4:.5 B3:2 | C4 E4 A4:2 | G4:3 E4 | F4:1.5 G4:.5 A4 C5 | B4:2 G4:2 | A4 B4 G#4 E4 | A4:4"
+    b = "C5:1.5 D5:.5 E5 C5 | D5:3 B4 | C5:1.5 B4:.5 A4 C5 | E5:4 | F5:1.5 E5:.5 D5 A4 | C5:2 B4:2 | A4 B4 C5 D5 | B4:2 E5:2"
+    ca, cz, cb = "Am G Am C Dm Am/C Dm,E7 E", "Am G Am C F G Am/E,E7 Am", "F G Am C Dm F,G F E"
+    plan = f"Am Am {ca} {cz} {cb} {cz} Am Dm/A Am Am"
+    for i, w in enumerate(plan.split()):
+        for j, name in enumerate(w.split(",")):
+            n = 8 // len(w.split(","))
+            tones, root = chord(name)
+            low = 45 + (root - 9) % 12
+            up = sorted(57 + (p - 9) % 12 for p in tones[:3])
+            for k, p in enumerate(((low, up[0], up[1], up[2], up[0] + 12, up[2], up[1], up[0]) if n == 8 else (low, up[0], up[1], up[2]))[:n]):
+                s.add("harp", i * 4 + (j * n + k) / 2, 1.5, p, 50 if k else 60)
+    s.pads(["celli", "violas", "violas"], 2, ca, 36, 55, "basses", 38)
+    s.tune("horns", 2, a, 78)
+    s.pads(["celli", "violas", "violas"], 10, cz, 44, 56, "basses", 38)
+    s.tune("clarinet", 10, z, 70)
+    s.tune("cello", 10, z, 66, -12, lead=False)
+    s.pads(STR, 18, cb, 52, 59)
+    s.tune("violin", 18, b, 84)
+    s.tune("horns", 18, "A3:4 | B3:4 | C4:4 | G4:4 | F4:4 | A3:2 B3:2 | C4:4 | B3:4", 54, lead=False)
+    s.rolls("timpani", 100, 4, 40, 20, 62)
+    s.pads(STR, 26, cz, 70, 59)
+    s.tune("violins", 26, z, 88, 12)
+    s.tune("horns", 26, z, 82, lead=False)
+    s.hits("timpani", 26, 7, "x-----x-", 45, 48)
+    s.pads(["celli", "violas", "violas"], 34, "Am Dm/A Am Am", 40, 55, "basses", 38)
+    s.tune("horns", 34, "A3 C4 E4:2 | D4:4 | C4:2 B3:2 | A3:4", 58, lead=False)
+    return s, 38
+
+
+def sq24() -> tuple[Score, int]:
+    """24 Squadron on the Somme, 1916: a tune like a hymn, begun by a few and taken up by all."""
+    s = Score(76)
+    a = "Eb4:1.5 F4:.5 G4 Bb4 | C5:2 Bb4:2 | Ab4:1.5 G4:.5 F4 Ab4 | G4:4 | C5:1.5 Bb4:.5 Ab4 C5 | Bb4:2 G4 Eb4 | F4:1.5 G4:.5 A4 F4 | Bb4:4"
+    z = "Eb4:1.5 F4:.5 G4 Bb4 | Eb5:3 D5 | C5:1.5 Bb4:.5 Ab4 C5 | Bb4:4 | Ab4:1.5 Bb4:.5 C5 Eb5 | D5:2 Bb4:2 | C5 Ab4 F4 D4 | Eb4:4"
+    b = "G4:1.5 Ab4:.5 G4 C5 | Eb5:3 D5 | C5:1.5 Bb4:.5 Ab4 C5 | G4:4 | F4:1.5 G4:.5 Ab4 F4 | Eb4:2 Bb4:2 | C5 Bb4 A4 C5 | D5:4"
+    ca, cz, cb = "Eb Ab,Eb Fm Eb Ab Eb/G F7 Bb", "Eb Cm Ab Eb/G Ab Bb/D Fm,Bb7 Eb", "Cm Cm Ab Eb Fm Eb F7 Bb7"
+    s.hits("drums", 0, 2, "x--.x.x.", SNARE, 30)
+    s.pads(["celli", "violas", "violas"], 0, "Eb Eb", 38, 56, "basses", 39)
+    s.pads(["celli", "violas", "violas"], 2, ca, 46, 56, "basses", 39)
+    s.tune("horns", 2, a, 76)
+    s.pads(["trombones", "horns", "horns"], 10, cz, 50, 56, "tuba", 39)
+    s.tune("trumpet", 10, z, 72)
+    s.tune("oboe", 10, z, 56, lead=False)
+    s.hits("drums", 10, 8, "x--.x.x.", SNARE, 32)
+    s.pads(STR, 18, cb, 56, 58, "basses", 39)
+    s.tune("violins", 18, b, 84)
+    s.tune("clarinet", 18, "Eb4:4 | G4:4 | Eb4:4 | Eb4:4 | C4:4 | G4:2 Eb4:2 | Eb4:4 | F4:4", 54, lead=False)
+    s.rolls("drums", 100, 4, SNARE, 20, 72)
+    s.rolls("timpani", 100, 4, 46, 24, 78)
+    s.pads(STR, 26, cz, 78, 60, "basses", 39)
+    s.pads(BRASS, 26, cz, 70, 55, "tuba", 39)
+    s.tune("trumpet", 26, z, 92)
+    s.tune("violins", 26, z, 90, 12, lead=False)
+    s.hits("drums", 26, 1, "X-------", CYMBAL, 58)
+    s.hits("drums", 26, 8, "X-.xx-xx", SNARE, 46, -10)
+    for k, p in enumerate((39, 36, 44, 43, 44, 38, 46, 39)):
+        s.hits("timpani", 26 + k, 1, "X---x---", p, 68)
+    s.pads(["celli", "violas", "violas"], 34, "Ab Eb", 46, 56, "basses", 39)
+    s.tune("horns", 34, "C4:2 Eb4:2 | Bb3:4", 58, lead=False)
+    return s, 36
+
+
+def circus() -> tuple[Score, int]:
+    """The Flying Circus, 1918: a dark waltz, turning and turning."""
+    s = Score(150, 3)
+    a = "C5:3 | G4:3 | Ab4:2 G4 | F4:3 | D5:3 | G4:3 | Ab4:2 F4 | Eb4:3 | C5:3 | Eb5:3 | C5:2 Ab4 | F4:2 Ab4 | G4:2 Eb4 | D4:2 B3 | C4:3 | r:3"
+    b = "Bb4:2 Eb5 | G5:3 | F5:2 Eb5 | D5:3 | C5:2 D5 | Eb5:2 C5 | Bb4:3 | G4:3 | Ab4:2 C5 | F5:3 | Eb5:2 D5 | C5:3 | D5:2 Eb5 | D5:2 C5 | B4:3 | G4:3"
+    ca, cb = "Cm Cm Fm Fm G7 G7 Fm Cm Cm Cm Ab Fm Cm/G G7 Cm Cm", "Eb Eb Bb Bb Ab Ab Eb Eb Fm Fm Cm Cm G7 G7 G G7"
+
+    def turn(bar: int, chords: str, loud: int, low: str = "basses") -> None:
+        for i, w in enumerate(chords.split()):
+            tones, root = chord(w)
+            s.add(low, (bar + i) * 3, 0.8, 36 + root if i % 2 == 0 or root > 7 else 43 + root if root < 5 else 31 + root, loud)
+            for k in (1, 2):
+                for p in tones[:3]:
+                    s.add("pizz", (bar + i) * 3 + k, 0.5, 55 + (p - 7) % 12, loud - 14)
+            for h in range(6):
+                s.harmony[(bar + i) * 6 + h] = w
+
+    turn(0, "Cm Cm Cm Cm", 62)
+    turn(4, ca, 66)
+    s.tune("clarinet", 4, a, 78)
+    turn(20, ca, 72)
+    s.pads(["celli", "violas", "violas"], 20, ca, 40, 56, None)
+    s.tune("horns", 20, a, 82)
+    s.tune("oboe", 20, a, 60, lead=False)
+    turn(36, cb, 74)
+    s.pads(["celli", "violas", "violas"], 36, cb, 48, 58, None)
+    s.tune("violins", 36, b, 86)
+    s.rolls("drums", 51 * 3, 3, SNARE, 24, 84)
+    s.rolls("timpani", 50 * 3, 6, 43, 30, 88)
+    for bar, tune, chords in ((52, a, ca), (68, b, cb)):
+        turn(bar, chords, 92, "tuba")
+        s.pads(BRASS, bar, chords, 70, 54, "basses", 36, 0.5)
+        s.tune("trumpet", bar, tune, 94)
+        s.tune("violins", bar, tune, 90, 12, lead=False)
+        s.hits("drums", bar, 16, "X-x.x.", SNARE, 40)
+        s.hits("drums", bar, 16, "X-----", BASS_DRUM, 74)
+        s.hits("drums", bar, 1, "X-----", CYMBAL, 66)
+        s.hits("timpani", bar, 14, "X-----", 36 if bar == 52 else 39, 62)
+    turn(84, ca, 58)
+    s.tune("violin", 84, a, 76)
+    turn(100, "Cm Cm Cm Cm", 48)
+    return s, 104
+
+
+# The fight comes in three layers of the same 32 bars, played on top of one another: stalk before it, fight in it, blaze when it is desperate
+FIGHT = "Dm Dm Bb Bb Gm Gm A A Dm Dm F F Eb Eb A A Dm C Bb A Dm C Eb A Gm Gm Dm/F Dm/F Bb Bb A A"
+
+
+def stalk() -> tuple[Score, int]:
+    """They are near, and nobody has fired yet: a heartbeat, plucked basses and held breath."""
+    s = Score(138)
+    s.pads(["tremolo"], 0, FIGHT, 44, 62, None)
+    s.hits("timpani", 0, 32, "x.------", 38, 50)
+    for b, name in enumerate(FIGHT.split()):
+        tones, root = chord(name)
+        low = 36 + root if root >= 2 else 48 + root
+        for k, p in ((0, low), (1.5, low), (3, low + (tones[2] - root) % 12)):
+            s.add("pizz", b * 4 + k, 0.5, p + 12, 66)
+            s.add("basses", b * 4 + k, 0.4, low, 62)
+    s.tune("clarinet", 4, "r:2 D4 G4 | Bb4:4 | A4:4 | r:4", 58)
+    s.tune("horns", 12, "r:2 G4:2 | Bb4:4 | A4:4 | r:4", 54)
+    s.tune("clarinet", 20, "r:2 A4 D5 | C5:4 | Bb4:4 | A4:4", 60)
+    s.tune("horns", 28, "r:2 D4 F4 | Bb4:4 | A4:4 | C#4:4", 56)
+    return s, 32
+
+
+def blaze() -> tuple[Score, int]:
+    """Laid over the fight when it is a matter of life and death: racing violins, brass on the off beats, drums under all of it."""
+    s = Score(138)
+    for b, name in enumerate(FIGHT.split()):
+        tones, _ = chord(name)
+        up = sorted(74 + (p - 2) % 12 for p in tones[:3])
+        run = (up[0], up[1], up[2], up[1], up[0] + 12, up[2], up[1], up[2])
+        for k in range(16):
+            s.add("violins", b * 4 + k / 4, 0.24, run[k % 8], 84 if k % 4 == 0 else 66)
+        for k in (0.5, 1.5, 2.5, 3.5) if b % 4 == 3 else (0, 1.5, 3):
+            for p in tones[:3]:
+                s.add("horns", b * 4 + k, 0.3, 57 + (p - 9) % 12, 92)
+                s.add("trombones", b * 4 + k, 0.3, 45 + (p - 9) % 12, 84)
+    s.hits("timpani", 0, 32, "X-xx--X-", 38, 72)
+    s.hits("drums", 0, 32, "X.x.X.x.X.xxXxxx", 41, 62)
+    for b in range(0, 32, 4):
+        s.hits("drums", b, 1, "X-------", CYMBAL, 64)
+    return s, 32
+
+
+def down() -> tuple[Score, int]:
+    """You have brought one down: four notes on open fifths, which fit over any bar of the fight. Played once."""
+    s = Score(138)
+    s.tune("trumpet", 0, "D4:.5 A4:.5 D5:3", 96, lead=False)
+    s.tune("horns", 0, "D4:.5 D4:.5 A4:3", 92, lead=False)
+    s.tune("trombones", 0, "D3:.5 A3:.5 D3:3", 84, lead=False)
+    s.hits("timpani", 0, 1, "xxX-----", 38, 84)
+    s.add("drums", 1, 1, CYMBAL, 72)
+    return s, 1
+
+
+def clear() -> tuple[Score, int]:
+    """The sky is yours: the fight lets go into the major. Played once."""
+    s = Score(76)
+    s.pads(STR, 0, "D G/D D D", 58, 60)
+    s.tune("horns", 0, "D4:1.5 E4:.5 F#4 A4 | D5:3 B4 | A4:4 | A4:4", 80, lead=False)
+    s.pads(["trombones", "trombones", "horns"], 1, "G/D D D", 46, 54, "tuba", 38)
+    s.rolls("timpani", 0, 3, 38, 58, 26)
+    return s, 4
+
+
 def home() -> tuple[Score, int]:
     """Back on the grass: the main tune in the major, unhurried."""
     s = Score(72)
@@ -449,7 +673,9 @@ def film_evening() -> tuple[Score, int]:
     return s, 7
 
 
-PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "fight": (fight, True), "home": (home, True), "lost": (lost, False), "honour": (honour, False), "film_dawn": (film_dawn, False), "film_lines": (film_lines, False), "film_evening": (film_evening, False)}
+PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "lafayette": (lafayette, True), "fa62": (fa62, True), "sq24": (sq24, True), "circus": (circus, True), "stalk": (stalk, True), "fight": (fight, True), "blaze": (blaze, True), "down": (down, False), "clear": (clear, False), "home": (home, True), "lost": (lost, False), "honour": (honour, False), "film_dawn": (film_dawn, False), "film_lines": (film_lines, False), "film_evening": (film_evening, False)}
+
+LOUD = {"stalk": -23, "blaze": -20}  # LUFS; all others are at -18
 
 
 def render(name: str) -> dict:
@@ -464,7 +690,7 @@ def render(name: str) -> dict:
         subprocess.run(["fluidsynth", "-ni", "-q", "-r", "44100", "-g", "0.45", "-o", "synth.reverb.room-size=0.78", "-o", "synth.reverb.damp=0.35", "-o", "synth.reverb.width=0.9", "-o", "synth.reverb.level=0.75", "-F", str(wav), FONT, str(mid)], check=True)  # fmt: skip
         # one gain for the whole piece, so soft stays soft; then a limiter for the loudest moment
         probe = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(wav), "-af", "loudnorm=I=-18:TP=-1.5:print_format=json", "-f", "null", "-"], capture_output=True, text=True, check=True).stderr  # fmt: skip
-        gain = -18 - float(json.loads(probe[probe.rindex("{") :])["input_i"])
+        gain = LOUD.get(name, -18) - float(json.loads(probe[probe.rindex("{") :])["input_i"])
         end = length + (4.0 if loop else 5.0)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-af", f"volume={gain:.2f}dB,alimiter=limit=0.89:level=false,apad,atrim=0:{end:.3f},afade=t=out:st={end - 3:.3f}:d=3", "-c:a", "libmp3lame", "-b:a", "160k", "-map_metadata", "-1", str(out)], check=True)  # fmt: skip
     print(f"{name}: {length:.1f} s, {out.stat().st_size / 1e6:.2f} MB, {gain:+.1f} dB")

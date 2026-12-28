@@ -30,11 +30,12 @@ export const KEYS = [
   { keys: ['KeyV'], group: 'look', word: 'gauges', does: 'Hold to look at the gauges' },
   { keys: ['KeyC'], group: 'look', word: 'camera', does: 'Cockpit, chase or fly-by' },
   { keys: ['KeyG'], group: 'other', word: 'handling', does: 'Assisted or full control' },
+  { keys: ['Backspace'], group: 'other', word: 'JUMP', does: 'Hold to jump with your parachute' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off
-export const STRIP = [['M', 'rear gun'], ['Y', 'look straight down'], ['N', 'drop, or take a picture'], ['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam, repair'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
+export const STRIP = [['M', 'rear gun'], ['Y', 'look straight down'], ['N', 'drop, or take a picture'], ['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam, repair'], ['U I O K L', 'signal your flight'], ['Backspace', 'hold to jump'], ['P', 'pause'], ['H', 'these keys']];
 // The same for the mouse. The keys still work and take the stick back until you click
 const BY_MOUSE = { 'Arrows or WASD': ['Mouse', 'steer, down pulls up'], Space: ['Left button', 'fire'], 'R F or 1 to 0': ['Wheel', 'throttle'], T: ['Right button', 'watch the enemy'] };
 export const OTHERS = {
@@ -42,8 +43,8 @@ export const OTHERS = {
   stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam or make a small repair'], ['Hat', 'Look around'], ['At the rear gun', 'The stick swings the gun, the trigger fires it. Change places with M on the keyboard'], ['The keyboard', 'Every key still works']]],
   touch: ['Touch', [['Left half of the screen', 'Drag to steer'], ['Fire, Look, View, Clear', 'The buttons on the right'], ['Slider', 'Throttle'], ['Gun, Sight, Drop', 'In a two-seater: the rear gun, the look straight down, and a bomb or a picture']]],
 };
-const ROWS = [['Escape', ...'1234567890'].map(k => k.length > 1 ? k : 'Digit' + k), [...'QWERTYUIOP'].map(k => 'Key' + k), [...'ASDFGHJKL'].map(k => 'Key' + k), [...'ZXCVBNM'].map(k => 'Key' + k), ['Space']];
-const ARROWS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], CAPS = { Escape: 'Esc', Space: '', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→' };
+const ROWS = [['Escape', ...'1234567890', 'Backspace'].map(k => k.length > 1 ? k : 'Digit' + k), [...'QWERTYUIOP'].map(k => 'Key' + k), [...'ASDFGHJKL'].map(k => 'Key' + k), [...'ZXCVBNM'].map(k => 'Key' + k), ['Space']];
+const ARROWS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], CAPS = { Escape: 'Esc', Backspace: '⌫', Space: '', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→' };
 const cap = code => CAPS[code] ?? code.replace(/^(Key|Digit)/, ''), of = code => KEYS.find(k => k.keys.includes(code));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -59,7 +60,7 @@ export function keyboard() {
 }
 // The same thing as a list, for reading and for screen readers
 export function list(kind = 'keys') {
-  const dl = el('dl', 'left'); const rows = kind === 'keys' ? KEYS.map(k => [k.keys.length > 3 ? '1 to 0' : k.keys.map(c => ({ Space: 'Space' })[c] || cap(c)).join(' or '), k.does]) : OTHERS[kind][1];
+  const dl = el('dl', 'left'); const rows = kind === 'keys' ? KEYS.map(k => [k.keys.length > 3 ? '1 to 0' : k.keys.map(c => ({ Space: 'Space', Backspace: '⌫' })[c] || cap(c)).join(' or '), k.does]) : OTHERS[kind][1];
   for (const [a, b] of rows) { const row = el('div'); row.append(el('dt', '', a), el('dd', '', b)); dl.append(row); } return dl;
 }
 // Pressing a key lights it up on every picture of the keyboard that is showing
