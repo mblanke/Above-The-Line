@@ -21,3 +21,7 @@ test('it leaves a landing alone, and a glide without an engine', () => {
 test('not on Brutal, not with Full control, not in a lesson, not with a wing gone', () => {
   for (const set of [a => { a.forgive = false; }, a => { a.assist = false; }, a => { a.lesson = true; }, a => { a.broken = 1; }]) { const r = fall('nieuport', 150, 0, -.6, 150, () => [0, 0], { set, secs: 3 }); assert.equal(r.busy, 0); }
 });
+test('the way home can be left out only when the work is done and nobody is near', async () => {
+  const { Mission, SIXTY } = await import('../game/campaign.js'), m = new Mission(SIXTY.missions[1], () => .5); assert.equal(m.clear, false); m.home = true; for (const f of m.foesLeft) f.pos = [f.pos[0], f.pos[1] + 9000, f.pos[2]]; assert.equal(m.clear, true);
+  m.me.fire = 1; assert.equal(m.clear, false); m.me.fire = 0; m.foesLeft[0].pos = [m.me.pos[0] + 900, m.me.pos[1], m.me.pos[2]]; assert.equal(m.clear, false); m.foesLeft[0].pos[1] += 9000; m.finish(); assert.equal(m.done.fate, 'home'); assert.equal(m.clear, false);
+});

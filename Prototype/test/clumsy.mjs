@@ -27,7 +27,10 @@ export class Clumsy {
   }
 }
 // The enemy he would go after: the nearest he can make out, and one before him sooner than one behind
-export const pick = m => m.foesLeft.filter(f => dist(f.pos, m.me.pos) < 1100).sort((a, b) => dist(a.pos, m.me.pos) - dist(b.pos, m.me.pos))[0];
+// A balloon he has been sent to burn hangs still
+const gas = q => ({ q, pos: q.pos, v: [0, 0, 0], phi: 0, nz: 1, get out() { return q.out; } });
+export const pick = m => { const q = !m.home && m.b.balloons.find(q => !q.out && dist(q.pos, m.me.pos) < 1100), f = fighter(m); return q && !(f && dist(f.pos, m.me.pos) < 350) ? gas(q) : f; };
+const fighter = m => m.foesLeft.filter(f => dist(f.pos, m.me.pos) < (m.home ? 400 : 1100)).sort((a, b) => dist(a.pos, m.me.pos) - dist(b.pos, m.me.pos))[0];
 export function fly(war, def, id, seed, opt) {
   const o = LEVELS[id], m = new Mission(def, rng(seed), {}, false, ease(o), war), me = m.me; me.assist = true; apply(m, o); me.assist = true;
   const p = new Clumsy(me, rng(seed + 5), opt), log = { first: 0, quiet: 0, stall: 0, hit: 0, far: 0, home: 0, goal: 0 }; let foe = null, look = 0, calm = 0, T = 0;
