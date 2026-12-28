@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sticks, STEPS, nameOf } from '../game/stick.js';
 
 const pad = (id, axes, buttons = 20, mapping = '') => ({ id, axes, mapping, connected: true, buttons: Array.from({ length: buttons }, () => ({ pressed: false })) });
-const AT_REST = 9 / 7;                                                         // a hat one step outside its range
+const AT_REST = -9 / 7;                                                        // the X56 hat counts 1 to 8, so it most likely rests at 0, below its range; other sticks rest above it
 const x56 = () => { const s = pad('X56 H.O.T.A.S. Stick (Vendor: 0738 Product: 2221)', [0, 0, 0, 0, 0, 0, 0, 0, 0, AT_REST], 17), t = pad('X56 H.O.T.A.S. Throttle (Vendor: 0738 Product: a221)', [1, 1, 0, 0, 0, 0, 0, 0], 36); return { s, t, all: [t, null, s, null] }; };
 const near = (a, b, e = .02) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
@@ -17,6 +17,7 @@ test('the throttle lever takes hold at the start of a flight and when moved, and
 test('the hat looks around, and a hat not heard from yet does not', () => {
   const { s, all } = x56(), k = new Sticks(null, null, () => all); s.axes[9] = 0; assert.equal(k.read().glance, 0); s.axes[9] = AT_REST; assert.equal(k.read().glance, 0);
   const at = d => { s.axes[9] = d * 2 / 7 - 1; return k.read().glance; }; assert.equal(at(0), 0); assert.ok(at(2) < -1, 'right'); assert.ok(at(6) > 1, 'left'); assert.ok(at(4) > 2.5, 'behind');
+  s.axes[9] = AT_REST; assert.equal(k.read().glance, 0, 'let go'); s.axes[9] = 9 / 7; assert.equal(k.read().glance, 0, 'a hat that rests above its range');
 });
 test('a held button changes the view once', () => { const { s, all } = x56(), k = new Sticks(null, null, () => all); s.buttons[2].pressed = true; assert.equal(k.read().view, true); assert.equal(k.read().view, false); });
 test('a standard gamepad and settings from older versions still work', () => {

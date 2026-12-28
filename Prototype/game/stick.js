@@ -2,11 +2,12 @@
 // control remembers which device it is on. No page needed: the tests hand it pretend devices.
 //
 // How the browser numbers things on Windows (Chromium, raw_input_gamepad_device_win.cc): axis = HID usage - 0x30, so
-// X 0, Y 1, Z 2, Rx 3, Ry 4, Rz 5, hat switch 9. Axes run -1 to 1; a hat at rest reads above 1. Button 1 is number 0.
-// USB numbers of the X56: stick 0738:2221, throttle 0738:a221 (github.com/Chryseus/x56linux).
-// EST: which way the X56 throttle runs, and its buttons other than the trigger. Not yet tried on a real one; "Set up my stick" overrides all of it.
+// X 0, Y 1, Z 2, Rx 3, Ry 4, Rz 5, hat switch 9. Axes run -1 to 1; a hat at rest reads outside that, above 1 or, where it counts from 1 as on the X56, below -1. Button 1 is number 0.
+// The X56, read from a real one on Windows on 2026-12-28: stick 0738:2221 with X, Y, Rz (twist), Rx, Ry, one hat and 17 buttons,
+// throttle 0738:a221 with X, Y, Z, Rx, Ry, Rz, slider, dial and 36 buttons, of which the browser hands on the first 32.
+// EST: which way the X56 throttle runs, and which X56 button is which. Not yet flown with a real one; "Set up my stick" overrides all of it.
 
-const X56 = { stick: '0738:2221', throttle: '0738:a221' }, HAT = 9, REST = 1.01;
+const X56 = { stick: '0738:2221', throttle: '0738:a221' }, HAT = 9, resting = h => Math.abs(h) > 1.01;
 const LOOKS = [0, -.65, -1.3, -2, Math.PI * .86, 2, 1.3, .65];                // the eight ways of a hat, clockwise from up; left is positive
 export const STEPS = [
   ['roll', 'axis', 'Push the stick fully right'], ['pitch', 'axis', 'Pull the stick fully back'], ['yaw', 'axis', 'Push the right pedal, or twist the stick right'],
@@ -48,7 +49,7 @@ export class Sticks {
     const axis = k => m[k] ? (by[m[k][0]]?.axes[m[k][1]] || 0) * m[k][2] : 0, down = k => !!(m[k] && by[m[k][0]]?.buttons[m[k][1]]?.pressed), press = k => { const d = down(k), was = this.held[k]; this.held[k] = d; return d && !was; };
     let thr = null; if (m.thr) { const raw = by[m.thr[0]]?.axes[m.thr[1]], v = axis('thr'); if (raw && (this.lever === null || Math.abs(v - this.lever) > .015)) { this.lever = v; thr = Math.min(1, Math.max(0, (v * 1.03 + 1) / 2)); } }     // exactly 0 means nothing heard from the lever yet
     let glance = down('behind') ? LOOKS[4] : down('left') ? LOOKS[6] : down('right') ? LOOKS[2] : 0;
-    for (const [n, p] of Object.entries(by)) { const h = p.axes[HAT]; if (h === undefined) continue; if (h > REST) this.hats.add(n); else if (this.hats.has(n)) glance = LOOKS[Math.round((h + 1) * 3.5) % 8]; }
+    for (const [n, p] of Object.entries(by)) { const h = p.axes[HAT]; if (h === undefined) continue; if (resting(h)) this.hats.add(n); else if (this.hats.has(n)) glance = LOOKS[Math.round((h + 1) * 3.5) % 8]; }
     return { roll: axis('roll'), pitch: axis('pitch'), yaw: axis('yaw'), thr, nudge: down('up') - down('down'), fire: down('fire') || down('fire2'), look: down('look') || down('look2'), view: press('view'), jam: press('jam'), glance };
   }
 
@@ -67,7 +68,7 @@ export class Sticks {
     for (const p of now) {
       if (kind === 'button') { const was = L.was.find(q => q.n === p.n), i = p.b.findIndex((d, j) => d && !was?.b[j]); if (i >= 0) { L.out[k] = [p.n, i]; return this.next(); } continue; }
       const rest = L.rest.find(q => q.n === p.n); if (!rest) { L.rest.push(p); continue; }                                     // a device that only now woke up
-      for (let i = 0; i < p.a.length; i++) { const d = p.a[i] - rest.a[i]; if (i === HAT && (p.a[i] > REST || rest.a[i] > REST) || used(p.n, i) || Math.abs(d) < .7) continue; L.out[k] = [p.n, i, Math.sign(d)]; return this.next(); }
+      for (let i = 0; i < p.a.length; i++) { const d = p.a[i] - rest.a[i]; if (i === HAT && (resting(p.a[i]) || resting(rest.a[i])) || used(p.n, i) || Math.abs(d) < .7) continue; L.out[k] = [p.n, i, Math.sign(d)]; return this.next(); }
     }
     L.was = now; return null;
   }
