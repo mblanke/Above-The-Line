@@ -38,7 +38,7 @@ export function lines(role, w) {
     if (w.hour < 7) out.push(`Up since three, ${S}. They fly better if you warm the oil first.`);
     if (kmh > 25) out.push(`Too much wind to leave a door open today, ${S}.`);
   } else {
-    if (w.title) out.push(`So it is "${w.title}" for you. Come and have something hot when you are back.`);
+    if (w.title) out.push(`So it is "${w.title}" for you${w.surname ? `, ${w.surname}` : ''}. Come and have something hot when you are back.`);
     else out.push('Nothing on the board for you today. Take her up anyway, it is a pity to waste the light.');
     if (w.foe) out.push(`${w.foe} has been seen about. If you meet him, do not try to turn with him alone.`);
     if (w.last)
@@ -54,7 +54,7 @@ export function lines(role, w) {
         `The wind is in the ${from}. ${/west/.test(from) ? 'It will carry you east faster than you think, and it will be against you coming home.' : 'For once it will help some of us home.'}`,
       );
     out.push('That gramophone has one record. We have asked for another.');
-    if (w.victories >= 5) out.push(`${w.victories}! They will be wanting your photograph.`);
+    if (w.victories >= 5) out.push(`${w.victories}${w.surname ? `, ${w.surname}` : ''}! They will be wanting your photograph.`);
   }
   return out;
 }

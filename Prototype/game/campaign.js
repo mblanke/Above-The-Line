@@ -7,6 +7,7 @@ import { Battle, Balloon, air, own, front, ground, dist } from './battle.js';
 import { town } from './country.js';
 import { Weather } from './weather.js';
 import { SUN } from './tactics.js';
+import { full, named } from './named.js';
 import { TYPES } from './sim.js';
 import { hone } from './level.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
@@ -914,6 +915,7 @@ export function settle(s, r, war = SIXTY) {
     s.past.push({
       rank: s.rank,
       title: title(s, war),
+      name: s.name,
       victories: s.victories,
       flights: s.flights,
       fate: r.fate,
@@ -921,6 +923,7 @@ export function settle(s, r, war = SIXTY) {
       medals: s.medals,
     });
     Object.assign(start(s), { victories: 0, claims: 0, flights: 0, medals: [], rep: 0, scold: 0 });
+    s.heir = true; // another pilot: he has a name of his own, see named.js
     news.push('another');
     return news;
   }
@@ -944,7 +947,7 @@ export function settle(s, r, war = SIXTY) {
   for (const m of war.medals)
     if (!s.medals.includes(m.name) && m.when(s, r, Math.max(0, s.day - 1))) {
       s.medals.push(m.name);
-      news.push(`You are awarded the ${m.name}.`);
+      news.push(`${named(s) ? `${full(s, war)}, you` : 'You'} are awarded the ${m.name}.`);
       won.push(m);
     }
   return news;

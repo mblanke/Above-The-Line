@@ -381,9 +381,9 @@ const NAME = { filescamp: 'Filescamp Farm', brayelle: 'La Brayelle', roucourt: '
 const an = name => (/^[AEIOU]/.test(name) || /^S\.?E|^SPAD/.test(name) ? (/^SPAD/.test(name) ? 'A' : 'An') : 'A');
 /**
  * The film of a scene. what: 'arrival', 'end', or a part of the campaign (its place in C.parts).
- * o: { ride: the aircraft, livery: your colours, date: of the day, alive: for the end, boss: you command them, tune: the music between the parts }
+ * o: { ride: the aircraft, livery: your colours, date: of the day, alive: for the end, boss: you command them, who: your rank and name, tune: the music between the parts }
  */
-export function story(C, what, { ride = C.type, livery = '', date = '', alive = true, boss = false, tune = 'theme' } = {}) {
+export function story(C, what, { ride = C.type, livery = '', date = '', alive = true, boss = false, tune = 'theme', who: you = '' } = {}) {
   const theirs = C.side === 'C',
     french = C.id === 'lafayette' || !!C.french,
     base = FIELDS[C.base] ? C.base : theirs ? 'brayelle' : 'filescamp',
@@ -397,10 +397,10 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
   let beats, texts;
   if (what === 'arrival') {
     beats = ['tender', 'hand', 'yours'];
-    texts = [`${place}. ${UNIT[C.id] || C.name}.`, boss ? 'You are the new commander. They have had others before you.' : NEW[C.id] || 'You are the new man. There is a bed free. Nobody says whose it was.', `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
+    texts = [`${place}. ${UNIT[C.id] || C.name}.`, (you ? `${you}. ` : '') + (boss ? 'You are the new commander. They have had others before you.' : NEW[C.id] || 'You are the new man. There is a bed free. Nobody says whose it was.'), `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
   } else if (what === 'end') {
     beats = alive ? ['chairs', 'away'] : ['grave', 'chairs'];
-    texts = alive ? ['There were more of you when you came.', C.end ? `${C.end}.` : 'You came through.'] : ['Somebody else will have your bed.', 'The war goes on without you.'];
+    texts = alive ? [`There were more of you when you came${you ? `, ${you}` : ''}.`, C.end ? `${C.end}.` : 'You came through.'] : ['Somebody else will have your bed.', 'The war goes on without you.'];
     if (alive && LAST[C.id]) {
       beats.unshift(...LAST[C.id].map(q => q[0]));
       texts.unshift(...LAST[C.id].map(q => q[1]));

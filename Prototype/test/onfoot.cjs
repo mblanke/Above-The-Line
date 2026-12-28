@@ -131,7 +131,7 @@ const root = path.join(__dirname, '../game'),
     };
   }, !process.env.GPU);
   await p.evaluate(() => (document.querySelector('#who').value = 'Pilot'));
-  await tap('#camp');
+  await tap('#camp'); await tap('#enlistgo');
   if (day) {
     await p.evaluate(d => {
       const w = atl.war;
@@ -139,7 +139,7 @@ const root = path.join(__dirname, '../game'),
       atl.war = w;
     }, day);
     await tap('.home');
-    await tap('#camp');
+    await tap('#camp'); await tap('#enlistgo');
   }
   await shot('orders');
   need(
