@@ -112,7 +112,7 @@ export function logbook(g) {
     const h = el('h2', H.book);
     if (side() === 'C') h.lang = 'de';
     if (side() === 'F') h.lang = 'fr';
-    left.append(el('p', H.small, 'small'), h, line('Name', name), line('Rank', rank), line('Unit', C.name), line('Begun', l[0]?.on || ''));
+    left.append(el('p', H.small, 'small'), h, line('Name', name), line('Rank', rank), line('Unit', C.endless ? C.unit : C.name), line('Begun', l[0]?.on || ''));
     $('lgleft').replaceChildren(left);
     const won = l.flatMap(e => e.won.map(w => [e.on, w])),
       sum = el('div', null, 'sum');
