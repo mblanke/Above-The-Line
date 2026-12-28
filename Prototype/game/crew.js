@@ -72,6 +72,7 @@ export class Crew {
   // at: [north, east]; face: bearing in radians; by: the place whose ground he stands level with, for a man whose hands lie on something
   add(kit, at, face, clip = 'stand', o = {}) { const i = this.made = (this.made ?? -1) + 1, m = { kit, n: at[0], e: at[1], face, clip, t: i * 1.7 % 6, rate: .5 + i * .37 % .5, tall: .95 + i * .37 % .08, who: i % 2, lift: 0, mix: null, tint: .84 + i * .29 % .28, on: true, ...o }; this.men.push(m); this.ready([kit], [clip]); return m; }
   // Other clothes for the same men: { british_mechanic: 'french_mechanic', ... }
+  asWas() { for (const m of this.men) if (m.was) { m.kit = m.was; m.was = null; } }
   async redress(to) { await came; const kits = [...new Set(Object.values(to))]; await load(kits, [...new Set(kits.flatMap(k => FACE[k]))], [1, 2]); for (const m of this.men) if (to[m.kit]) { m.was ??= m.kit; m.kit = to[m.kit]; this.ready([m.kit], [m.clip]); } }
   // The shapes that a list of clips will need are made one a frame, the far ones first, so that nothing stops for them
   ready(kits, clips) { for (const l of [2, 1]) for (const k of kits) for (const c of clips.flatMap(c => c === 'walk' ? WALK : c)) for (const w of l === 1 ? [0, 1] : [0]) { const id = [k, l, c, w]; if (this.sets[id] === undefined) { this.sets[id] = null; this.todo.push(id); } } this.todo.sort((a, b) => b[1] - a[1]); }

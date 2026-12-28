@@ -1154,6 +1154,15 @@ export class Clubroom {
       print(s, 'paper', [-0.19, 0, 0.13], [0.19, 0.004, 0.13], [0.19, 0.004, -0.13], [-0.19, 0, -0.13], 1, [0, 0, 1, 0.5]);
       s.box('linen', 0.38, 0.007, 0.26, 0, -0.008, 0, ['#cfc7b0', 1]);
     });
+    // the one the man in the first chair holds up in front of him, open: he sees the inside, everybody else the front and the back page
+    const [rx0, rz0, ra] = this.seats[0];
+    turned(s, rx0 + sin(ra) * 0.47, FLOOR + 0.75, rz0 + cos(ra) * 0.47, ra, () => {
+      const w = 0.235, h = 0.165, z = 0.055;
+      print(s, 'paper', [-w, -h, 0], [0, -h, z], [0, h, z], [-w, h, 0], 0.85, [0, 0.18, 1, 1]);
+      print(s, 'paper', [0, -h, z], [w, -h, 0], [w, h, 0], [0, h, z], 0.9);
+      print(s, 'paper', [w, -h, -0.002], [0, -h, z - 0.002], [0, h, z - 0.002], [w, h, -0.002], 0.8, [0, 0.18, 1, 1]);
+      print(s, 'paper', [0, -h, z - 0.002], [-w, -h, -0.002], [-w, h, -0.002], [0, h, z - 0.002], 0.8, [0, 0.18, 1, 1]);
+    }, 0.3);
     const kz = b1 - 0.35;
     this.book = V(bx - 0.08, FLOOR + 1.06, kz);
     turned(s, bx - 0.08, FLOOR + 1.047, kz, PI / 2 - 0.12, () => {

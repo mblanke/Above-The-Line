@@ -30,7 +30,7 @@ import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
 import { board as choices } from './patrols.js';
-import { flight, dressed } from './rivals.js';
+import { flight, dressed, men as roster } from './rivals.js';
 import { squadronBook, seen as about } from './mess.js';
 import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
@@ -502,6 +502,7 @@ const placeAll = () => {
 };
 function start(kind, make) {
   footLeave();
+  if (kind !== 'mission' || camp().id !== 'lafayette') for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view > 2)) view = seatView;
@@ -2333,8 +2334,7 @@ function stepOut(o) {
   const { d, C, theirs, french, name } = o,
     field = fields.at(run.home),
     war_ = d && war,
-    board_ = war_ ? men(war_, C) : null,
-    S = specs[me.type],
+    board_ = war_ ? roster(war_, C) : null,
     hour = run.b.weather.now.clock ?? 8;
   const names = board_
     ? [

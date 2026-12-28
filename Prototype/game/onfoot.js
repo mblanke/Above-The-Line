@@ -89,6 +89,7 @@ export class OnFoot {
     w.scene.add(this.fittings.group);
     this.solids = new Solids();
     await ease(this.walls());
+    if (o.french) await f.crew.redress({ british_mechanic: 'french_mechanic', british_officer: 'french_officer' });
     this.crowd();
     const kits = [...new Set(f.crew.men.map(m => m.kit))];
     this.men = new Company(w.scene, w.most);
@@ -159,7 +160,7 @@ export class OnFoot {
       c = f.crew;
     this.extra = [];
     if (!mess || c.men.length === 0) return;
-    const kit = f.P.chief,
+    const kit = o.french ? 'french_officer' : f.P.chief,
       turn = o.field.mess.turn,
       put = (x, z, face, clip, q = {}) => {
         const p = mess.world(x, 0, z),
@@ -169,7 +170,7 @@ export class OnFoot {
       };
     // in the chairs by the fire, at the piano, at the long table and at the bar
     const [a, b, , d] = mess.seats;
-    put(a[0] + sin(a[2]) * 0.06, a[1] + cos(a[2]) * 0.06, a[2], 'read', { lift: -0.02, holds: 'paper', who: 0 });
+    put(a[0] + sin(a[2]) * 0.06, a[1] + cos(a[2]) * 0.06, a[2], 'read', { lift: -0.02, tall: 1, who: 0 });
     put(d[0] + sin(d[2]) * 0.06, d[1] + cos(d[2]) * 0.06, d[2], 'sit', { lift: -0.02, who: 1 });
     put(b[0] - 0.7, b[1] - 0.15, 0.9, 'drink', { who: 1 });
     put(mess.piano[0], mess.piano[1], PI, 'piano', { who: 1, lift: 0.0 });
@@ -414,7 +415,7 @@ export class OnFoot {
       f = o.field,
       own = f.mine?.men.includes(m.m),
       role = own ? 'own' : m.kit.endsWith('mechanic') ? 'mechanic' : 'pilot',
-      text = speak(m.m, role, o.facts());
+      text = speak(m.m, role, { ...o.facts(), heard: (this.heard ||= new Set()) });
     const secs = 1.4 + text.length * 0.052;
     m.say(secs);
     this.caption(own ? 'Your mechanic' : role === 'pilot' ? 'A pilot' : 'A mechanic', text, secs + 1.6);
@@ -452,6 +453,7 @@ export class OnFoot {
     this.$('fdo').classList.remove('on');
     this.$('fdot').hidden = true;
     this.$('fkeys').classList.remove('on');
+    this.$('fsay')?.classList.remove('on');
     if (this.playing) this.record();
     // the men take their places
     if (this.back) Object.assign(this.mineAt, { n: this.back[0], e: this.back[1], face: this.back[2] });
@@ -629,7 +631,7 @@ export class OnFoot {
     }
     if (this.t > 5) $('fwhere').classList.add('gone');
     if (dt && !this.boarding) {
-      const s = this.sought(),
+      const s = this.captions > 1 ? null : this.sought(), // while somebody speaks, nothing stands in front of his face
         t = s ? `${w.touch ? '' : 'E   '}${s.word}${s.more ? `      F   ${s.more}` : ''}` : '';
       if (t !== this.word) {
         this.word = t;
@@ -647,7 +649,7 @@ export class OnFoot {
         }
         $('fact').hidden = !s;
       }
-      $('fdot').hidden = false;
+      $('fdot').hidden = this.captions > 1;
       $('fdot').classList.toggle('on', !!s);
     }
   }

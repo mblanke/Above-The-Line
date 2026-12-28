@@ -44,6 +44,11 @@ export function lines(role, w) {
 // The next thing this man has to say. m.told remembers how far he has got, so that he does not repeat himself at once
 export function speak(m, role, w) {
   const l = lines(role, w);
-  m.told = m.told === undefined ? Math.floor(((m.n * 7.3 + m.e * 3.1) % 1) * (role === 'own' ? 1 : l.length) + l.length) % l.length : (m.told + 1) % l.length;
+  // your own mechanic begins at the beginning; any other man with something nobody has said yet, if there is such a thing left
+  if (m.told !== undefined) m.told = (m.told + 1) % l.length;
+  else m.told = role === 'own' ? 0 : Math.floor(((Math.abs(m.n * 7.3 + m.e * 3.1) % 1) * l.length)) % l.length;
+  const heard = w.heard || new Set();
+  for (let i = 0; i < l.length && heard.has(l[m.told]); i++) m.told = (m.told + 1) % l.length;
+  heard.add(l[m.told]);
   return l[m.told];
 }
