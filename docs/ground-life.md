@@ -23,7 +23,7 @@ Wikipedia is a lead, not a source: rows marked *lead* still need the book it cit
 - What a column is made of, the 75 seconds it stays down, the space between horse-drawn wagons, and marching at 4.9 km/h.
 - What each train carries, its length, its speed (about 28 km/h) and its timetable.
 - The number of hits that stops a wagon, a lorry or an engine.
-- Shapes and sizes of wagons, guns, lorries, engines and trucks: usual types of the time, not measured from drawings. The German engine is the British one in another colour.
+- Shapes and sizes of wagons, guns, lorries, engines and trucks: usual types of the time, not measured from drawings. Both engines share one shape; German green with red-brown wheels and British grey are our choice, not taken from a source.
 - The state of every single house. The footprints are real; the damage is not a record of any house.
 - What the houses look like: brick, limewash, tile and slate, windows and shutters, in the manner of the region.
 - The shelled plots between the houses.
