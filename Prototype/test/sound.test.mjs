@@ -17,7 +17,7 @@ test('every screen of every campaign asks for a piece that exists', async () => 
   try { for (const war of [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS]) for (const card of ['brief', 'tale', 'debrief', 'end', 'ending']) for (const won of [true, false]) music.card(card, war.id, won); } finally { music.scene = scene; }
   assert.equal(asked.length, 12 * 5); for (const n of asked) { assert.ok(list[n], n); assert.ok(fs.existsSync(new URL('../game/music/' + list[n].file, import.meta.url)), list[n].file); }
 });
-test('each campaign has a piece of its own', async () => { const { music } = await import('../game/music.js'), src = fs.readFileSync(new URL('../game/game.js', import.meta.url), 'utf8'), ids = src.match(/const CAMPAIGNS = \{(.*?)\}/)[1].match(/(\w+):/g).map(k => k.slice(0, -1)); assert.deepEqual([...music.own].sort(), ids.sort()); });
+test('each campaign has a piece of its own, and the long war keeps the theme', async () => { const { music } = await import('../game/music.js'), src = fs.readFileSync(new URL('../game/game.js', import.meta.url), 'utf8'), ids = src.match(/const CAMPAIGNS = \{(.*?)\}/s)[1].match(/(\w+):/g).map(k => k.slice(0, -1)).filter(k => !k.startsWith('long')); assert.deepEqual([...music.own].sort(), ids.sort()); });
 test('the three layers of the fight are equally long, so they stay together', () => { const T = JSON.parse(fs.readFileSync(new URL('../game/music/tracks.json', import.meta.url))); assert.equal(T.stalk.length, T.fight.length); assert.equal(T.blaze.length, T.fight.length); });
 test('the music follows the fight', async () => {
   const { music } = await import('../game/music.js'), { scene, blend } = music, log = [];

@@ -33,6 +33,7 @@ export const KEYS = [
   { keys: ['Period'], group: 'other', word: 'photo', does: 'Take a photograph for your logbook' },
   { keys: ['Backspace'], group: 'other', word: 'JUMP', does: 'Hold to jump with your parachute' },
   { keys: ['KeyP', 'Escape'], group: 'other', word: 'pause', does: 'Pause' },
+  { keys: ['Enter'], group: 'other', word: 'home', does: 'Straight home, once nobody is near' },
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off

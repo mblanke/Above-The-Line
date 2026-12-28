@@ -569,6 +569,22 @@ export class Mission {
   get wards() {
     return this.b.planes.filter(p => p.job === 'ward');
   }
+  // The day's work is done and nobody is near: the player may leave out the long way back. A fight drifts, and home can be 7 km off
+  get clear() {
+    const { me, b } = this;
+    return (
+      this.home &&
+      !this.done &&
+      !me.out &&
+      !me.crashed &&
+      !me.broken &&
+      !me.fire &&
+      !me.spin &&
+      me.alt - ground(me.pos[0], me.pos[1]) > 40 &&
+      !this.foesLeft.some(f => dist(f.pos, me.pos) < 1800) &&
+      !b.guns.list.some(q => q.by.side === this.foe && dist(q.p, me.pos) < 400)
+    );
+  }
   // What the player should do now, in a few words
   get order() {
     if (this.home)
