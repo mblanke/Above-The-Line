@@ -108,7 +108,7 @@ export const COAST = {
         // the yard: the docks on the east side of the town
         yard = (r.yard = [26300, 6850]);
       r.big = [0, 1].map(i => f.add({ kind: 'monitor', side: 'A', name: ['Terror', 'Erebus'][i], path: course([38600 - i * 500, -1500 - i * 900], 0.95, 5000), kmh: 7 }));
-      for (const [i, [n, e]] of [[37200, -2600], [39900, 1300], [36700, 1900], [40300, -3300]].entries()) f.add({ kind: 'destroyer', side: 'A', name: ['Botha', 'Faulknor', 'Mentor', 'Moorsom'][i], path: course([n, e], 0.95, 16000), kmh: 22 });
+      for (const [i, [n, e]] of [[37200, -2600], [39900, 1300], [36700, 1900], [40300, -3300]].entries()) f.add({ kind: 'destroyer', side: 'A', name: '', path: course([n, e], 0.95, 16000), kmh: 22 });
       for (let i = 0; i < 6; i++) f.add({ kind: 'launch', side: 'A', name: '', smoke: true, path: course([37300 - i * 330, -2700 + i * 620], 2.1, 5000), kmh: 11 });
       const psi = Math.atan2(yard[1] + 1800, yard[0] - 34500),
         c = Math.cos(psi),
@@ -243,8 +243,8 @@ export const COAST = {
         at = [52000, -9000],
         psi = -1.1;
       for (const [i, [n, e]] of [[52400, -9900], [51700, -10300], [52100, -8900]].entries()) f.add({ kind: 'drifter', side: 'A', name: '', path: course([n, e], psi + i * 0.03, 12000), kmh: 13 });
-      r.prey = new Blimp([...at, 520], psi, 'A');
-      b.balloons.push(r.prey);
+      r.ship = new Blimp([...at, 520], psi, 'A');
+      b.balloons.push(r.ship);
       const c = Math.cos(psi),
         s = Math.sin(psi),
         o = (x, y, h) => [at[0] + c * x - s * y, at[1] + s * x + c * y, h];
@@ -254,7 +254,7 @@ export const COAST = {
     },
     tick(r, dt) {
       const b = r.b,
-        q = r.prey,
+        q = r.ship,
         t = b.t;
       // she turns her stern to whoever comes, and her two gunners do what they can
       const near = b.planes.filter(p => !p.out && p.side === 'C').sort((x, y) => Math.hypot(...x.pos.map((k, i) => k - q.pos[i])) - Math.hypot(...y.pos.map((k, i) => k - q.pos[i])))[0];

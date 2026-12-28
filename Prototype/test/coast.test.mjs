@@ -10,7 +10,8 @@ const { Aircraft, TYPES, clamp, rng } = await import('../game/sim.js'),
   { seaward } = await import('../game/country.js'),
   { fly } = await import('../game/flanders/flights.js'),
   { FITS } = await import('../game/cockpits.js'),
-  { Tape, Replay } = await import('../game/recorder.js');
+  { Tape, Replay } = await import('../game/recorder.js'),
+  { heart } = await import('../game/heart.js');
 const DT = 1 / 120;
 function level(type, alt) {
   const a = new Aircraft(type, [0, 0, -alt], 0, 130);
@@ -87,6 +88,8 @@ test('all ships are at sea from beginning to end, and nobody starts in the water
     assert.ok(f.ships.length >= 3, id);
     for (const s of f.ships) for (let t = 0; t < 600; t += 60) { s.place(t); assert.ok(seaward(...s.at) > 300, `${id} ship ${s.id} at ${t} s`); }
     for (const p of m.b.planes) assert.ok(p.alt > 200, id);
+    // laying out the ground reads run.prey as a list: an airship under that name once kept a flight from starting
+    assert.ok(heart(m).every(Number.isFinite), `${id}: a middle for the ground`);
   }
 });
 test('ships shoot at an enemy who comes near, and leave their own side alone', () => {
@@ -117,7 +120,7 @@ test('a watched replay shows the ships and the airship where they were', () => {
   const m = fly('c27', rng(3)),
     tape = new Tape(m),
     at = [];
-  for (let i = 0; i < 20 * 120; i++) { m.step(DT); tape.note(m.b.take()); tape.step(); if (i === 10 * 120) at.push([...m.b.fleet.ships[0].at], [...m.prey.pos]); }
+  for (let i = 0; i < 20 * 120; i++) { m.step(DT); tape.note(m.b.take()); tape.step(); if (i === 10 * 120) at.push([...m.b.fleet.ships[0].at], [...m.ship.pos]); }
   const p = new Replay(tape);
   p.seek(10);
   m.b.fleet.ships[0].at.forEach((k, j) => assert.ok(Math.abs(k - at[0][j]) < 1));
