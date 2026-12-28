@@ -4,7 +4,7 @@ import { SOUND } from './maker.js';
 import { Figure, load, frozen, cloth, light } from './people.js';
 import { ease } from './pieces.js';
 
-const V = (...q) => new THREE.Vector3(...q), DEG = 180 / Math.PI, FACE = { british_mechanic: ['carl', 'aldous'], british_officer: ['aldous', 'carl'], german_mechanic: ['bern', 'emil'], german_officer: ['emil', 'bern'] }, LATER = { french_mechanic: ['gus', 'aldous'], french_officer: ['fenn', 'bern'], british_early: ['aldous', 'carl'], german_bluse: ['emil', 'bern'] };
+const V = (...q) => new THREE.Vector3(...q), DEG = 180 / Math.PI, FACE = { british_mechanic: ['carl', 'aldous'], british_officer: ['aldous', 'carl'], german_mechanic: ['bern', 'emil'], german_officer: ['emil', 'bern'] }, LATER = { french_mechanic: ['gus', 'aldous'], french_officer: ['fenn', 'bern'] };
 
 Object.assign(FACE, LATER);                 // the French are only fetched when a walk needs them (redress)
 

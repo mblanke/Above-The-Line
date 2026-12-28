@@ -18,7 +18,6 @@ import skin
 from dress import BELT, HEAD
 from french import BLUE
 from french import PAINT as FRENCH
-from german import LACE
 from heads import LOOKS
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -34,10 +33,7 @@ GERMAN = {
     "legs": ("#62655c", 0.95, 0, 1),
     "cap": ("#6b7061", 0.94, 0, 1),
     "piping": ("#8c2422", 0.92, 0, 0.6),
-    "board": ("#8d8b80", 0.75, 0.15, 0.8),
-    "cord": ("#b9b7ac", 0.5, 0.35, 0.6),
-    "twist": ("#8a877b", 0.6, 0.2, 0.6),
-    "fleck": ("#33312d", 0.8, 0, 0.6),
+    "board": ("#a9a698", 0.6, 0.25, 0.8),
     "boot": ("#1c1611", 0.4, 0, 0),
     "belt": ("#33200f", 0.42, 0, 0),
     "button": ("#a38a55", 0.36, 1, 0),
@@ -61,7 +57,7 @@ BRITISH = {
     "sole": ("#17120d", 0.8, 0, 0),
     "red": ("#77664a", 0.9, 0, 1),
 }
-PAINT = {"british_early": {**BRITISH, "coat": ("#7a6a4c", 0.92, 0, 1)}, "german_bluse": {**GERMAN, "coat": ("#676b60", 0.94, 0, 1), "green": ("#4f5d4a", 0.93, 0, 0.9)}, "german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}, **FRENCH}
+PAINT = {"german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}, **FRENCH}
 WANT = {0: 90000, 1: 15000, 2: 3000}  # triangles, by distance
 
 
@@ -567,7 +563,7 @@ def galon(work: Path, out: Path, name: str) -> None:
     made = []
     for q in pickle.loads((work / f"{name}.pkl").read_bytes())["parts"]:
         p, t = q["p"], tris(q["f"])
-        hexa, r, me, we = {**BLUE, **LACE}[q["m"]]
+        hexa, r, me, we = BLUE[q["m"]]
         made.append({"p": p, "t": t, "n": normals(p, t), "c": np.tile(rgb(hexa), (len(p), 1)), "l": np.tile([r, me, we, 1.0], (len(p), 1)), "w": q["w"]})
     print(name, pack(out / f"{name}.bin", made), "triangles", round((out / f"{name}.bin").stat().st_size / 1e3), "kB")
 

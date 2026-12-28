@@ -3,34 +3,29 @@
 import * as THREE from 'three';
 import { Figure, load, light, mapping } from './people.js';
 import { LIFT } from './soil.js';
-import { MAKE, pin, atThroat, wings } from './medals.js';
-import { wear, extra, TRESSE, sight } from './insignia.js';
+import { MAKE, pin, stars, atThroat, wings } from './medals.js';
 import { GALONS, LOW, brevet, decorate } from './french.js';
 
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 // Where each award is worn: [x, y] on the chest, metres
-export const BADGE = { C: [.1, 1.158], A: [.125, 1.343] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+export const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
 const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
-// What officers wore in a campaign, where it is not the coat of 1917: the wrapped-over jacket of 1916, the blouse with hidden buttons in 1918. docs/insignia.md
-export const COAT = { sq24: 'british_early', circus: 'german_bluse' };
-export const cast = (theirs, french, id) => french ? FRENCH : ({ kit: COAT[id] || (theirs ? 'german_officer' : 'british_officer'), crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'], extra: theirs ? TRESSE : [] });
+export const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
 // nco: you are not yet an officer, and wear the plainer tunic of the men
-export const ready = (theirs, french = false, nco = false, id = '') => { const c = cast(theirs, french, id); return Promise.all([load(nco || !french ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
+export const ready = (theirs, french = false, nco = false) => { const c = cast(theirs, french); return Promise.all([load(nco ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
 // Metal and enamel mirror the sky of the field; cloth only a little
 const shine = (g, env) => g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== env) { m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
 // Everything a ceremony of this side is made of, built once ahead of time and in pieces (pieces.js), for the graphics card to get its programs ready. Nobody sees it. Returns the group, and close() for when that is done
-export function* wardrobe(theirs, french, awards, env, id = '') {
-  light.env = env; const C = cast(theirs, french, id), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
+export function* wardrobe(theirs, french, awards, env) {
+  light.env = env; const C = cast(theirs, french), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
   const me = man(C.kit, { face: C.me, ...(french ? { extra: ['galon_caporal'] } : {}) }); yield; man(C.kit, { face: C.co }); yield; for (const [i, face] of C.men.entries()) { man(i % 2 ? C.kit : C.crew, { face, lod: 1, seed: i }); yield; }
-  yield* mapping(C.kit, 'front'); yield* mapping(C.kit, 'top'); yield; if (!french) { yield* mapping(C.crew, 'front'); yield; } french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) { atThroat(me); wear(me, 'hauptmann'); } else if (!french) { wear(me, 'colonel'); yield; wear(man(C.kit, { face: C.men[0], lod: 1 }), 'captain', 'cuff'); yield; wear(man(C.crew, { face: C.men[1], lod: 1 }), 'flight'); } yield;
+  yield* mapping(C.kit, 'front'); yield* mapping(C.kit, 'top'); yield; french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) atThroat(me); else if (!french) stars(me, 1, 3); yield;
   for (const id of awards) { if (WORN[id]) pin(me, id, ...WORN[id]); else if (french) decorate(me, id, []); yield; }
   shine(g, env); return { group: g, close: () => men.forEach(f => f.skeleton.dispose()) };
 }
 
-// Who stands in the line, from the right: his rank, and where he wears it. The first four fly. In 1917 an officer could have his rank on the cuff or on the shoulder
-const LINE = { A: [['captain', 'cuff'], ['first'], ['second', 'cuff'], ['sergeant', 'crew'], ['flight'], , ['corporal'], , , ['sergeant'], , , ['corporal']], C: [['ober'], ['leutnant'], ['leutnant'], ['vizefeldwebel', 'crew'], ['vizefeldwebel'], , ['unteroffizier'], , , ['unteroffizier']], F: [['officer'], ['adjudant'], ['sergent'], ['caporal'], ['adjudant'], , ['sergent'], , , ['caporal']] };
 const DEG = Math.PI / 180, hash = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 // A slow, never quite repeating drift from -1 to 1
 const sway = (t, i, k) => Math.sin(t * (.31 + .17 * hash(i, k)) + 6.3 * hash(i, k + 1)) * .6 + Math.sin(t * (.73 + .3 * hash(i, k + 2)) + 6.3 * hash(i, k + 3)) * .4;
@@ -53,29 +48,29 @@ export function bearing(f, i, pilot, n, t = 0) {
 
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
-  constructor(w, { at, award, theirs, french = false, mine, lead, coats, rung = {}, before = [], id: war = '' }) {
+  constructor(w, { at, award, theirs, french = false, mine, lead, coats, rung = {}, before = [] }) {
     Object.assign(this, { w, award, theirs, t: 0 }); const g = this.group = new THREE.Group(), h = this.h = w.ground(...at); this.at = at; this.F = V(Math.sin(FACING), 0, Math.cos(FACING)); this.L = V(Math.cos(FACING), 0, -Math.sin(FACING)); this.O = V(at[1], h, -at[0]);
     const stand = (f, a, b, turn = 0) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b); p.y = w.ground(-p.z, p.x); f.group.position.copy(p); f.group.rotation.y = FACING + turn; g.add(f.group); return f; };
-    light.env = w.env; const C = cast(theirs, french, war), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: r ? ['galon_' + r] : [] } : { extra: extra(r) };
+    light.env = w.env; const C = cast(theirs, french), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: ['galon_' + r] } : {};
     // you
-    const me = this.me = stand(new Figure(rung.nco ? C.crew : C.kit, { face: C.me, seed: 1, ...galon(french ? rung.stripes || 'caporal' : rung.badge) }), 0, 0); badge(me); const id = award.id, has = k => before.includes(k); this.thing = null;
-    if (french) this.worn = { view: 'stripes' }; if (theirs) { this.worn = wear(me, rung.badge || 'leutnant'); if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { long: .02 }); if (id === 'merit') { this.thing = atThroat(me); this.spot = this.thing.cross; this.low = -.031; } }
+    const me = this.me = stand(new Figure(rung.nco ? C.crew : C.kit, { face: C.me, seed: 1, ...galon(rung.stripes || 'caporal') }), 0, 0); badge(me); const id = award.id, has = k => before.includes(k); this.thing = null;
+    if (theirs) { if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { long: .02 }); if (id === 'merit') { this.thing = atThroat(me); this.spot = this.thing.cross; this.low = -.031; } }
     else if (french) { this.thing = this.spot = decorate(me, id, before); this.low = LOW[id]; }
-    else { this.worn = wear(me, rung.badge || 'captain'); if (/^star/.test(id)) { const s = this.worn.strap[0]; this.thing = s.at(-1); this.spot = s[Math.floor(s.length / 2)]; } if (id.startsWith('dso') && has('mc')) pin(me, has('mc2') ? 'mc2' : 'mc', .121, 1.296, { lift: .002 }); }
+    else { const n = rung.stars ?? 3; for (const o of [1, -1]) { const s = stars(me, o, n); if (o > 0 && /^star/.test(id)) { this.thing = s.at(-1); this.spot = s[Math.floor(n / 2)]; } } if (id.startsWith('dso') && has('mc')) pin(me, has('mc2') ? 'mc2' : 'mc', .121, 1.296, { lift: .002 }); }
     if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .02 : 0), y, { lift: .002, long: id === 'iron1' ? .02 : id === 'house' ? .055 : .046 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     if (this.thing) { this.place = this.thing.position.clone(); this.hang = this.spot && id === 'merit' ? this.spot.position.clone() : this.place.clone(); }
     // the man who gives it
-    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon(french ? 'captain' : '') }); badge(co); if (theirs) { wear(co, 'hauptmann'); if (!coats) atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) wear(co, rung.level > 2 ? 'colonel' : 'major');
+    const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon('captain') }); badge(co); if (theirs) { if (!coats) atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) { stars(co, 1, 3); stars(co, -1, 3); }
     if (this.thing) { const m = new THREE.MeshStandardMaterial({ color: 0x2a1512, roughness: .5 }), v = new THREE.MeshStandardMaterial({ color: 0x3a2f5a, roughness: 1 }), q = this.box = new THREE.Group(), part = (a, b, c, m, y, z, turn = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(0, y, z); o.rotation.x = turn; o.castShadow = o.receiveShadow = true; q.add(o); }; part(.064, .016, .088, m, 0, 0); part(.056, .002, .08, v, .0085, 0); part(.064, .009, .088, m, .046, .058, -1.25); part(.056, .002, .08, v, .0445, .0525, -1.25); q.rotation.y = -.5; co.group.add(q); }
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
-    this.men = []; this.line = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, rank = LINE[theirs ? 'C' : french ? 'F' : 'A'][i] || [], f = new Figure(pilot && rank[1] !== 'crew' ? C.kit : C.crew, { face: C.men[pilot ? [0, 3, 1, 5][n] : (i * 3 + 1) % 8], lod: 1, seed: i + 3, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9], ...galon(rank[0]) }); if (pilot) badge(f); if (rank[0] && !french) wear(f, ...rank); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); const wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5; this.men.push(f); this.line.push([f, i, pilot, n]); }
+    this.men = []; this.line = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[pilot ? [0, 3, 1, 5][n] : (i * 3 + 1) % 8], lod: 1, seed: i + 3, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9], ...(pilot ? galon(['officer', 'adjudant', 'sergent', 'caporal'][n % 4]) : {}) }); if (pilot) badge(f); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); const wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5; this.men.push(f); this.line.push([f, i, pilot, n]); }
     shine(g, w.env);
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
     this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, coats ? coats[0] : theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, coats ? coats[1] : 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
     w.scene.add(g); LIFT.value = 2.3; this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
-    this.length = 23; this.look = !!(rung.look && this.worn); this.role = /^(role|command|galon)/.test(id);
+    this.length = 23; this.role = /^(role|command|galon)/.test(id);
   }
   p(a, b, c) { return this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b).add(V(0, c, 0)); }
   // Which picture is being shown at t, and how far through it is
@@ -86,7 +81,7 @@ export class Ceremony {
   // Before the curtain: shows views 1 to 3 in turn, then goes back to the start
   rehearse(n) { if (n < 8) this.t = [0, 0, 6.6, 6.6, 12, 12, 20, 20][n]; else { this.t = 0; this.shot = -1; } }
   pose(t) {
-    const [i, s] = this.cut(t), { co, me } = this, near = i === 1 || i === 4 && this.role; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
+    const [i, s] = this.cut(t), { co, me } = this, near = i === 1; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
     const breath = Math.sin(t * 1.55), his1 = Math.sin(t * 1.3 + 1), after = i > 1 || i === 1 && !this.role && s > 4.1;
     // you, heels together, chest out; he a little easier, his weight on one leg
     for (const [f, ease_, b] of [[me, 0, breath], [co, 1, his1]]) { f.rest(); const J = f.plan.B.J, w = sway(t * .6, ease_ + 60, 1); f.move.set(ease_ * .014 + w * .004, -.0045 - ease_ * .002, 0); for (const o of [0, 1]) { const p = J[f.id('foot' + (o ? '.L' : '.R'))].clone(), k = o ? 1 : -1; p.x += k * (ease_ ? -.018 : -.052); if (ease_ && !o) p.z += .045; f.leg(o, p, { toe: ease_ ? 10 : 18, knee: V(k * .28, 0, 1) }); } f.lean((ease_ ? -.8 : -1.7) + b * .35, -w * .35 - ease_ * .5); f.breathe(b); f.look(sway(t, ease_ + 60, 8) * .9, b * .3 + sway(t, ease_ + 60, 12) * .7, sway(t, ease_ + 60, 16) * .7); }
@@ -95,7 +90,7 @@ export class Ceremony {
     let mine = { busy: .6, raise: .1 }, face = { busy: .8 };
     me.group.updateMatrixWorld(true); co.group.updateMatrixWorld(true); const his = v => co.group.worldToLocal(v);
     if (near && this.role) {                                                // the handshake
-      const k = ease((s - .1) / .9) * (1 - ease((s - 4.6) / .8)), shake = Math.sin(s * 7) * .016 * ease(1 - Math.abs(s - 2.2) / 1.4), m = this.p(.37, 0, 1.06 + shake); for (const f of [co, me]) { const c = f.group.worldToLocal(m.clone()); f.lean(3 * k).look(0, -2 * k); f.arm(0, c.add(V(-.022, .012, -.098)), { fingers: V(.12, -.06, 1), palm: V(1, -.12, -.1), pole: V(-.45, -1, -.5), grip: 'clasp', k }); }
+      const k = ease(s / 1.1) * (1 - ease((s - 4.1) / .9)), m = this.p(.37, 0, 1.06); for (const f of [co, me]) { f.lean(3 * k).look(0, -2 * k); f.handshake(m, s, 3.7, f === co); }
       face = { busy: .5, smile: .55 * k, speak: s > 1.2 && s < 3.4 ? .28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 }; mine = { busy: .5, smile: .3 * ease((s - 1.4) / .8), raise: .15 };
     } else if (near) {                                                      // he brings it up, sets it in place and takes his hands away
       const star = /^star/.test(this.award.id), throat = this.award.id === 'merit', first = this.award.id === 'iron1', go = ease((s - 0) / 1.35), off = ease((s - 4) / .75), work = Math.sin(s * 3.1) * .004 * go * (1 - off), up = star ? .016 : throat ? -.004 : first ? .012 : .034;
@@ -116,17 +111,15 @@ export class Ceremony {
   step(dt) {
     this.t += dt; const { cam, sun, sunDir, sky } = this.w, t = this.t, [i, s, len] = this.cut(t); this.pose(t); this.group.updateMatrixWorld(true); const k = Math.min(1, s / len); let from, to, fov = 30, blur = 0, sharp = 0, box = 11, c = this.p(0, 0, 1);
     const mid = this.spot ? this.spot.getWorldPosition(V()).add(V(0, this.low || 0, 0)) : null, close = (u) => { if (/^star/.test(this.award.id)) { from = mid.clone().addScaledVector(this.F, .3).addScaledVector(this.L, .16 - u * .1).add(V(0, .24, 0)); fov = 18; } else { const a = .5 - u * .62; from = mid.clone().addScaledVector(this.F, .43 * Math.cos(a)).addScaledVector(this.L, -.43 * Math.sin(a)).add(V(0, .035 - u * .03, 0)); fov = this.award.id === 'iron1' ? 15 : this.award.id === 'merit' ? 17 : 20; } to = mid.clone(); const side = V().subVectors(from, to).cross(V(0, 1, 0)).normalize(), wide = cam.aspect > 1.2; to.addScaledVector(side, wide ? .042 : 0); if (!wide) to.y -= .03; blur = 1; sharp = from.distanceTo(mid); box = .55; c = mid; };
-    // a badge of rank, from as near as a man would look at it
-    const patch = u => { const f = this.me, q = sight(f, this.worn), at = f.group.localToWorld(q.at.clone()), face = q.face.clone().applyQuaternion(f.group.quaternion), side = V(0, 1, 0).cross(face).normalize(), a = .34 - u * .5; from = at.clone().addScaledVector(face, .55 * Math.cos(a)).addScaledVector(side, .55 * Math.sin(a)).add(V(0, .03 + .03 * u, 0)); fov = 2 * Math.atan(q.high * .72 / .55) / DEG; to = at.clone(); if (cam.aspect > 1.2) to.addScaledVector(V().subVectors(from, at).cross(V(0, 1, 0)).normalize(), q.high * .3); else to.y -= q.high * .2; blur = 1; sharp = from.distanceTo(at); box = .55; c = at; };
     const planes = u => { from = this.p(-3.9 - u * .7, 8.6 - u * 1.5, 1.45); to = this.p(-10.2, -.6 - u * .8, 1.5); fov = 42; blur = .3; sharp = 11; box = 13; c = this.p(-8, 0, 1); };
     if (i === 0) { from = this.p(9.2 - 1.5 * ease(k), -3.9 + 1.5 * k, .95 + .35 * k); to = this.p(-.6, .3, 1.42); fov = 31; blur = .25; sharp = from.distanceTo(this.p(.5, 0, 1.3)); }
     else if (i === 1) { if (this.role) { const wide = cam.aspect > 1.2; from = this.p(.3, -2.35 + k * .2, 1.4); to = this.p(wide ? -.16 : .37, 0, wide ? 1.3 : 1.36); fov = 33; } else { from = this.p(1.48 - .1 * k, -.8 + .08 * k, 1.7); to = this.p(.2, .04, 1.49); fov = 34; } blur = .55; sharp = from.distanceTo(this.p(.12, 0, 1.35)); box = 2.4; c = this.p(.3, 0, 1); }
-    else if (i === 2) !this.role ? close(k) : this.look ? patch(ease(k)) : planes(ease(k));
+    else if (i === 2) this.role ? planes(ease(k)) : close(k);
     else if (i === 3) { from = this.p(2.7 - .3 * k, -4.1 + .4 * k, .92 + .1 * k); to = cam.aspect > 1.2 ? this.p(-.75, .3, 1.36) : this.p(.5, 0, 1.3); fov = 36; blur = .4; sharp = from.distanceTo(this.p(.2, 0, 1.4)); box = 7; }
     else this.role ? planes(1 + Math.sin(s * .16) * .12) : close(.5 - .5 * Math.cos(s * .22));
     // the ground must never cover the lens
     from.y = Math.max(from.y, this.w.ground(-from.z, from.x) + .35); if (cam.aspect < 1.2) fov *= 1.45; cam.position.copy(from); cam.up.set(0, 1, 0); cam.lookAt(to); if (cam.fov !== fov || cam.near !== .04) { cam.fov = fov; cam.near = .04; cam.updateProjectionMatrix(); }
-    const lit = this.w.flash; if (i === 2 && !this.role || i === 4 && !this.role) { lit.color.set(0xffe6c8); lit.intensity = /^star/.test(this.award.id) ? 1.5 : .5; const star = /^star/.test(this.award.id); lit.position.copy(mid).addScaledVector(this.F, star ? .2 : .34).addScaledVector(this.L, star ? .28 : -.36).add(V(0, star ? .42 : .3, 0)); } else if (i === 2 && this.look) { lit.color.set(0xffe6c8); lit.intensity = .7; lit.position.copy(from).addScaledVector(this.L, .3).add(V(0, .25, 0)); } else lit.intensity = 0; sky.lens = blur ? { sharp, blur: blur * .012 } : null; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); if (this.lamp.box !== box) { this.lamp.box = box; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = box < 1 ? .0009 : box < 3 ? .004 : .02; sun.shadow.bias = box < 3 ? -.00004 : -.0004; }
+    const lit = this.w.flash; if (i === 2 && !this.role || i === 4 && !this.role) { lit.color.set(0xffe6c8); lit.intensity = /^star/.test(this.award.id) ? 1.5 : .5; const star = /^star/.test(this.award.id); lit.position.copy(mid).addScaledVector(this.F, star ? .2 : .34).addScaledVector(this.L, star ? .28 : -.36).add(V(0, star ? .42 : .3, 0)); } else lit.intensity = 0; sky.lens = blur ? { sharp, blur: blur * .012 } : null; sun.target.position.copy(c); sun.position.copy(c).addScaledVector(sunDir, 60); if (this.lamp.box !== box) { this.lamp.box = box; Object.assign(sun.shadow.camera, { left: -box, right: box, top: box, bottom: -box }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = box < 1 ? .0009 : box < 3 ? .004 : .02; sun.shadow.bias = box < 3 ? -.00004 : -.0004; }
   }
   close() { const { scene, cam, sun, sky, flash } = this.w; flash.intensity = 0; LIFT.value = 1; flash.color.set(0xffc36a); scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); for (const f of [this.me, this.co, ...this.men]) f.skeleton.dispose(); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = this.lamp.normal; sun.shadow.bias = this.lamp.bias; cam.near = .12; cam.updateProjectionMatrix(); sky.lens = null; }
 }

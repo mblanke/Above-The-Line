@@ -45,6 +45,6 @@ export function brevet(fig, x = -.098, y = 1.24) { const G = new THREE.Group(), 
 // What you wear by now. ORDER is the order on the chest, starting from the middle
 const ORDER = ['legion', 'militaire', 'croix'];
 // The stripes, as extra meshes for a Figure. Made by Tools/people/french.py
-export const GALONS = ['caporal', 'sergent', 'adjudant', 'adjudantchef', 'officer', 'lieutenant', 'captain'].map(r => 'galon_' + r);
+export const GALONS = ['caporal', 'sergent', 'adjudant', 'officer', 'lieutenant', 'captain'].map(r => 'galon_' + r);
 export function decorate(me, id, before) { const list = ORDER.filter(k => k === id || before.includes(k)), gap = .0405, x0 = .1 - (list.length - 1) * gap / 2; let thing = null; list.forEach((k, i) => { const G = pin(me, k, x0 + i * gap, 1.318, { lift: .002, long: .05, k: .96 }); if (k === id) thing = G; }); return thing; }
 export const LOW = { croix: -.008, militaire: -.014, legion: -.016 };

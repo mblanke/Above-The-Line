@@ -10,7 +10,6 @@ from pathlib import Path
 
 import folds
 import french as F
-import german as G
 import numpy as np
 import sew as S
 from garments import NECK
@@ -202,43 +201,21 @@ def german_officer(w: Work) -> None:
 
         w.add(S.flat(c, "coat", s * 0.1, 0.955, 0.118, 0.056, 0.0046, s * 0.12, slant, n=12, stiff=14))
 
-        officer_strap(w, s)
+        def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
+            r = 1 - 0.55 * max(0, -u - 0.72) / 0.28
+            return [s * (0.128 + u * 0.05), 1.7, 0.017 - s * v * 0.0215 * r], [0, -1, 0]
+
+        w.add(S.sheet(w.all, "board", strap, 0.0052, 16, 10, stiff=16))
+
+        def under(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
+            r = 1 - 0.5 * max(0, -u - 0.72) / 0.28
+            return [s * (0.128 + u * 0.0525), 1.7, 0.017 - s * v * 0.0245 * r], [0, -1, 0]
+
+        w.add(S.sheet(w.all, "piping", under, 0.003, 16, 10, stiff=16))
+        w.add(S.stud(c, "button", 0, 0, 0.0075, 0.0058, (0, -1, 0), np.array([s * 0.09, 1.7, 0.017])))
     w.add(S.band(c, "belt", BELT, 0.045, 0.0085, 0.006))
     buckle(w, "button", 0.0, BELT + 0.006, 0.03, 0.026)
     w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.125, lift=0.0042, trim="piping")])
-
-
-def officer_strap(w: Work, s: int) -> None:
-    def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
-        r = 1 - 0.55 * max(0, -u - 0.72) / 0.28
-        return [s * (0.128 + u * 0.05), 1.7, 0.017 - s * v * 0.0215 * r], [0, -1, 0]
-
-    w.add(S.sheet(w.all, "board", strap, 0.0052, 16, 10, stiff=16))
-
-    def under(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
-        r = 1 - 0.5 * max(0, -u - 0.72) / 0.28
-        return [s * (0.128 + u * 0.0525), 1.7, 0.017 - s * v * 0.0245 * r], [0, -1, 0]
-
-    w.add(S.sheet(w.all, "piping", under, 0.003, 16, 10, stiff=16))
-    w.add(S.stud(w.chest, "button", 0, 0, 0.0075, 0.0078, (0, -1, 0), np.array([s * 0.09, 1.7, 0.017])))
-    w.add(cords(w.parts[-3], s))
-
-
-def cords(board: dict, s: int) -> list[dict]:
-    """The flat silver cords of a company officer's strap: laid side by side from the shoulder seam, round the button and back, with dark flecks."""
-    on, out = S.Cloth(board["p"], board["f"]), []
-    x0, x1, r = 0.1765, 0.0965, 0.00205
-    for k in range(4):
-        h = 0.0024 + k * 0.0049
-        a = np.linspace(-np.pi / 2, np.pi / 2, 9 + 4 * k)
-        line = [(x, -h) for x in np.linspace(x0, x1, 26)] + [(x1 - 0.55 * h * np.cos(b), h * np.sin(b)) for b in a[1:-1]] + [(x, h) for x in np.linspace(x1, x0, 26)]
-        p = S.lay(on, [[s * x, 1.7, 0.017 + z] for x, z in line], 0.0011, (0, -1, 0))
-        out.append(S.tube("cord", p, r, 7))
-        far = np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=1).cumsum()]
-        for j, t in enumerate(np.arange(0.003 + 0.0016 * (k % 2), far[-1] - 0.003, 0.0048)):  # the twist of the cord, and every fourth turn a dark thread
-            stuff = "fleck" if j % 4 == k % 2 * 2 else "twist"
-            out.append(S.tube(stuff, np.stack([np.interp([t, t + 0.0005, t + 0.001], far, p[:, i]) for i in range(3)], 1), r + 0.00008, 7))
-    return out
 
 
 def buckle(w: Work, mat: str, x: float, y: float, a: float, b: float) -> None:
@@ -365,88 +342,33 @@ def cross_strap(w: Work) -> dict:
     return S.sheet(w.all, "belt", where, 0.0165, 140, 3, True, stiff=14)
 
 
-def crossed(w: Work, edge: list, foot: float = 0.785) -> None:
-    """The front of a jacket that wraps over to the man's right, its buttons hidden. edge: (height, how far across) from the throat down."""
-    y, x = np.array(edge)[::-1].T
+def mechanic_coat(w: Work) -> None:
+    """The soldier's service dress: five brass buttons, four pockets with flaps, a stand-and-fall collar and a leather belt."""
+    w.base("coat", "legs", "puttee")
+    c = w.chest
+    w.add(S.folded_collar(c, "coat", None, fall=0.04, point=0.018, gap=0.012))
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        h = foot + (y[-1] - foot) * (v * 0.5 + 0.5)
-        far = np.interp(h, y, x)
-        return [far + (0.02 - far) * (u * 0.5 + 0.5), h, 0.4], [0, 0, -1]
+        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
+        return [-0.03 + 0.054 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
-    q = S.sheet(w.chest, "coat", front, 0.0062, 26, 90, stiff=4)
-    k = np.clip((q["p"][:, 0] + 0.045) / 0.05, 0, 1)  # the near side runs into the coat without a step
-    q["p"] = q["p"] - np.outer(0.0082 * k * k * (3 - 2 * k), [0, 0, 1])
-    w.add(q)
-
-
-MATERNITY = [(1.462, -0.02), (1.44, -0.05), (1.41, -0.078), (1.37, -0.094), (1.30, -0.1), (1.22, -0.096), (1.13, -0.078), (1.05, -0.055), (0.95, -0.046), (0.785, -0.042)]
-
-
-def straps_plain(w: Work) -> None:
+    w.add(S.sheet(c, "coat", front, 0.0036, 8, 80, stiff=4))
+    for y in np.linspace(1.418, 1.098, 5).tolist() + [0.975]:
+        w.add(S.stud(c, "button", -0.003, y, 0.0098, 0.0048))
     for s in (-1, 1):
+        pocket(w, "coat", s * 0.090, 1.248, 0.104, 0.125, 0.046, "button", tilt=s * 0.03)
+        pocket(w, "coat", s * 0.104, 0.91, 0.13, 0.15, 0.052, "button", False, tilt=s * 0.05)
 
         def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
             r = 1 - 0.6 * max(0, -u - 0.75) / 0.25
             return [s * (0.135 + u * 0.045), 1.7, 0.015 - s * v * 0.02 * r], [0, -1, 0]
 
         w.add(S.sheet(w.all, "coat", strap, 0.0042, 14, 8, stiff=16))
-        w.add(S.stud(w.chest, "button", 0, 0, 0.0068, 0.0048, (0, -1, 0), np.array([s * 0.104, 1.7, 0.015])))
-
-
-def mechanic_coat(w: Work) -> None:
-    """The jacket of the Royal Flying Corps, wrapped over to one side with its buttons hidden, and called the maternity jacket: a high collar, no pockets on the chest, two below."""
-    w.base("coat", "legs", "puttee")
-    c = w.chest
-    w.add(S.folded_collar(c, "coat", None, fall=0.04, point=0.018, gap=0.012))
-    crossed(w, MATERNITY)
-    for s in (-1, 1):
-        pocket(w, "coat", s * 0.104, 0.91, 0.13, 0.15, 0.052, "button", False, tilt=s * 0.05)
-    straps_plain(w)
+        w.add(S.stud(c, "button", 0, 0, 0.0068, 0.0048, (0, -1, 0), np.array([s * 0.104, 1.7, 0.015])))
     w.add(S.band(c, "belt", BELT, 0.046, 0.0085, 0.006))
     buckle(w, "brass", 0.0, BELT + 0.006, 0.026, 0.03)
     w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.1, lift=0.0035)])
     laces(w)
-
-
-def british_early(w: Work) -> None:
-    """An officer in the same jacket, with cap, Sam Browne belt and high boots."""
-    w.base("coat", "legs", "boot")
-    c = w.chest
-    w.add(S.folded_collar(c, "coat", None, fall=0.043, point=0.02, gap=0.012))
-    crossed(w, MATERNITY)
-    for s in (-1, 1):
-        pocket(w, "coat", s * 0.103, 0.905, 0.128, 0.155, 0.055, "button", False, tilt=s * 0.05)
-    straps_plain(w)
-    w.add(S.band(c, "belt", BELT, 0.054, 0.0095, 0.006))
-    buckle(w, "brass", 0.0, BELT + 0.006, 0.03, 0.033)
-    w.add(S.stud(c, "brass", 0.052, BELT + 0.004, 0.005, 0.0108))
-    w.add(cross_strap(w))
-    w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.1, lift=0.0035)])
-
-
-def german_bluse(w: Work) -> None:
-    """An officer in the blouse of 1915: buttons hidden under the edge of the front, a collar of green cloth, two slanting pockets below, plain cuffs."""
-    w.base("coat", "legs", "boot")
-    c = w.chest
-    w.add(S.folded_collar(c, "green", None, fall=0.046, point=0.01, gap=0.012))
-
-    def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
-        return [-0.034 + 0.058 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
-
-    w.add(S.sheet(c, "coat", front, 0.0042, 10, 90, stiff=4))
-    for s in (-1, 1):
-
-        def slant(u: float, v: float, s: int = s) -> tuple[float, float]:
-            return 0, 0.007 * np.cos(u * np.pi) * (v < 0)
-
-        w.add(S.flat(c, "coat", s * 0.1, 0.955, 0.128, 0.058, 0.0046, s * 0.14, slant, n=12, stiff=14))
-        w.add(S.stud(c, "button", s * 0.1, 0.94, 0.0085, 0.0062))
-        officer_strap(w, s)
-    w.add(S.band(c, "belt", BELT, 0.045, 0.0085, 0.006))
-    buckle(w, "button", 0.0, BELT + 0.006, 0.03, 0.026)
-    w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.125, lift=0.0042)])
 
 
 def laces(w: Work) -> None:
@@ -663,10 +585,10 @@ def cap_side(w: Work) -> None:
         w.add(b)
 
 
-KIT = {"british_early": british_early, "german_bluse": german_bluse, "german_officer": german_officer, "british_officer": british_officer, "british_mechanic": mechanic_coat, "german_mechanic": german_mechanic, "french_officer": F.officer, "french_mechanic": F.mechanic}
+KIT = {"german_officer": german_officer, "british_officer": british_officer, "british_mechanic": mechanic_coat, "german_mechanic": german_mechanic, "french_officer": F.officer, "french_mechanic": F.mechanic}
 
 
-HAT = {"british_early": cap_british, "german_bluse": cap_german, "german_officer": cap_german, "british_officer": cap_british, "british_mechanic": cap_side, "german_mechanic": cap_monteur, "french_officer": F.kepi, "french_mechanic": F.kepi}
+HAT = {"german_officer": cap_german, "british_officer": cap_british, "british_mechanic": cap_side, "german_mechanic": cap_monteur, "french_officer": F.kepi, "french_mechanic": F.kepi}
 
 
 def build(root: str, work: str, name: str) -> Work:
@@ -675,7 +597,7 @@ def build(root: str, work: str, name: str) -> Work:
     if not only:
         KIT[name](w)
     first = len(w.parts)
-    (G if name.split("_")[1] in G.RANKS else F).galon(w, name) if only else HAT[name](w)
+    F.galon(w, name) if only else HAT[name](w)
     head = np.zeros(len(w.m.rig.names))
     head[w.m.rig.at["head"]] = 1
     lean, side = (-5, 0) if name != "british_mechanic" else (-3, -13)

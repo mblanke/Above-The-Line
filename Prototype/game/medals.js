@@ -105,4 +105,4 @@ export function wings(fig, x, y) {
   const bg = new THREE.PlaneGeometry(W, H, 30, 8), p = bg.attributes.position, m = new THREE.MeshStandardMaterial({ map: t, alphaMap: null, transparent: true, alphaTest: .35, roughness: .85, bumpMap: t, bumpScale: 3 }); for (let i = 0; i < p.count; i++) { const f = front(fig.kit, x + p.getX(i) / 1000, y + p.getY(i) / 1000, .0014, .012); p.setXYZ(i, f.at.x, f.at.y, f.at.z); } bg.computeVertexNormals(); const o = new THREE.Mesh(bg, m); o.receiveShadow = true; fig.wear(new THREE.Vector3(x, y, front(fig.kit, x, y).at.z)).add(o); return o;
 }
 // For awards kept in a file of their own, see french.js
-export const TOOLS = { crown, crownPts, metal, canvas, arm, turned, cross, inset, beads, slabOf, put, link, relief, face, type, wreath, ribbon, stripes, silk, wrap, enamel, mat, pol, TAU, GOLD, SILVER };
+export const TOOLS = { arm, turned, cross, inset, beads, slabOf, put, link, relief, face, type, wreath, ribbon, stripes, silk, wrap, enamel, mat, pol, TAU, GOLD, SILVER };
