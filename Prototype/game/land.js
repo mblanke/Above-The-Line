@@ -557,7 +557,7 @@ export function buildLand(scene, low, stream) {
       scene.remove(grove);
       grove.traverse(o => {
         if (o.isMesh) {
-          o.geometry.dispose();
+          if (!o.geometry.userData.keep) o.geometry.dispose();
           o.material.dispose();
           o.dispose?.();
         }

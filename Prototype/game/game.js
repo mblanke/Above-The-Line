@@ -2113,6 +2113,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       fields.near(...at);
       fields.begin();
       land.focus(at[0], at[1]);
+      // and the finest ground, round the place where the men will stand
+      stream.settle(at[0], at[1], ground(...at) + 2, 6000);
     })
     .then(() => men)
     .then(() => {
