@@ -26,7 +26,9 @@ import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
 import { load as loadMen, light as menLight, FLYERS } from './people.js';
 import { career } from './office.js';
-import { today } from './patrols.js';
+import { board as choices } from './patrols.js';
+import { flight, dressed } from './rivals.js';
+import { squadronBook, seen as about } from './mess.js';
 import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
 import { RAIDS, Raid } from './raids.js';
@@ -510,7 +512,7 @@ function start(kind, make) {
   signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
   $('flight').hidden = !signals?.leading;
   if (run.late) {
-    const more = run.def.foes.map(([type]) => body({ type, livery: '' }));
+    const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
     for (const m of more) {
       m.used = false;
       m.group.visible = false;
@@ -1379,8 +1381,8 @@ function hud(dt) {
   for (const p of foes) {
     const R = dist(p.pos, me.pos);
     if (p.out || i > 9) continue;
-    if (p === foe) R > 110 ? mark(marks[i++], p.pos, 'foe', Math.round(R) + ' m', true) : 0;
-    else if (R < 1600) mark(marks[i++], p.pos, 'foe dim', '', false);
+    if (p === foe) R > 110 ? mark(marks[i++], p.pos, 'foe', (p.known ? p.pilot + ', ' : '') + Math.round(R) + ' m', true) : 0;
+    else if (R < 1600) mark(marks[i++], p.pos, 'foe dim', p.known ? p.pilot : '', false);
   }
   for (const p of run.b.planes)
     if (p.side === me.side && p !== me && !p.out && i < 16) {
@@ -1608,6 +1610,94 @@ const office = career({
   ease: () => (opt.foes === 'easy' ? 0.55 : 1),
   name: t => (TYPES[t] || TYPES.albatros).name,
 });
+// A picture of one man's machine for the squadron book: the same model as in the air, in a light of its own
+const portraits = {};
+let studio = null;
+function portrait(k) {
+  const type = k.type || camp().parts[0].enemy[0],
+    livery = k.livery || (k.scheme ? locker.name(k.scheme) : ''),
+    W = 560,
+    H = 300,
+    key = type + livery;
+  const kept = (portraits[key] ||= (() => {
+    const root = proto(type, livery).clone(true),
+      box = new THREE.Box3(),
+      at = new THREE.Vector3(),
+      size = new THREE.Vector3();
+    if (!studio) {
+      studio = new THREE.Scene();
+      studio.add(new THREE.HemisphereLight(0xe8eef2, 0x8a7d62, 1.5));
+      const key = new THREE.DirectionalLight(0xfff0d8, 3.2);
+      key.position.set(-6, 9, -5);
+      studio.add(key);
+    }
+    studio.add(root);
+    box.setFromObject(root);
+    box.getCenter(at);
+    box.getSize(size);
+    const eye = new THREE.PerspectiveCamera(11.5, W / H, 0.5, 100),
+      out = new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.FloatType }),
+      was = renderer.getRenderTarget(),
+      clear = renderer.getClearColor(new THREE.Color()),
+      alpha = renderer.getClearAlpha(),
+      px = new Float32Array(W * H * 4),
+      c = document.createElement('canvas');
+    eye.position.set(at.x - 17, at.y + 4.5, at.z - 13);
+    eye.lookAt(at.x, at.y, at.z);
+    // as large as the frame allows, whatever its size
+    eye.updateMatrixWorld();
+    const edge = [0, 1, 2, 3, 4, 5, 6, 7].map(i =>
+      new THREE.Vector3(i & 1 ? box.min.x : box.max.x, i & 2 ? box.min.y : box.max.y, i & 4 ? box.min.z : box.max.z).project(eye),
+    );
+    eye.zoom = 1.3 / Math.max(...edge.flatMap(v => [Math.abs(v.x), Math.abs(v.y)]));
+    eye.updateProjectionMatrix();
+    renderer.setRenderTarget(out);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    renderer.render(studio, eye);
+    renderer.readRenderTargetPixels(out, 0, 0, W, H, px);
+    renderer.setRenderTarget(was);
+    renderer.setClearColor(clear, alpha);
+    studio.remove(root);
+    out.dispose();
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d'),
+      im = g.createImageData(W, H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = ((H - 1 - y) * W + x) * 4,
+          o = (y * W + x) * 4,
+          a = clamp(px[i + 3]);
+        for (let j = 0; j < 3; j++) im.data[o + j] = 255 * clamp(Math.max(0, px[i + j] / (a || 1))) ** (1 / 2.2);
+        im.data[o + 3] = 255 * a;
+      }
+    g.putImageData(im, 0, 0);
+    return c;
+  })());
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  c.getContext('2d').drawImage(kept, 0, 0);
+  return c;
+}
+const book = squadronBook({
+  $,
+  el,
+  show,
+  camp,
+  war: () => war,
+  back: () => brief(),
+  portrait: k => {
+    try {
+      return portrait(k);
+    } catch (e) {
+      console.warn('No picture:', e.message);
+      return null;
+    }
+  },
+});
+$('tobook').onclick = () => book.open();
 function brief() {
   if (!war) {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
@@ -1619,8 +1709,8 @@ function brief() {
     return;
   }
   office.choose(brief);
-  const boss = war.rank >= 2,
-    d = today(camp(), war),
+  const d = flight(camp(), war),
+    boss = war.rank >= 2 && !d.duel,
     gone = d.flight.filter(m => war.lost[m]),
     men = d.flight.filter(m => !war.lost[m]),
     lead = boss ? 'You' : men.includes(d.lead) ? d.lead : men[0];
@@ -1635,7 +1725,9 @@ function brief() {
   );
   show('brief');
   map(d);
-  pairs($('bmen'), [
+  const seen = !choices(camp(), war).some(b => b.duel) && about(war, camp()),
+    sheet = $('bmen').parentNode;
+  const rows = [
     ['Leading', lead || 'You'],
     [
       'With',
@@ -1644,21 +1736,29 @@ function brief() {
         : [...men.filter(m => m !== lead), ...(lead === 'You' || !lead ? [] : ['you'])].join(', ') || 'Nobody. You are alone.',
     ],
     ...(gone.length && !boss ? [['Already lost', gone.join(', ')]] : []),
-  ]);
+  ];
+  pairs($('bmen'), seen ? [...rows, ['Seen about', seen]] : rows);
+  if (seen && sheet.scrollHeight > sheet.clientHeight + 2) pairs($('bmen'), rows); // a small screen: the book has it
   music.card('brief', camp().id);
   $('fly').focus();
 }
-$('fly').onclick = () => (war.rank >= 2 ? office.office() : takeOff(null));
+$('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
 const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
-  const d = today(camp(), war);
+  const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
+  if (d.duel) office.plan = plan = null; // nobody comes with you
   prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
     start(
       'mission',
       () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
     );
-    say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
+    say(
+      d.duel
+        ? `${d.title}. You are alone, and so is he.`
+        : `${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`,
+      6,
+    );
   });
 };
 function finish() {
@@ -1727,11 +1827,11 @@ function debrief(r) {
     } catch (e) {
       console.warn('No photograph:', e.message);
     }
-  const d = today(camp(), war),
+  const d = flight(camp(), war),
     was = office.mark(),
     news = settle(war, r, camp()),
     wards = d.wardName || camp().wards;
-  office.after(r, was);
+  const told = office.after(r, was);
   const dead = news[0] === 'another';
   save();
   set(
@@ -1772,14 +1872,15 @@ function debrief(r) {
           ),
         ]
       : news.map(n => el('li', n))),
+    ...told.slice(0, 3).map(n => el('li', n[0].toUpperCase() + n.slice(1))),
   );
   if (office.ahead()) $('dn').append(el('li', office.ahead()));
   $('dn').hidden = !$('dn').children.length;
   set($('dfact'), d.fact);
   $('dsrc').replaceChildren(
-    ...d.src.map(k => {
-      const a = el('a', camp().sources[k][0]);
-      a.href = camp().sources[k][1];
+    ...[...d.src.map(k => camp().sources[k]), ...(d.links || [])].map(k => {
+      const a = el('a', k[0]);
+      a.href = k[1];
       a.target = '_blank';
       a.rel = 'noopener';
       return a;

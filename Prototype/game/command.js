@@ -7,6 +7,8 @@ import { ground } from './battle.js';
 export const LEAD = 2, COMMAND = 3, SEATS = 5, WORN = 3, DEPUTY = .7;                       // WORN: flights without a rest before it shows. DEPUTY: how good the enemy is when you stay down, our choice, so that staying down is not murder
 export const partOf = (war, day) => { let p = 0; war.parts.forEach((q, i) => { if (day >= war.missions.findIndex(m => m.id === q.start)) p = i; }); return p; };
 export const place = (war, id) => war.missions.findIndex(m => m.id === id);
+// A pilot who came to fill a gap. He has no name of his own, only a number, and later what the others call him (rivals.js)
+export const isNew = (s, m) => /^New pilot/.test(m) || (s.extra || []).includes(m);
 const memo = (s, m) => (s.men ||= {})[m] ||= { tired: 0, flown: 0 };
 
 // Everyone who can be given a place on this day, with how good and how tired he is. Real men come and go when they did; new pilots have no name, because we will not invent one
@@ -15,7 +17,7 @@ export function pool(s, war) {
   const real = part.men ? part.men.filter(m => !(part.until?.[m] && day >= place(war, part.until[m])) && !(part.since?.[m] && day < place(war, part.since[m]))) : [...new Set(war.missions.slice(day, end).flatMap(m => m.flight))];
   return [...real.filter(m => m !== 'Richthofen'), ...(s.extra || [])].filter(m => !s.lost[m]).map(name => { const q = s.men?.[name] || { tired: 0, flown: 0 }; return { name, tired: q.tired, worn: q.tired >= WORN, skill: skillOf(s, war, name), kills: q.kills || 0 }; });
 }
-export const skillOf = (s, war, name) => { const q = s.men?.[name] || { tired: 0, flown: 0 }; return clamp((war.skill[name] ?? (/^New pilot/.test(name) ? .32 : .42)) + Math.min(.12, q.flown * .02) - Math.max(0, q.tired - WORN + 1) * .08, .15, .95); };
+export const skillOf = (s, war, name) => { const q = s.men?.[name] || { tired: 0, flown: 0 }; return clamp((war.skill[name] ?? (isNew(s, name) ? .32 : .42)) + Math.min(.12, q.flown * .02) - Math.max(0, q.tired - WORN + 1) * .08, .15, .95); };
 // Never fewer than six men on the strength: the gaps are filled with new pilots at the start of a day
 export function muster(s, war) { s.extra ||= []; while (pool(s, war).length < (s.rank >= COMMAND ? 8 : 6)) { s.taken = (s.taken || 0) + 1; s.extra.push(`New pilot ${s.taken}`); } }
 
@@ -71,11 +73,11 @@ function dive(m, p, g, dt, fl) {
 
 // What the day did to everyone's nerves. Call it after settle(). mine: the men who flew with you; away: the second flight
 export function tally(s, war, mine, lost, away = [], made = false) {
-  const out = new Set([...mine, ...away]); for (const m of pool(s, war).map(q => q.name)) { const q = memo(s, m); if (out.has(m)) { q.tired++; q.flown++; } else q.tired = Math.max(0, q.tired - 2); }
+  const out = new Set([...mine, ...away]); for (const m of pool(s, war).map(q => q.name)) { const q = memo(s, m); if (out.has(m)) { q.tired++; q.flown++; } else if ((q.tired = Math.max(0, q.tired - 2)) < WORN) delete q.hurt; }
   if (made) for (const m of lost) hurt(s, m); else bury(s, war, lost);
 }
 // On a day the game made up, a real man is hurt and has to rest. Only the men without a name can die
-export const hurt = (s, m) => { if (/^New pilot/.test(m)) { s.lost[m] = 'patrol'; s.extra = (s.extra || []).filter(q => q !== m); } else memo(s, m).tired = WORN + 3; };
+export const hurt = (s, m) => { if (s.lost[m]) return; if (isNew(s, m)) { s.lost[m] = 'patrol'; s.extra = (s.extra || []).filter(q => q !== m); } else Object.assign(memo(s, m), { tired: WORN + 3, hurt: 1 }); };
 const bury = (s, war, lost) => { for (const m of lost) s.lost[m] ||= war.missions[Math.max(0, s.day - 1)].id; s.extra = (s.extra || []).filter(m => !s.lost[m]); };
 // The second flight is home, or was never sent (two is null). Returns what to tell the player
 export function report(s, war, kind, asked, two, made = false) {

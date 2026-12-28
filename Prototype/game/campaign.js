@@ -10,6 +10,7 @@ import { TYPES } from './sim.js';
 import { LATER_60, PARTS_60, SKILL_60, SOURCES_60 } from './later60.js';
 import { COMMAND, hurt } from './command.js';
 import { ready } from './patrols.js';
+import { Meetings } from './rivals.js';
 const have = t => (TYPES[t] ? t : 'albatros'); // an aircraft not built yet is flown as the Albatros D.V
 
 export const SOURCES = {
@@ -441,6 +442,7 @@ export class Mission {
       }
     for (const [x, e, h] of def.balloons || []) B.balloons.push(new Balloon(x, E(x, e), h, X));
     if (!this.late) this.enemies();
+    this.meetings = new Meetings(this);
     this.goals = def.job === 'look' || def.job === 'strafe' ? route.map(p => ({ at: p, seen: false, hits: 0 })) : [];
   }
   enemies() {
@@ -449,7 +451,7 @@ export class Mission {
       dir = this.dir,
       packs = {};
     let row = {};
-    d.foes.forEach(([type, pilot, skill, job], n) => {
+    d.foes.forEach(([type, pilot, skill, job, who], n) => {
       const key = d.form && job ? 'form' : job ? 'alone' + n : 'pack',
         i = d.form ? (row[key] = (row[key] ?? -1) + 1) : n,
         lead = key[0] === 'a' ? null : packs[key],
@@ -463,6 +465,8 @@ export class Mission {
       const a = B.add({
         type: have(type),
         side: this.foe,
+        livery: who?.livery,
+        habits: who?.habits,
         pilot,
         skill: skill * this.ease,
         job: job || 'fight',
@@ -476,6 +480,10 @@ export class Mission {
           [d.foeAt[0], E(d.foeAt[0], d.foeAt[1]), at[2]],
         ],
       });
+      if (who) {
+        a.who = who; // one of those who know you, see rivals.js
+        a.brain.grudge = this.me;
+      }
       packs[key] ||= a;
     });
   }
@@ -537,6 +545,7 @@ export class Mission {
     b.step(dt);
     const T = b.t;
     if (this.done) return;
+    this.meetings.step(dt);
     if (this.late > 1e8 && this.goals.some(g => g.hits > HITS / 2)) this.late = T + 8;
     if (this.late && b.balloons.some(q => q.winch || q.burning) && this.late > 1e8) this.late = T + 14;
     if (this.late && T > this.late) {
@@ -657,7 +666,9 @@ export class Mission {
             ? safe > 0
             : def.job === 'intercept'
               ? this.prey.some(f => f.out)
-              : this.home;
+              : def.duel
+                ? b.planes.some(p => p.who && (p.out || p.brain.quit))
+                : this.home;
     this.done = {
       id: def.id,
       fate,
@@ -672,6 +683,7 @@ export class Mission {
       time: b.t,
       fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds,
       hits: me.hitsMade,
+      life: this.meetings.report(),
     };
   }
 }
