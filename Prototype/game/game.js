@@ -2569,6 +2569,8 @@ function footFrame(dt) {
   const was = foot;
   if (!was.mess && !was.solids) return;
   place(me, dt, !!foot.aboard);
+  // close by, the hole you look into is the real cockpit; further off, the kit's plain dark one does
+  if (cam.position.distanceTo(me.look3d.group.localToWorld(me.look3d.eye.clone())) < 5) me.look3d.pit?.show(true);
   for (const c of me.look3d.crew || []) c.visible = false; // the seat is empty: it is yours
   effects(dt);
   foot.step(dt);
