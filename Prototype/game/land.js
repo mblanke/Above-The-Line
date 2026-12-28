@@ -553,7 +553,14 @@ export function* buildLand(scene, low, stream) {
       return x < 0 || y < 0 || x >= MASK || y >= MASK || covered[(y * MASK + x) * 4 + 3] > 200;
     },
     verge = low ? null : new Verge(scene, height, taken);
-  // laying: the ground round a place, in pieces. Whoever starts it must see it through before anything else asks for ground
+  const spent = [];
+  let begun = null;
+  // Laying may be done in pieces. When somebody asks for other ground halfway, what was begun is finished first
+  const begin = (n, e) => {
+    if (begun) whole(begun);
+    return (begun = laying(n, e));
+  };
+  // laying: the ground round a place, in pieces
   function* laying(n, e) {
     e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e));
     if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return;
@@ -586,12 +593,14 @@ export function* buildLand(scene, low, stream) {
     near.needsUpdate = over.needsUpdate = true;
     soil.focus(n);
     U.box.value.set(e, n, NEAR);
+    // the materials of the last wood are let go one move later: the graphics card forgets a program with the last material that uses it, and the new wood needs the same ones
+    for (const m of spent.splice(0)) m.dispose();
     if (grove) {
       scene.remove(grove);
       grove.traverse(o => {
         if (o.isMesh) {
           if (!o.geometry.userData.keep) o.geometry.dispose();
-          o.material.dispose();
+          spent.push(o.material);
           o.dispose?.();
         }
       });
@@ -724,8 +733,8 @@ export function* buildLand(scene, low, stream) {
   let last = [],
     key = '';
   return {
-    laying,
-    focus: (n, e) => whole(laying(n, e)),
+    laying: begin,
+    focus: (n, e) => whole(begin(n, e)),
     at: () => now || [0, 0],
     refit,
     town,

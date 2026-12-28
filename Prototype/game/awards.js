@@ -14,6 +14,17 @@ const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', c
 const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
 export const ready = (theirs, french = false) => { const c = cast(theirs, french); return Promise.all([load([c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
+// Metal and enamel mirror the sky of the field; cloth only a little
+const shine = (g, env) => g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== env) { m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
+// Everything a ceremony of this side is made of, built once ahead of time and in pieces (pieces.js), for the graphics card to get its programs ready. Nobody sees it. Returns the group, and close() for when that is done
+export function* wardrobe(theirs, french, awards, env) {
+  light.env = env; const C = cast(theirs, french), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
+  const me = man(C.kit, { face: C.me, ...(french ? { extra: ['galon_' + rankOf(awards[0], [])] } : {}) }); yield; man(C.kit, { face: C.co }); yield; for (const [i, face] of C.men.entries()) { man(i % 2 ? C.kit : C.crew, { face, lod: 1, seed: i }); yield; }
+  french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) atThroat(me); else if (!french) stars(me, 1, 3); yield;
+  for (const id of awards) { if (WORN[id]) pin(me, id, ...WORN[id]); else if (french) decorate(me, id, []); yield; }
+  shine(g, env); return { group: g, close: () => men.forEach(f => f.skeleton.dispose()) };
+}
+
 const DEG = Math.PI / 180, hash = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 // A slow, never quite repeating drift from -1 to 1
 const sway = (t, i, k) => Math.sin(t * (.31 + .17 * hash(i, k)) + 6.3 * hash(i, k + 1)) * .6 + Math.sin(t * (.73 + .3 * hash(i, k + 2)) + 6.3 * hash(i, k + 3)) * .4;
@@ -53,7 +64,7 @@ export class Ceremony {
     this.stand = stand; stand(co, 1.15, 0, Math.PI);
     // the rest: pilots on the right of the line, then the men who keep the aircraft flying
     this.men = []; this.line = []; for (let i = 0; i < 15; i++) { const row = i < 9 ? 0 : 1, n = row ? i - 9 : i, pilot = !row && n < 4, f = new Figure(pilot ? C.kit : C.crew, { face: C.men[pilot ? [0, 3, 1, 5][n] : (i * 3 + 1) % 8], lod: 1, seed: i + 3, tall: [.985, 1.03, .945, 1.0, .965, 1.045, .975, 1.015, .935][i * 4 % 9], ...(pilot ? galon(['officer', 'adjudant', 'sergent', 'caporal'][n % 4]) : {}) }); if (pilot) badge(f); stand(f, -3.6 - row * 1.15, -3.7 + n * .92 + row * .46, ((i * 5 % 7) - 3) * .02); const wide = [1, 1.07, .95, 1.03, .97, 1.09, 1.0, .94, 1.05][i * 5 % 9]; f.group.scale.x *= wide; f.group.scale.z *= .5 + wide * .5; this.men.push(f); this.line.push([f, i, pilot, n]); }
-    g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== w.env) { m.envMap = w.env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
+    shine(g, w.env);
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
     this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];

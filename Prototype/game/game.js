@@ -25,7 +25,7 @@ import { Tape, Replay } from './recorder.js';
 import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay.js';
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
-import { Ceremony, ready } from './awards.js';
+import { Ceremony, ready, wardrobe } from './awards.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
@@ -470,7 +470,37 @@ async function present() {
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
 const muster = (C = camp()) => ready(C.id === 'jasta', C.id === 'lafayette').then(present),
-  early = () => still.poor || muster().catch(() => {});
+  early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
+// A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, in small pieces, and the graphics card gets their programs then, not when the medal is due
+const rehearsed = {};
+function rehearsal(C = camp()) {
+  return (rehearsed[C.id] ||= (async () => {
+    const theirs = C.id === 'jasta',
+      french = C.id === 'lafayette';
+    await muster(C);
+    const men = await unhurried(
+      wardrobe(
+        theirs,
+        french,
+        C.medals.map(m => m.id),
+        dress.light,
+      ),
+      10,
+    );
+    men.group.visible = false;
+    scene.add(men.group);
+    for (const livery of theirs ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+      await breath();
+      proto(rideNow(C), livery);
+    }
+    await sky.warmLater();
+    scene.remove(men.group);
+    men.close();
+  })().catch(e => {
+    delete rehearsed[C.id];
+    throw e;
+  }));
+}
 async function prepare(line, begin) {
   if (behind) return;
   if (!window.event?.isTrusted && !held) return begin();
@@ -2124,11 +2154,11 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     .then(() => {
       if (off()) return;
       clear();
+      // the finest ground, round the place where the men will stand: made by other cores, so it comes first
+      stream.settle(at[0], at[1], ground(...at) + 2, 6000);
       fields.near(...at);
       fields.begin();
-      land.focus(at[0], at[1]);
-      // and the finest ground, round the place where the men will stand
-      stream.settle(at[0], at[1], ground(...at) + 2, 6000);
+      return unhurried(land.laying(...at));
     })
     .then(() => men)
     .then(() => {
@@ -3250,6 +3280,7 @@ if (!still.poor) {
 }
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
+setTimeout(() => mode === 'menu' && !behind && early(), 4000);
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
@@ -3577,6 +3608,7 @@ window.atl = {
     return shown;
   },
   awardFrame,
+  rehearsal,
   set hold(v) {
     paused = v;
   },

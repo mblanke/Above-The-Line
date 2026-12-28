@@ -173,8 +173,17 @@ export function top(kit, x, z, lift = 0, wide = .008) { const f = relief(kit, 't
 
 // A man frozen in his pose as one plain mesh, for drawing many at once: new THREE.InstancedMesh(frozen(fig), cloth(), 40)
 export function frozen(fig) {
-  const g = fig.coat.geometry, n = g.attributes.position.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = V(), p = V(), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.bones.map((b, i) => new THREE.Matrix4().fromArray(fig.skeleton.boneMatrices, i * 16));
-  for (let i = 0; i < n; i++) { let a = V(), b = V(); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const m = M[I.getComponent(i, k)]; a.addScaledVector(p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m), w); b.addScaledVector(v.fromBufferAttribute(g.attributes.normal, i).transformDirection(m), w); } a.toArray(P, i * 3); b.normalize().toArray(N, i * 3); }
+  const g = fig.coat.geometry, at = g.attributes.position, no = g.attributes.normal, n = at.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.skeleton.boneMatrices;
+  // Plain numbers all the way: with a vector for every corner this was the longest single wait before a flight
+  const A = at.array, B = no.array, ka = at.normalized ? THREE.MathUtils.denormalize(1, A) : 1, kb = no.normalized ? THREE.MathUtils.denormalize(1, B) : 1, w4 = W.array, i4 = I.array, kw = W.normalized ? THREE.MathUtils.denormalize(1, w4) : 1;
+  for (let i = 0, c = 0; i < n; i++, c += 3) {
+    const x = A[c] * ka, y = A[c + 1] * ka, z = A[c + 2] * ka, u = B[c] * kb, v = B[c + 1] * kb, t = B[c + 2] * kb; let a = 0, b = 0, d = 0, e = 0, f = 0, h = 0;
+    for (let k = i * 4; k < i * 4 + 4; k++) {
+      const w = w4[k] * kw; if (!w) continue; const o = i4[k] * 16, nx = M[o] * u + M[o + 4] * v + M[o + 8] * t, ny = M[o + 1] * u + M[o + 5] * v + M[o + 9] * t, nz = M[o + 2] * u + M[o + 6] * v + M[o + 10] * t, l = w / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      a += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]); b += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]); d += w * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]); e += nx * l; f += ny * l; h += nz * l;
+    }
+    const l = Math.sqrt(e * e + f * f + h * h) || 1; P[c] = a; P[c + 1] = b; P[c + 2] = d; N[c] = e / l; N[c + 1] = f / l; N[c + 2] = h / l;
+  }
   out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', g.attributes.color); out.setAttribute('look', g.attributes.look); out.setIndex(g.index); return out;
 }
 
