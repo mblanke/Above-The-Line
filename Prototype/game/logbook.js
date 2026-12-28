@@ -1,6 +1,6 @@
 // The pilot's logbook: what is written down after every flight, and which moments of a flight are worth a photograph. No graphics, so Node can test it.
 // The entries are part of the saved career (s.logbook), so whatever undoes a flight undoes its entry too. The photographs are kept apart, see album.js.
-import { F } from './recorder.js';
+import { F, FLAG } from './recorder.js';
 import { full, named } from './named.js';
 
 export const PLATES = 8; // photographs of your own on one flight
@@ -42,6 +42,7 @@ export function enter(s, war, d, r, was, news, { top = 0, type = d.ride || war.t
       top: Math.round(top / 10) * 10,
       fate: r.taken ? 'taken' : r.fate,
       ok: !!r.ok,
+      jumped: !!r.jumped,
       made: !!d.made,
       claims: r.claims.map(({ what, who, ok }) => ({ what, who: who || '', ok: !!ok })),
       lost: [...r.lost],
@@ -110,7 +111,7 @@ export function remarks(e, name = t => t) {
   if (sure.length) t.push(`${cap(say(sure))}, confirmed.${whom.length ? ` ${list(whom)}, they tell me.` : ''}`);
   if (not.length) t.push(`${cap(say(not))} claimed, nobody saw it.`);
   if (e.lost.length) t.push(`${list(e.lost)} did not come back.`);
-  if (e.fate === 'landed') t.push('Came down on our side of the lines.');
+  if (e.fate === 'landed') t.push(e.jumped ? 'Jumped. The parachute opened. Down on our side of the lines.' : 'Came down on our side of the lines.');
   if (e.fate === 'wounded') t.push('Shot down. Hospital.');
   if (e.fate === 'taken') t.push('Shot down on their side, caught, and got away.');
   return t.join(' ');
@@ -162,7 +163,7 @@ export function moments(tape, most = AUTO) {
     high = null;
   for (let i = 15; i < T.length; i += 5) {
     const f = T[i];
-    if (lost(f, me)) break;
+    if (lost(f, me) || f.d[me * F + 23] & FLAG.gone) break;
     const p = at(f, me);
     if (!high || -p[2] > -high.z + 5) high = { z: p[2], t: f.t };
     let mates = [];

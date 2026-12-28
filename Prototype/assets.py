@@ -36,6 +36,15 @@ USED = {
     "halberstadt": "halberstadt_d2",
     "roland": "roland_c2",
     "albatros_c1": "albatros_c1",
+    "dh5": "airco_dh5",
+    "nieuport28": "nieuport_28",
+    "spad13": "spad_xiii",
+    "fk8": "aw_fk8",
+    "dh9": "airco_dh9",
+    "breguet": "breguet_14",
+    "farman": "farman_f40",
+    "caudron_r4": "caudron_r4",
+    "aviatik": "aviatik_c1",
     "gotha": "gotha_g5",
     "staaken": "staaken_r6",
     "sl11": "schutte_lanz_e_class",
@@ -60,6 +69,11 @@ french["guns"] = [{"x": 1.5, "y": 0, "z": 0.5}]
 # The night fighter was flown alone, with the front seat faired over and one Lewis on a fixed upward mounting. Where exactly it sat is an estimate
 specs["be2c_bomb"] |= {"crew": 1, "cockpits": specs["be2c_bomb"]["cockpits"][1:], "guns": []}  # the observer stayed at home, so that she could lift the bombs
 specs["be2c_night"] |= {"crew": 1, "cockpits": specs["be2c_night"]["cockpits"][1:], "guns": [{"x": 2.62, "z": 1.02, "kind": "lewis", "elev": 50}]}
+# The observer of the Aviatik fired backwards past his pilot, from a rail at his side
+for gun in specs["aviatik"]["guns"]:
+    gun["aft"] = True
+# The rear gun of the Caudron comes first, because that is where you start
+specs["caudron_r4"]["guns"].reverse()
 # The British flew Caquots too
 specs["caquot"]["livery"]["marking"] = "roundel_gb"
 # From the pilot's seat, centreline rails and the glass screen hide everything. The display models keep them.

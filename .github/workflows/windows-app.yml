@@ -41,7 +41,7 @@ jobs:
           $p = Start-Process $setup -ArgumentList '/S', "/D=$env:RUNNER_TEMP\AboveTheLines" -Wait -PassThru
           exit $p.ExitCode
       - name: It updates itself
-        run: node test/update.cjs "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe" out "$env:VERSION"
+        run: node test/update.cjs "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe" out "$env:VERSION" (Get-ChildItem out-old/AboveTheLines-Setup-*.exe).FullName
       - name: Start it, fly it, restart it
         run: node test/app.cjs out/test "$env:RUNNER_TEMP\AboveTheLines\Above the Lines.exe"
         env:

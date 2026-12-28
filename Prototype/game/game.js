@@ -16,10 +16,12 @@ import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
-import { drumming, felt } from './handling.js';
+import { Lookout } from './lookout.js';
+import { brittle, drumming, felt } from './handling.js';
+import { begin, wrong } from './repair.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
-import { FIELDS, drowned, hash } from './country.js';
+import { FIELDS, drowned, hash, seaward } from './country.js';
 import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
@@ -39,6 +41,8 @@ import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
+import { LONG_A, LONG_C } from './longwar.js';
+import { warPage } from './warpage.js';
 import { called as addressed, grade, step, title } from './ranks.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed, men as roster } from './rivals.js';
@@ -54,6 +58,8 @@ import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
 import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
+import { Arcade } from './arcade.js';
+import { Fairground } from './fairground.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { Signals, ORDER_KEYS } from './signals.js';
@@ -69,6 +75,8 @@ import { PLATES, caption, enter, highest, moments } from './logbook.js';
 import { album } from './album.js';
 import { logbook } from './logbook-page.js';
 import { Darkroom, bottle, print, stand as standing } from './darkroom.js';
+import { settled as down } from './jump.js';
+import { Canopies } from './canopy.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -112,7 +120,16 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // The campaigns, each with its own saved career
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
+const CAMPAIGNS = {
+    sixty: SIXTY,
+    jasta: JASTA,
+    circus: CIRCUS,
+    lafayette: LAFAYETTE,
+    fa62: DOUAI,
+    sq24: HAWKER,
+    longA: LONG_A,
+    longC: LONG_C,
+  },
   SLOT = {
     sixty: 'atl_campaign',
     jasta: 'atl_jasta',
@@ -120,10 +137,16 @@ const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAY
     lafayette: 'atl_lafayette',
     fa62: 'atl_fa62',
     sq24: 'atl_sq24',
+    longA: 'atl_longA',
+    longC: 'atl_longC',
   },
   german = type => MACHINES[type]?.side === 'C',
-  camp = () => CAMPAIGNS[opt.side] || SIXTY;
-let war = read(SLOT[camp().id], null);
+  camp = () => {
+    const C = CAMPAIGNS[opt.side] || SIXTY;
+    return C.endless ? C.follow(war) : C; // the long war makes its days up as it goes
+  };
+let war = null;
+war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
 
 // ---------- the world ----------
@@ -191,11 +214,13 @@ function lit(a) {
 let land,
   lines,
   traffic,
+  canopies,
   fields,
   specs,
   stream = null,
   wounds = null,
   second = null, // your own second seat: his gun, the sight, the bombs and the plates
+  fair = null, // the gates and toy balloons of the challenges
   giants = null; // airships, searchlights and what else shines at night
 const protos = {},
   pool = {},
@@ -278,6 +303,7 @@ function clear() {
     }
   wounds?.clear();
   giants?.clear();
+  fair?.clear();
   second?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
@@ -597,6 +623,7 @@ async function prepare(line, begin, where) {
     if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
+    await canopies.ready().catch(e => console.warn('The airmen did not load', e));
     land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
@@ -626,7 +653,7 @@ function start(kind, make) {
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
-  if (kind !== 'menu' && kind !== 'film' && !run.lesson) apply(run, opt, kind === 'famous');
+  if (kind !== 'menu' && kind !== 'film' && !run.lesson && !run.arcade) apply(run, opt, kind === 'famous');
   me = run.me;
   mode = kind;
   foe = null;
@@ -634,6 +661,7 @@ function start(kind, make) {
   best = { g: 0, v: 0 };
   stick = [0, 0];
   keyStick.clear();
+  lookout.clear();
   sticks.begin();
   stickLook = 0;
   hand = opt.control === 'mouse' ? 'mouse' : 'keys';
@@ -653,9 +681,11 @@ function start(kind, make) {
   traffic.begin(run);
   fields.near(me.pos[0], me.pos[1]);
   fields.begin();
-  if (kind !== 'film' && !run.raid) Warfront.kites(run.b, Balloon);
+  if (kind !== 'film' && !run.raid && !run.arcade) Warfront.kites(run.b, Balloon);
   giants.begin(run);
+  fair.begin(run);
   second.begin(run, me, kind === 'film');
+  canopies.begin();
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
     seat(me);
@@ -709,7 +739,7 @@ function start(kind, make) {
     if (run.late) sound.ready(run.def.foes.map(([type]) => ({ type, t: TYPES[type] })));
     $('view').focus();
   }
-  music.heat = 0;
+  music.calm();
   music.scene(kind === 'menu' ? 'theme' : null, false, 3);
   if (!behind) sky.warm(wounds?.warm);
   acc = 0;
@@ -814,7 +844,8 @@ function say(t, s = 3) {
 const FLYKEY = /^(Arrow|Key[WASDQE]$)/;
 let hand = 'keys',
   keysOn = 0;
-const keyStick = new KeyStick();
+const keyStick = new KeyStick(),
+  lookout = new Lookout(); // sees the ground coming when you do not
 // Looking around with the keys: left, right, behind
 const glance = () =>
   stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
@@ -827,8 +858,14 @@ addEventListener('keydown', e => {
   }
   keys[e.code] = true;
   if (FLYKEY.test(e.code)) hand = 'keys';
-  if (/Arrow|Space|Tab|Quote|Slash|Enter/.test(e.code)) e.preventDefault();
+  if (/Arrow|Space|Tab|Quote|Slash|Backspace/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
+  // under a parachute there is nothing left to fly
+  if (me.man) {
+    if (e.code === 'KeyC' || e.code === 'KeyV') canopies.look();
+    if (e.code === 'KeyP' || e.code === 'Escape') pause();
+    return;
+  }
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
   if (signals && ORDER_KEYS[e.code]) {
@@ -836,7 +873,8 @@ addEventListener('keydown', e => {
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
-  if (e.code === 'Enter') expose();
+  if (e.code === 'Period') expose();
+  if (e.code === 'Backspace' && run.arcade) return arcade.again();
   if (e.code === 'KeyM') swapSeat();
   if (e.code === 'KeyN') second.work();
   if (e.code === 'KeyY') lookDown();
@@ -860,7 +898,7 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   rig.keys = {};
-  pad.fire = lookFoe = false;
+  pad.fire = pad.jump = lookFoe = false;
   // Another window, or the other screen: the keys go there now, and nobody would be flying
   pause(true);
 });
@@ -874,6 +912,7 @@ const swapSeat = () => {
     headQ.identity();
   };
 const nextView = () => {
+  if (me.man) return canopies.look();
   second.down = false;
   view = (view + 1) % 3;
   say(['Cockpit', 'Chase', 'Fly-by'][view], 1.2);
@@ -897,6 +936,10 @@ function clearJam() {
     clearing = 1.6;
     sound.cock();
     say('Working the cocking handle', 1.6);
+  } else if (!clearing && !me.crashed) {
+    // the same key puts right the worst thing within the pilot's reach
+    const r = begin(me);
+    if (r) say(r.busy, me.mending.left);
   }
 }
 const V = $('view');
@@ -962,6 +1005,7 @@ V.addEventListener(
     for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => f(false));
   };
   hold($('tfire'), v => (pad.fire = v));
+  hold($('bail'), v => (pad.jump = v));
   hold($('tlook'), v => (lookFoe = v));
   $('tview').onclick = nextView;
   $('tthr').oninput = e => (me.throttle = +e.target.value);
@@ -983,6 +1027,10 @@ $('skip').onclick = () => {
   tellStick(sticks.skip());
   keepStick();
 };
+$('levers').onclick = () => {
+  tellStick(sticks.flip());
+  keepStick();
+};
 const keepStick = () => {
   if (!sticks.learn && sticks.saved && opt.binds !== sticks.saved) {
     opt.binds = sticks.saved;
@@ -990,6 +1038,11 @@ const keepStick = () => {
   }
 };
 function learning(dt) {
+  if (!$('stickset').hidden) {
+    const at = sticks.power(),
+      text = at === null ? '' : `Throttle lever: ${Math.round(at * 100)} %`;
+    if ($('leverat').textContent !== text) $('leverat').textContent = text;
+  }
   if (sticks.learn) {
     tellStick(sticks.lesson(dt));
     keepStick();
@@ -1011,6 +1064,15 @@ function steer(dt) {
     yaw = 0,
     fire = pad.fire || keys.Space;
   const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
+  if (me.man) {
+    hanging = [
+      clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA') + pad.x),
+      clamp(k('ArrowUp', 'ArrowDown') + k('KeyW', 'KeyS') - pad.y),
+    ];
+    if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
+    return;
+  }
+  if (!run.lesson && !run.arcade) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
@@ -1027,7 +1089,7 @@ function steer(dt) {
     x = shape(pad.x);
     y = shape(pad.y);
   } else if (opt.control === 'stick') {
-    const q = sticks.read();
+    const q = sticks.read(dt, me.throttle);
     x = shape(q.roll);
     y = shape(q.pitch);
     yaw = clamp(yaw + shape(q.yaw));
@@ -1061,6 +1123,7 @@ function steer(dt) {
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
+  [x, y] = lookout.hands(me, x, y, dt);
   const rate = Math.min(1, dt * 14);
   stick[0] += (x - stick[0]) * rate;
   stick[1] += (y - stick[1]) * rate;
@@ -1106,13 +1169,17 @@ function discharge(a, swung, top) {
   );
 }
 
+let hanging = [0, 0]; // under a parachute the keys turn your eyes
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
   const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
-  if (run.done) run.b.step(dt);
+  const aloft = !film && !quiet && me.man && !down(run.b, me.man); // under a parachute: the flight is not over until he is down
+  if (aloft) canopies.step(run.b, me);
+  else if (me.man && !me.crashed && !film) me.crashed = true; // wherever she went, he will never know
+  if (run.done || aloft) run.b.step(dt);
   else run.step(dt);
   if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) {
     me.landed = me.crashed = true;
@@ -1131,6 +1198,8 @@ function tick(dt) {
     }
     lines.event(e);
     giants.event(e);
+    if (!film) canopies.event(e, me, quiet);
+    fair.event(e, quiet ? null : heard);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
       side = p => {
@@ -1159,7 +1228,8 @@ function tick(dt) {
       fx.splinters(p, P3(a.v || STILL), e.body ? 1 : 2, 0.25);
       if (!a.balloon) wounds.hit(a, e);
       if (a === me && !quiet) {
-        sound.hit();
+        sound.hit(e.zone, Math.max(-0.7, Math.min(0.7, a.local(e.p)[1] * 0.4)));
+        music.hurt();
         shake = 0.5;
       }
     } else if (e.kind === 'snap') {
@@ -1182,8 +1252,8 @@ function tick(dt) {
       if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
       else fx.crash(p, v, a.burns);
       if (!quiet) {
-        sound.crash(a === me ? 4 : far(p), side(p));
-        if (a.burns) sound.shell(a === me ? 9 : far(p), side(p));
+        sound.crash(a === me && !a.man ? 4 : far(p), side(p));
+        if (a.burns) sound.shell(a === me && !a.man ? 9 : far(p), side(p));
         if (far(p) < 60) shake = 1;
       }
     } else if (e.kind === 'torn') wounds.torn(a, e);
@@ -1227,6 +1297,7 @@ function tick(dt) {
         if (!quiet) sound.shell(far(p) * 0.7, side(p));
       }
     } else if (quiet) continue;
+    else if (e.kind === 'down' && e.by === me && !film) music.won();
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
     } else if (e.kind === 'word') say(e.text, e.s ?? 5);
@@ -1241,7 +1312,8 @@ function tick(dt) {
     else if (e.kind === 'up') {
       say(seen.up || mode !== 'free' ? 'Airborne' : 'You are flying. Land here whenever you like.', 3);
       seen.up = 1;
-    } else if (e.kind === 'bounce') {
+    } else if (e.kind === 'mended') say(e.what === 'done' ? e.text : 'The repair is broken off.', 2.5);
+    else if (e.kind === 'bounce') {
       sound.bump();
       shake = 0.4;
       say('A bounce. Hold her off.', 1.5);
@@ -1263,6 +1335,13 @@ function tick(dt) {
     say('Guns clear', 1.5);
   }
 }
+// What a challenge sounds like: a toy balloon bursting, and a gate passed well or badly
+const heard = (kind, p) =>
+  kind === 'pop'
+    ? sound.play('backfire', 0.9 / (1 + cam.position.distanceTo(p) / 300), { rate: 1.7 })
+    : kind === 'gate'
+      ? sound.play('cock', 0.7, { rate: 1.5 })
+      : sound.play('strike', 0.6, { rate: 0.6 });
 let smokeT = 0,
   earT = 0;
 // Thin blue-grey exhaust from the pipes of aircraft near enough to see it
@@ -1340,7 +1419,9 @@ function effects(dt, lean = false) {
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
+  fair.update(run);
   second.update(dt);
+  canopies.update(run.b, mode === 'film' ? tape : null, air.wind);
   lines.update(dt, cam, air.wind, stream.stats.made);
   if (!lean) traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
@@ -1461,6 +1542,14 @@ function camera(dt) {
     cam.updateProjectionMatrix();
     return;
   }
+  if (me.man && mode !== 'film') {
+    if (!paused) fov = canopies.camera(dt, run.b, me, hanging, glance());
+    shake = 0;
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    return;
+  }
   const aim = foe && !foe.crashed ? foe.pos : run.target,
     foeP = aim && P3(aim),
     track = lookFoe && foeP && !me.crashed;
@@ -1576,6 +1665,7 @@ function mark(d, pos, cls, text, edge) {
 function hud(dt) {
   if (mode === 'film') {
     $('keys').hidden = true;
+    arcade.draw(null);
     return filmHud(dt);
   }
   keysOn -= dt;
@@ -1586,6 +1676,18 @@ function hud(dt) {
   if (sayT <= 0) $('say').classList.remove('on');
   $('black').style.opacity = clamp(me.black * 1.15, 0, 0.96);
   if (mode === 'menu') return;
+  if (me.man) {
+    const q = canopies.read(run.b, me, touch);
+    set($('spd'), Math.round(q.speed * 3.6) + ' km/h');
+    set($('alt'), Math.round(q.height) + ' m');
+    $('order').hidden = !q.order;
+    set($('order'), q.order);
+    marks.forEach((m, i) => {
+      if (i || me.crashed) m.hidden = true;
+    });
+    if (!me.crashed) mark(marks[0], me.pos, 'pal', 'Your aircraft', false);
+    return;
+  }
   best.g = Math.max(best.g, me.nz);
   best.v = Math.max(best.v, me.speed * 3.6);
   set($('spd'), Math.round(me.speed * 3.6) + ' km/h');
@@ -1643,6 +1745,7 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   room.draw(run.lesson ? run : null);
+  arcade.draw(run);
   for (const q of (!second.down && run.marks) || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
   const T = run.target;
   if (T && run.order && !run.close && !(foe && T === foe.pos))
@@ -1693,7 +1796,10 @@ function hud(dt) {
   if (!me.jam) seen.jam = 0;
   once('drum', me.reload || me.top?.reload, me.top ? 'Changing the Lewis drum' : 'Changing the drum. Keep turning.', 3);
   if (!me.reload && !me.top?.reload) seen.drum = 0;
-  once('creak', me.stress > 0.8 && !me.broken, 'She is creaking. Ease off!', 2.5);
+  once('low', lookout.warn && run.def?.job !== 'strafe', 'The ground! Wings level, and pull.', 2.5);
+  once('saved', lookout.busy, 'The ground! She is pulling out. Watch your height.', 3);
+  if (!lookout.warn && !lookout.busy && lookout.up > 180) seen.low = seen.saved = 0;
+  once('creak', me.stress > 0.8 && brittle(me) && !me.broken, 'She is creaking. Ease off!', 2.5);
   if (me.stress < 0.5) seen.creak = 0;
   if (!me.rolling && !me.broken && !me.dead) {
     const left = touch ? 'left pedal' : 'left pedal (Q)',
@@ -1713,9 +1819,18 @@ function hud(dt) {
     if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
     seen.spin = seen.stall = 0;
   }
-  once('fire', me.fire, 'You are on fire', 4);
-  once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
-  once('dry', me.dry, 'The tank is empty', 4);
+  const fault = me.mending ? null : wrong(me);
+  if (fault && (seen.fault !== fault.id || run.b.t - seen.told > 20)) {
+    seen.fault = fault.id;
+    seen.told = run.b.t;
+    say(fault.ask.replace('Press J', touch ? 'Tap Clear' : opt.control === 'stick' ? 'Press the jam button' : 'Press J'), 4);
+  }
+  if (!fault && !me.mending) {
+    seen.fault = '';
+    once('fire', me.fire, 'You are on fire', 4);
+    once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
+    once('dry', me.dry, 'The tank is empty', 4);
+  }
   once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
   once(
     'snap',
@@ -1737,6 +1852,10 @@ function hud(dt) {
 }
 const SAY = {
   Fight: () => run.opening,
+  Waves: () => run.opening,
+  Burning: () => run.opening,
+  Race: () => run.opening,
+  Gunnery: () => run.opening,
   Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`,
   Famous: () =>
     ({
@@ -1851,14 +1970,15 @@ function drawMenu() {
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
   $('mark').hidden = C.side !== 'C';
-  $('startat').hidden = $('startas').hidden = !!war;
+  $('startas').hidden = !!war;
+  $('startat').hidden = !!war || !!C.endless;
   $('who').value = war ? (named(war) ? war.name : '') : draft;
   $('who').placeholder = 'No name yet';
   set($('wholabel'), `Your pilot's name with ${C.name}`);
   set(
     $('campsay'),
     on
-      ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
+      ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. ${C.endless ? `Flight ${war.day + 1}` : `Mission ${war.day + 1} of ${M.length}`}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -2182,6 +2302,8 @@ const still1 = (film, f) => {
   }
 };
 setInterval(() => dark.waiting && !dark.busy && window.atl && dark.g.alive() && !behind && dark.work(), 400);
+const warmap = warPage({ $, el, show, pairs, camp, war: () => war, save, brief: () => brief() });
+$('towar').onclick = () => warmap.open();
 // ---------- your pilot's name ----------
 // Asked when a campaign begins, when another pilot takes over, and once in a career that never had a name. draft: typed on the menu before the campaign began
 let draft = '';
@@ -2262,7 +2384,13 @@ function brief(started = false) {
     music.card('brief', camp().id);
     return;
   }
+  if (warmap.due()) {
+    warmap.open();
+    music.card('brief', camp().id);
+    return;
+  }
   office.choose(brief);
+  $('towar').hidden = !camp().endless;
   const d = flight(camp(), war),
     boss = war.rank >= 2 && !d.duel,
     gone = d.flight.filter(m => war.lost[m]),
@@ -2271,14 +2399,20 @@ function brief(started = false) {
   set($('bdate'), `${d.date}. ${d.where[0].toUpperCase() + d.where.slice(1)}`);
   set($('btitle'), d.title);
   set($('btext'), d.brief);
-  set($('btag'), TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
+  set($('btag'), d.stake || TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
   set($('fly'), boss ? (office.table.may(d) ? 'Plan the flight' : 'Give your orders') : 'Take off');
   set($('blevel'), `Difficulty: ${levelOf(opt) ? levelName(opt) : 'your own'}`);
   $('bunit').replaceChildren(
     el('b', camp().name),
     el(
       'span',
-      d.planned ? 'Your own plan' : d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`,
+      d.planned
+        ? 'Your own plan'
+        : camp().endless
+          ? `Flight ${war.day + 1}`
+          : d.made
+            ? `Patrol ${(war.sorties || 0) + 1}`
+            : `Mission ${war.day + 1} of ${camp().missions.length}`,
     ),
   );
   show('brief');
@@ -2332,6 +2466,7 @@ const takeOff = plan => {
     return walkOut({ campaign: true, plan });
   }
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
+  if (d.foeScheme) d.foeLivery = locker.name(d.foeScheme);
   if (d.duel) office.plan = plan = null; // nobody comes with you
   prepare(
     d.date && !d.made ? `${d.title}, ${d.date}` : d.title,
@@ -2386,21 +2521,35 @@ function finish() {
   $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
   $('change').hidden = !built;
+  set($('change'), built?.label || 'Change the fight');
   if (built?.head) {
     set($('endt'), built.head);
     set($('endc'), built.text);
   }
+  if (me.man) {
+    set(
+      $('endt'),
+      {
+        landed: 'Down by parachute',
+        wounded: 'Down by parachute, and hurt',
+        prisoner: 'Down by parachute, and caught',
+        killed: 'Killed in action',
+      }[me.man.fate],
+    );
+    set($('endc'), me.man.cause + '.');
+  }
   pairs($('endr'), [
     ...(run.rows || []),
-    [me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [[me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)]]),
     ...(built?.rows || []),
-    ['Time', clock(run.b.t)],
-    ['Hits', String(me.hitsMade)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [['Time', clock(run.b.t)]]),
+    ...(run.arcade === 'race' ? [] : [['Hits', String(me.hitsMade)]]),
     ['Hardest pull', best.g.toFixed(1) + ' g'],
     ['Top speed', Math.round(best.v) + ' km/h'],
   ]);
+  if (run.arcade) arcade.finish(run);
   show('end');
-  music.card('end', '', won || mode === 'free' || me.landed);
+  music.card('end', '', won || mode === 'free' || me.landed || !!me.man?.alive);
   $('again').focus({ preventScroll: true });
 }
 const clock = t => `${Math.floor(Math.round(t) / 60)} min ${Math.round(t) % 60} s`;
@@ -2453,6 +2602,7 @@ function debrief(r) {
       wounded: r.taken ? 'Shot down, and caught for a while' : 'Shot down, but alive',
     }[r.fate],
   );
+  if (r.jumped && r.fate === 'landed') set($('dt'), 'Down by parachute');
   if (r.absent) set($('dt'), r.ok ? 'They are back, job done' : 'They are back, job not done');
   set(
     $('dc'),
@@ -2829,7 +2979,9 @@ function stepOut(o) {
   } catch (e) {
     console.warn('No map in the mess:', e.message);
   }
-  const night = hour < 5.5 || hour > 20.5;
+  const night = hour < 5.5 || hour > 20.5,
+    now = run.b.weather.now,
+    birds = !night && !now.rain && !now.snow && !now.lying && (!d || /March|April|May|June|July/.test(d.date)); // larks sing from the end of winter to July
   mode = 'foot';
   document.body.dataset.mode = 'foot';
   tape = null;
@@ -2862,6 +3014,7 @@ function stepOut(o) {
       theirs,
       french,
       night,
+      birds,
       from: o.from || 'mess',
       parked: Object.values(pool)
         .flat()
@@ -2876,7 +3029,7 @@ function stepOut(o) {
         night,
         col: theirs ? '#7d776a' : '#9a8d74',
       },
-      tune: 'home',
+      tune: d ? C.id : 'home',
       facts: () => ({
         type: TYPES[me.type].name,
         spins: !!me.t.spins,
@@ -2957,7 +3110,7 @@ function footWhole(seat) {
 }
 function footFrame(dt) {
   const was = foot;
-  if (!was.mess && !was.solids) return;
+  if ((!was.mess && !was.solids) || was.x === undefined) return; // still being built, and nobody stands anywhere yet
   place(me, dt, !!foot.aboard);
   // close by, the hole you look into is the real cockpit; further off, the kit's plain dark one does
   if (cam.position.distanceTo(me.look3d.group.localToWorld(me.look3d.eye.clone())) < 5) me.look3d.pit?.show(true);
@@ -2989,6 +3142,8 @@ function footFrame(dt) {
       lines: Math.abs(me.pos[1] - front(me.pos[0])),
       heavy: lines.loud,
       low: 2,
+      sea: -seaward(me.pos[0], me.pos[1]),
+      foot: { dark: foot.dark, birds: foot.o.birds && foot.shed < 0.5, wind: Math.hypot(...air.wind) },
       bullets: [],
       right: [0, 1, 0],
     });
@@ -3245,6 +3400,7 @@ function cinemaFrame(dt) {
       lines: Math.abs(e - front(n)),
       heavy: lines.loud,
       low: h - ground(n, e),
+      sea: -seaward(n, e),
       bullets: run.b.guns.list,
       right: [-camRight.z, camRight.x, -camRight.y],
     });
@@ -3440,7 +3596,7 @@ $('ctlback').onclick = () => {
 const raidsAhead = () => {
   if (window.atl && !still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants.ready(() => sky.warmLater())));
 };
-document.querySelector('[data-sheet=raids]').addEventListener('click', raidsAhead);
+for (const b of document.querySelectorAll('[data-sheet=raids],[data-also~=raids]')) b.addEventListener('click', raidsAhead);
 document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
@@ -3451,7 +3607,7 @@ const room = new Classroom({
   menu: () => menu(),
   watch: c => watch(c),
   show: id => show(id),
-  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : opt.side, opt.control)),
+  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : camp().endless ? 'sixty' : opt.side, opt.control)),
 });
 pages = setupMenu({
   opt,
@@ -3470,10 +3626,26 @@ const desk = setupDesk({
   specs: () => specs,
 });
 $('change').onclick = () => {
+  const dared = run.arcade;
   menu();
-  pages.open('build');
-  $('build').querySelector('[data-k=fly]').focus({ preventScroll: true });
+  pages.open(dared ? 'challenges' : 'build');
+  const at = document.querySelector(dared ? `[data-challenge=${dared}]` : '#build [data-k=fly]');
+  at.focus({ preventScroll: true });
+  if (dared) at.scrollIntoView({ block: 'nearest' });
 };
+// The challenges. Starting one over needs no dark page: everything is there already
+let dare = null;
+const arcade = new Arcade({
+  fly: (make, line) => {
+    dare = () => {
+      start('quick', make);
+      say(SAY[run.constructor.name](), 5);
+    };
+    again = () => prepare(line, dare);
+    again();
+  },
+  again: () => dare(),
+});
 // ---------- the newspaper ----------
 // A moment of the flight that just ended, seen from beside it: the one you shot down if there was one, or you
 function photograph(claims = []) {
@@ -4108,13 +4280,13 @@ function picture(now) {
     if (run.done && !sinking()) break;
   }
   const real = between(acc / DT);
-  second.hide(second.manned && view === 0);
-  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed);
+  second.hide(second.manned && view === 0 && !me.man);
+  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed && !me.man);
   effects(now3);
   camera(dt);
   if (exposing && !film) noted();
   hud(dt);
-  const c = me.look3d.group.position;
+  const c = me.man && mode !== 'film' ? canopies.where(run.b, me) : me.look3d.group.position;
   sun.target.position.copy(c);
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
@@ -4132,12 +4304,12 @@ function picture(now) {
     cam,
     air.wind,
     renderer.domElement.height,
-    view === 0 && !second.down && mode !== 'menu' && !me.crashed,
+    view === 0 && !second.down && mode !== 'menu' && !me.crashed && !me.man,
     me.speed,
     run.b.weather?.bolt,
     run.b.t,
   );
-  if (mode !== 'menu' && mode !== 'film' && !me.crashed) {
+  if (mode !== 'menu' && mode !== 'film' && !me.crashed && !me.man) {
     if (me.ice > 0.2 && !seen.ice) say('Ice on the wings. She is heavy. Go lower, into warmer air.', 5);
     if (me.cough > 0 && !seen.cough) say('Rain in the magneto. Nurse her, she will pick up.', 4);
     if (me.ice > 0.2) seen.ice = true;
@@ -4146,7 +4318,7 @@ function picture(now) {
   wet.hear(sound, mode === 'menu', run.b.t);
   if (mode !== 'menu' && (earT -= dt) < 0) {
     earT = 0.08;
-    const watching = view === 2 || view > 3 || me.crashed,
+    const watching = view === 2 || view > 3 || me.crashed || !!me.man,
       self = P3(me.pos).sub(cam.position),
       off = self.length() || 1;
     self.divideScalar(off);
@@ -4174,11 +4346,14 @@ function picture(now) {
       lines: Math.abs(me.pos[1] - front(me.pos[0])),
       heavy: lines.loud,
       low: me.alt - ground(me.pos[0], me.pos[1]),
+      sea: -seaward(me.pos[0], me.pos[1]),
       bullets: run.b.guns.list,
       right: toW(me, [0, 1, 0]),
     });
-    if (!film)
-      music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
+    if (!film) {
+      const near = Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5);
+      music.fight(near, 0.08, { hot: me.trigger && near < 400, gone: me.out || me.crashed });
+    }
   }
   if (second.wanted.length) second.develop();
   sky.render();
@@ -4217,6 +4392,7 @@ function picture(now) {
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
   second = new SeatView({ scene, cam, sky, fx, renderer, say, sound, scars: wounds.scars });
+  fair = new Fairground(scene, fx);
   giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
 }
 drawMenu(); // your side and your career, before anything else: the page itself knows neither
@@ -4239,6 +4415,8 @@ await breath();
 lines = new Warfront(scene, fx, sunDir, sky, touch);
 await breath();
 traffic = new Columns(scene, lines.smoke, sunDir, touch);
+canopies = new Canopies({ scene, cam, say, sound, box: $('bail') });
+canopies.mends = a => wrong(a)?.id === 'fire';
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
     lines.hush = 0.14;
@@ -4626,6 +4804,7 @@ window.atl = {
   look,
   desk,
   built: plan => go('quick', () => new Fight(plan)),
+  arcade,
   get traffic() {
     return traffic;
   },
@@ -4680,6 +4859,9 @@ window.atl = {
   },
   get foe() {
     return foe;
+  },
+  get canopies() {
+    return canopies;
   },
   get signals() {
     return signals;

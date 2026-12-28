@@ -6,7 +6,7 @@ Menu, **Logbook**. Also on the squadron book ("Your logbook") and, after a fligh
 - One line for every campaign flight: date, machine, time in the air, greatest height, what was done, claims (confirmed or not), who was lost, how it ended. Promotions and medals stand in red under the flight that earned them.
 - It is part of the career, so "Fly it again" takes the line back out, and a new pilot starts a new book after the old one. Careers begun before the logbook get lines for the flights already flown, without times, heights or pictures: those were never kept.
 - The game takes up to three photographs of a flight by itself. In order of preference: one you shot down, the wreck of your own machine, the closest an enemy came, you and your flight close together. If nothing happened: you, at the top of the flight.
-- **Enter** takes your own: up to eight in one flight, from wherever you are looking. The same key and a button work in "Watch it again". Pictures from flights outside a campaign are kept as loose photographs.
+- **The full stop key** takes your own: up to eight in one flight, from wherever you are looking. In "Watch it again" the Photograph button or Enter does it, because there the full stop goes one picture forward. Pictures from flights outside a campaign are kept as loose photographs.
 - A photograph can be opened large, seen in colour, thrown away, or saved as a file.
 - Pictures stay on the player's computer, in the game's own storage (IndexedDB). Nothing is sent anywhere. Clearing the browser's data for the game deletes them.
 

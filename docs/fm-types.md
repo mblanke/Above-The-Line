@@ -58,3 +58,36 @@ Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea
 - The three from Wikipedia still need a better source. The E.IV's 1,000 m in 240 s is worked out from its climb of 4.17 m/s.
 - Handling, breaking loads and ammunition are estimates. The E.IV is heavier in the nose and turns more slowly than the E.III; by how much is an estimate.
 - Checked by `node --test test/early-war.test.mjs`.
+
+## Types of 1917 and 1918 that stand-ins used to fly for, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Airco D.H.5, 110 hp | 677 kg | 164 km/h at 3,048 m; 1,981 m in 6 min 55 s | 164 km/h; 426 s | https://all-aero.com/2023/12/21/airco-dh-5 |
+| Nieuport 28, 160 hp | 698 kg | 198 km/h at 2,000 m; 2,000 m in 5.5 min | 198 km/h; 328 s | Davilla and Soltan, Green and Swanborough, via https://flyingmachines.ru/Site2/Crafts/Craft25464.htm |
+| SPAD XIII, 220 hp | 856 kg | 218 km/h at 2,000 m; 2,000 m in 4 min 40 s | 218 km/h; 279 s | Davilla and Soltan, Green and Swanborough, via https://flyingmachines.ru/Site2/Crafts/Craft25468.htm |
+| Armstrong Whitworth F.K.8, 160 hp | 1,275 kg | 153 km/h at sea level; 1,981 m in 15.4 min | 153 km/h; 924 s | Tapper, via https://en.wikipedia.org/wiki/Armstrong_Whitworth_F.K.8 |
+| Airco D.H.9, 230 hp | 1,719 kg with 460 lb of bombs | 176 km/h at 3,048 m; 3,048 m in 18.5 min | 176 km/h; 1,113 s | Mason, via https://flyingmachines.ru/Site2/Crafts/Craft25542.htm |
+| Breguet 14, 300 hp | 1,769 kg | 195 km/h, height not given; 3,000 m in 16.5 min | 195 km/h at sea level; 990 s | https://en.wikipedia.org/wiki/Breguet_14 |
+
+- The sources disagree. Loaded weight of the Nieuport 28: 698, 737 or 838 kg. Climb of the D.H.9 to about 3,000 m: 18.5 min here, and in another table nearly 32 min to 3,962 m.
+- That the Breguet's 195 km/h was reached at sea level is our reading. A trial of 1917 on the same page gives 172 km/h at 2,000 m.
+- The D.H.5 is remembered as poor at height. The published climb does not show that, and in the game it goes on climbing far above its published ceiling of 4,875 m.
+- Handling, breaking loads, dive limits, ammunition and the spread of the observers' guns are estimates. The two Lewis guns of the Breguet are fired as one gun with twice the rate.
+- Cockpits: only the SPAD XIII follows a list of instruments, that of the SPAD VII. The others are typical of their air force. The D.H.5, Nieuport 28, F.K.8, D.H.9 and Breguet have no source of their own (`source_ref: UNSOURCED`).
+- Engine sounds: the D.H.9's Puma borrows the sound of the Beardmore, also six cylinders in line.
+- Checked by `node --test test/later-types.test.mjs`.
+
+## Farman F.40, Caudron R.4 and Aviatik C.I, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Farman F.40, 130 hp | 1,120 kg | 135 km/h at 2,000 m; 2,000 m in 15 min | 135 km/h; 900 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft224572.htm |
+| Caudron R.4, 2 x 130 hp | 2,337 kg | 130 km/h at 2,000 m; 2,000 m in 18 min | 130 km/h; 1,089 s | Davilla and Soltan, via https://flyingmachines.ru/Site2/Crafts/Craft224561.htm |
+| Aviatik C.I, 160 hp | 1,340 kg | 142 km/h; 1,000 m in 12 min; ceiling 3,500 m | 142 km/h; 1,000 m in 600 s (**estimate**) | Gray and Thetford, via https://en.wikipedia.org/wiki/Aviatik_C.I |
+
+- The Aviatik's published climb and ceiling do not fit together: with 12 min to 1,000 m she could not get above about 2,000 m in our flight model. The climb was set to that of the LVG C.II, with the same engine and nearly the same weight.
+- For the Caudron another author on the same page gives 1,650 kg and 7.5 min to 2,000 m. The heavier set is used.
+- The Caudron flies on one propeller in the flight model, with the power of both engines. Losing one engine is not modelled.
+- Observers' guns, handling and cockpits are estimates (`source_ref: UNSOURCED`).
+- Checked by `node --test test/lafayette-types.test.mjs`.

@@ -1,9 +1,11 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
+import { mend } from './repair.js';
 import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
 import { ACES, Fighter, SUN, toward } from './tactics.js';
 import { drowned, ground, front, torn, SIZE } from './country.js';
 import { Flak } from './flak.js';
 import { crew } from './gunseat.js';
+import { others } from './jump.js';
 
 export const west = p => p[1] < front(p[0]); // on the British side of the lines
 export const own = (p, side) => west(p) === (side === 'A');
@@ -213,7 +215,7 @@ export class Battle {
   think(b, dt) {
     const a = b.ac,
       fl = ground(a.pos[0], a.pos[1]);
-    if (a.dead || a.crashed) return;
+    if (a.dead || a.crashed || a.man) return;
     if ((b.look -= dt) <= 0) {
       b.look = 0.7 + this.rand() * 0.8;
       if (a.job === 'fight') {
@@ -421,6 +423,10 @@ export class Battle {
       if (a.crashed) continue;
       const br = a.broken,
         was = [...a.v];
+      if (a.mending) {
+        const fixed = mend(a, dt); // small repairs (repair.js)
+        if (fixed) this.events.push({ kind: 'mended', a, what: fixed.what, text: fixed.r.done });
+      }
       if (a.forgive) a.room = a.alt - ground(a.pos[0], a.pos[1]); // she pulls harder when the ground is close (handling.js)
       a.step(dt);
       if (this.guns.fire(a)) {
@@ -480,6 +486,7 @@ export class Battle {
       }
     }
     this.flak(dt);
+    if (this.chutes) others(this); // the Germans had parachutes by the day of this fight
     this.planes.forEach((p, i) => {
       if (!was[i] && p.out) {
         p.downAt = [...p.pos];

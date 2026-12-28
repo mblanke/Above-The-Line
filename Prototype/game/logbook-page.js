@@ -28,7 +28,7 @@ export function logbook(g) {
     colour = false,
     looking = null,
     from = null;
-  const side = () => g.camp().paper || g.camp().side,
+  const side = () => ({ C: 'C', A: 'A', F: 'F' })[g.camp().paper] || g.camp().side,
     entries = () => (g.war() ? adopt(g.war(), g.camp()) : []),
     mine = () => entries().filter(e => e.p === who),
     pages = () => (loose ? Math.max(1, Math.ceil(single().length / 6)) : 1 + Math.ceil(mine().length / PER)),
