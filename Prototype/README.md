@@ -22,6 +22,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
+| `game/logbook.js`, `logbook-page.js`, `logbook.css` | The pilot's logbook: what is entered after a flight, which moments are worth a photograph and what is written under them; the open book on screen. See `docs/logbook.md` |
+| `game/darkroom.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; keeps them on the player's computer (IndexedDB) and saves one as a file |
+| `test/logbook.test.mjs`, `logbook.cjs` | Checks the entries, moments and captions; flies, presses the key, reads the book and saves a picture in a browser (`DAY=4 node test/logbook.cjs out jasta`) |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
 | `game/longwar.js`, `game/warpage.js` | The long war, a career without a last mission: the rules, and the page with the map. See `docs/long-war.md` |

@@ -5,7 +5,7 @@ import { Aircraft, G, TYPES, air, clamp } from './sim.js';
 
 export const HZ = 30, F = 27;
 const EVERY = 120 / HZ, Q = 4, BLOCK = 1 << 14, LONGEST = 25 * 60;                            // a picture of the sky 30 times a second; floats for each aircraft and balloon
-const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32, dry: 64, gone: 128 };
+export const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32, dry: 64, gone: 128 };
 
 export class Tape {
   constructor(run) {
