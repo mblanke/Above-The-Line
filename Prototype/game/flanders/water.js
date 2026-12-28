@@ -1,7 +1,7 @@
 // The sea, the beach, the dunes and the floods of the Yser, and the crops of a Flemish summer: what soil.js adds to the ground on this front.
 // The water is part of the ground: it is painted, and lit as water, where the land lies level at 0. So nothing flickers between two surfaces however far off it is.
 import * as THREE from 'three';
-import { FL, flooded, seaward, place as at } from '../country.js';
+import { FL, noise, flooded, seaward, place as at } from '../country.js';
 
 // July to September: ripe wheat and oats, stubble, beet, potatoes and flax, and far more pasture than round Arras. Which field holds what is invented
 export const CROPS = [
@@ -47,8 +47,8 @@ export const SHORE = /* glsl */ `{
     float swash = sin(tide * .42 + ns(at / 90.) * 9.) * 3.5; sea = smoothstep(-1.5, 1.5, out0 + swash * smoothstep(40., 0., abs(out0)) + (m3 - .5) * 5.); wet = max(wet * step(sea, .5), sea);
     if (sea > 0. && px < 26.) {
       // three or four lines of breakers over the sandbanks, then white horses farther out
-      float near0 = smoothstep(330., 200., out0), bend = ns(at / 140.) * 34. + ns(at / 37.) * 9., line = fract((out0 + bend) / 74. + tide * .035), crest = smoothstep(.0, .05, line) * smoothstep(.34, .06, line), broken = smoothstep(.36, .62, ns(vec2(at.x / 31. + floor((out0 + bend) / 74. + tide * .035) * 17., out0 / 60.)) * .7 + m4 * .3);
-      foam = near0 * crest * broken * .85 + smoothstep(9., 1., out0) * .6 * (.5 + m4 * .5);
+      float near0 = smoothstep(330., 200., out0), bend = ns(at / 140.) * 34. + ns(at / 37.) * 9., line = fract((out0 + bend) / 74. + tide * .035), crest = smoothstep(.0, .05, line) * smoothstep(.24, .04, line), broken = smoothstep(.36, .62, ns(vec2(at.x / 31. + floor((out0 + bend) / 74. + tide * .035) * 17., out0 / 60.)) * .7 + m4 * .3);
+      foam = near0 * crest * broken * .7 + smoothstep(9., 1., out0) * .6 * (.5 + m4 * .5);
       vec2 w = at / vec2(9., 5.) + vec2(tide * .16, -tide * .05); foam = max(foam, smoothstep(.87, .95, ns(w) * .62 + ns(at / 61. + tide * .02) * .38) * .5 * smoothstep(5., 1.5, px) * smoothstep(120., 400., out0));
       foam *= smoothstep(26., 9., px);
     }
@@ -60,9 +60,9 @@ export const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 
 
 // ---------- the painted pictures in land.js ----------
 const WATER = '#75858a',
-  CELL = 12;
+  CELL = 8;
 let pools = null;
-// Each flood as a small picture of its own, 12 m to the dot
+// Each flood as a small picture of its own, 8 m to the dot
 function* pool() {
   if (pools) return pools;
   const all = [];
@@ -77,9 +77,11 @@ function* pool() {
       for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 4,
           q = flooded(n - (y + 0.5) * CELL, w + (x + 0.5) * CELL);
-        d.data.set([0x75, 0x85, 0x8a, Math.max(0, Math.min(255, 128 + (q / CELL) * 160))], o);
+        // reeds and drowned grass show through where it is shallow
+        const s = Math.max(0, Math.min(1, (noise(n / 210 - y / 17.5, w / 210 + x / 17.5) * 0.6 + noise(n / 60 - y / 5, w / 60 + x / 5) * 0.4 - 0.5) * 6)) * (q < 45 ? 1 : 0.62);
+        d.data.set([0x75 - 14 * s, 0x85 - 12 * s, 0x8a - 44 * s, Math.max(0, Math.min(255, 128 + (q / CELL) * 160))], o);
       }
-      if (y % 12 === 0) yield;
+      if (y % 6 === 0) yield;
     }
     g.putImageData(d, 0, 0);
     all.push({ c, n, w, wide: W * CELL, tall: H * CELL });

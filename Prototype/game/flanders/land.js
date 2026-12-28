@@ -2,7 +2,8 @@
 import { COAST, GROUND } from './ground.js';
 import { FLOODS as FLOOD } from './front.js';
 export { PLACES } from './places.js';
-export { RIVERS, ROADS, RAILS } from './lines.js';
+import { RIVERS as SURVEYED } from './lines.js';
+export { ROADS, RAILS } from './lines.js';
 export * from './front.js';
 
 export const SIZE = 60000,
@@ -57,6 +58,17 @@ export function shore(e) {
   return a[1] + ((b[1] - a[1]) * (e - a[0])) / (b[0] - a[0]);
 }
 
+// Below Nieuport the Yser is a tidal channel, and runs on over the beach. Its width there is by eye
+export const RIVERS = SURVEYED.flatMap(r => {
+  if (r.name !== 'Yser') return [r];
+  const i = r.p.findIndex(([n, e]) => n > 14000 && n - shore(e) > -2700),
+    [n, e] = r.p.at(-1);
+  return [
+    { ...r, p: r.p.slice(0, i + 1) },
+    { ...r, name: 'Yser mouth', w: 80, p: [...r.p.slice(i), [n + 170, e - 60], [n + 420, e - 130]] },
+  ];
+});
+
 // ---------- the floods ----------
 export const flooding = place =>
   // [boxes and rings in metres]
@@ -68,6 +80,11 @@ export const flooding = place =>
   });
 // How far inside the water a place is, in metres; below 0 it is dry. The edge wanders, and rises stand out as islands: both invented
 export function depth(floods, noise, n, e) {
+  // field dykes and farm tracks still stand out of the water here and there
+  const u = (n * 0.94 + e * 0.34) / 310 + noise(n / 900, e / 900) * 0.8,
+    v = (e * 0.94 - n * 0.34) / 230 + noise(e / 800 + 4, n / 800) * 0.8,
+    near = Math.min(Math.abs(u - Math.round(u)) * 310, Math.abs(v - Math.round(v)) * 230),
+    dyke = near < 14 ? (1 - near / 14) * Math.max(0, noise(n / 75 + 50, e / 75) - 0.36) * 150 : 0;
   let best = -1e9;
   for (const { p, box } of floods) {
     if (n < box[0] || n > box[1] || e < box[2] || e > box[3]) continue;
@@ -81,8 +98,8 @@ export function depth(floods, noise, n, e) {
       d = Math.min(d, Math.hypot(n - a[0] - x * t, e - a[1] - y * t));
       if (a[0] > n !== b[0] > n && e < ((b[1] - a[1]) * (n - a[0])) / (b[0] - a[0]) + a[1]) inside = !inside;
     }
-    const island = Math.max(0, noise(n / 520 + 60, e / 520 + 9) * 0.7 + noise(n / 170, e / 170 + 30) * 0.3 - 0.66) * 2600;
-    best = Math.max(best, (inside ? d : -d) + (noise(n / 140 + 8, e / 140) - 0.5) * 80 - island);
+    const island = Math.max(0, noise(n / 520 + 60, e / 520 + 9) * 0.7 + noise(n / 170, e / 170 + 30) * 0.3 - 0.6) * 2200;
+    best = Math.max(best, Math.min(60, (inside ? d : -d) + (noise(n / 140 + 8, e / 140) - 0.5) * 110 - island) - (inside ? dyke * 2 : 0));
   }
   return best;
 }

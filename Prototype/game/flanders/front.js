@@ -11,6 +11,8 @@ const LINES = {
   september: [...COAST.slice(0, -1), [50.97, 2.832], [50.955, 2.856], [50.94, 2.882], [50.929, 2.912], [50.918, 2.938], [50.905, 2.948], [50.893, 2.954], [50.88, 2.958], [50.866, 2.964], [50.853, 2.97], [50.842, 2.968], [50.83, 2.96], [50.817, 2.95], [50.805, 2.944], [50.79, 2.94], [50.772, 2.94], [50.755, 2.937], [50.742, 2.932], [50.728, 2.918], [50.7, 2.9]],
 };
 export const FRONTLINE = LINES[LINE];
+// How many more shell holes than at Arras: by September the Salient was hole beside hole. The numbers are guesses
+export const POUNDED = LINE === 'july' ? 1.4 : 2.6;
 // How badly the ground was shelled, 0 to 1.25, by latitude. The Salient had three years of it; between Dixmude and the sea most shells fell in water
 export const TORN = [[50.7, 0.5], [50.745, 0.75], [50.765, 1], [50.81, 1.1], [50.84, 1.25], [50.9, 1.25], [50.925, 0.95], [50.95, 0.5], [50.99, 0.3], [51.02, 0.55], [51.04, 0.5], [51.06, 0.25], [51.11, 0.3], [51.13, 0.7], [51.16, 0.7]];
 
