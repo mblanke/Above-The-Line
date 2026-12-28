@@ -2,62 +2,14 @@
 // look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
-import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS, FL } from './country.js';
+import { SIZE, front, torn, PIT, FIELDS, FL } from './country.js';
 import * as water from './flanders/water.js';
+import { ACROSS, F, G, ROWS, TURF, WIDE, block, holes, pack, rgb, vec } from './crops.js';
 import { LAND } from './wet.js';
 
-export const F = 470; const G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
-const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
-// April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
-const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');
-const CROPS = (FL ? water.CROPS : [
-  { layer: 0, cover: .86, odds: .2, leaf: ['#667040', '#5d6c3b', '#717545'] },             // pasture and clover
-  { layer: 1, cover: .66, odds: .27, leaf: ['#5f7a3a', '#6a8040', '#54703a'] },            // winter wheat, a hand high
-  { layer: 2, cover: 0, odds: .23, leaf: ['#8b8060'] },                                    // fresh plough
-  { layer: 3, cover: .3, odds: .16, leaf: ['#a0935f', '#aa9b6c'] },                        // last year's stubble
-  { layer: 0, cover: .86, odds: .14, leaf: ['#7a7553', '#857d5e', '#706e4e'] },            // left to weeds
-]).map(c => ({ ...c, leaf: c.leaf.map(rgb) }));
-// The flying fields are turf, kept short: no rows, no strips. Half their size north and east, and how round the corners are
-const TURF = { leaf: rgb('#63703e'), earth: rgb('#6f6046'), half: [310, 430], round: 60 }, vec = c => `vec3(${c.map(v => ((v / 255) ** 2.2).toFixed(4)).join(', ')})`;
-const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 40) - .5) * .62) * F], mixp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-
-// One block of country: its corners, and the long strips it is cut into
-export const block = (() => { const kept = new Map(); return (i, j) => {
-  const key = i * 4096 + j; let k = kept.get(key); if (k) return k; const A = corner(i, j), B = corner(i + 1, j), C = corner(i + 1, j + 1), D = corner(i, j + 1), turn = noise(i / 3.3 + 20, j / 3.3) > .5, m = 3 + Math.floor(hash(i + 7, j) * hash(j, i + 3) * 13), strips = []; let t = 0;
-  // near the lines nobody has sown for two years: the fields run together under weeds
-  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(0, Math.min(1, 1.25 - Math.abs(e - front(n)) / (1500 + 3200 * torn(n))));
-  for (let q = 0; q < m; q++) {
-    const u = q === m - 1 ? 1 : t + (1 - t) / (m - q) * (.55 + hash(i * 17 + q, j) * .9), s = hash(i * 13 + q, j * 7 + 5), v = hash(j * 11 + q, i * 3 + 2); let o = hash(i * 5 + q, j * 9 + 1), c = 0; while (c < CROPS.length - 1 && (o -= CROPS[c].odds) > 0) c++; if (hash(q + i, j * 3) < wild * 1.1) c = 4;
-    const K = CROPS[c], tone = .9 + v * .2, earth = blend(LOAM[Math.floor(s * LOAM.length)], LOAM[0], wild * .5).map(x => x * tone), leaf = blend(K.leaf[Math.floor(v * K.leaf.length)], WEEDS, wild * .75).map(x => x * (.92 + s * .16)); strips.push({ from: t, to: u, layer: K.layer, seed: s * .98, earth, leaf, mean: blend(earth, leaf, K.cover) }); t = u;
-  }
-  k = { A, B, C, D, turn, strips }; kept.set(key, k); return k;
-}; })();
-
-// How far the edges of the fields are pushed about, so that they are not ruled with a ruler: the same sum as in the shader below
-export const wobble = (() => { const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }, ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (hs(i, j) * (1 - f) + hs(i + 1, j) * f) * (1 - g) + (hs(i, j + 1) * (1 - f) + hs(i + 1, j + 1) * f) * g; };
-  return (n, e) => [(ns(n / 17 + 40, e / 17 + 40) - .5) * 3.4 + (ns(n / 4.1, e / 4.1) - .5) * .9, (ns(e / 17, n / 17) - .5) * 3.4 + (ns(e / 4.1 + 9, n / 4.1 + 9) - .5) * .9]; })();
-// The flying fields as flat colour. Drawn again after the roads: the surveyed road past Filescamp would run across the grass, because the field's exact outline is not known
-export function turf(g, X, Y) {
-  g.globalAlpha = 1;
-  g.fillStyle = css(blend(TURF.earth, TURF.leaf, .86)); for (const [n, e] of Object.values(FIELDS)) { const [h, w] = TURF.half, k = X(1) - X(0); g.beginPath(); g.roundRect(X(e - w), Y(n + h), w * 2 * k, h * 2 * k, TURF.round * k); g.fill(); }
-}
-// The same fields as flat colour, for the pictures seen from far off
-export function* paintFields(g, X, Y, n0, e0, size) {
-  for (let j = Math.floor(n0 / F) - 1; j <= (n0 + size) / F + 1; j++, yield) for (let i = Math.floor(e0 / F) - 1; i <= (e0 + size) / F + 1; i++) {
-    const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A];
-    for (const s of strips) { g.fillStyle = g.strokeStyle = css(s.mean); g.lineWidth = 1; g.beginPath(); [mixp(a, b, s.from), mixp(a, b, s.to), mixp(d, c, s.to), mixp(d, c, s.from)].forEach(([n, e], z) => z ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.closePath(); g.fill(); g.stroke(); }
-  }
-  turf(g, X, Y);
-}
 function fieldMap() {
   const N = G * 2, d = new Float32Array(N * WIDE * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const { A, turn, strips } = block(i - G, j - G), o = (j * N + i) * WIDE * 4; d[o] = A[1]; d[o + 1] = A[0]; d[o + 2] = turn ? 1 : 0; d[o + 3] = strips.length; strips.forEach((s, q) => d.set([s.to, s.layer + s.seed, pack(s.earth), pack(s.leaf)], o + (q + 1) * 4)); }
   const t = new THREE.DataTexture(d, N * WIDE, N, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
-}
-// Shell holes for the part of the front being fought over: place in their square, size, and whether they hold water
-const ROWS = 1024, ACROSS = 320;
-// Work in pieces (pieces.js): the numbers for the holes round a place, and the row they begin with
-function* holes(n) {
-  const d = new Uint8Array((ACROSS + 1) * ROWS * 4), i0 = Math.floor(n / PIT) - ROWS / 2; for (let i = 0; i < ROWS; i++) { if (!(i & 7)) yield; const j0 = Math.floor(front((i + i0) * PIT) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } return [d, i0];
 }
 // The close-up pictures made by Tools/soil/make.py, one layer under the other: slope and leaf in one, colour against its average in the other
 async function skins(t, name) {
@@ -93,7 +45,7 @@ const COLOUR = /* glsl */`
   vec3 ground = mix(texture2D(map, vMapUv).rgb, texture2D(near, q).rgb, inbox); wet = smoothstep(mix(-.03, .02, inbox), mix(.07, .05, inbox), ground.b - ground.r);         // only the painted rivers are bluer than red
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
-  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet);
+  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet)${FL ? ' * ' + water.CHURNED : ''};
   float far = smoothstep(-.012, .012, ground.g - ground.r) * .75 * (1. - wet), leafy = far, bare = 1., sunk = 0.;          // far: how leafy the painted fields are, by their green
            // bare: 0 on roads, streets and water, where no field shows
   if (sharp > 0.) {
@@ -122,9 +74,9 @@ const COLOUR = /* glsl */`
     if (px < .9 && show > .01) { lean *= 1. - show; float grass = smoothstep(-.004, .012, tint.g - tint.r); vec4 g = close(at - box.xy, grass > .5 ? 0. : 3., vec2(.8, .6), dx, dy, show * smoothstep(.9, .12, px)); tint *= mix(vec3(1.), g.rgb, .85) * (1. + mott * .35); } if (show > .01) tint *= above(at + 31., tint.g > tint.r ? 6. : 8., px, .5 * crisp); ground = mix(ground, tint, show);
   }
   { // churned earth, with weeds holding on between the holes
-    float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y) * ${ARTOIS}, slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(.5, .6, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
+    float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y) * ${ARTOIS}, slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(${FL ? water.WEEDS : '.5, .6'}, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
     if (torn1 * bare > .01) { float n = torn1 * mix(1., bare, sharp); if (px < .9) { lean *= 1. - n; dirt *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, n * smoothstep(.9, .12, px)).rgb; } if (px < 6.5) dirt *= above(at, 8., px, n * .75 * smoothstep(6.5, 3., px)); ground = mix(ground, dirt * (1. + mott * .6), n * .92); float belt = abs(at.x - fl.x); belt = smoothstep(16., 4., min(abs(belt - 60.), abs(belt - 150.)) + (m3 - .5) * 18.) * smoothstep(.3, .6, m4 * .5 + m2 * .5); ground = mix(ground, vec3(.085, .055, .036), belt * n * .6);        // rust and trodden grass under the wire
-      vec2 pw = at + (vec2(ns(at / 1.9), ns(at.yx / 1.9 + 7.)) - .5) * 3.; wet = max(wet, smoothstep(${FL ? '.64, .67' : '.735, .76'}, ns(pw / 6.1) * .42 + ns(pw / 19. + 4.) * .3 + m2 * .28 + slick * .07 - white * .1) * n * smoothstep(.98, .995, vUp) * smoothstep(4., 1.5, px) * .95); }
+      vec2 pw = at + (vec2(ns(at / 1.9), ns(at.yx / 1.9 + 7.)) - .5) * 3.; wet = max(wet, smoothstep(${FL ? '.67, .7' : '.735, .76'}, ns(pw / 6.1) * .42 + ns(pw / 19. + 4.) * .3 + m2 * .28 + slick * .07 - white * .1) * n * smoothstep(.98, .995, vUp) * smoothstep(4., 1.5, px) * .95); }
     // every shell hole: a bowl with a broken rim, earth thrown out in rays, damp or water at the bottom, weeds in the old ones
     if (px < 5. && reach < 3.) { vec2 w = at + (vec2(m4, ns(at.yx / 2.3 + 3.)) - .5) * 1.5; ivec2 c0 = ivec2(floor(at / ${PIT}.)); float fade = smoothstep(5., 1.6, px);
       for (int y = -1; y < 2; y++) { int row = c0.y + y - int(pitRow); if (row < 0 || row >= ${ROWS}) continue; vec2 z = texelFetch(pits, ivec2(0, row), 0).xy * 255.; int j0 = int(z.x * 256. + z.y + .5) - 32768;

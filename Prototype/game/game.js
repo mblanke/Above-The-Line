@@ -3060,7 +3060,7 @@ function frame(now) {
   sun.target.position.copy(c);
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
-  if (mode !== 'menu') land.follow(-cam.position.z, cam.position.x, me.v, t => sky.renderer.initTexture(t));
+  if (mode !== 'menu') land.follow(-cam.position.z, cam.position.x, me.v, sky.renderer);
   land.refit(stream.stats.made);
   land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);

@@ -1,16 +1,12 @@
-// The sea, the beach, the dunes and the floods of the Yser, and the crops of a Flemish summer: what soil.js adds to the ground on this front.
+// The sea, the beach, the dunes and the floods of the Yser: what soil.js adds to the ground on this front.
 // The water is part of the ground: it is painted, and lit as water, where the land lies level at 0. So nothing flickers between two surfaces however far off it is.
 import * as THREE from 'three';
-import { FL, noise, flooded, seaward, place as at } from '../country.js';
+import { FL } from '../country.js';
 
-// July to September: ripe wheat and oats, stubble, beet, potatoes and flax, and far more pasture than round Arras. Which field holds what is invented
-export const CROPS = [
-  { layer: 0, cover: 0.9, odds: 0.38, leaf: ['#5f7638', '#677d3c', '#58703a'] }, // pasture
-  { layer: 1, cover: 0.86, odds: 0.22, leaf: ['#a8924f', '#b29a57', '#9c8b4c'] }, // ripe wheat and oats
-  { layer: 1, cover: 0.84, odds: 0.17, leaf: ['#4c6630', '#567035', '#486131'] }, // beet, potatoes, beans
-  { layer: 3, cover: 0.42, odds: 0.1, leaf: ['#a99a62', '#b3a36c'] }, // stubble
-  { layer: 0, cover: 0.86, odds: 0.13, leaf: ['#69703f', '#747846', '#5f6a3a'] }, // left to weeds
-];
+
+// After six weeks of battle and rain there is hardly a weed left between the holes
+export const CHURNED = FL?.POUNDED > 2 ? '1.35' : '1.05',
+  WEEDS = FL?.POUNDED > 2 ? '.62, .74' : '.52, .62';
 
 const FROM = -72000,
   WIDE = 144000,
@@ -58,51 +54,3 @@ export const SEA = /* glsl */ `if (sea > 0.) { float shoal = smoothstep(1700., 6
 // Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
 export const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
 
-// ---------- the painted pictures in land.js ----------
-const WATER = '#75858a',
-  CELL = 8;
-let pools = null;
-// Each flood as a small picture of its own, 8 m to the dot
-function* pool() {
-  if (pools) return pools;
-  const all = [];
-  for (const { box } of FL.flooding(at)) {
-    const [s, n, w, e] = box,
-      c = document.createElement('canvas'),
-      W = (c.width = Math.ceil((e - w) / CELL)),
-      H = (c.height = Math.ceil((n - s) / CELL)),
-      g = c.getContext('2d'),
-      d = g.createImageData(W, H);
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const o = (y * W + x) * 4,
-          q = flooded(n - (y + 0.5) * CELL, w + (x + 0.5) * CELL);
-        // reeds and drowned grass show through where it is shallow
-        const s = Math.max(0, Math.min(1, (noise(n / 210 - y / 17.5, w / 210 + x / 17.5) * 0.6 + noise(n / 60 - y / 5, w / 60 + x / 5) * 0.4 - 0.5) * 6)) * (q < 45 ? 1 : 0.62);
-        d.data.set([0x75 - 14 * s, 0x85 - 12 * s, 0x8a - 44 * s, Math.max(0, Math.min(255, 128 + (q / CELL) * 160))], o);
-      }
-      if (y % 6 === 0) yield;
-    }
-    g.putImageData(d, 0, 0);
-    all.push({ c, n, w, wide: W * CELL, tall: H * CELL });
-  }
-  return (pools = all);
-}
-export function* paintWater(g, X, Y, k, n0, e0, size) {
-  for (const p of yield* pool()) if (p.n > n0 && p.n - p.tall < n0 + size && p.w < e0 + size && p.w + p.wide > e0) g.drawImage(p.c, X(p.w), Y(p.n), p.wide * k, p.tall * k);
-  if (Math.max(seaward(n0 + size, e0), seaward(n0 + size, e0 + size)) < -200) return;
-  const edge = off => {
-    g.beginPath();
-    for (let e = e0 - 300; e <= e0 + size + 300; e += 120) g.lineTo(X(e), Y(FL.shore(e) + off));
-  };
-  edge(-45);
-  g.strokeStyle = '#c9b78d';
-  g.lineWidth = 95 * k;
-  g.stroke();
-  edge(0);
-  g.lineTo(X(e0 + size + 300), Y(n0 + size + 40000));
-  g.lineTo(X(e0 - 300), Y(n0 + size + 40000));
-  g.closePath();
-  g.fillStyle = WATER;
-  g.fill();
-}

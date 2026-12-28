@@ -2,7 +2,7 @@
 // roads, reeds along the water. Only near you, a few hundred metres round, because from higher up nobody could see it.
 // Also says where the hedges and pollard willows go; trees.js draws those. Which plant stands where is invented.
 import * as THREE from 'three';
-import { block, wobble, F } from './soil.js';
+import { block, wobble, F } from './crops.js';
 import { RIVERS, front, torn, hash, noise, dryland } from './country.js';
 import { weathered } from './wet.js';
 
@@ -24,17 +24,18 @@ export function edges(i, j) {
 }
 
 // Hedges round the small pastures at the edge of a village. Returns [n, e, height, 0..1, kind] for trees.js
-export function hedges(towns, reach, low, r) {
+// Work in pieces (pieces.js)
+export function* hedges(towns, reach, low, r) {
   const out = [];
   for (const t of towns) {
     const R = reach(t), [n, e] = t.at, far = R + 130 + 90 * t.size;
-    for (let j = Math.floor((n - far) / F) - 1; j <= (n + far) / F + 1; j++) for (let i = Math.floor((e - far) / F) - 1; i <= (e + far) / F + 1; i++) edges(i, j).forEach(({ p, q }, k) => {
-      if (hash(i * 31 + k, j * 17 + 3) > .55) return;
+    for (let j = Math.floor((n - far) / F) - 1; j <= (n + far) / F + 1; j++) for (let i = Math.floor((e - far) / F) - 1; i <= (e + far) / F + 1; i++) for (const [k, { p, q }] of edges(i, j).entries()) {
+      if (hash(i * 31 + k, j * 17 + 3) > .55) continue; yield;
       for (const [a, b, s] of along(p, q, low ? 6 : 3)) {
         const D = Math.hypot(a - n, b - e) + (noise(a / 160, b / 160) - .5) * 240; if (D < R * .8 || D > far || Math.abs(b - front(a)) < 1300 * torn(a) || !dryland(a, b, 100) || noise(s / 6 + k * 7, i + j * 3) < .24) continue;
         const [x, y] = wobble(a, b), v = r(); out.push(v < .025 ? [a - x, b - y, 7 + r() * 5, r()] : [a - x, b - y, 1.5 + r() * 1.3, r(), 5]);
       }
-    });
+    }
   }
   return out;
 }
