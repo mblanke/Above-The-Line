@@ -5,7 +5,11 @@ const HTML = `<section class="card wide" id="book" hidden><div class="typed"><p 
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 const OUT = { dead: 'Dead', prisoner: 'Prisoner', hospital: 'Out of the war' };
 // Between you and him, in a line
-export const score = q => [q.beat && `He has shot you down ${times(q.beat)}`, q.downed && `you have shot him down ${times(q.downed)}`, q.got.length && `he has ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][q.got.length - 1] || 'a dozen'} of your friends`].filter(Boolean).join(', and ').replace(/^y/, 'Y').replace(/^h/, 'H') || `Met ${times(q.met)}, and nothing settled`;
+const COUNT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+export function score(q) {
+  const l = [q.beat && `he has shot you down ${times(q.beat)}`, q.downed && `you have shot him down ${times(q.downed)}`, q.falls > q.downed && `your friends have shot him down ${times(q.falls - q.downed)}`, q.got.length && `he has ${COUNT[q.got.length - 1] || 'a dozen'} of your friends`].filter(Boolean);
+  if (!l.length) return `Met ${times(q.met)}, and nothing settled`; const t = l.length < 2 ? l[0] : `${l.slice(0, -1).join(', ')}, and ${l.at(-1)}`; return t[0].toUpperCase() + t.slice(1);
+}
 
 // g: $, el, show, camp(), war(), portrait(type, card) -> canvas or null, back()
 export function squadronBook(g) {
