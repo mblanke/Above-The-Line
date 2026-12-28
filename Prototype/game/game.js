@@ -584,6 +584,7 @@ async function prepare(line, begin) {
     if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
+    land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
     behind = 2;
