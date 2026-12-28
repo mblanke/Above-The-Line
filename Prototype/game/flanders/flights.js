@@ -218,7 +218,7 @@ export const FLIGHTS = {
     wind: 6,
     foes: many('albatros', 3),
     brief:
-      'You are Captain Guynemer, twenty-two years old, with more than fifty victories. You are ill, and you have been told to rest. Beside you flies Lieutenant Bozon-Verduraz. Near Poelcapelle there is a German two-seater, alone, as if nobody had told him who hunts here. Look behind you before you go down, and again after.',
+      'You are Captain Guynemer, twenty-two years old, with more than fifty victories. Beside you flies Lieutenant Bozon-Verduraz. Near Poelcapelle there is a German two-seater, alone, as if nobody had told him who hunts here. Look behind you before you go down, and again after.',
     fact: 'Bozon-Verduraz turned to meet other Germans who were coming down, and when he looked again his captain was gone. A German patrol is said to have found the body; then the shells took it and the machine. Leutnant Wissemann of Jasta 3 was given the credit; the French official account says a two-seater\'s gunner did it. He flew a SPAD XIII; ours is the VII. The two-seater was a Rumpler; ours is a D.F.W. The three scouts and the weather are ours.',
     src: ['Georges Guynemer, French Ministry of Defence, 2007', 'https://www.cheminsdememoire.gouv.fr/sites/default/files/editeur/BrochureGuynemerSGADMPA2007.pdf'],
     set(r) {

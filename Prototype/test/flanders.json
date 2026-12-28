@@ -46,17 +46,5 @@
   "weather": {
    "cover": 0.4
   }
- },
- "mud": {
-  "at": [
-   -12500,
-   8200,
-   130
-  ],
-  "bearing": 100,
-  "pitch": -12,
-  "weather": {
-   "cover": 0.7
-  }
  }
 }

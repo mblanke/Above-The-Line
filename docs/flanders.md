@@ -14,7 +14,7 @@ Tags as in `.claude/rules/history.md`. *Lead* means the source is Wikipedia or a
 | Dunes up to about 15 m, surf, sandbanks | Made by rule | Generated |
 | Crops, hedges, farm ponds | Made by rule | Generated |
 
-Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB), then `build`.
+Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a fast line), then `build` (about a minute). Run again from nothing on 28 December 2026, it gave the same four files, byte for byte.
 
 ## The war
 
@@ -35,7 +35,7 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB), then `build`.
 | Flight | Known | Ours | source_ref |
 |---|---|---|---|
 | Even he could be hit, 6 July | Richthofen is hit in the head by a formation of 20 Squadron and comes down near Wervicq; credit to Cunnell and Woodbridge, disputed | F.E.2b for F.E.2d, two companions, heights, hour, a wholly red D.V | *Lead*: Wikipedia, Donald Cunnell, citing Guttman and Dempsey 2009, pp. 85-88, and Gibbons, p. 152 |
-| The Black Flight, 21 July | Collishaw and four other Canadians of Naval Ten dive on about twenty scouts over Passchendaele; Collishaw claims three out of control | Nine opponents, evening, heights. "Sharman was dead the next day" is UNSOURCED here and to be checked | *Canadian Airmen and the First World War*, booklet 10, Department of National Defence |
+| The Black Flight, 21 July | Collishaw and four other Canadians of Naval Ten dive on about twenty scouts over Passchendaele; Collishaw claims three out of control | Nine opponents, evening, heights. Sharman was dead the next day (22 July: Commonwealth War Graves Commission, casualty 597239) | *Canadian Airmen and the First World War*, booklet 10, Department of National Defence |
 | Gothas over the sea, 4 July | 18 Gothas raid Harwich and Felixstowe about 7 in the morning; of 20 naval aircraft from Dunkirk five find them and attack without result | Six Gothas, G.V for G.IV, height, course, that you fly a Camel | *Lead*: Ian Castle, iancastlezeppelin.co.uk |
 | Low over Bisseghem, 16 August | Lieutenant Crang of 70 Squadron bombs the aerodrome from about 500 feet, fires into two canvas hangars with both guns, sets a hangar and a two-seater alight | The Camel (the booklet does not name the type), the plan of the field, machine guns, the scouts that follow | Same booklet |
 | Guynemer does not come back, 11 September | With Bozon-Verduraz he meets a two-seater near Poelcapelle and does not return | SPAD VII for XIII, D.F.W. for Rumpler, three scouts, weather | Ministère de la Défense, SGA/DMPA, *Guynemer*, 2007; the Rumpler and Wissemann: *lead*, Wikipedia |

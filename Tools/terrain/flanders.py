@@ -18,6 +18,7 @@ import base64
 import concurrent.futures as cf
 import heapq
 import io
+import itertools
 import json
 import math
 import os
@@ -58,7 +59,7 @@ def fetch():
     import pyarrow.parquet as pq
     import urllib3
 
-    opts = dict(maxsize=48, retries=urllib3.Retry(6, backoff_factor=0.4, status_forcelist=[500, 502, 503]))
+    opts = {"maxsize": 48, "retries": urllib3.Retry(6, backoff_factor=0.4, status_forcelist=[500, 502, 503])}
     if ca := os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("SSL_CERT_FILE"):
         opts["ca_certs"] = ca
     proxy = os.environ.get("HTTPS_PROXY")
@@ -115,11 +116,14 @@ def fetch():
                     keep.append((f, m, i))
             return keep
 
-        def rows(job):
+        def rows(job, cols=cols):
             f, m, i = job
             t = pq.ParquetFile(Remote(*f), metadata=m, pre_buffer=True).read_row_group(i, columns=cols.split(",") + ["bbox"])
             b = t.column("bbox").combine_chunks()
-            at = lambda k: pc.struct_field(b, k)  # noqa: E731
+
+            def at(side, b=b):
+                return pc.struct_field(b, side)
+
             ns = pc.and_(pc.less_equal(at("ymin"), north), pc.greater_equal(at("ymax"), south))
             return t.filter(pc.and_(ns, pc.and_(pc.less_equal(at("xmin"), east), pc.greater_equal(at("xmax"), west))))
 
@@ -201,7 +205,7 @@ class Net:
 
     def add(self, line, cost):
         ids = [(round(n * 4), round(e * 4)) for n, e in line]
-        for a, b in zip(ids, ids[1:]):
+        for a, b in itertools.pairwise(ids):
             if a != b:
                 d = math.hypot(a[0] - b[0], a[1] - b[1]) / 4 * cost
                 self.edges[a].append((b, d))
@@ -278,7 +282,7 @@ def nets(db):
         if kind == "rail" and cls in ("standard_gauge", "unknown"):
             rail.add(p, 1)
         elif kind == "road" and cls in ("cycleway", "path", "track"):  # closed railways are cycle paths now
-            rail.add(p, 1.25 if name and re.search("frontzate|vrijbos|stroroute|groene 62|spoorweg|guldensporen", name, re.I) else 2.2)
+            rail.add(p, 1.25 if name and re.search("frontzate|vrijbos|stroroute|groene 62|spoorweg|guldensporen", name, re.IGNORECASE) else 2.2)
         elif kind == "road" and MOTOR.get(cls):
             rail.add(p, 3.2)
     for g, cls in db.execute(f"select geometry, class from '{DATA}/water.parquet' where subtype in ('river','canal','stream')").fetchall():
@@ -297,7 +301,7 @@ def thin(p, tol=6):
 
 def whole(net, points):
     out = []
-    for a, b in zip(points, points[1:]):
+    for a, b in itertools.pairwise(points):
         leg = net.route(a, b)
         if leg is None:
             print("  no way between", a, b)
@@ -452,14 +456,14 @@ def coast(sea, N, E):
     """The shore as one distance north for each 250 m east: this coast never turns back on itself."""
     step, out = 250, []
     for e in np.arange(-SIZE / 2 - 2500, SIZE / 2 + 2501, step):
-        col = sea[:, int(round((e - E[0]) / 25))]
+        col = sea[:, round((e - E[0]) / 25)]
         land = np.where(~col)[0]
         out.append(round(float(N[land[0]]) + 12.5))
     a = np.array(out, float)  # harbour walls and basins built since stand out as spikes
     base = np.array([np.median(a[max(0, i - 6) : i + 7]) for i in range(len(a))])
     a = np.where(np.abs(a - base) > 160, base, a)
     a = np.convolve(np.pad(a, 1, mode="edge"), [0.25, 0.5, 0.25], "valid")
-    return dict(from_=-SIZE / 2 - 2500, step=step, n=[round(v) for v in a])
+    return {"from_": -SIZE / 2 - 2500, "step": step, "n": [round(v) for v in a]}
 
 
 def build():
@@ -486,11 +490,11 @@ def build():
                 out.append(thin(whole(net, [at[t] for t in way.split(",") if t in at])))
             return out
 
-        data = dict(
-            rivers=[dict(name=n, w=w, p=thin(whole(water, [place(*q) for q in p]), 4)) for n, w, p in RIVERS],
-            roads=named(road, ROADS),
-            rails=named(rail, RAILS),
-        )
+        data = {
+            "rivers": [{"name": n, "w": w, "p": thin(whole(water, [place(*q) for q in p]), 4)} for n, w, p in RIVERS],
+            "roads": named(road, ROADS),
+            "rails": named(rail, RAILS),
+        }
         js = head + "".join(f"export const {k.upper()} = {json.dumps(v, separators=(',', ':'), ensure_ascii=False)};\n" for k, v in data.items())
         (OUT / "lines.js").write_text(js, encoding="utf-8")
     if "ground" in parts:
@@ -509,16 +513,16 @@ def build():
         note = "// Heights every 125 m, in steps of 0.2 m, from Copernicus DEM GLO-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,\n// provided under COPERNICUS by the European Union and ESA; all rights reserved. Woods and buildings cut out by Tools/terrain/flanders.py.\n"
         (OUT / "ground.js").write_text(note + f'export const COAST = {shore};\nexport const GROUND = "{base64.b64encode(bytes(raw)).decode()}";\n', encoding="utf-8")
         np.save(DATA / "ground125.npy", ground)
-        for t, true in dict(CASSEL=(50.8005, 2.488, 176), KEMMEL=(50.7797, 2.8127, 156), PASSCHENDAELE=(50.9003, 3.0208, 50), HILL60=(50.8239, 2.9292, 60), DIXMUDE=(51.0333, 2.865, 5)).items():
+        for t, true in {"CASSEL": (50.8005, 2.488, 176), "KEMMEL": (50.7797, 2.8127, 156), "PASSCHENDAELE": (50.9003, 3.0208, 50), "HILL60": (50.8239, 2.9292, 60), "DIXMUDE": (51.0333, 2.865, 5)}.items():
             n, e = place(*true[:2])
             r, c = round((SIZE / 2 - n) / CELL), round((e + SIZE / 2) / CELL)
             print(f"  {t}: {ground[max(0, r - 1) : r + 2, max(0, c - 1) : c + 2].max():.0f} m, about {true[2]} on the map")
     if "houses" in parts:
-        (OUT / "houses.json").write_text(json.dumps(dict(places=houses(db, towns)), separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        (OUT / "houses.json").write_text(json.dumps({"places": houses(db, towns)}, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     for f in sorted(OUT.iterdir()):
         print(f"  {f.name} {f.stat().st_size / 1e6:.2f} MB, {len(zlib.compress(f.read_bytes())) / 1e6:.2f} zipped")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(dict(fetch=fetch, build=build)[sys.argv[1]]())
+    sys.exit({"fetch": fetch, "build": build}[sys.argv[1]]())
