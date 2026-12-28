@@ -35,7 +35,7 @@ import { Tape, Replay } from './recorder.js';
 import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay.js';
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
-import { Ceremony, ready, wardrobe } from './awards.js';
+import { Ceremony, ready, wardrobe, COAT } from './awards.js';
 import { Cinema } from './cinema.js';
 import { partOf } from './command.js';
 import { mix } from './paint.js';
@@ -573,7 +573,7 @@ async function handOver(t) {
   t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco).then(present),
+const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco, C.id).then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
 // A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
 // In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
@@ -596,6 +596,7 @@ async function rehearsal(C = camp()) {
           french,
           C.medals.map(m => m.id),
           dress.light,
+          C.id,
         ),
         10,
       );
@@ -2606,6 +2607,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           award: a,
           theirs,
           french: C.id === 'lafayette',
+          id: C.id,
           before,
           rung: L[on],
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
@@ -2849,6 +2851,7 @@ function stepOut(o) {
       name,
       theirs,
       french,
+      coat: d ? COAT[C.id] : '',
       night,
       birds,
       from: o.from || 'mess',
@@ -3172,6 +3175,7 @@ function sceneDue(first) {
       alive: fate !== 'killed' && fate !== 'prisoner',
       boss: war.rank >= 2,
       who: named(war) ? full(war, C) : '',
+      rung: step(war, C),
       tune: music.own.includes(C.id) ? C.id : 'theme',
     },
     scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
