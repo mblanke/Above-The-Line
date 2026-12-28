@@ -6,6 +6,7 @@ import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { DOUAI, LIVERIES as EARLY } from './douai.js';
 import { HAWKER } from './hawker.js';
+import { CIRCUS, COATS } from './circus.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { breath, ease as unhurried } from './pieces.js';
@@ -97,9 +98,16 @@ if (!opt.keysFirst) {
   opt.keysFirst = 1;
   store.set(opt);
 }
-// Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette', fa62: 'atl_fa62', sq24: 'atl_sq24' },
+// The campaigns, each with its own saved career
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
+  SLOT = {
+    sixty: 'atl_campaign',
+    jasta: 'atl_jasta',
+    circus: 'atl_circus',
+    lafayette: 'atl_lafayette',
+    fa62: 'atl_fa62',
+    sq24: 'atl_sq24',
+  },
   german = type => MACHINES[type]?.side === 'C',
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
@@ -209,6 +217,7 @@ const locker = new Lockers(opt, () => store.set(opt), renderer, touch),
     a.issue = a.livery;
     a.livery = locker.livery(a.type) || a.livery;
   };
+for (const [name, s] of Object.entries(COATS)) locker.known.set(name, s);
 function scrape() {
   for (const k of Object.keys(protos)) {
     const id = /shop[a-z0-9]+$/.exec(k)?.[0];
@@ -486,7 +495,7 @@ const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(
 const rehearsed = {};
 function rehearsal(C = camp()) {
   return (rehearsed[C.id] ||= (async () => {
-    const theirs = C.id === 'jasta',
+    const theirs = C.side === 'C',
       french = C.id === 'lafayette';
     await muster(C);
     const men = await unhurried(
@@ -500,7 +509,7 @@ function rehearsal(C = camp()) {
     );
     men.group.visible = false;
     scene.add(men.group);
-    for (const livery of theirs ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+    for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
       await breath();
       proto(rideNow(C), livery);
     }
@@ -1716,7 +1725,7 @@ function drawMenu() {
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
   $('whobox').hidden = !!war;
-  $('mark').hidden = C.id !== 'jasta';
+  $('mark').hidden = C.side !== 'C';
   $('who').placeholder = C.ranks[0];
   set(
     $('campsay'),
@@ -1924,7 +1933,7 @@ function brief() {
   }, 120);
 }
 $('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
-const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
+const myPaint = C => (C.side === 'C' ? (C.paint || 'me_') + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
@@ -2729,7 +2738,7 @@ const room = new Classroom({
   menu: () => menu(),
   watch: c => watch(c),
   show: id => show(id),
-  fly: id => go('school', () => new School(id, opt.side, opt.control)),
+  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : opt.side, opt.control)),
 });
 pages = setupMenu({
   opt,
