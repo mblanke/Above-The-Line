@@ -43,11 +43,22 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 
 A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
 
+## The finer ground (Kronos only)
+
+`Tools/terrain/flanders_fine.py fetch`, then `build`, makes `ground-flanders/` beside Arras's `ground/`: a height every metre over 61 by 61 km, about 6 GB to keep from the download and 10 GB for the game. The game uses it by itself when it is there. Needs `pip install numpy scipy pillow pyproj`; set `ATL_FLANDERS` and `ATL_TERRAIN` to folders with room.
+
+- **Source:** Digitaal Hoogtemodel Vlaanderen II, bare ground, 1 m, flown 2013 to 2015. Free for any lawful use, with the credit "Bron: Digitaal Vlaanderen" (Modellicentie voor gratis hergebruik, 1.0). West of the border: IGN, as at Arras.
+- **Heights** in Belgium count from low water at Ostend. The tool takes off 2.33 m to reach mean sea level. That figure is from memory, UNSOURCED; `build` prints how the result compares with the light version.
+- **It is today's ground.** Motorways are taken out by rule (`Data/terrain/flanders-modern.json`, 35 m to each side by eye). Railways, harbours, quarries, ring roads and lakes made since are still in it.
+- **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
+- Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
+
 ## Not there yet
-- Finer ground. The game looks for it in `ground-flanders/`, beside `ground/`, in the same form as Arras. Nothing builds it yet: the Flemish 1 m survey (DHMV II) is the obvious source.
+- The finer ground has gaps over Wallonia (Comines, Ploegsteert, Mouscron): see below.
 - Night raids, flying school and the campaigns stay at Arras; choosing one goes back there.
 - The line does not move during a flight or between flights of the same month.
 
 ## Credits that must stay in the game
+- Finer ground: Bron: Digitaal Vlaanderen (DHMV II); IGN, Licence Ouverte 2.0.
 - Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 - Map: © OpenStreetMap contributors, ODbL 1.0; Overture Maps Foundation. `places.js`, `lines.js` and `houses.json` are derived databases under the ODbL.
