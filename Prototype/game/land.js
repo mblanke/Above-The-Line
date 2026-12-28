@@ -533,17 +533,56 @@ export function* buildLand(scene, low, stream) {
         if (i % 128 === 0) yield;
       }
     }
+    // Roads are planted in stretches of a few hundred metres, each its own way: an avenue, a row on one side, young trees, a few stragglers, nothing.
+    // Trees along main roads are documented; which stretch had what is invented
     for (const p of ROADS) {
       r = dice(...p[0]);
       yield;
+      let left = 0,
+        kind,
+        high,
+        apart,
+        thin,
+        sides;
       for (let i = 1; i < p.length; i++) {
         const [a, b] = [p[i - 1], p[i]],
           L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let s = 0; s < L; s += low ? 60 : 26)
-          for (const o of [-8, 8]) {
-            const f = s / L;
-            put(a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / L) * o, a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / L) * o, 13 + r() * 5);
+        for (let s = r() * 10; s < L; s += apart, left -= apart) {
+          if (left <= 0) {
+            const c = r();
+            left = 220 + r() * 640;
+            high = 11.5 + r() * 3;
+            [kind, apart, thin, sides] =
+              c < 0.4
+                ? [1, 13, 0.1, 3]
+                : c < 0.55
+                  ? [3, 10, 0.08, r() < 0.5 ? 1 : 2]
+                  : c < 0.7
+                    ? [1, 15, 0.16, 3]
+                    : c < 0.85
+                      ? [0, 24, 0.55, 3]
+                      : [0, 40, 1, 3];
+            if (c >= 0.55 && c < 0.7) high = 5 + r() * 2.5;
+            if (low) apart *= 2.4;
           }
+          for (const side of [1, 2]) {
+            const o = (side === 1 ? -8 : 8) + (r() - 0.5) * 1.6,
+              f = (s + (r() - 0.5) * apart * 0.3) / L,
+              h = high * (0.72 + r() * 0.5),
+              gone = r() < thin || !(sides & side),
+              v = r();
+            if (gone) r();
+            else
+              put(
+                a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / L) * o,
+                a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / L) * o,
+                h,
+                false,
+                v,
+                kind,
+              );
+          }
+        }
         if (i % 8 === 0) yield;
       }
     }
