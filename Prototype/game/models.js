@@ -94,7 +94,30 @@ export function dress(proto, spec) {
     .map(q => ({ q, axis: new THREE.Vector3(...q.userData.axis), now: 0, kind: q.name[0] }));
   const guns = arm(body);
   let pit;
+  // Where a man on the grass stands to climb in, metres behind the pilot's eye: close behind him, or clear of a wing that is in the way there.
+  // In a pusher the seat is in front of the wings, and so is he
+  const beside = () => {
+    const x = pilot.x + 0.06;
+    let at = 0.35;
+    for (const q of (w || []).filter(q => !q.tailplane && q.z < pilot.z)) {
+      const back = q.x + q.chord + 0.32 - x,
+        front = q.x - 0.34 - x;
+      if (at < back && at > front) at = back < 0.95 ? back : front;
+    }
+    return at;
+  };
   const out = {
+    step: pilot ? beside() : 0.35,
+    // how far the eye may rise above the seated eye, that many metres behind it, before the head meets a wing
+    room: back =>
+      Math.min(
+        9,
+        ...(w || [])
+          .filter(
+            q => !q.tailplane && q.z > eyeLevel(spec, pilot) && Math.abs(pilot.x + 0.06 + back - q.x - q.chord / 2) < q.chord / 2 + 0.2,
+          )
+          .map(q => Math.max(0.03, q.z - eyeLevel(spec, pilot) - 0.24)),
+      ),
     guns,
     pipes: (proto.userData.exhaust || []).map(q => new THREE.Vector3(q[0], q[1], q[2] - cg)),
     shot: (a, swung, top) => {

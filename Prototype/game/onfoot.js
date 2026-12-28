@@ -198,8 +198,8 @@ export class OnFoot {
     g.updateMatrixWorld(true);
     return {
       eye: g.localToWorld(L.eye.clone()),
-      left: g.localToWorld(L.eye.clone().add(V(-1.15, 0, 0.35))),
-      right: g.localToWorld(L.eye.clone().add(V(1.15, 0, 0.35))),
+      left: g.localToWorld(L.eye.clone().add(V(-1.15, 0, L.step))),
+      right: g.localToWorld(L.eye.clone().add(V(1.15, 0, L.step))),
       q: g.getWorldQuaternion(new THREE.Quaternion()),
     };
   }
@@ -476,7 +476,14 @@ export class OnFoot {
     const from = this.w.cam.position.clone(),
       foot = side < 0 ? s.left : s.right,
       low = V(foot.x, this.floor(foot.x, foot.z) + EYE, foot.z);
-    const way = [from, low, at(0.86, max(0.24, low.y + 0.34 - s.eye.y), 0.32), at(0.36, 0.46, 0.2), at(0.02, 0.3, 0.1), s.eye];
+    const way = [
+      from,
+      low,
+      at(0.86, max(0.24, low.y + 0.34 - s.eye.y), L.step * 0.9),
+      at(0.36, min(0.46, L.room(L.step * 0.5)), L.step * 0.5),
+      at(0.02, min(0.3, L.room(0.1)), 0.1),
+      s.eye,
+    ];
     this.boarding = {
       t: 0,
       long: 4.3,
