@@ -153,3 +153,14 @@ test('forgiving: the usual mistakes on the keys never break the player\'s wings,
     assert.ok(!a.spin && Math.abs(a.th) < .5 && Math.abs(a.phi) < 1.2, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: ends ${(a.th / D).toFixed(0)} degrees up, ${(a.phi / D).toFixed(0)} of bank`);
   }
 });
+// A steep dive with a wing down and the stick hauled back used to go on winding down in a steep spiral in about one start of twelve, whatever the aircraft
+test('hauling back brings the player out of a steep dive, wing down or not', () => {
+  const c = Math.cos, s = Math.sin; let slow = 0;
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'se5a', 'd7', 'bristol']) for (const phi of [0, .3, .6, 1, 1.4]) for (const th of [-.6, -.9, -1.2, -1.4]) for (const kmh of [140, 180]) {
+    const a = new Aircraft(type, [0, 0, -2000], 0, kmh); a.q = [c(phi / 2) * c(th / 2), s(phi / 2) * c(th / 2), c(phi / 2) * s(th / 2), -s(phi / 2) * s(th / 2)]; a.v = [c(th) * kmh / 3.6, 0, -s(th) * kmh / 3.6]; a.attitude(); a.forgive = true; a.stick.pitch = 1;
+    let t = 0; while (t < 12 && a.th < -.1) { a.step(DT); t += DT; } assert.ok(t < 12 && !a.broken, `${type} bank ${phi} nose ${th} at ${kmh}`); slow = Math.max(slow, t);
+  } console.log('longest way out', slow.toFixed(1), 's');
+});
+test('a pilot who stops shooting takes his foot off the rudder', () => {
+  const a = new Aircraft('albatros_d3', [0, 0, -120]), f = new Aircraft('nieuport', [80, 4, -120]), p = new Pilot(a, .6, rng(1)); for (let i = 0; i < 20; i++) p.think(f, DT, 0); a.stick.yaw = .84; a.pos[2] = -90; p.think(f, DT, 0); assert.equal(a.stick.yaw, 0);
+});

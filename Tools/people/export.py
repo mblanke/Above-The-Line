@@ -18,11 +18,11 @@ import skin
 from dress import BELT, HEAD
 from french import BLUE
 from french import PAINT as FRENCH
-from heads import LOOKS, subdivide
+from heads import LOOKS
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from men import REST, Man
-from mh import Human, turn
+from mh import Human, subdivide, turn
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree

@@ -14,6 +14,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/paintshop.js`, `paint.js`, `schemes.js`, `badges.js` | The paint shop: the screen; how a scheme gets onto the aircraft; real schemes with sources, and invented ones; badges, national marks and lettering |
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
+| `game/douai.js`, `hawker.js`, `pioneers.js` | The early war: Immelmann and Boelcke at Douai (21 missions), 24 Squadron (17 missions), and the eight aircraft they needed. See `docs/early-war.md` |
+| `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions, and what each promotion takes. No graphics |
@@ -25,8 +27,11 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
+| `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |
+| `game/opening.js`, `scenes.js` | The opening film, and the scenes at arrival, between the parts of a campaign and at its end. What is sourced and invented: `docs/film.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
 | `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
+| `game/onfoot.js` | Walking about the airfield, with `solid.js`, `company.js`, `clubroom.js`, `fittings.js` and `talk.js`. See `docs/on-foot.md` |
 | `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
@@ -98,6 +103,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/tactics.test.mjs`, `test/pilots.mjs` | Tests what pilots see and choose; `npm run test:pilots` flies 100 even fights against the older, simpler pilot (3 minutes) |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
+| `test/early-war.test.mjs` | The 1915 and 1916 aircraft against published figures; both early campaigns complete and sourced |
+| `test/circus.test.mjs`, `circus.cjs` | The Flying Circus complete and sourced, and 21 April as it happened; pictures of it |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
 | `test/rivals.test.mjs`, `rivals-flow.cjs` | The rules of rivals and duels, old saved careers; and the book, the orders, a duel and the report played through the real screens, with pictures |

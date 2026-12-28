@@ -4,21 +4,27 @@
 //   const f = new Figure('british_officer', { face: 'aldous', lod: 0 }); scene.add(f.group);
 //   f.rest(); f.arm(1, new THREE.Vector3(.2, 1.4, .4), { pole, fingers, palm, grip: 'pinch' }); f.look(yaw, pitch); f.apply();
 import * as THREE from 'three';
+import { ease, turn, whole } from './pieces.js';
 
 export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil', 'fenn', 'gus', 'hob'], MOVES = ['blink', 'smile', 'raise', 'frown', 'speak', 'left', 'up'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
 const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { delete going[k]; throw e; });
 
 // ---------- reading the files ----------
+// screen colour to light, for each of the 256 steps
+const LIGHT = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; });
 const KIND = { uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array, int16: Int16Array, float32: Float32Array };
-const read = f => once(f, async () => {
-  const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length);
-  for (let i = 0; i < p.length; i++) P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { const v = c[i] / 255; C[i] = (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; }
+const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(); await turn(); return ease(unpack(b), 25); });
+// In pieces, because a man is 48,000 corners
+function* unpack(b) {
+  const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
+  for (let i = 0; i < p.length; i++) { P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); if (rest(i)) yield; } yield;
+  const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { C[i] = LIGHT[c[i]]; if (rest(i)) yield; } yield;
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(get('skinIndex'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get('skinWeight'), 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
   // what a face can do: for each move the corners it shifts, and how far
-  if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = MOVES.map(k => { const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); return new THREE.BufferAttribute(D, 3); }); }
+  if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
-});
+}
 // Unpacked beside the game, not at the moment the graphics card asks for it: eight faces took most of a second
 const picture = (f, colour = true) => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
 // The faces that have come, for whoever hands them to the graphics card before they are needed
@@ -69,7 +75,7 @@ const SIDE = ['.R', '.L'], X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const basis = (a, b) => { const x = a.clone().normalize(), z = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)); };   // x along a, z as near b as it can be
 const bend = (a0, b0, a1, b1) => basis(a1, b1).multiply(basis(a0, b0).invert()), spin = (axis, deg) => Q().setFromAxisAngle(axis, deg * DEG);
 // How each finger closes: degrees at its three joints, index to little finger; thumb: where its tip goes, as a place on the index finger (0 the root, 3 the tip)
-const GRIPS = { easy: { f: [[16, 24, 14], [20, 28, 16], [24, 31, 18], [28, 34, 20]], close: .95, thumb: [.75, .02, .6] }, flat: { f: [[1, 2, 2], [1, 2, 2], [1, 2, 2], [2, 3, 2]], close: 1, lap: 7, thumb: [.6, .012, 1] }, pinch: { f: [[42, 48, 22], [50, 52, 26], [54, 56, 30], [58, 58, 32]], thumb: [2.95, .009, 1] }, hold: { f: [[52, 58, 30], [56, 62, 34], [58, 64, 36], [60, 66, 36]], thumb: [2.2, .017, .9] }, clasp: { f: [[26, 34, 20], [30, 38, 22], [34, 40, 24], [38, 42, 24]], thumb: [.9, .035, .5] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
+const GRIPS = { easy: { f: [[16, 24, 14], [20, 28, 16], [24, 31, 18], [28, 34, 20]], close: .95, thumb: [.75, .02, .6] }, flat: { f: [[1, 2, 2], [1, 2, 2], [1, 2, 2], [2, 3, 2]], close: 1, lap: 7, thumb: [.6, .012, 1] }, pinch: { f: [[42, 48, 22], [50, 52, 26], [54, 56, 30], [58, 58, 32]], thumb: [2.95, .009, 1] }, hold: { f: [[52, 58, 30], [56, 62, 34], [58, 64, 36], [60, 66, 36]], thumb: [2.2, .017, .9] }, shake: { f: [[44, 50, 28], [48, 54, 30], [52, 56, 32], [54, 56, 32]], thumb: [.9, .03, .5] }, clasp: { f: [[26, 34, 20], [30, 38, 22], [34, 40, 24], [38, 42, 24]], thumb: [.9, .035, .5] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
 let plan;                                                                   // what can be worked out once for all men: lengths, hinges and grips
 function planned() {
   if (plan) return plan; const B = store.bones, J = n => B.J[B.id[n]], E = n => B.E[B.id[n]]; plan = { B, hand: [], grip: [{}, {}], leg: [] };
@@ -158,13 +164,14 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
 // ---------- where things sit on a coat ----------
 // The front of the coat as a map of depths, and its top as a map of heights, 1.5 mm to a cell
 const S = .0015, maps = {};
-function relief(kit, how) {
-  return maps[kit + how] ||= (() => {
-    const g = store[`${kit}_0.bin`], P = g.attributes.position.array, I = g.index.array, W = g.attributes.skinIndex.array, B = store.bones, bad = new Set(B.names.flatMap((n, i) => /^(head|neck|lowerarm|wrist|finger|meta|lowerleg|foot)/.test(n) ? [i] : [])), [u0, v0, nu, nv] = how === 'front' ? [-.24, .75, 320, 520] : [-.24, -.16, 320, 220], D = new Float32Array(nu * nv).fill(-9), a = 0, b = how === 'front' ? 1 : 2, c = 3 - b;
-    for (let t = 0; t < I.length; t += 3) { const [i, j, k] = [I[t], I[t + 1], I[t + 2]]; if (bad.has(W[i * 4]) || bad.has(W[j * 4])) continue; const q = [i, j, k].map(n => [(P[n * 3 + a] - u0) / S, (P[n * 3 + b] - v0) / S, P[n * 3 + c]]), den = (q[1][1] - q[2][1]) * (q[0][0] - q[2][0]) + (q[2][0] - q[1][0]) * (q[0][1] - q[2][1]); if (Math.abs(den) < 1e-9) continue;
+const relief = (kit, how) => maps[kit + how] || whole(mapping(kit, how));
+// In pieces (pieces.js), for whoever wants it ready ahead of time
+export function* mapping(kit, how) {
+    if (maps[kit + how]) return maps[kit + how];
+  const g = store[`${kit}_0.bin`], P = g.attributes.position.array, I = g.index.array, W = g.attributes.skinIndex.array, B = store.bones, bad = new Set(B.names.flatMap((n, i) => /^(head|neck|lowerarm|wrist|finger|meta|lowerleg|foot)/.test(n) ? [i] : [])), [u0, v0, nu, nv] = how === 'front' ? [-.24, .75, 320, 520] : [-.24, -.16, 320, 220], D = new Float32Array(nu * nv).fill(-9), a = 0, b = how === 'front' ? 1 : 2, c = 3 - b;
+    for (let t = 0; t < I.length; t += 3) { if (t % 6144 === 6141) yield; const [i, j, k] = [I[t], I[t + 1], I[t + 2]]; if (bad.has(W[i * 4]) || bad.has(W[j * 4])) continue; const q = [i, j, k].map(n => [(P[n * 3 + a] - u0) / S, (P[n * 3 + b] - v0) / S, P[n * 3 + c]]), den = (q[1][1] - q[2][1]) * (q[0][0] - q[2][0]) + (q[2][0] - q[1][0]) * (q[0][1] - q[2][1]); if (Math.abs(den) < 1e-9) continue;
       for (let y = Math.max(0, Math.ceil(Math.min(q[0][1], q[1][1], q[2][1]))); y <= Math.min(nv - 1, Math.max(q[0][1], q[1][1], q[2][1])); y++) for (let x = Math.max(0, Math.ceil(Math.min(q[0][0], q[1][0], q[2][0]))); x <= Math.min(nu - 1, Math.max(q[0][0], q[1][0], q[2][0])); x++) { const l = ((q[1][1] - q[2][1]) * (x - q[2][0]) + (q[2][0] - q[1][0]) * (y - q[2][1])) / den, m = ((q[2][1] - q[0][1]) * (x - q[2][0]) + (q[0][0] - q[2][0]) * (y - q[2][1])) / den, n = 1 - l - m; if (l < -1e-4 || m < -1e-4 || n < -1e-4) continue; const z = l * q[0][2] + m * q[1][2] + n * q[2][2]; if (z > D[y * nu + x]) D[y * nu + x] = z; } }
-    return (u, v) => { const x = cl((u - u0) / S, 0, nu - 1.001), y = cl((v - v0) / S, 0, nv - 1.001), i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, d = (p, q) => D[q * nu + p]; return (d(i, j) * (1 - f) + d(i + 1, j) * f) * (1 - h) + (d(i, j + 1) * (1 - f) + d(i + 1, j + 1) * f) * h; };
-  })();
+    return maps[kit + how] ||= (u, v) => { const x = cl((u - u0) / S, 0, nu - 1.001), y = cl((v - v0) / S, 0, nv - 1.001), i = Math.floor(x), j = Math.floor(y), f = x - i, h = y - j, d = (p, q) => D[q * nu + p]; return (d(i, j) * (1 - f) + d(i + 1, j) * f) * (1 - h) + (d(i, j + 1) * (1 - f) + d(i + 1, j + 1) * f) * h; };
 }
 // The point on the front of a coat at x, y, and which way the cloth faces there; wide: over how many metres that is judged
 export function front(kit, x, y, lift = 0, wide = .008) { const f = relief(kit, 'front'), n = V(-(f(x + wide, y) - f(x - wide, y)) / (2 * wide), -(f(x, y + wide) - f(x, y - wide)) / (2 * wide), 1).normalize(); return { at: V(x, y, f(x, y)).addScaledVector(n, lift), n }; }
@@ -173,8 +180,17 @@ export function top(kit, x, z, lift = 0, wide = .008) { const f = relief(kit, 't
 
 // A man frozen in his pose as one plain mesh, for drawing many at once: new THREE.InstancedMesh(frozen(fig), cloth(), 40)
 export function frozen(fig) {
-  const g = fig.coat.geometry, n = g.attributes.position.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = V(), p = V(), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.bones.map((b, i) => new THREE.Matrix4().fromArray(fig.skeleton.boneMatrices, i * 16));
-  for (let i = 0; i < n; i++) { let a = V(), b = V(); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const m = M[I.getComponent(i, k)]; a.addScaledVector(p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m), w); b.addScaledVector(v.fromBufferAttribute(g.attributes.normal, i).transformDirection(m), w); } a.toArray(P, i * 3); b.normalize().toArray(N, i * 3); }
+  const g = fig.coat.geometry, at = g.attributes.position, no = g.attributes.normal, n = at.count, out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), W = g.attributes.skinWeight, I = g.attributes.skinIndex, M = fig.skeleton.boneMatrices;
+  // Plain numbers all the way: with a vector for every corner this was the longest single wait before a flight
+  const A = at.array, B = no.array, ka = at.normalized ? THREE.MathUtils.denormalize(1, A) : 1, kb = no.normalized ? THREE.MathUtils.denormalize(1, B) : 1, w4 = W.array, i4 = I.array, kw = W.normalized ? THREE.MathUtils.denormalize(1, w4) : 1;
+  for (let i = 0, c = 0; i < n; i++, c += 3) {
+    const x = A[c] * ka, y = A[c + 1] * ka, z = A[c + 2] * ka, u = B[c] * kb, v = B[c + 1] * kb, t = B[c + 2] * kb; let a = 0, b = 0, d = 0, e = 0, f = 0, h = 0;
+    for (let k = i * 4; k < i * 4 + 4; k++) {
+      const w = w4[k] * kw; if (!w) continue; const o = i4[k] * 16, nx = M[o] * u + M[o + 4] * v + M[o + 8] * t, ny = M[o + 1] * u + M[o + 5] * v + M[o + 9] * t, nz = M[o + 2] * u + M[o + 6] * v + M[o + 10] * t, l = w / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      a += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]); b += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]); d += w * (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z + M[o + 14]); e += nx * l; f += ny * l; h += nz * l;
+    }
+    const l = Math.sqrt(e * e + f * f + h * h) || 1; P[c] = a; P[c + 1] = b; P[c + 2] = d; N[c] = e / l; N[c + 1] = f / l; N[c + 2] = h / l;
+  }
   out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', g.attributes.color); out.setAttribute('look', g.attributes.look); out.setIndex(g.index); return out;
 }
 

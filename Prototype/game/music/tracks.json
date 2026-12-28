@@ -33,5 +33,20 @@
   "file": "honour.mp3",
   "length": 31.4286,
   "loop": false
+ },
+ "film_dawn": {
+  "file": "film_dawn.mp3",
+  "length": 22.1053,
+  "loop": false
+ },
+ "film_lines": {
+  "file": "film_lines.mp3",
+  "length": 56.0,
+  "loop": false
+ },
+ "film_evening": {
+  "file": "film_evening.mp3",
+  "length": 22.1053,
+  "loop": false
  }
 }

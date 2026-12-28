@@ -124,7 +124,7 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
   // The same for broad flat things only: walls, roofs, boards. w says how flat it is within a good half metre. A man, a leaf or a cowling gets nothing: the depth shows his triangles
   vec4 broad(vec3 r, float L, vec3 up) {
     if (up == vec3(0.)) return vec4(0.); float per = .01 / length(normalize(rayAt(u + vec2(0., .01), .5)) - normalize(rayAt(u, .5))); vec2 px = 1. / vec2(textureSize(depth, 0)), go = max(vec2(px.x / px.y, 1.) * max(.6, L * .004) / L * per, px * 2.); float even = 1.;
-    for (int i = 0; i < 2; i++) { float best = 9.; for (int j = 0; j < 2; j++) { vec2 v = u + go * (i < 1 ? vec2(1., 0.) : vec2(0., 1.)) * (float(j) * 2. - 1.); if (min(v.x, v.y) < 0. || max(v.x, v.y) > 1.) continue; vec3 at = rayAt(v, texture2D(depth, v).r); if (L - length(at) > 1.) { v = u + (v - u) * .25; at = rayAt(v, texture2D(depth, v).r); } if (L - length(at) > 1.) continue; vec3 k = at - r; best = min(best, abs(dot(k, up)) / max(length(k), 1e-4)); } if (best < 9.) even *= smoothstep(.2, .07, best); }        // something standing in front, such as a man, says nothing about the wall behind him
+    for (int i = 0; i < 2; i++) { float best = 9.; for (int j = 0; j < 2; j++) { vec2 v = u + go * (i < 1 ? vec2(1., 0.) : vec2(0., 1.)) * (float(j) * 2. - 1.); if (min(v.x, v.y) < 0. || max(v.x, v.y) > 1.) continue; vec3 at = rayAt(v, texture2D(depth, v).r); if (L - length(at) > 1.) { v = u + (v - u) * .25; at = rayAt(v, texture2D(depth, v).r); } if (L - length(at) > 1.) continue; vec3 k = at - r; float off = abs(dot(k, up)) / max(length(k), 1e-4); v = mix(u, v, .45); k = rayAt(v, texture2D(depth, v).r) - r; if (L - length(k + r) < 1.) { float deep = abs(dot(k, up)); off = max(off, deep / max(length(k), 1e-4) * smoothstep(.05, .1, deep) * smoothstep(45., 30., L)); } best = min(best, off); } if (best < 9.) even *= smoothstep(.2, .07, best); }        // something standing in front, such as a man, says nothing about the wall behind him. The spot halfway must lie in the same plane too: two men side by side are no wall
     return vec4(up, even);
   }
   // How much of the open sky a spot can see: dark under wings, in cockpits, where walls, trunks and trench sides meet the ground
@@ -161,7 +161,7 @@ const FILM = /* glsl */ `uniform sampler2D light, glow; uniform float bright, as
 const LENS = /* glsl */ `varying vec2 u;
 #define v u
  uniform sampler2D light, depth; uniform float sharp, blur, near, far, aspect; float disc(vec2 p) { float d = texture2D(depth, p).r, z = near * far / (far - d * (far - near)); return clamp(blur * (1. - sharp / z), -.014, .014); }
-void main() { float c = disc(v), a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283; vec3 s = texture2D(light, v).rgb; float w = 1.; for (int i = 0; i < 56; i++) { float r = sqrt((float(i) + .5) / 56.) * .014, q = float(i) * 2.39996 + a; vec2 p = v + r * vec2(cos(q) / aspect, sin(q)); float o = disc(p); if (o > c) o = min(o, max(c, 0.) * 1.3 + .0004); float k = smoothstep(r - .0012, r + .0012, abs(o)); s += min(texture2D(light, p).rgb, vec3(9.)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`;
+void main() { float c = disc(v), a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283; vec3 s = min(texture2D(light, v).rgb, vec3(mix(60., 2.4, smoothstep(.001, .003, abs(c))))); float w = 1.; for (int i = 0; i < 56; i++) { float r = sqrt((float(i) + .5) / 56.) * .014, q = float(i) * 2.39996 + a; vec2 p = v + r * vec2(cos(q) / aspect, sin(q)); float o = disc(p); if (o > c) o = min(o, max(c, 0.) * 1.3 + .0004); float k = smoothstep(r - .0012, r + .0012, abs(o)); s += min(texture2D(light, p).rgb, vec3(2.4)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`;
 export const GRADES = {
   4: { steps: 70, fine: 42, light: 3, scale: 0.25, samples: 2, tall: 0 },
   2: { steps: 130, fine: 26, light: 4, scale: 0.5, samples: 4, tall: 4096 },
@@ -182,6 +182,9 @@ export class Sky {
     this.scale = 1;
     this.count = 0;
     this.bright = 1;
+    this.lamplit = 0;
+    this.dusky = 0;
+    this.roof = 1; // how much of the sky's own light reaches the eye's surroundings: less under a roof
     renderer.toneMapping = THREE.NoToneMapping;
     this.flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const g = new THREE.BufferGeometry();
@@ -358,7 +361,7 @@ export class Sky {
     this.tallFrom = null;
     // how far the eye has opened: things that shine by themselves are drawn as bright as by day, so at night they stand out
     this.eyes = 1 + 2.3 * Math.min(1, n * 1.15) ** 1.3;
-    this.film.uniforms.night.value = Math.max(0, Math.min(1, (n - 0.3) / 0.6));
+    this.dusky = Math.max(0, Math.min(1, (n - 0.3) / 0.6));
     this.heaven.set(W);
     this.climb();
     if (this.env) this.mirror();
@@ -446,7 +449,7 @@ export class Sky {
     }
     for (const g of this.tallFrom || [])
       g?.traverse(o => {
-        if (o.isMesh) o.castShadow = draw;
+        if (o.isMesh) o.castShadow = draw || this.close; // close: a man on foot walks among them, and wants their sharp shadows too
       });
     this.mix.uniforms.tallOn.value = 1;
   }
@@ -503,7 +506,8 @@ export class Sky {
     return true;
   }
   // three leaves out the programs that draw things into the shadow map. They depend on the side that is drawn, on a picture and on how the thing is put together, so one of each kind is asked for, set up the way three does it when it draws
-  shades(scene, cam) {
+  // part: the things to do it for; scene: where they will stand
+  shades(part, cam, scene = part) {
     const R = this.renderer,
       made = new Set(),
       plain = (this.dark ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
@@ -518,7 +522,7 @@ export class Sky {
         if (o.isMesh && (o.castShadow || tall) && !Array.isArray(o.material)) cast.push(o);
         for (const k of o.children) find(k, tall);
       };
-    find(scene, false);
+    find(part, false);
     for (const o of cast) {
       const m = o.material,
         d = o.customDepthMaterial || plain,
@@ -563,6 +567,31 @@ export class Sky {
       };
       setTimeout(look, 10);
     });
+  }
+  // Asks for the programs of a few things that are not in the scene yet, one thing at a time (pieces.js). Nobody waits for them: the graphics card builds them beside the game
+  *ask(group) {
+    const { renderer: R, scene, cam } = this,
+      all = [],
+      seen = new Set();
+    group.traverse(o => o.isMesh && all.push(o));
+    for (const o of all) {
+      const key = [
+        [].concat(o.material).map(m => m.uuid),
+        o.isSkinnedMesh,
+        o.isInstancedMesh,
+        o.geometry.morphAttributes.position?.length,
+      ].join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const kids = o.children;
+      o.children = [];
+      R.setRenderTarget(this.A);
+      R.compile(o, cam, scene);
+      this.shades(o, cam, scene);
+      R.setRenderTarget(null);
+      o.children = kids;
+      yield;
+    }
   }
   glass() {
     return (this.blur ||= this.pass(LENS, {
@@ -658,7 +687,7 @@ export class Sky {
       const p = this.wet.bolt.at;
       this.shared.bolt.value.set(p[1], -p[2], -p[0], zap);
     } else this.shared.bolt.value.w = 0;
-    this.fill.intensity = this.glowing + zap * 0.9 * Math.exp(-(this.wet?.bolt?.far || 0) / 9000);
+    this.fill.intensity = this.glowing * this.roof + zap * 0.9 * Math.exp(-(this.wet?.bolt?.far || 0) / 9000);
     R.setRenderTarget(this.A);
     R.render(this.scene, cam);
     this.triangles = R.info.render.triangles;
@@ -746,6 +775,7 @@ export class Sky {
     F.light.value = this.B.texture;
     F.glow.value = g.texture;
     F.bright.value = this.bright * this.open * this.used;
+    F.night.value = this.dusky * (1 - this.lamplit); // in a lit room the eye keeps its colours
     F.aspect.value = this.w / this.h;
     F.tick.value = this.count % 60;
     this.draw(this.film, null);

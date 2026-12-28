@@ -307,6 +307,12 @@ export class Battle {
         up = Math.abs(l[2]) < 2 ? near.first : l[2] > 0;
       a.stick.roll = Math.abs(l[1]) < 1 ? 0.5 : l[1] > 0 ? -0.8 : 0.8;
       a.stick.pitch = up ? 0.8 : a.alt - fl > 150 ? -0.45 : 0;
+      // low down, only as far over as he can pull out of: rolled past the vertical to miss a friend at 140 m, he went into the ground instead
+      if (a.alt - fl < 400 && Math.abs(a.phi) > 1.1) {
+        if (a.stick.roll * a.phi > 0) a.stick.roll = -Math.sign(a.phi) * 0.8;
+        if (Math.abs(a.phi) > 1.6) a.stick.pitch = 0;
+      }
+      a.stick.yaw = 0;
       a.trigger = false;
       return true;
     }

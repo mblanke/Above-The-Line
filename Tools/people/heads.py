@@ -10,7 +10,7 @@ import numpy as np
 import skin
 from dress import CAP, HEAD
 from men import REST, Man, stand
-from mh import Human, turn
+from mh import Human, subdivide, turn
 from PIL import Image
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import gaussian_filter
@@ -140,43 +140,6 @@ MOVES = {
 }
 GAZE = 20  # degrees his eyes turn at 1, to his left and up
 TILT = turn([1, 0, 0], -5)
-
-
-def subdivide(v: np.ndarray, f: np.ndarray, uv: np.ndarray, ft: np.ndarray, w: np.ndarray) -> tuple:
-    """One Catmull-Clark step, corners and picture together."""
-    n = len(v)
-    e = np.sort(np.stack([f, np.roll(f, -1, 1)], -1).reshape(-1, 2), 1)
-    ue, inv = np.unique(e, axis=0, return_inverse=True)
-    inv = inv.reshape(-1)
-    fp, fw = v[f].mean(1), w[f].mean(1)
-    cnt = np.bincount(inv)
-    s = np.zeros((len(ue), 3))
-    np.add.at(s, inv, np.repeat(fp, 4, 0))
-    mid = v[ue].mean(1)
-    ep = np.where((cnt == 2)[:, None], (mid * 2 + s) / 4, mid)
-    F, E, ne = np.zeros_like(v), np.zeros_like(v), np.zeros(n)
-    nf = np.bincount(f.ravel(), minlength=n).astype(float)
-    np.add.at(F, f.ravel(), np.repeat(fp, 4, 0))
-    np.add.at(E, ue.ravel(), np.repeat(mid, 2, 0))
-    np.add.at(ne, ue.ravel(), 1)
-    edge = np.zeros(n, bool)
-    edge[ue[cnt == 1].ravel()] = True
-    k = np.maximum(nf, 1)[:, None]
-    vp = np.where((edge | (nf == 0))[:, None], v, (F / k + 2 * E / np.maximum(ne, 1)[:, None] + (k - 3) * v) / k)
-    te = np.stack([ft, np.roll(ft, -1, 1)], -1).reshape(-1, 2)
-    ts = np.sort(te, 1)
-    ut, tinv = np.unique(ts, axis=0, return_inverse=True)
-    tinv = tinv.reshape(-1)
-    nt = len(uv)
-    P, W = np.concatenate([vp, ep, fp]), np.concatenate([w, w[ue].mean(1), fw])
-    T = np.concatenate([uv, uv[ut].mean(1), uv[ft].mean(1)])
-    q, qt = [], []
-    ei, ti = inv.reshape(-1, 4) + n, tinv.reshape(-1, 4) + nt
-    c, ct = np.arange(len(f)) + n + len(ue), np.arange(len(f)) + nt + len(ut)
-    for i in range(4):
-        q.append(np.stack([f[:, i], ei[:, i], c, ei[:, i - 1]], 1))
-        qt.append(np.stack([ft[:, i], ti[:, i], ct, ti[:, i - 1]], 1))
-    return P, np.concatenate(q), T, np.concatenate(qt), W
 
 
 def split(p: np.ndarray, f: list, uv: np.ndarray, ft: list, w: np.ndarray, move: dict[str, np.ndarray]) -> tuple:

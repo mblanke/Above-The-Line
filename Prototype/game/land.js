@@ -401,13 +401,16 @@ export function* buildLand(scene, low, stream) {
     centre = (n, e) => [n, Math.max(-EDGE, Math.min(EDGE, e))].map(v => Math.round(v / CELL) * CELL),
     known = (n, e) => now && Math.hypot(n - now[0], e - now[1]) < 2500,
     gone = [],
+    spent = [],
     empty = group => {
       scene.remove(group);
+      // a wood's materials are let go one wood later: the graphics card forgets a program with the last material that uses it, and the new wood needs the same ones
+      if (group.userData.grove) for (const m of spent.splice(0)) m.dispose();
       group.traverse(o => {
         if (!o.isMesh) return;
         if (group === o.parent && group.userData.grove) {
           if (!o.geometry.userData.keep) o.geometry.dispose();
-          o.material.dispose();
+          spent.push(o.material);
         }
         if (group.userData.yard) o.geometry.dispose();
         o.dispose?.();
@@ -604,7 +607,13 @@ export function* buildLand(scene, low, stream) {
     verge?.forget();
     yield 'shown';
   }
-  let banks = null;
+  let banks = null,
+    begun = null;
+  // Laying on the ground may be done in pieces. When somebody asks for other ground halfway, what was begun is finished first
+  const begin = (n, e) => {
+    if (begun) whole(begun);
+    return (begun = laying(n, e));
+  };
   // Stops work that was begun in flight and is no longer wanted
   function drop() {
     if (half) for (const g of half) empty(g);
@@ -686,8 +695,8 @@ export function* buildLand(scene, low, stream) {
   let last = [],
     key = '';
   return {
-    laying,
-    focus: (n, e) => whole(laying(n, e)),
+    laying: begin,
+    focus: (n, e) => whole(begin(n, e)),
     follow,
     at: () => now || [0, 0],
     refit,

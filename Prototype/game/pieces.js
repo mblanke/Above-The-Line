@@ -18,13 +18,35 @@ export const breath = () =>
     door.port2.postMessage(0);
   });
 
+// While something moves on the screen and nobody waits for the work, it gets one small piece in each picture, and only one: everybody who asks stands in one queue.
+// gentle() is set by game.js and says whether that is so now; the game's loop calls serve() once in each picture
+export const pace = { gentle: () => false };
+const queue = [];
+export const serve = () => queue.shift()?.();
+export const turn = () =>
+  !pace.gentle()
+    ? breath()
+    : new Promise(r => {
+        let done = false;
+        const go = () => {
+          if (done) return serve();
+          done = true;
+          clearInterval(late);
+          r();
+        };
+        // no pictures are drawn while the tab is hidden, and somebody may start to wait
+        const late = setInterval(() => (document.hidden || !pace.gentle()) && go(), 100);
+        queue.push(go);
+      });
+
 export async function ease(work, ms = 25) {
   for (;;) {
-    const t = performance.now();
+    const t = performance.now(),
+      most = pace.gentle() ? Math.min(ms, 4) : ms;
     do {
       const { done, value } = work.next();
       if (done) return value;
-    } while (performance.now() - t < ms);
-    await breath();
+    } while (performance.now() - t < most);
+    await turn();
   }
 }

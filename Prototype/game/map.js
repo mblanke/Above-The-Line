@@ -50,9 +50,11 @@ export function drawMap(canvas, def, side, what) {
 
   // the squares
   g.strokeStyle = INK; g.globalAlpha = .3; g.lineWidth = u; g.beginPath(); for (let e = Math.ceil((F.e0 - half) / 1000) * 1000; e < F.e0 + half; e += 1000) { g.moveTo(X(e), M); g.lineTo(X(e), H - M); } for (let n = Math.ceil((F.n0 - tall) / 1000) * 1000; n < F.n0 + tall; n += 1000) { g.moveTo(M, Y(n)); g.lineTo(W - M, Y(n)); } g.stroke(); g.globalAlpha = 1;
+  // none of these lines had been occupied before 1917 (the work on the Hindenburg Line began in September 1916)
+  const REAR = /19(15|16)/.test(def.date || '') ? [] : TRENCHES;
   // both trench systems, and the lines behind the German one
   const q0 = Math.floor((F.n0 - tall) / 25), q1 = Math.ceil((F.n0 + tall) / 25); for (const o of WORKS) { g.strokeStyle = Math.sign(o) === own ? BLUE : RED; g.lineWidth = (Math.abs(o) < 100 ? 2.6 : 1.5) * u; g.beginPath(); for (let q = q0; q <= q1; q++) { const [n, e] = dugout(o, q); q === q0 ? g.moveTo(X(e), Y(n)) : g.lineTo(X(e), Y(n)); } g.stroke(); }
-  for (const t of TRENCHES) if (seen(t.p)) { trace(t.p); g.strokeStyle = west ? RED : BLUE; g.lineWidth = 2.2 * u; g.stroke(); g.lineWidth = 7 * u; g.lineCap = 'butt'; g.setLineDash([1.6 * u, 7 * u]); g.globalAlpha = .6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.lineCap = 'round'; }
+  for (const t of REAR) if (seen(t.p)) { trace(t.p); g.strokeStyle = west ? RED : BLUE; g.lineWidth = 2.2 * u; g.stroke(); g.lineWidth = 7 * u; g.lineCap = 'butt'; g.setLineDash([1.6 * u, 7 * u]); g.globalAlpha = .6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.lineCap = 'round'; }
 
   // names: never two on top of each other, and none under the crayon
   const used = [], room = (x, y, a, b) => { if (x < M + 4 * u || x + a > W - M - 4 * u || y < M + 4 * u || y + b > H - M - 4 * u || used.some(q => x < q[0] + q[2] && q[0] < x + a && y < q[1] + q[3] && q[1] < y + b)) return false; used.push([x, y, a, b]); return true; };
@@ -69,7 +71,7 @@ export function drawMap(canvas, def, side, what) {
   }
   // rivers and trench lines are named along their course
   const along = (p, name, colour) => { g.font = `italic 400 ${19 * u}px ${FACE}`; g.fillStyle = colour; const L = g.measureText(name).width; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], x = X(m[1]), y = Y(m[0]); if (!inside(...m, -500) || !room(x - L / 2, y - L * .4, L, L * .8)) continue; let k = Math.atan2(Y(b[0]) - Y(a[0]), X(b[1]) - X(a[1])); if (k > Math.PI / 2) k -= Math.PI; if (k < -Math.PI / 2) k += Math.PI; g.save(); g.translate(x, y); g.rotate(k); print(name, -L / 2, -7 * u); g.restore(); return; } };
-  for (const r of RIVERS) if (seen(r.p)) along(r.p, r.name, '#2f5f6e'); for (const t of TRENCHES) if (seen(t.p)) along(t.p, t.name, west ? RED : BLUE);
+  for (const r of RIVERS) if (seen(r.p)) along(r.p, r.name, '#2f5f6e'); for (const t of REAR) if (seen(t.p)) along(t.p, t.name, west ? RED : BLUE);
 
   // crayon: strokes laid twice, a little out of true
   const crayon = (p, c, l) => { g.strokeStyle = c; for (const k of [0, 1]) { g.globalAlpha = k ? .45 : .72; g.lineWidth = l * u * (k ? 1.35 : 1); g.beginPath(); p.forEach(([x, y], i) => { const a = x + (hash(i, k + 1) - .5) * 3 * u, b = y + (hash(i, k + 5) - .5) * 3 * u; i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); } g.globalAlpha = 1; };

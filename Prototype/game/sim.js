@@ -550,6 +550,7 @@ export const TYPES = {
   },
   fokker_e3: {
     name: 'Fokker E.III',
+    slow: 24, // how slowly a computer pilot dares to fly her, in m/s, see Pilot
     S: 15.4,
     b: 9.52,
     c: 1.8,
@@ -804,6 +805,11 @@ export class Aircraft {
       if (Math.abs(s.roll) > 0.02 || this.falling) this.bank = null;
       else {
         if (this.bank === null && Math.abs(this.w[0]) < 0.25) this.bank = Math.abs(this.phi) < 0.06 ? 0 : this.phi;
+        // Hauling back out of a steep dive is a cry for help: the wings come level by themselves. Holding the bank there wound her round and round, nose down, for as long as the stick was back
+        if (this.forgive && s.pitch > 0.4 && this.th < -0.45) {
+          this.bank = null;
+          level = clamp(-this.phi * 1.5, -1, 1);
+        }
         if (this.bank !== null) hold = clamp(Math.atan2(Math.sin(this.bank - this.phi), Math.cos(this.bank - this.phi)) * 1.6, -0.35, 0.35);
       }
       f.a = clamp(1.1 * (s.roll * t.pMax + hold + level - this.w[0]) + s.roll * 0.25 + hold);
@@ -1235,6 +1241,8 @@ export class Guns {
 }
 
 // The opponent. It flies through the same controls and physics as you: no cheats.
+// The most stick worth having: right at the stall more of it only makes more drag, and she sinks all the way down with her nose up. Past it, ease off until the wings bite again; not in the last few metres (`g`)
+export const bite = (a, g) => clamp((0.23 - a.alpha) * 20, g > 25 ? -0.25 : 0.1, 1);
 export class Pilot {
   constructor(ac, skill = 0.6, rand = Math.random) {
     this.ac = ac;
@@ -1244,6 +1252,7 @@ export class Pilot {
     this.clock = 0;
     this.jink = 1;
     this.aim = [0, 0];
+    this.slow = ac.t.slow || 29; // below this speed, in m/s, he puts the nose down. The machines of 1915 never flew much faster than that, and were flown slower
     ac.gLimit = ac.t.gUlt * (0.5 + 0.26 * skill);
   }
   // Fly to a point in the air. Used for routes, formation and going home.
@@ -1257,9 +1266,10 @@ export class Pilot {
     let turn = Math.atan2(d[1], d[0]) - a.psi;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn));
     const bank = clamp(turn * 1.3, -0.8, 0.8),
-      climb = clamp(-d[2] / Math.max(120, far), -0.25, a.speed < 32 ? 0.02 : 0.16);
+      climb = clamp(-d[2] / Math.max(120, far), -0.25, a.speed < this.slow + 3 ? 0.02 : 0.16);
     const g = a.alt - floor,
-      th = g < 90 ? 0.12 : climb - (a.speed < 29 ? 0.12 : 0);
+      hang = clamp((a.alpha - 0.18) * 4, 0, 0.3), // hanging on the propeller, nose up and sinking (iced wings do this): nose down first, then she climbs
+      th = (g < 90 ? 0.12 : climb - (a.speed < this.slow ? 0.12 : 0)) - (g > 25 ? hang : 0);
     a.throttle = keep ? clamp(0.72 + (far * Math.cos(turn) - 4) * 0.02 + (keep - a.speed) * 0.05, 0.1, 1) : 0.95;
     if (a.speed * 3.6 > a.t.vne * 0.78) a.throttle = Math.min(a.throttle, 0.15); // a long glide on full power takes the wings off an Albatros
     const k = Math.min(1, dt * 5);
@@ -1284,7 +1294,7 @@ export class Pilot {
       this.jink = this.rand() < 0.34 - 0.28 * this.skill ? -this.jink : this.jink;
       const e = (1 - this.skill) * 0.085;
       this.aim = [(this.rand() - 0.5) * e, (this.rand() - 0.5) * e];
-      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < 29 ? 'extend' : R < 45 * bulk && rel[0] > 0 ? 'break' : 'attack';
+      this.mode = foe.out ? 'home' : chased ? 'defend' : a.speed < this.slow ? 'extend' : R < 45 * bulk && rel[0] > 0 ? 'break' : 'attack';
     }
     if (foe !== this.on || R > 330) {
       this.close = false;
@@ -1293,6 +1303,7 @@ export class Pilot {
     this.turn = foe.v.map((k, i) => clamp((k - (this.was?.[i] ?? k)) / dt, -40, 40));
     this.was = [...foe.v];
     let roll, pull;
+    s.yaw = 0; // feet off unless he is taking aim: a foot left on the pedal from the last burst, with the stick back, is how a spin is started on purpose, and he spun it into the ground
     const g = a.alt - floor,
       sink = a.v[2],
       over = Math.abs(a.phi) > 1.7,
@@ -1303,6 +1314,7 @@ export class Pilot {
       pull = Math.abs(a.phi) < 1.1 ? clamp(0.35 + sink * 0.02 + (150 - g) * 0.003, -0.1, 1) : 0;
       if (g < 110 && sink > 5) pull = Math.max(pull, 0.8);
       if (a.speed < 30 && sink < 3) pull = Math.min(pull, 0.05);
+      pull = Math.min(pull, bite(a, g));
     } else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? 0.7 : 0.85)) {
       // too fast for the wings: ease out, throttle back
       roll = -a.phi * 1.6;
@@ -1333,7 +1345,17 @@ export class Pilot {
       const yb = d[1] / m + this.aim[0],
         zb = -d[2] / m + this.aim[1] + muzzle,
         off = Math.acos(clamp(d[0] / m));
-      if (off > 0.14) {
+      if (a.t.slow && (off > 0.14 || R > 260)) {
+        // too little engine to be hauled round on a wingtip: a flat, patient turn, first to a place behind and a little below
+        const back = R > 110 && foe.speed > 5 ? Math.min(70, R * 0.4) / foe.speed : 0,
+          to = foe.pos.map((k, i) => k - a.pos[i] + foe.v[i] * (t2 * 0.7 - back)),
+          flat = Math.hypot(to[0], to[1]),
+          t = Math.atan2(to[1], to[0]) - a.psi,
+          room = clamp((a.speed - this.slow) * 0.07, -0.2, 0.22),
+          want = clamp((back ? -to[2] - 12 : -to[2]) / Math.max(flat, 60), -0.3, room);
+        roll = (clamp(Math.atan2(Math.sin(t), Math.cos(t)) * 1.7, -0.9, 0.9) - a.phi) * 1.8;
+        pull = clamp((want - a.th) * 2.6 + (1 / Math.cos(clamp(a.phi, -1, 1)) - 1) * 0.5, -0.5, 0.65);
+      } else if (off > 0.14) {
         const err = Math.atan2(yb, zb);
         roll = clamp(err * 1.7);
         pull = Math.abs(err) < 1.2 ? clamp(off * 1.7 * Math.cos(err), 0, 0.5 + 0.5 * this.skill) : 0;
@@ -1344,7 +1366,7 @@ export class Pilot {
         pull = clamp(zb * 9 * f + turn, -0.5, 0.9);
         s.yaw = clamp(yb * 6 * f);
       }
-      if (a.speed < 32 && pull > 0.35) pull = 0.35;
+      if (a.speed < this.slow + 3 && pull > 0.35) pull = 0.35;
       const range = 140 + 160 * this.skill,
         g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - 0.5) < 2.6 + (1 - this.skill) * 2 + R * 0.006;
@@ -1353,7 +1375,7 @@ export class Pilot {
         a.throttle = 0.25;
     }
     // a good pilot spends speed only when it buys a shot
-    if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((44 - a.speed) / 14, 0, 0.65));
+    if (this.mode !== 'break' && R > 90) pull = Math.min(pull, 1 - this.skill * clamp((this.slow + 15 - a.speed) / 14, 0, 0.65));
     // spare the wings when it is the load that strains them; when it is the speed, pulling out is the cure
     const load = a.nz / (a.t.gUlt * (0.45 + 0.55 * a.hp.spar));
     if (load > 0.72) pull = Math.min(pull, clamp((0.95 - load) * 2, 0, 1));

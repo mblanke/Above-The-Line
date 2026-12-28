@@ -1,12 +1,15 @@
 import * as THREE from 'three';
-import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js';
+import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline, toBody } from './sim.js';
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
+import { DOUAI, LIVERIES as EARLY } from './douai.js';
+import { HAWKER } from './hawker.js';
+import { CIRCUS, COATS } from './circus.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
-import { breath, ease as unhurried } from './pieces.js';
+import { breath, ease as unhurried, pace as tempo, serve, turn } from './pieces.js';
 import { Sky } from './sky.js';
 import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
@@ -30,12 +33,14 @@ import { Tape, Replay } from './recorder.js';
 import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay.js';
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
-import { Ceremony, ready } from './awards.js';
+import { Ceremony, ready, wardrobe } from './awards.js';
+import { Cinema } from './cinema.js';
+import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
 import { board as choices } from './patrols.js';
-import { flight, dressed } from './rivals.js';
+import { flight, dressed, men as roster } from './rivals.js';
 import { squadronBook, seen as about } from './mess.js';
 import { Airfields } from './airfield.js';
 import { FAMOUS, Famous, PAINTS } from './famous.js';
@@ -46,7 +51,7 @@ import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
-import { Fight } from './fight.js';
+import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
@@ -55,6 +60,7 @@ import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
 import { SeatView } from './seatview.js';
+import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
 
 const $ = id => document.getElementById(id),
@@ -88,6 +94,7 @@ const store = { set: v => write('atl', v) },
       mark: 'white',
       sound: '1',
       music: 'all',
+      films: 'yes',
     },
     read('atl', {}),
   );
@@ -97,9 +104,17 @@ if (!opt.keysFirst) {
   opt.keysFirst = 1;
   store.set(opt);
 }
-// Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
+// The campaigns, each with its own saved career
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
+  SLOT = {
+    sixty: 'atl_campaign',
+    jasta: 'atl_jasta',
+    circus: 'atl_circus',
+    lafayette: 'atl_lafayette',
+    fa62: 'atl_fa62',
+    sq24: 'atl_sq24',
+  },
+  german = type => MACHINES[type]?.side === 'C',
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -199,7 +214,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS, FRENCH);
+Object.assign(LIVERIES, PAINTS, FRENCH, EARLY);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -208,6 +223,7 @@ const locker = new Lockers(opt, () => store.set(opt), renderer, touch),
     a.issue = a.livery;
     a.livery = locker.livery(a.type) || a.livery;
   };
+for (const [name, s] of Object.entries(COATS)) locker.known.set(name, s);
 function scrape() {
   for (const k of Object.keys(protos)) {
     const id = /shop[a-z0-9]+$/.exec(k)?.[0];
@@ -277,7 +293,7 @@ const keys = {},
 class Quick {
   // a fight with no story
   constructor(mine, n, skill) {
-    const british = !/^(Albatros|Fokker)/.test(TYPES[mine].name),
+    const british = !german(mine),
       met = {
         nieuport: ['albatros_d3'],
         nieuport11: ['fokker_e3'],
@@ -287,7 +303,12 @@ class Quick {
         dr1: ['camel', 'se5a'],
         se5a: ['albatros', 'd7'],
         d7: ['camel', 'se5a'],
-        dh2: ['albatros_d2'],
+        dh2: ['albatros_d2', 'fokker_e3'],
+        fokker_e1: ['morane_l', 'be2c'],
+        fokker_e3: ['fb5', 'dh2'],
+        fokker_e4: ['fe2b', 'dh2'],
+        bristol_scout: ['fokker_e3', 'albatros_c1'],
+        halberstadt: ['dh2'],
         albatros_d2: ['dh2'],
       }[mine] || [british ? 'albatros_d3' : 'nieuport'],
       theirs = met[(Math.random() * met.length) | 0],
@@ -469,18 +490,81 @@ function opened() {
   held = null;
 }
 // The faces of the men are large pictures. Each is handed to the graphics card ahead of time and on its own; otherwise the first men who come near stop the game for a fifth of a second
-const given = new Set();
+const given = new Map();
 async function present() {
-  for (const t of faces())
-    if (!given.has(t)) {
-      given.add(t);
-      sky.renderer.initTexture(t);
-      await new Promise(r => setTimeout(r, 20));
-    }
+  for (const t of faces()) {
+    if (!given.has(t)) given.set(t, handOver(t));
+    await given.get(t);
+  }
+}
+// While the menu moves, a picture goes over in strips: all of it at once is felt
+async function handOver(t) {
+  const R = sky.renderer,
+    gl = R.getContext(),
+    { width: w, height: h } = t.image,
+    ROWS = 256;
+  if (!tempo.gentle()) {
+    R.initTexture(t);
+    return new Promise(r => setTimeout(r, 20));
+  }
+  t.source.dataReady = false;
+  await turn();
+  R.initTexture(t);
+  // three's own copyTextureToTexture asks the card for its settings each time, and that waits until the card has caught up
+  for (let y = 0; y < h; y += ROWS) {
+    const strip = await createImageBitmap(t.image, 0, y, w, Math.min(ROWS, h - y), { colorSpaceConversion: 'none' });
+    await turn();
+    R.state.bindTexture(gl.TEXTURE_2D, R.properties.get(t).__webglTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+    if (y + ROWS >= h) gl.generateMipmap(gl.TEXTURE_2D);
+    R.state.unbindTexture();
+    strip.close();
+  }
+  t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp()) => ready(C.id === 'jasta', C.id === 'lafayette').then(present),
-  early = () => still.poor || muster().catch(() => {});
+const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
+  early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
+// A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
+// In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
+const rehearsed = {},
+  lined = {};
+let rehearsing = 0;
+tempo.gentle = () => rehearsing > 0 && document.body.dataset.mode === 'menu' && !behind;
+async function rehearsal(C = camp()) {
+  const theirs = C.side === 'C',
+    french = C.id === 'lafayette';
+  await (rehearsed[C.id] ||= (async () => {
+    rehearsing++;
+    try {
+      await muster(C);
+      const men = await unhurried(
+        wardrobe(
+          theirs,
+          french,
+          C.medals.map(m => m.id),
+          dress.light,
+        ),
+        10,
+      );
+      await unhurried(sky.ask(men.group), 10);
+      men.close();
+    } catch (e) {
+      delete rehearsed[C.id];
+      throw e;
+    } finally {
+      rehearsing--;
+    }
+  })());
+  if (document.body.dataset.mode === 'menu' || lined[C.id]) return;
+  lined[C.id] = true;
+  for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+    await breath();
+    proto(rideNow(C), livery);
+  }
+}
 async function prepare(line, begin) {
   if (behind) return;
   if (!window.event?.isTrusted && !held) return begin();
@@ -490,7 +574,8 @@ async function prepare(line, begin) {
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
     begin();
-    placeAll();
+    await foot?.ready;
+    if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
@@ -509,6 +594,8 @@ const placeAll = () => {
   camera(0.05);
 };
 function start(kind, make) {
+  footLeave();
+  if (kind !== 'mission' || camp().id !== 'lafayette') for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view > 2)) view = seatView;
@@ -706,22 +793,25 @@ const glance = () =>
   stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
 addEventListener('keydown', e => {
   if (document.body.dataset.mode !== 'fly' || e.target.matches('select,input')) return;
+  // the pause screen is a page to read: no key there may move the throttle or the camera, and Space presses its buttons
+  if (paused) {
+    if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) pause();
+    return;
+  }
   keys[e.code] = true;
   if (FLYKEY.test(e.code)) hand = 'keys';
   if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
-  if (signals && ORDER_KEYS[e.code] && !paused) {
+  if (signals && ORDER_KEYS[e.code]) {
     const t = signals.give(ORDER_KEYS[e.code], foe);
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
-  if (!paused) {
-    if (e.code === 'KeyM') swapSeat();
-    if (e.code === 'KeyN') second.work();
-    if (e.code === 'KeyY') lookDown();
-  }
+  if (e.code === 'KeyM') swapSeat();
+  if (e.code === 'KeyN') second.work();
+  if (e.code === 'KeyY') lookDown();
   if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10;
   if (e.code === 'KeyH') {
     keysOn = $('keys').hidden ? 1e9 : 0;
@@ -742,7 +832,9 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   rig.keys = {};
-  pad.fire = false;
+  pad.fire = lookFoe = false;
+  // Another window, or the other screen: the keys go there now, and nobody would be flying
+  pause(true);
 });
 const swapSeat = () => {
     if (second.swap()) view = 0;
@@ -763,7 +855,7 @@ const pause = on => {
   paused = on ?? !paused;
   $('pause').hidden = !paused;
   sound.tick(me, paused);
-  if (paused) $('resume').focus();
+  (paused ? $('resume') : $('view')).focus({ preventScroll: true });
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -988,7 +1080,7 @@ function discharge(a, swung, top) {
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
-  const film = mode === 'film',
+  const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
   run.step(dt);
@@ -1633,15 +1725,27 @@ function tellCard() {
   set($('card'), !s ? '' : soft ? 'Drawn by the processor, not a graphics card.' : `Drawn by ${name}.`);
 }
 // Menus by keyboard: up and down step through everything, left and right choose, Enter takes it, Escape goes back
-let shownAt = 0;
-new MutationObserver(() => (shownAt = performance.now())).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+// For half a second after a flight Space and Enter press nothing: the finger may still be on the trigger. Between menus they always work
+let shownAt = -1e3;
+new MutationObserver(l => l.some(m => m.oldValue === 'fly') && (shownAt = performance.now())).observe(document.body, {
+  attributes: true,
+  attributeFilter: ['data-mode'],
+  attributeOldValue: true,
+});
 addEventListener('keydown', e => {
   const m = document.body.dataset.mode;
-  if ((m === 'fly' && !paused) || m === 'film') return;
+  if ((m === 'fly' && !paused) || m === 'film' || m === 'foot') return;
   const at = document.activeElement;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
   if (m === 'shop') {
-    if (e.code === 'Escape') leaveShop(menu);
+    if (e.code === 'Escape') shopOver();
+    return;
+  }
+  if (m === 'cinema') {
+    if (/^(Escape|Space|Enter)$/.test(e.code)) {
+      e.preventDefault();
+      cinema.skip();
+    }
     return;
   }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
@@ -1684,7 +1788,7 @@ function drawMenu() {
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
   $('whobox').hidden = !!war;
-  $('mark').hidden = C.id !== 'jasta';
+  $('mark').hidden = C.side !== 'C';
   $('who').placeholder = C.ranks[0];
   set(
     $('campsay'),
@@ -1824,7 +1928,7 @@ const book = squadronBook({
   show,
   camp,
   war: () => war,
-  back: () => brief(),
+  back: () => (foot ? footBack() : brief()),
   portrait: k => {
     try {
       return portrait(k);
@@ -1836,10 +1940,13 @@ const book = squadronBook({
 });
 $('tobook').onclick = () => book.open();
 function brief() {
-  if (!war) {
+  const films = !told && filming(),
+    first = !war;
+  if (first) {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
     save();
   }
+  if (films && sceneDue(first)) return;
   if (war.day >= camp().missions.length && !war.sortie) return ending();
   if (war.day < camp().missions.length && office.chapter(brief)) {
     music.card('brief', camp().id);
@@ -1888,10 +1995,22 @@ function brief() {
     setTimeout(early, 400); // for the medal that may wait at the end of it
   }, 120);
 }
-$('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
-const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
+$('fly').onclick = () => {
+  walking = false;
+  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+};
+// The same, but on your own two feet first. A leader gives his orders before he walks out
+$('walk').onclick = () => {
+  walking = true;
+  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+};
+const myPaint = C => (C.side === 'C' ? (C.paint || 'me_') + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
+  if (walking) {
+    walking = false;
+    return walkOut({ campaign: true, plan });
+  }
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
   if (d.duel) office.plan = plan = null; // nobody comes with you
   prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
@@ -1995,7 +2114,9 @@ function debrief(r) {
     $('dc'),
     r.fate === 'home'
       ? r.wards
-        ? `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
+        ? /^The /.test(wards)
+          ? `${wards} ${r.wards[0] ? 'got' : 'did not get'} back.`
+          : `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
         : ''
       : r.cause + '.',
   );
@@ -2078,7 +2199,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     return then();
   }
   const C = camp(),
-    theirs = C.id === 'jasta',
+    theirs = C.side === 'C',
     field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
     ids = [...C.steps, ...C.medals].map(q => q.id),
@@ -2140,11 +2261,11 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     .then(() => {
       if (off()) return;
       clear();
+      // the finest ground, round the place where the men will stand: made by other cores, so it comes first
+      stream.settle(at[0], at[1], ground(...at) + 2, 6000);
       fields.near(...at);
       fields.begin();
-      land.focus(at[0], at[1]);
-      // and the finest ground, round the place where the men will stand
-      stream.settle(at[0], at[1], ground(...at) + 2, 6000);
+      return unhurried(land.laying(...at));
     })
     .then(() => men)
     .then(() => {
@@ -2160,7 +2281,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           french: C.id === 'lafayette',
           before,
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
-          lead: theirs ? 'baron' : C.livery?.Lufbery || '',
+          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
+          coats: C.coats,
         },
       );
       S.settled = 0;
@@ -2205,7 +2327,13 @@ $('honours').onclick = () => {
   honour([...C.steps, ...C.medals], menu, { trial: true });
 };
 // ---------- the paint shop ----------
-let shop = null;
+let shop = null,
+  shopBack = null; // where the shop was entered from, if not from the menu
+const shopOver = () => {
+  const to = shopBack || menu;
+  shopBack = null;
+  leaveShop(to);
+};
 const leaveShop = then => {
   shop?.close();
   shop = null;
@@ -2214,7 +2342,9 @@ const leaveShop = then => {
   then();
 };
 function openShop(type = opt.mine) {
-  const field = /^(Albatros|Fokker)/.test(TYPES[type].name) ? FIELDS.brayelle : FIELDS.filescamp,
+  shopBack = null;
+  footLeave();
+  const field = german(type) ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 172, field[1] - 70];
   paused = false;
   mode = 'shop';
@@ -2249,11 +2379,12 @@ function openShop(type = opt.mine) {
         p.look3d.group.visible = false;
         scrape();
       },
-      leave: () => leaveShop(menu),
+      leave: () => shopOver(),
       fly: k => {
         opt.mine = k;
         store.set(opt);
         for (const i of document.querySelectorAll('#mine input')) i.checked = i.value === k;
+        shopBack = null;
         leaveShop(() => go('free', () => new Free(opt.mine)));
       },
     },
@@ -2272,6 +2403,241 @@ function shopFrame(dt) {
   land.refit(stream.stats.made, 4);
   fx.glow = 0;
   effects(dt);
+  sky.render();
+}
+// ---------- on foot (onfoot.js) ----------
+let foot = null,
+  walking = false; // you asked to walk out before this flight
+function footLeave() {
+  if (!foot) return;
+  foot.close_();
+  foot = null;
+  sky.close = false;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
+  sun.shadow.camera.right = sun.shadow.camera.top = 11;
+  sun.shadow.camera.updateProjectionMatrix();
+}
+function footBack() {
+  for (const c of document.querySelectorAll('.card')) c.hidden = true;
+  document.body.dataset.mode = 'foot';
+  foot.back();
+  last = performance.now();
+}
+// Parked in front of the sheds, a short walk from the mess
+class Parked extends Free {
+  constructor(mine, side, def, livery) {
+    super(mine);
+    const a = this.me,
+      west_ = side === 'C';
+    this.home = west_ ? FIELDS.brayelle : FIELDS.filescamp;
+    this.way = west_ ? -Math.PI / 2 : Math.PI / 2;
+    const at = [this.home[0] + 160, this.home[1] + (west_ ? -34 : -106)];
+    a.pos = [...at, -ground(...at) - 2];
+    a.q = euler(0, 0.2, this.way);
+    a.attitude();
+    this.def = def;
+    if (livery) a.livery = livery;
+  }
+  // after: what follows once you are in and she runs
+  step(dt) {
+    super.step(dt);
+    const b = this.me.boot;
+    if (!this.after || !b?.lit || b.t < b.lit + 2.6) return;
+    const then = this.after;
+    this.after = null;
+    then();
+  }
+}
+// campaign: this walk ends in the campaign's next flight; plan: the orders given for it; from: 'mess' or 'plane'
+function walkOut(o = {}) {
+  const C = camp(),
+    d = o.campaign ? dressed(C, war, flight(C, war), s => locker.name(s)) : null,
+    type = d ? rideNow(C) : opt.mine,
+    theirs = d ? C.side === 'C' : german(type),
+    french = d ? C.id === 'lafayette' : false,
+    name = (d && C.field) || (theirs ? 'La Brayelle' : 'Filescamp Farm');
+  prepare(name, () => {
+    const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
+    start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
+    stepOut({ ...o, d, C, theirs, french, name });
+  });
+}
+function stepOut(o) {
+  const { d, C, theirs, french, name } = o,
+    field = fields.at(run.home),
+    war_ = d && war,
+    board_ = war_ ? roster(war_, C) : null,
+    hour = run.b.weather.now.clock ?? 8;
+  const names = board_
+    ? [
+        { name: war_.name, kills: war_.victories, me: true },
+        ...board_.here.map(m => ({ name: m.name, kills: m.kills })),
+        ...board_.lost.map(m => ({ name: m.name, kills: m.kills, gone: true })),
+      ]
+    : [{ name: 'Nobody posted', kills: 0 }];
+  const chart = document.createElement('canvas');
+  chart.width = 1100;
+  chart.height = 900;
+  const def = d || C.missions[clamp(war?.day || 0, 0, C.missions.length - 1)];
+  try {
+    drawMap(chart, def, theirs ? 'C' : 'A', wanted(def));
+  } catch (e) {
+    console.warn('No map in the mess:', e.message);
+  }
+  const night = hour < 5.5 || hour > 20.5;
+  mode = 'foot';
+  document.body.dataset.mode = 'foot';
+  tape = null;
+  sky.close = true;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -BOX;
+  sun.shadow.camera.right = sun.shadow.camera.top = BOX;
+  sun.shadow.camera.updateProjectionMatrix();
+  $('flight').hidden = true;
+  foot = new OnFoot(
+    {
+      scene,
+      cam,
+      sky,
+      sun,
+      sunDir,
+      ground,
+      fields,
+      sound,
+      music,
+      flash,
+      env: dress.light,
+      stage: $('view'),
+      touch,
+      most: still.poor || opt.detail === '4' ? 0 : touch ? 2 : opt.detail === '1' ? 3 : 5,
+    },
+    {
+      field,
+      me,
+      name,
+      theirs,
+      french,
+      night,
+      from: o.from || 'mess',
+      parked: Object.values(pool)
+        .flat()
+        .filter(m => m.used && m.parked)
+        .map(m => ({ look3d: m })),
+      room: {
+        map: chart,
+        men: names,
+        name: d ? C.name : theirs ? 'La Brayelle' : '60 Squadron',
+        won: war_ ? war_.victories + (war_.unit || 0) : null,
+        hour,
+        night,
+        col: theirs ? '#7d776a' : '#9a8d74',
+      },
+      tune: 'home',
+      facts: () => ({
+        type: TYPES[me.type].name,
+        spins: !!me.t.spins,
+        theirs,
+        french,
+        wind: air.wind,
+        hour,
+        title: d?.title,
+        flights: war_?.flights,
+        victories: war_?.victories || 0,
+        last: war_?.log.at(-1),
+        lost: board_?.lost.length || 0,
+        foe: war_ ? about(war_, C).split(' and ')[0] : '',
+      }),
+      read: { book: d && (() => book.open()), paper: d && edition(C.missions, war.day - 1, C.paper || C.side) && (() => footPaper(C)) },
+      shop: () => {
+        const was = { ...o };
+        openShop(me.type);
+        shopBack = () => walkOut({ campaign: was.campaign, plan: was.plan, from: 'plane' });
+      },
+      leaveWord: d ? 'Back to the orders' : 'Menu',
+      leave: () => {
+        footLeave();
+        menu();
+        if (d) brief();
+      },
+      aboard: () => climbedIn(o),
+    },
+  );
+  const F = foot;
+  F.ready = F.build().then(() => {
+    if (foot !== F) return;
+    footFrame(0);
+  });
+}
+// The newspaper that lies on the table: the last one that has come
+function footPaper(C) {
+  press.day = war.day - 1;
+  press.result = war.log.at(-1);
+  news();
+  if (!$('paper').hidden) set($('turn'), 'Put it down');
+}
+// In the seat: the men swing the propeller. For a campaign flight the page goes dark once she runs, and the flight begins where it always does
+function climbedIn(o) {
+  footLeave();
+  mode = 'free';
+  view = 0;
+  headQ.identity();
+  headQ.setFromEuler(new THREE.Euler(-0.045, 0, 0, 'YXZ'));
+  document.body.dataset.mode = 'fly';
+  me.boot = { t: 0 };
+  me.throttle = 0;
+  acc = 0;
+  keysOn = o.campaign ? 0 : 14;
+  last = performance.now();
+  $('view').focus();
+  if (o.campaign) {
+    say('Contact!', 2);
+    run.after = () => {
+      held = true; // nobody pressed a key just now, but the dark page is wanted all the same
+      takeOff(o.plan ?? null);
+      held = null;
+    };
+  } else {
+    again = () => walkOut(o);
+    say(SAY.Free(), 6);
+  }
+}
+function footFrame(dt) {
+  const was = foot;
+  if (!was.mess && !was.solids) return;
+  place(me, dt, !!foot.aboard);
+  // close by, the hole you look into is the real cockpit; further off, the kit's plain dark one does
+  if (cam.position.distanceTo(me.look3d.group.localToWorld(me.look3d.eye.clone())) < 5) me.look3d.pit?.show(true);
+  for (const c of me.look3d.crew || []) c.visible = false; // the seat is empty: it is yours
+  effects(dt);
+  foot.step(dt);
+  if (foot !== was) return; // he has climbed in, or gone
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
+  stream.update(-cam.position.z, cam.position.x, cam.position.y);
+  land.refit(stream.stats.made);
+  land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
+  sky.drift.x -= dt * 6;
+  if (Math.max(foot.dark, foot.shed) < 0.5) wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, run.b.t);
+  else wet.mesh.visible = false;
+  if ((earT -= dt) < 0) {
+    earT = 0.08;
+    const others = fields
+      .engines()
+      .filter(p => p !== me)
+      .map(p => {
+        const v = P3(p.pos).sub(cam.position),
+          d = v.length() || 1;
+        return { ac: p, d: d * (1 + foot.dark), side: v.dot(camRight) / d, pull: 0 };
+      })
+      .filter(q => q.d < 1500)
+      .sort((a, b) => a.d - b.d);
+    sound.tick(me, false, others.slice(0, 4), false, {
+      own: { d: 900, side: 0, pull: 0 },
+      lines: Math.abs(me.pos[1] - front(me.pos[0])),
+      heavy: lines.loud,
+      low: 2,
+      bullets: [],
+      right: [0, 1, 0],
+    });
+  }
   sky.render();
 }
 $('paint').onclick = () => locker.ready.then(() => openShop());
@@ -2295,6 +2661,238 @@ function awardFrame(dt) {
   sky.bright = 1.04;
   sky.drift.x -= dt * 6;
   for (const k of ['atext', 'ashade']) $(k).classList.toggle('on', S.named);
+  sky.render();
+}
+// ---------- films: the opening, and the scenes between the chapters (cinema.js) ----------
+let marked = false;
+const cinema = new Cinema({
+  scene,
+  cam,
+  sky,
+  sun,
+  sunDir,
+  ground,
+  fx,
+  toW,
+  toB: (a, v) => toBody(a.q, v),
+  euler,
+  music,
+  get run() {
+    return run;
+  },
+  get lines() {
+    return lines;
+  },
+  env: () => dress.light,
+  body: a => {
+    body(a);
+    stand(a);
+    return a;
+  },
+  legs: a => a.gear,
+  place,
+  effects,
+  star: a => a && (me = a),
+  hush: on => (mute = on),
+  tick: (dt, quiet) => {
+    const was = mute;
+    mute ||= quiet;
+    tick(dt);
+    mute = was;
+  },
+  wipe: () => {
+    fx.clear();
+    wounds.clear();
+    for (const a of run.b.planes)
+      Object.assign(a, {
+        fire: 0,
+        dead: false,
+        broken: 0,
+        crashed: false,
+        burns: false,
+        trail: null,
+        leakTrail: null,
+        aim: null,
+        flash: 0,
+        cinePhi: null,
+      }).hp.engine = 1;
+  },
+  fresh: () => (sky.fresh = 1),
+  enter: () => {
+    curtain();
+    paused = false;
+    mode = 'cinema';
+    document.body.dataset.mode = 'cinema';
+    for (const c of document.querySelectorAll('.card')) c.hidden = true;
+    $('film').hidden = true;
+    if (sound.ctx) sound.tick(me, true);
+    $('view').focus();
+  },
+  // The land, the weather and the front of one set
+  async open({ at, high = 60, look = at, drift = [0, 0], weather, wind = [1, 3], date = '9 April 1917', war: secs = 0 }) {
+    marked = false;
+    await new Promise(r => setTimeout(r, 40));
+    clear();
+    run = { b: new Battle(), step() {}, me };
+    run.b.planes.length = 0;
+    sky.steady = true;
+    wet.begin(sky.weather(weather), cam);
+    sky.drift.set(...drift);
+    air.wind = wind;
+    air.rough = 0;
+    lines.begin({ def: { date } });
+    traffic.begin({ def: { date }, b: run.b });
+    fields.near(...at);
+    fields.begin();
+    await unhurried(land.laying(...look));
+    await stream.settle(at[0], at[1], ground(...at) + high, 8000);
+    land.refit(stream.stats.made, 1e4);
+    cam.position.set(at[1], ground(...at) + high, -at[0]);
+    if (secs)
+      lines.warm(secs, cam, air.wind, dt => {
+        traffic.late += dt;
+        traffic.update(dt, cam, stream.stats.made);
+      });
+  },
+  load: ({ kits, faces: who, lods = [1], extra }) => loadMen(kits, who, lods, extra).then(present),
+  async ready({ at }, S) {
+    if (sound.ctx) sound.ready(S.planes);
+    await Promise.all([
+      sky.warmLater(),
+      fields.manned(...at).then(() => sky.warmLater()),
+      stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000),
+    ]);
+    sky.warm(wounds.warm);
+  },
+  through: () => {
+    if (!marked) sky.mark();
+    marked = true;
+    return sky.through();
+  },
+  lift: () => (last = performance.now()),
+  draw: cinemaFrame,
+  leave: () => {
+    clear();
+    run.b.planes.length = 0;
+    sky.lens = null;
+    sky.steady = false;
+    flash.intensity = 0;
+    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0006;
+    cam.up.set(0, 1, 0);
+    cam.near = 0.12;
+    cam.updateProjectionMatrix();
+    if (sound.ctx) sound.tick(me, true);
+    last = performance.now();
+  },
+});
+// A film by its name: opening, or a story scene as campaign/part
+const filmed = async name => (name === 'opening' ? (await import('./opening.js')).OPENING : (await import('./scenes.js')).scene(name));
+// Films begin by themselves only for a hand on the button, and not where the graphics are too slow for them
+const filming = () =>
+  opt.films === 'yes' && !behind && !!(window.event?.isTrusted || held) && (window.atl?.films ?? (!still.poor && !navigator.webdriver));
+let told = false; // a scene has just been seen or skipped: what comes now is a page
+// make: gives the film; then: what comes after it, with true if it was seen to its end
+function project(make, then) {
+  if (cinema.on) return;
+  const over = seen => {
+    start('menu', () => new Show());
+    then(seen);
+  };
+  make()
+    .then(film => cinema.play(film, over))
+    .catch(e => {
+      console.error(e);
+      over(false);
+    });
+}
+// The scene that is due before the next page of the campaign, if there is one: how you arrive, a new part of the war, or the end of it
+function sceneDue(first) {
+  const C = camp(),
+    done = war.day >= C.missions.length,
+    k = done ? 0 : partOf(C, war.day),
+    part = !done && C.parts[k].text && (war.read || 0) < k,
+    what = part ? k : done && !war.sortie && !war.closed ? 'end' : first && !war.day ? 'arrival' : null;
+  if (what === null) return false;
+  const m = C.missions[Math.min(war.day, C.missions.length - 1)],
+    fate = war.log.at(-1)?.fate,
+    type = m.ride || C.type,
+    o = {
+      ride: type,
+      livery: locker.livery(type) || new Mission(m, Math.random, war.lost, false, 1, C).me.livery,
+      date: m.date,
+      alive: fate !== 'killed' && fate !== 'prisoner',
+      boss: war.rank >= 2,
+      tune: music.own.includes(C.id) ? C.id : 'theme',
+    },
+    scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
+    on = seen => {
+      if (part && seen) war.read = k;
+      if (done) war.closed = true;
+      save();
+      told = true;
+      brief();
+      told = false;
+    };
+  let fresh = first;
+  try {
+    fresh &&= !localStorage.getItem('atl-opening');
+    if (fresh) localStorage.setItem('atl-opening', '1');
+  } catch {
+    fresh = false;
+  }
+  // whoever skips the opening wants to fly
+  if (fresh)
+    project(
+      () => filmed('opening'),
+      seen => (seen ? scene() : on(false)),
+    );
+  else scene();
+  return true;
+}
+$('opening').onclick = () =>
+  project(
+    () => filmed('opening'),
+    () => menu(),
+  );
+function cinemaFrame(dt) {
+  const n = -cam.position.z,
+    e = cam.position.x,
+    h = cam.position.y;
+  stream.update(n, e, h);
+  land.refit(stream.stats.made, 4);
+  land.near(n, e, stream.stats.made, h - ground(n, e), dt ? 0.7 : 40);
+  const f = run.b.planes.find(p => p.flash > 0 && p.cineOn);
+  flash.intensity = f ? lit(f) : fx.light(flash);
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
+  sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
+  sky.drift.x -= dt * 6;
+  wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, 0);
+  if (sound.ctx && (earT -= dt) < 0) {
+    earT = 0.08;
+    // the ear is at the camera, and the nearest engine is the one it follows
+    const all = [...run.b.planes.filter(p => p.cineOn && p.rpm > 60 && !p.crashed), ...fields.engines()]
+      .map(p => {
+        const v = P3(p.pos).sub(cam.position),
+          d = v.length() || 1;
+        v.divideScalar(d);
+        return { ac: p, d, side: v.dot(camRight), pull: -P3(p.v).dot(v) };
+      })
+      .filter(o => o.d < 1500)
+      .sort((a, b) => a.d - b.d);
+    const near = all.shift();
+    if (near) me = near.ac;
+    sound.tick(me, !near, all.slice(0, 4), false, {
+      own: near && { d: near.d, side: near.side, pull: near.pull },
+      lines: Math.abs(e - front(n)),
+      heavy: lines.loud,
+      low: h - ground(n, e),
+      bullets: run.b.guns.list,
+      right: [-camRight.z, camRight.x, -camRight.y],
+    });
+  }
   sky.render();
 }
 function ending() {
@@ -2339,7 +2937,7 @@ function ending() {
 let pages = null;
 $('camp').onclick = brief;
 $('next').onclick = () => (press.on ? news() : brief());
-$('turn').onclick = brief;
+$('turn').onclick = () => (foot ? footBack() : brief());
 $('newc').onclick = () => {
   if ($('newc').dataset.sure) {
     war = null;
@@ -2358,7 +2956,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -2386,8 +2984,8 @@ for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake
 let again = null;
 const WHERE = {
   free: () => {
-    const german = /^(Albatros|Fokker)/.test(TYPES[opt.mine].name);
-    return FLANDERS ? NAMES[german ? 'brayelle' : 'filescamp'] : german ? 'La Brayelle' : 'Filescamp Farm';
+    const theirs = german(opt.mine);
+    return FLANDERS ? NAMES[theirs ? 'brayelle' : 'filescamp'] : theirs ? 'La Brayelle' : 'Filescamp Farm';
   },
   school: () => 'Flying school',
   famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale] || FLIGHTS[tale]).title,
@@ -2444,6 +3042,7 @@ const atFront = flandersMenu({
   leave: to => curtain(to),
 });
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
+$('stroll').onclick = () => walkOut({});
 $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
 $('resume').onclick = () => pause(false);
@@ -2479,7 +3078,7 @@ const room = new Classroom({
   menu: () => menu(),
   watch: c => watch(c),
   show: id => show(id),
-  fly: id => go('school', () => new School(id, opt.side, opt.control)),
+  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : opt.side, opt.control)),
 });
 pages = setupMenu({
   opt,
@@ -3071,6 +3670,7 @@ function between(k) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  serve();
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (behind === 1) return;
@@ -3087,6 +3687,8 @@ function frame(now) {
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
+  if (mode === 'cinema' && document.body.dataset.mode === 'cinema') return paused || cinema.frame(dt);
+  if (mode === 'foot') return foot && document.body.dataset.mode === 'foot' && footFrame(dt);
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;
@@ -3293,6 +3895,7 @@ if (!still.poor) {
 }
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
+setTimeout(() => mode === 'menu' && !behind && early(), 4000);
 requestAnimationFrame(frame);
 // Test aid: sets off one effect beside the enemy aircraft, lets it develop, and returns the picture
 function showEffect(what) {
@@ -3596,6 +4199,11 @@ async function look({
 window.atl = {
   openShop,
   shopFrame,
+  walkOut: o => walkOut(o),
+  footFrame,
+  get foot() {
+    return foot;
+  },
   get shop() {
     return shop;
   },
@@ -3620,6 +4228,11 @@ window.atl = {
     return shown;
   },
   awardFrame,
+  rehearsal,
+  cinema,
+  film: filmed,
+  project,
+  sceneDue,
   set hold(v) {
     paused = v;
   },
