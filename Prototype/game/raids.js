@@ -68,6 +68,8 @@ function hunt(r) {
 function chase(r) {
   const b = r.b, p = r.prey[0], m = r.me; if (p.out) { r.order = ''; r.after ??= b.t; if (p.crashed || b.t - r.after > 25) r.end('won', p.type === 'gotha' ? 'The Gotha is down' : 'The giant is down', `${p.creditTo === m ? 'She was yours.' : p.creditTo?.pilot ? `${p.creditTo.pilot} had the last of it.` : ''} ${b.fell ? b.fell + ' bombs had fallen.' : ''}`.trim()); return; }
   if (gone(p)) return r.end('lost', p.type === 'gotha' ? 'The Gotha got home' : 'The giant got home', b.fell ? `${b.fell} bombs fell on the town.` : 'It is back over its own lines.'); if (m.spent) { r.empty ??= b.t; const friend = b.planes.find(q => q.side === 'A' && q !== m && !q.out && !q.spent); if (b.t - r.empty > (friend ? 100 : 30)) return r.end('lost', 'Nothing left to fire', 'It flew on into the dark.'); r.order = friend ? `Out of ammunition. It is up to ${friend.pilot} now` : 'Out of ammunition'; return; }
+  // With a shot-up engine you can fall behind for good. After two minutes without a sight of it, or far too long over the town, the night is over
+  const sees = b.sees(m, p); if (sees || !r.seen) r.lastSeen = b.t; if (b.t - r.lastSeen > 120 || b.t > 1000) return r.end('lost', 'It slipped away', b.fell ? `${b.fell} bombs fell on the town, and the dark did the rest.` : 'The dark has it. But it dropped nothing on the town.');
   r.seen ||= b.sees(m, p); r.order = !b.sees(m, p) ? r.seen ? 'Lost it. Watch for the exhausts and the searchlights' : 'Look for it where the beams meet' : b.fell && p.type === 'staaken' ? 'It has bombed. Do not let it get home' : 'Get in close, behind and below';
 }
 
