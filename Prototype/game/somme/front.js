@@ -29,9 +29,9 @@ const LINES = {
     [50.046, 2.683],
     [50.033, 2.69],
     [50.021, 2.689],
-    [50.01, 2.701],
-    [50.002, 2.711],
-    [49.996, 2.728],
+    [50.01, 2.7],
+    [50.002, 2.706],
+    [49.995, 2.722],
     [49.989, 2.765],
     [49.982, 2.797],
     [49.97, 2.813],
@@ -267,8 +267,8 @@ export const WOODS = [
 // Flying fields. The keys are those of the Arras fields, whose plans and buildings they borrow. The villages are right, the fields are set by eye
 export const FIELDS = {
   filescamp: [49.972, 2.309], // Bertangles: 24 Squadron in 1916, and again a British field in 1918
-  brayelle: L ? [49.9145, 2.766] : LINE === 'nov16' ? [50.156, 2.946] : [50.0775, 2.984], // Cappy; Lagnicourt; Bertincourt
-  roucourt: L ? [50.058, 2.984] : [50.1105, 2.962], // Léchelle; Vélu
+  brayelle: L ? [49.9135, 2.7704] : LINE === 'nov16' ? [50.1521, 2.9707] : [50.0855, 2.9635], // Cappy; Lagnicourt; Bertincourt
+  roucourt: L ? [50.0691, 2.9744] : [50.1037, 2.9526], // Léchelle; Vélu
 };
 export const NAMES = { filescamp: 'Bertangles', brayelle: L ? 'Cappy' : LINE === 'nov16' ? 'Lagnicourt' : 'Bertincourt', roucourt: L ? 'Léchelle' : 'Vélu' };
 

@@ -266,8 +266,8 @@ export const ORDER = ['baron', 'black', 'gothas', 'bisseghem', 'guynemer', 'voss
 
 // One of the fights above, from start to end. The bombing flight is a Sortie like the others of its kind
 export class Flown {
-  constructor(id, rand = Math.random) {
-    const s = (this.story = FLIGHTS[id]);
+  constructor(id, rand = Math.random, story = FLIGHTS[id]) {
+    const s = (this.story = story);
     this.id = id;
     this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, wind: s.wind, foes: s.foes, prey: 'enemy aircraft' };
     this.late = s.foes.length ? 1 : 0;

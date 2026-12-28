@@ -1,7 +1,9 @@
-// The Flanders page of the menu, and what the rest of the menu does while that front is loaded: everything that belongs to Arras goes back there first
-import { FLANDERS, FLIGHT, GO, arrived, here, travel } from '../region.js';
+// The page of the menu with the other fronts, Flanders and the Somme, and what the rest of the menu does while one of them is loaded: everything that belongs to Arras goes back there first
+import { FLANDERS, SOMME, FRONT, LINE, FLIGHT, GO, arrived, here, travel } from '../region.js';
 import { FLIGHTS, ORDER } from './flights.js';
 import { WHEN } from './when.js';
+import { SOMME as ON_SOMME, ORDER as SOMMES } from '../somme/flights.js';
+import { WHEN as THEN } from '../somme/when.js';
 
 const $ = id => document.getElementById(id);
 // These need the ground round Arras
@@ -10,26 +12,38 @@ const ARRAS = ['school', 'famous', 'raids', 'jobs'];
 // el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of that front, with its line of july or september
 export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   const away = (...to) => {
-      leave(to[0] === 'arras' ? 'Arras' : 'Flanders');
+      leave(to[0].startsWith('somme') ? 'The Somme' : to[0].startsWith('arras') ? 'Arras' : 'Flanders');
       setTimeout(() => travel(...to), 60);
     },
-    fly = id => (here(id) ? go(id) : away('flanders', id, true));
-  for (const id of ORDER) {
-    const f = FLIGHTS[id],
-      b = el('button');
-    b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
-    b.onclick = () => {
-      if (!FLANDERS) ahead(WHEN[id]);
-      tell(id, () => fly(id));
+    fly = id => (here(id) ? go(id) : away('flanders', id, true)),
+    somme = id => tell(id, () => (SOMME && THEN[id] === LINE ? go(id) : away('somme-' + THEN[id], id, true))),
+    card = (id, f, press, to) => {
+      const b = el('button');
+      b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
+      b.onclick = press;
+      $(to).append(b);
     };
-    $('flights').append(b);
-  }
+  for (const id of ORDER)
+    card(
+      id,
+      FLIGHTS[id],
+      () => {
+        if (!FRONT) ahead(WHEN[id]);
+        tell(id, () => fly(id));
+      },
+      'flights',
+    );
+  for (const id of SOMMES) card(id, ON_SOMME[id], () => somme(id), 'sommeflights');
   $('overflanders').onclick = () => (FLANDERS ? free() : away('flanders', 'free', true));
+  for (const [id, line] of [
+    ['oversomme', 'july16'],
+    ['oversomme18', '1918'],
+  ])
+    $(id).onclick = () => (SOMME && LINE === line ? free() : away('somme-' + line, 'free', true));
   $('toarras').onclick = () => away('arras');
-  $('toarras').hidden = !FLANDERS;
-  if (!FLANDERS) document.querySelector('[data-sheet=flanders]').addEventListener('click', () => ahead('july'));
-  if (FLANDERS) {
-    document.querySelector('#cover .place').textContent = 'Over Flanders, summer 1917';
+  $('toarras').hidden = !FRONT;
+  if (FRONT) {
+    document.querySelector('#cover .place').textContent = SOMME ? `Over the Somme, ${{ july16: 'summer 1916', sept16: 'September 1916', nov16: 'autumn 1916' }[LINE] || 'spring 1918'}` : 'Over Flanders, summer 1917';
     document.querySelector('#contents').addEventListener(
       'click',
       e => {
@@ -41,22 +55,19 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
       },
       true,
     );
-    $('camp').addEventListener(
-      'click',
-      e => {
-        e.stopImmediatePropagation();
-        away('arras', 'camp');
-      },
-      true,
-    );
   }
   // What was asked for before the page loaded again. open: opens a page of the menu
-  return open => {
-    if (!FLIGHT) return arrived();
-    arrived();
-    if (!FLANDERS) return FLIGHT === 'camp' ? $('camp').click() : ARRAS.includes(FLIGHT) && open(FLIGHT);
-    if (GO && FLIGHT === 'free') return free();
-    if (FLIGHTS[FLIGHT] && GO) return go(FLIGHT);
-    open('flanders');
+  return {
+    somme,
+    away,
+    land(open) {
+      if (!FLIGHT) return arrived();
+      arrived();
+      if (FLIGHT === 'camp') return $('camp').click();
+      if (!FRONT) return ARRAS.includes(FLIGHT) && open(FLIGHT);
+      if (GO && FLIGHT === 'free') return free();
+      if ((SOMME ? ON_SOMME : FLIGHTS)[FLIGHT] && GO) return go(FLIGHT);
+      open('flanders');
+    },
   };
 }
