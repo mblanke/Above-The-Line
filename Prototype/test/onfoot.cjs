@@ -27,7 +27,12 @@ const root = path.join(__dirname, '../game'),
   const args = process.env.GPU
     ? ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])]
     : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  // nobody listens, and a sound card that fails (once seen on Kronos) is not what is tested here. SOUND=1 uses the real one
+  if (!process.env.SOUND) args.push('--disable-audio-output');
+  args.push('--enable-precise-memory-info');
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.BROWSER || undefined, args });
+  let n = 0,
+    memory = 'not measured';
   const errs = [],
     p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +process.env.SCALE || 1 })).newPage();
   p.setDefaultTimeout(+process.env.PATIENCE || 60000);
@@ -38,6 +43,10 @@ const root = path.join(__dirname, '../game'),
       !/404|ERR_FAILED/.test(m.text()) &&
       (errs.push(m.text().slice(0, 1500)), console.log('page:', m.text().slice(0, 600))),
   );
+  p.on('crash', () => {
+    console.log(`WRONG the page crashed after picture ${n}, memory then:`, memory);
+    process.exit(1);
+  });
   p.on('pageerror', e => (errs.push(e.stack), console.log('page:', e.stack)));
   await p.route('**/cdn.jsdelivr.net/**', r => {
     const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js');
@@ -52,13 +61,18 @@ const root = path.join(__dirname, '../game'),
   await p.goto(`http://localhost:${srv.address().port}/?ground=${process.env.DETAIL || 2}`);
   await p.waitForSelector('body.ready');
 
-  let n = 0;
   const need = (ok, what) => {
       console.log(ok ? 'ok   ' : 'WRONG', what);
       if (!ok) process.exitCode = 1;
     },
     // without a graphics card a picture takes a second or more, so nothing is drawn but what is looked at
     shot = async name => {
+      memory = await p.evaluate(() => {
+        const m = performance.memory || {},
+          i = atl.sky.renderer.info.memory;
+        return `${Math.round(m.usedJSHeapSize / 1e6)} of ${Math.round(m.jsHeapSizeLimit / 1e6)} MB, ${i.geometries} shapes, ${i.textures} textures`;
+      });
+      console.log('     ', name, memory);
       await p.evaluate(() => (window.pictures = 3));
       await p.waitForFunction(() => window.pictures <= 0, null, { polling: 100, timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(300);
