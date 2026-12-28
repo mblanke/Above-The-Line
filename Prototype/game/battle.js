@@ -1,4 +1,5 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
+import { mend } from './repair.js';
 import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
 import { ACES, Fighter, SUN, toward } from './tactics.js';
 import { drowned, ground, front, torn, SIZE } from './country.js';
@@ -421,6 +422,10 @@ export class Battle {
       if (a.crashed) continue;
       const br = a.broken,
         was = [...a.v];
+      if (a.mending) {
+        const fixed = mend(a, dt); // small repairs (repair.js)
+        if (fixed) this.events.push({ kind: 'mended', a, what: fixed.what, text: fixed.r.done });
+      }
       if (a.forgive) a.room = a.alt - ground(a.pos[0], a.pos[1]); // she pulls harder when the ground is close (handling.js)
       a.step(dt);
       if (this.guns.fire(a)) {

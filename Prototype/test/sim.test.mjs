@@ -1,6 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
 import { Battle } from '../game/battle.js';
+import { begin, fixes, wrong } from '../game/repair.js';
 import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
@@ -216,4 +217,13 @@ test('a lost wing can be flown down on the keys where flying is forgiving, and h
       const h = k.step(kx, ky, a, null, DT); a.stick.roll += (h[0] - a.stick.roll) * DT * 14; a.stick.pitch += (h[1] - a.stick.pitch) * DT * 14; a.step(DT); a.ground(0); }
     assert.ok(a.landed && (!hands || !a.battered), `${type} ${side} ${hands ? 'flown' : 'left alone'}: sink ${a.battered}`);
   }
+});
+test('small repairs: the worst thing first, a hit breaks it off, three in a flight and one on Brutal', () => {
+  const b = new Battle(rng(4)), a = b.add({ type: 'camel', side: 'A', player: true, at: [0, -3000, 1500] }), go = s => { for (let i = 0; i < s / DT; i++) { a.stick.roll = clamp(-2 * a.phi); a.stick.pitch = clamp((.03 - a.th) * 3); b.step(DT); } return b.take().filter(e => e.kind === 'mended').map(e => e.what); };
+  assert.equal(begin(a), null, 'nothing is wrong');
+  a.hp.engine = .3; a.hp.fuel = .5; a.fire = .01; a.cause = 'Fuel tank set alight'; assert.equal(begin(a).id, 'fire'); assert.deepEqual(go(1), []); a.hurt = b.t; assert.deepEqual(go(.1), ['broken off']); assert.equal(fixes(a), 3); assert.ok(a.fire);
+  begin(a); assert.deepEqual(go(3), ['done']); assert.ok(!a.fire && !a.cause && !a.out); assert.equal(begin(a).id, 'leak'); assert.deepEqual(go(4.1), ['done']); assert.ok(a.hp.fuel > .7);
+  a.hp.engine = .3; assert.equal(begin(a).id, 'engine'); assert.deepEqual(go(5.1), ['done']); assert.ok(a.hp.engine > .6); a.hp.fuel = .2; assert.equal(wrong(a), null, 'three is all');
+  a.fixed = 0; a.dry = true; assert.equal(begin(a).id, 'dry'); go(3.1); assert.ok(!a.dry); go(2); assert.ok(a.power > 60, 'the engine runs again'); a.dry = true; a.hp.fuel = 1; assert.equal(wrong(a), null, 'there is only one reserve');
+  a.dry = false; a.fire = 1; a.forgive = false; a.fixed = 1; assert.equal(wrong(a), null, 'one on Brutal'); a.fixed = 0; a.broken = 1; assert.equal(wrong(a), null);
 });
