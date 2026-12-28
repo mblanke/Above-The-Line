@@ -36,12 +36,13 @@ export class Scars {
   drape(s) { const p = s.m.geometry.attributes.position, { x, z } = s.m.position; s.key = this.key(s); for (let i = 0; i < p.count; i++) p.setY(i, this.ground(-(z + p.getZ(i)), x + p.getX(i)) + s.base[i]); p.needsUpdate = true; s.m.geometry.computeBoundingSphere(); }
   key(s) { const { x, z } = s.m.position; let k = 0; for (const [a, b] of [[0, 0], [3, 1], [-2, 3], [1, -4]]) k += this.ground(-(z + b), x + a) * (1 + a * .1); return k; }
   // A hole dug by an engine going in. dir: which way it was going
-  crater(x, z, dir, k, burnt, seed) {
-    const r = rng(seed), f = noise(r), W = 7.5 * k, R = 1.35 * k; return this.lay(x, z, dir, [-W * .85, W * 1.15], [-W, W], 84, 84, (u, v) => {
+  // cells: how finely it is worked out. 84 takes up to 40 ms, which nobody notices at a wreck, but a stick of bombs needs less
+  crater(x, z, dir, k, burnt, seed, cells = 84) {
+    const r = rng(seed), f = noise(r), W = 7.5 * k, R = 1.35 * k; return this.lay(x, z, dir, [-W * .85, W * 1.15], [-W, W], cells, cells, (u, v) => {
       const a = Math.atan2(v, u), w = f(u * .8 + 20, v * .8 + 20), q = Math.hypot(u * (u > 0 ? .72 : .95), v) * (.78 + w * .5), ray = f(Math.cos(a) * 3.1 + 9, Math.sin(a) * 3.1 + 9, 3), t = q / R, rough = f(u * 2.3 + 40, v * 2.3 + 40, 3) - .5;
       const pit = t < 1.1 ? -.75 * k * (1 - (t / 1.1) ** 2) : 0, rim = .4 * k * Math.exp(-(((t - 1.28) / .36) ** 2)) * (.45 + ray * 1.1) + .09 * smooth(3.6, 1.3, t) * (ray > .45 ? 1 : .4), h = pit + rim + rough * .22 * smooth(3.4, 1, t) - .02;
       let c = mix(LOAM, DAMP, smooth(1.5, .4, t)); c = mix(c, CHALK, Math.max(0, f(u * .9 + 3, v * .9 + 3, 3) - .53) * .9 * smooth(4, 1.5, t)); let e = Math.max(smooth(2.5, 1.5, t), smooth(4.8, 1.4, t) * smooth(.36, .62, ray) * .95); if (burnt) { const s = smooth(5.4, 1.6, q * (.7 + ray * .7) / k); c = mix(c, SOOT, .82 * smooth(4.6, 1, q * (.8 + w * .5) / k)); e = Math.max(e, s * .9); } return { h, c, a: Math.min(1, e) };
-    }, r, 420);
+    }, r, cells * 5);
   }
   // A slide: wheel ruts first, then the belly digs in, and earth piles up at the far end
   furrow(x, z, dir, far, burnt, seed) {

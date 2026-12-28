@@ -1695,14 +1695,24 @@ const office = career({
 });
 // A picture of one man's machine for the squadron book: the same model as in the air, in a light of its own
 const portraits = {};
-let studio = null;
+let studio = null,
+  drawing = Promise.resolve();
 function portrait(k) {
   const type = k.type || camp().parts[0].enemy[0],
     livery = k.livery || (k.scheme ? locker.name(k.scheme) : ''),
     W = 560,
     H = 300,
     key = type + livery;
-  const kept = (portraits[key] ||= (() => {
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  // the page comes first. The machines are drawn after it, one at a time, when the card has their programs
+  drawing = drawing
+    .then(() => new Promise(r => setTimeout(r)))
+    .then(async () => c.getContext('2d').drawImage(await (portraits[key] ||= paint()), 0, 0))
+    .catch(e => console.warn('No picture:', e.message));
+  return c;
+  async function paint() {
     const root = proto(type, livery).clone(true),
       box = new THREE.Box3(),
       at = new THREE.Vector3(),
@@ -1724,7 +1734,7 @@ function portrait(k) {
       clear = renderer.getClearColor(new THREE.Color()),
       alpha = renderer.getClearAlpha(),
       px = new Float32Array(W * H * 4),
-      c = document.createElement('canvas');
+      sheet = document.createElement('canvas');
     eye.position.set(at.x - 17, at.y + 4.5, at.z - 13);
     eye.lookAt(at.x, at.y, at.z);
     // as large as the frame allows, whatever its size
@@ -1735,6 +1745,10 @@ function portrait(k) {
     eye.zoom = 1.3 / Math.max(...edge.flatMap(v => [Math.abs(v.x), Math.abs(v.y)]));
     eye.updateProjectionMatrix();
     renderer.setRenderTarget(out);
+    const ready = sky.build(studio, eye);
+    renderer.setRenderTarget(was);
+    await ready;
+    renderer.setRenderTarget(out);
     renderer.setClearColor(0, 0);
     renderer.clear();
     renderer.render(studio, eye);
@@ -1743,9 +1757,9 @@ function portrait(k) {
     renderer.setClearColor(clear, alpha);
     studio.remove(root);
     out.dispose();
-    c.width = W;
-    c.height = H;
-    const g = c.getContext('2d'),
+    sheet.width = W;
+    sheet.height = H;
+    const g = sheet.getContext('2d'),
       im = g.createImageData(W, H);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
@@ -1756,13 +1770,8 @@ function portrait(k) {
         im.data[o + 3] = 255 * a;
       }
     g.putImageData(im, 0, 0);
-    return c;
-  })());
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  c.getContext('2d').drawImage(kept, 0, 0);
-  return c;
+    return sheet;
+  }
 }
 const book = squadronBook({
   $,
@@ -2353,6 +2362,7 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
     set($('tmine'), f.mine);
     set($('tmoved'), JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
     show('tale');
+    if (JOBS[id]?.hour === 'night') raidsAhead();
     music.card('tale');
     $('tfly').focus();
   };
