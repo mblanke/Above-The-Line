@@ -16,6 +16,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/douai.js`, `hawker.js`, `pioneers.js` | The early war: Immelmann and Boelcke at Douai (21 missions), 24 Squadron (17 missions), and the eight aircraft they needed. See `docs/early-war.md` |
 | `game/lafayette-types.js` | Farman F.40, Caudron R.4 and Aviatik C.I, for the Lafayette campaign |
+| `game/early-types.js` | Fokker D.II and D.III, Morane-Saulnier N and BB, for the early war campaigns |
 | `game/later-types.js` | Six aircraft of 1917 and 1918: D.H.5, Nieuport 28, SPAD XIII, F.K.8, D.H.9, Breguet 14. Sources in `docs/fm-types.md` |
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
