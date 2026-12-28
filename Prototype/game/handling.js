@@ -57,16 +57,24 @@ export function spinning(a) { const w = a.w[0] * Math.cos(a.alpha) + a.w[2] * Ma
 // How the picture moves with the stall, in radians [pitch, roll] at time t: the airframe drumming, the same at any frame rate
 export const drumming = (b, t) => [b * .0055 * (Math.sin(t * 69) + .6 * Math.sin(t * 107 + 1)), b * .005 * (Math.sin(t * 58 + 2) + .6 * Math.sin(t * 91))];
 
+// How much of the stall's shake the player feels and hears. At the edge of the stall is where a hard turn flies, so on the keys (`forgive`) that much is left out: she shakes when she is really going.
+// `lesson`: the flying school teaches the warning, so there it is whole
+export const felt = a => a.forgive && !a.lesson ? lim((a.buffet - .7) / .3, 0, 1) * .7 : a.buffet;
+
 // ---------- forgiving ----------
 // For the person at the keys (`forgive` on the aircraft; Battle.add sets it for the player). The physics is the same for everyone; what changes is what the hands on the
 // stick will do with it. A real pilot feels the load and the speed through the stick and stops in time. A key tells you nothing, so this feels it for you
-const G0 = 9.80665, strength = a => a.t.gUlt * (.45 + .55 * a.hp.spar);
-// The most load it will be asked to carry now: about three quarters of what breaks it, and less when it is already going fast.
-// With the ground coming up (`room`, metres of air underneath, from Battle) it spends nearly all the strength there is, if that is what the pull-out takes
+// Her wings are also far stronger than the real ones: Marc-Andre found the strain too high twice, and flying alone should never fill the bar. The bar shows a share of this strength,
+// so it goes red when the wings are shot to pieces. Without `forgive` (Brutal) both are the real figures
+const G0 = 9.80665, TOUGH = 2, FAST = 1.6;
+// What breaks the wings: the load up, the load down (both in g) and the speed (as a share of vne)
+export const limits = a => { const k = a.forgive ? TOUGH : 1, h = .45 + .55 * a.hp.spar; return [a.t.gUlt * h * k, a.t.gNeg * k, a.forgive ? FAST : 1]; };
+// The most load the key asks her to carry: about three quarters of what the real aircraft could, whatever its wings have been through, unless they are nearly gone.
+// With the ground coming up (`room`, metres of air underneath, from Battle) it pulls harder, if that is what the pull-out takes
 export function mostLoad(a) {
-  const f = a.speed * 3.6 / a.t.vne, s = strength(a), usual = .76 * s, drop = a.th < 0 ? a.speed ** 2 * (1 - Math.cos(a.th)) / (G0 * Math.max(usual - 1, .3)) : 0;
+  const s = limits(a)[0], usual = Math.min(.76 * a.t.gUlt, .82 * s), drop = a.th < 0 ? a.speed ** 2 * (1 - Math.cos(a.th)) / (G0 * Math.max(usual - 1, .3)) : 0;
   const close = drop ? lim(1.8 - (a.room ?? 1e4) / (drop + 10), 0, 1) : 0;
-  return Math.min(usual + .2 * s * close, Math.max(1.7, 1 + 10 * (.9 / (.98 * f * f) - 1)));
+  return Math.min(usual + .2 * a.t.gUlt * close, .9 * s);
 }
 // How far a dive has gone past what is comfortable, 0 to 1. The steeper it points, the sooner this begins, because the speed is still coming
 const pace = a => a.speed * 3.6 / a.t.vne + .3 * Math.max(0, -Math.sin(a.th)), tooFast = a => a.th < -.1 ? lim((pace(a) - .94) / .1, 0, 1) : 0;

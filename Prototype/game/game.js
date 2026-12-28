@@ -16,7 +16,7 @@ import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
-import { drumming } from './handling.js';
+import { drumming, felt } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash } from './country.js';
@@ -1496,7 +1496,7 @@ function camera(dt) {
   cam.rotateX((Math.random() - 0.5) * s);
   cam.rotateZ((Math.random() - 0.5) * s);
   if (me.buffet && !me.rolling && !me.crashed) {
-    const [x, z] = drumming(me.buffet, me.age);
+    const [x, z] = drumming(felt(me), me.age);
     cam.rotateX(x);
     cam.rotateZ(z);
   }
