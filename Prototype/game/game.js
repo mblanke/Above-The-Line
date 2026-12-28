@@ -2172,6 +2172,9 @@ $('ctlback').onclick = () => {
   show('brief');
   $('fly').focus();
 };
+document.querySelector('[data-sheet=raids]').addEventListener('click', () => {
+  if (!still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants?.ready(() => sky.warmLater())));
+});
 document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
@@ -2813,6 +2816,7 @@ if (!still.poor) {
   }
   sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
 }
+desk.draw();
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
 requestAnimationFrame(frame);
@@ -3191,6 +3195,7 @@ window.atl = {
   opt,
   Pilot,
   raid: id => {
+    tale = id;
     go('famous', () => new Raid(id));
     paused = true;
   },

@@ -104,9 +104,13 @@ export class Giants {
     this.clear(); const b = run.b; this.b = b; if (!b.lamps) return; for (const s of b.ships) { const o = this.body(s); o.g.visible = true; o.fell = 0; }
     for (const l of b.lamps) { const m = new THREE.Mesh(this.strip, this.beam.clone()); m.frustumCulled = false; m.renderOrder = 6; m.material.uniforms.look.value.w = l.seed * 7.3; this.scene.add(m); this.lamps.push(m); }
     // real lamps, for the light that falls on whatever the beams have caught. They exist only during a raid, because every lamp costs every surface something
-    for (let i = 0; i < 3; i++) { const s = new THREE.SpotLight(0xd6e6ff, 0, 0, Math.acos(COS) * 1.6, 1, 0); this.spots.push(s); this.scene.add(s, s.target); } this.fireLight = new THREE.PointLight(0xff8a3a, 0, 2600, 1.1); this.scene.add(this.fireLight);
+    this.shine();
   }
-  clear() { for (const o of Object.values(this.made)) o.g.visible = false; for (const m of this.lamps.splice(0)) { this.scene.remove(m); m.material.dispose(); } for (const s of this.spots.splice(0)) { this.scene.remove(s, s.target); s.dispose(); } if (this.fireLight) this.scene.remove(this.fireLight); this.fireLight = null; this.flashes.length = this.fires.length = 0; this.dots.setDrawRange(0, 0); this.bombs.count = 0; this.b = null; }
+  shine() { for (let i = 0; i < 3; i++) { const s = new THREE.SpotLight(0xd6e6ff, 0, 0, Math.acos(COS) * 1.6, 1, 0); this.spots.push(s); this.scene.add(s, s.target); } this.fireLight = new THREE.PointLight(0xff8a3a, 0, 2600, 1.1); this.scene.add(this.fireLight); }
+  dim() { for (const s of this.spots.splice(0)) { this.scene.remove(s, s.target); s.dispose(); } if (this.fireLight) this.scene.remove(this.fireLight); this.fireLight = null; }
+  // The number of lamps is built into every graphics program, so the first raid needs them all anew, which takes seconds. compile() starts that beside the menu, once, when the page of the raids is opened
+  ready(compile) { if (this.b?.lamps || this.lit) return; this.lit = true; this.shine(); try { compile(); } finally { this.dim(); } }
+  clear() { for (const o of Object.values(this.made)) o.g.visible = false; for (const m of this.lamps.splice(0)) { this.scene.remove(m); m.material.dispose(); } this.dim(); this.flashes.length = this.fires.length = 0; this.dots.setDrawRange(0, 0); this.bombs.count = 0; this.b = null; }
   flash(p, size, life, tint) { if (this.flashes.length > 90) this.flashes.shift(); this.flashes.push({ p: p.clone(), size, life, t: 0, tint }); }
   // The big engines of an airship, for the sound of the sky round you
   heard(ear, me) { return !this.b?.lamps ? [] : this.b.ships.filter(s => !s.burning).map(s => { const v = P3(s.pos).sub(ear), d = Math.max(1, v.length() - s.L * .3); v.normalize(); return { ac: Object.assign(s, { rpm: 1350, throttle: .9, type: s.type, hp: { engine: s.power ?? 1 } }), d, side: v.dot(this.v.set(1, 0, 0).applyQuaternion(this.cam.quaternion)), pull: -P3(s.v).sub(P3(me.v)).dot(v) }; }); }

@@ -67,6 +67,11 @@ export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.le
 // ---------- height ----------
 const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / (x * x + y * y))), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < best) best = d; } return best; };
 export const away = seg;
+// The same, but only as far as `most`: stretches of 12 pieces that lie farther off are not looked at. Laying out the ground asks this 800,000 times
+const boxes = new Map(), within = (n, e, p, most) => {
+  let list = boxes.get(p), best = 1e9; if (!list) { list = []; for (let i = 0; i < p.length - 1; i += 12) { const q = p.slice(i, i + 13), a = q.map(v => v[0]), b = q.map(v => v[1]); list.push([Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b), q]); } boxes.set(p, list); }
+  for (const [n0, n1, e0, e1, q] of list) if (n > n0 - most && n < n1 + most && e > e0 - most && e < e1 + most) best = Math.min(best, seg(n, e, q)); return best;
+};
 const SPOT = [[50.316, 2.547, 138], [50.278, 2.53, 142], [50.36, 2.53, 105], [50.45, 2.55, 85], [50.49, 2.65, 38], [50.52, 2.8, 26], [50.46, 2.79, 58], [50.433, 2.828, 40], [50.42, 2.75, 72], [50.41, 2.9, 44], [50.414, 2.965, 30], [50.49, 2.96, 24], [50.45, 3.05, 25], [50.366, 3.035, 30], [50.371, 3.079, 24], [50.33, 3.15, 42], [50.38, 3.15, 20], [50.35, 2.95, 46], [50.35, 2.89, 56], [50.33, 2.89, 58], [50.34, 2.85, 66], [50.32, 2.8, 98], [50.34, 2.755, 98], [50.35, 2.69, 104], [50.32, 2.69, 88], [50.293, 2.775, 70], [50.262, 2.72, 98], [50.24, 2.66, 112], [50.264, 2.8, 92], [50.284, 2.838, 88], [50.255, 2.835, 98], [50.27, 2.892, 98], [50.25, 2.95, 62], [50.235, 2.8, 95], [50.2, 2.79, 108], [50.21, 2.88, 84], [50.225, 2.89, 92], [50.192, 2.928, 88], [50.15, 2.9, 116], [50.104, 2.85, 122], [50.13, 2.7, 135], [50.16, 2.6, 142], [50.18, 2.98, 80], [50.19, 3.05, 72], [50.13, 3.05, 98], [50.16, 3.15, 66], [50.24, 3.02, 78], [50.25, 3.12, 45], [50.3, 3.0, 55], [50.31, 3.09, 46], [50.54, 2.55, 30], [50.54, 3.12, 28]].map(([a, b, h]) => [...place(a, b), h]);
 const CREST = path([50.398, 2.762], [50.3795, 2.7735], [50.366, 2.79], [50.355, 2.806], [50.343, 2.823], [50.325, 2.843]), TOPS = [122, 143, 134, 130, 116, 100], LORETTE = path([50.401, 2.719], [50.404, 2.69], [50.402, 2.66]);
 function rough(n, e) {
@@ -77,7 +82,7 @@ function rough(n, e) {
   const l = seg(n, e, LORETTE); z += (163 - z) * Math.exp(-((l / 620) ** 2));
   const m = Math.hypot(n - town('Monchy-le-Preux')[0], e - town('Monchy-le-Preux')[1]); z += (110 - z) * Math.exp(-((m / 900) ** 2));
   z += (noise(n / 1300 + 9, e / 1300) - .5) * 13 + (noise(n / 520, e / 520 + 4) - .5) * 4;
-  for (const r of RIVERS) { const d = seg(n, e, r.p), W = r.w > 12 ? 620 : 380; if (d > W * 3) continue; const bed = r.name === 'Scarpe' ? 24 + 38 * Math.max(0, Math.min(1, (3050 - e + 9000) / 15000)) + Math.max(0, -e - 4000) / 1000 * 2.2 : z - (r.w > 12 ? 4 : 13); z += (Math.min(z, bed) - z) * Math.exp(-((d / W) ** 2)); }
+  for (const r of RIVERS) { const W = r.w > 12 ? 620 : 380, d = within(n, e, r.p, W * 3); if (d > W * 3) continue; const bed = r.name === 'Scarpe' ? 24 + 38 * Math.max(0, Math.min(1, (3050 - e + 9000) / 15000)) + Math.max(0, -e - 4000) / 1000 * 2.2 : z - (r.w > 12 ? 4 : 13); z += (Math.min(z, bed) - z) * Math.exp(-((d / W) ** 2)); }
   return z;
 }
 const M = SIZE / CELL + 1; let GRID = null;

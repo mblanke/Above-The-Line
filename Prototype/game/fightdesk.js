@@ -43,5 +43,6 @@ export function setupDesk({ box, tally, opt, save, fly, specs }) {
     if (!picking) parts.push(foot); box.replaceChildren(...parts); tally.textContent = `${total(plan, 'ours')} against ${total(plan, 'theirs')}`;
   }
   box.addEventListener('keydown', e => { if (e.code !== 'Escape' || !picking) return; e.stopPropagation(); e.preventDefault(); box.querySelector('[data-k=back]').click(); });      // Escape puts the chart away first, then the page
-  draw(); return { draw, get plan() { return plan; }, set plan(p) { plan = tidy(p); draw(); } };
+  // drawn once the menu stands: the words about the clouds ask for the lie of the land, which takes a moment to lay out
+  return { draw, get plan() { return plan; }, set plan(p) { plan = tidy(p); draw(); } };
 }
