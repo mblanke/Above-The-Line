@@ -41,7 +41,7 @@ export function patrol(war, s, kind, seed) {
   if (kind === 'balloon') Object.assign(d, { points: [[n, 1500]], balloons: [[n, 1500, 900]], late: true, foes: foes(2, -.03), foeAt: [n - 900, 3300] });
   if (kind === 'strafe') Object.assign(d, { points: [[n, 1300]], call: 'Fire into the smoke', late: true, foes: foes(2), foeAt: [n + 400, 3300] });
   if (kind === 'look') { const L = near.filter(q => q.off > 700 && q.off < 3000 && Math.abs(q.t.at[0]) < 11000), one = pick(L), two = L.filter(q => q !== one).sort((p, q) => Math.abs(Math.hypot(p.t.at[0] - one.t.at[0], p.t.at[1] - one.t.at[1]) - 3000) - Math.abs(Math.hypot(q.t.at[0] - one.t.at[0], q.t.at[1] - one.t.at[1]) - 3000))[0]; Object.assign(d, { points: [one, two].map(q => [q.t.at[0], q.off]), foes: [...eyes(1), ...foes(1)], foeAt: [two.t.at[0] + 200, two.off + 1500] }); }
-  const [pn, pe] = d.points[0], p = near.sort((q, w) => Math.hypot(q.t.at[0] - pn, q.off - pe) - Math.hypot(w.t.at[0] - pn, w.off - pe))[0]; d.where = war.id === 'lafayette' ? 'over the lines' : `${west || pe < 0 ? 'near' : 'around'} ${p.t.name}`; return d;
+  const [pn, pe] = d.points[0], p = near.sort((q, w) => Math.hypot(q.t.at[0] - pn, q.off - pe) - Math.hypot(w.t.at[0] - pn, w.off - pe))[0]; if (next.foeLivery) d.foeLivery = next.foeLivery; d.where = war.ground ? 'over the lines' : `${west || pe < 0 ? 'near' : 'around'} ${p.t.name}`; return d;
 }
 // The board for today: three jobs, the same however often you look, and new ones after every flight
 export function board(war, s) {

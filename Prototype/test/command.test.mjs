@@ -1,8 +1,8 @@
 // The rules of command: who can fly, what an order does, and what happens to a squadron you do not fly with. Run with npm test
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { air } from '../game/sim.js';
+import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { CIRCUS } from '../game/circus.js'; import { air } from '../game/sim.js';
 import { COMMAND, WORN, errand, flown, muster, place, plan, pool, refill, report, tally, wanted } from '../game/command.js';
-const WARS = [SIXTY, JASTA, LAFAYETTE], boss = (war, day = place(war, war.vacancy)) => { const s = fresh('Test'); s.rank = COMMAND; s.day = day; s.rep = 6; muster(s, war); return s; }, finish = g => { let q; do q = g.next(); while (!q.done); return q.value; };
+const WARS = [SIXTY, JASTA, LAFAYETTE, CIRCUS], boss = (war, day = place(war, war.vacancy)) => { const s = fresh('Test'); s.rank = COMMAND; s.day = day; s.rep = 6; muster(s, war); return s; }, finish = g => { let q; do q = g.next(); while (!q.done); return q.value; };
 const flight = (o = {}) => ({ fate: 'home', ok: true, claims: [], lost: [], others: 0, wards: null, time: 300, fired: 0, hits: 0, ...o });
 
 test('every day of both wars has enough men, all alive, none twice, and a plan that can fly', () => {

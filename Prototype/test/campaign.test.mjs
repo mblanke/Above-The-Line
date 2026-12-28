@@ -1,12 +1,12 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Mission, MISSIONS, SIXTY, fresh, settle, ROSTER } from '../game/campaign.js'; import { JASTA, LIVERIES } from '../game/jasta.js';  import { LAFAYETTE } from '../game/lafayette.js'; import { Pilot, rng } from '../game/sim.js'; import { drive, nearest } from '../game/command.js';
+import { Mission, MISSIONS, SIXTY, fresh, settle, ROSTER } from '../game/campaign.js'; import { JASTA, LIVERIES } from '../game/jasta.js';  import { LAFAYETTE } from '../game/lafayette.js'; import { CIRCUS } from '../game/circus.js'; import { Pilot, rng } from '../game/sim.js'; import { drive, nearest } from '../game/command.js';
 const DT = 1 / 60;
 // A stand-in for the player: a fair pilot who follows the order on the screen (drive, in command.js)
 export function autoplay(def, seed, skill = .7, lost = {}, war = SIXTY) {
   const r = rng(seed), m = new Mission(def, r, lost, false, 1, war), p = new Pilot(m.me, skill, r); let look = 0, foe = null;
   while (!m.done && m.b.t < 920) { if ((look -= DT) < 0) { look = 1; foe = nearest(m); } drive(m, p, foe, DT); m.step(DT); m.b.take(); } return m;
 }
-for (const war of [SIXTY, JASTA, LAFAYETTE].filter(w => !process.env.WAR || w.id === process.env.WAR)) test(`every ${war.name} mission can be flown to an end, and won`, { timeout: 6e5 }, () => {
+for (const war of [SIXTY, JASTA, LAFAYETTE, CIRCUS].filter(w => !process.env.WAR || w.id === process.env.WAR)) test(`every ${war.name} mission can be flown to an end, and won`, { timeout: 6e5 }, () => {
   const N = +process.env.N || 8, only = process.env.ONLY; for (const d of war.missions.filter(d => !only || only.split(',').includes(d.id))) { let ok = 0, dead = 0, pow = 0, claims = 0, lost = 0, stuck = 0, T = 0, weakBreak = 0; for (let s = 1; s <= N; s++) { const m = autoplay(d, s * 31, .7, {}, war), r = m.done; if (!r) { stuck++; continue; } ok += r.ok; dead += r.fate === 'killed'; pow += r.fate === 'prisoner'; claims += r.claims.length; lost += r.lost.length; T += r.time; weakBreak += !!m.me.broken; }
     console.log(d.id.padEnd(9), 'won', ok, 'killed', dead, 'prisoner', pow, 'stuck', stuck, 'claims', (claims / N).toFixed(1), 'flight lost', (lost / N).toFixed(1), 'of', d.flight.length, 'min', (T / N / 60).toFixed(1), 'broke', weakBreak); assert.equal(stuck, 0, d.id + ' never ended'); assert.ok(ok >= Math.max(1, Math.floor(N * .2)), d.id + ' is too hard: ' + ok + ' of ' + N); }
 });

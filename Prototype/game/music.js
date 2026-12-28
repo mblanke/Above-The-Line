@@ -18,5 +18,5 @@ export const music = {
   fight(near, dt) { this.heat = near < 700 ? Math.min(12, this.heat + dt * 6) : near < 1300 ? this.heat : Math.max(0, this.heat - dt); if (this.want !== 'fight' && this.heat > 9) this.scene('fight', false, 1); else if (this.want === 'fight' && this.heat <= 0) this.scene(null, false, 6); },
   // Which piece belongs to which screen
   own: ['jasta', 'sixty'], // campaigns with a piece of their own; the others keep the theme
-  card(id, side, won) { const to = { brief: this.own.includes(side) ? side : 'theme', tale: 'theme', debrief: won ? 'home' : 'lost', end: won ? 'home' : 'lost', ending: 'theme' }[id]; if (to) this.scene(to); },
+  card(id, side, won) { const to = { brief: this.own.includes(side) ? side : side === 'circus' ? 'jasta' : 'theme', tale: 'theme', debrief: won ? 'home' : 'lost', end: won ? 'home' : 'lost', ending: 'theme' }[id]; if (to) this.scene(to); },
 };

@@ -29,6 +29,10 @@ export const REAL = {
     { id: 'MacLaren', full: 'Donald MacLaren, 46 Squadron', from: 'triplanes', type: 'camel', skill: .74, look: 'A Camel flown by somebody who knows it', fact: 'A Canadian who had never fought in the air before February 1918, and was credited with 54 victories by November. He died in 1988, aged 95.', src: src('Donald MacLaren', 'Donald_MacLaren') },
     { id: 'Beauchamp-Proctor', full: 'Andrew Beauchamp-Proctor, 84 Squadron', from: 'fokker', type: 'se5a', skill: .78, look: 'An S.E.5a that goes for everything', fact: 'A South African with 54 victories, all in the S.E.5a. He was wounded on 8 October 1918 and died in a flying accident in 1921.', src: src('Andrew Beauchamp-Proctor', 'Andrew_Beauchamp-Proctor') },
   ],
+  circus: [
+    { id: 'MacLaren', full: 'Donald MacLaren, 46 Squadron', to: 'soissons', type: 'camel', skill: .74, look: 'A Camel flown by somebody who knows it', left: 'You have gone south, and left him on the Somme.', fact: 'A Canadian who had never fought in the air before February 1918, and was credited with 54 victories by November. He died in 1988, aged 95.', src: src('Donald MacLaren', 'Donald_MacLaren') },
+    { id: 'Beauchamp-Proctor', full: 'Andrew Beauchamp-Proctor, 84 Squadron', to: 'soissons', type: 'se5a', skill: .78, look: 'An S.E.5a that goes for everything', left: 'You have gone south, and left him on the Somme.', fact: 'A South African with 54 victories, all in the S.E.5a. He was wounded on 8 October 1918 and died in a flying accident in 1921.', src: src('Andrew Beauchamp-Proctor', 'Andrew_Beauchamp-Proctor') },
+  ],
   lafayette: [
     { id: 'Boelcke', full: 'Oswald Boelcke', from: 'etain', to: 'vaux', type: 'fokker_e3', skill: .78, habits: { height: 1, close: 60, eyes: 1.5 }, look: 'A Fokker that waits above', style: 'Fires only when he is on top of you.', left: 'He has been sent away from the front, by order of the Kaiser.', fact: 'He flew from Sivry, near Verdun, until late June 1916. On 28 October 1916 he touched a friend\'s wheels in a fight and was killed. He had 40 victories.', src: src('Oswald Boelcke', 'Oswald_Boelcke') },
     { id: 'Udet', full: 'Ernst Udet, Jasta 15', from: 'rockwell', to: 'chaulnes', type: 'fokker_e3', skill: .6, look: 'A Fokker, and well flown', left: 'You have left him behind in Alsace.', fact: 'He was in Alsace in the autumn of 1916, and on the day of the Oberndorf raid he forced down a French bomber. He had 62 victories by the end. He took his own life in 1941.', src: src('Ernst Udet', 'Ernst_Udet') },
@@ -62,6 +66,7 @@ export const STYLES = {
 export const NICKNAMES = {
   sixty: ['Ginger', 'Tubby', 'the Parson', 'Lofty', 'Sprout', 'the Professor', 'Shorty', 'Duchess', 'Toffee', 'Sunny', 'the Infant', 'Boots', 'Pickles', 'Whistler'],
   jasta: ['der Lange', 'Spatz', 'der Professor', 'Floh', 'der Kleine', 'Pastor', 'Blondie', 'Mücke', 'Schorsch', 'der Stille', 'Fritzchen', 'Bubi', 'der Doktor', 'Brummer'],
+  circus: ['der Lange', 'Spatz', 'der Professor', 'Floh', 'der Kleine', 'Pastor', 'Blondie', 'Mücke', 'Schorsch', 'der Stille', 'Fritzchen', 'Bubi', 'der Doktor', 'Brummer'],
   lafayette: ['Slim', 'Tex', 'Doc', 'Lefty', 'the Deacon', 'Stretch', 'Yank', 'Buster', 'Pops', 'the Kid', 'Banjo', 'Skinny', 'Dixie', 'Freckles'],
 };
 

@@ -4,6 +4,7 @@ import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
+import { CIRCUS, COATS } from './circus.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { breath, ease as unhurried } from './pieces.js';
@@ -91,9 +92,9 @@ if (!opt.keysFirst) {
   opt.keysFirst = 1;
   store.set(opt);
 }
-// Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
+// The campaigns, each with its own saved career
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAYETTE },
+  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', circus: 'atl_circus', lafayette: 'atl_lafayette' },
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -202,6 +203,7 @@ const locker = new Lockers(opt, () => store.set(opt), renderer, touch),
     a.issue = a.livery;
     a.livery = locker.livery(a.type) || a.livery;
   };
+for (const [name, s] of Object.entries(COATS)) locker.known.set(name, s);
 function scrape() {
   for (const k of Object.keys(protos)) {
     const id = /shop[a-z0-9]+$/.exec(k)?.[0];
@@ -469,7 +471,7 @@ async function present() {
     }
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp()) => ready(C.id === 'jasta', C.id === 'lafayette').then(present),
+const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
   early = () => still.poor || muster().catch(() => {});
 async function prepare(line, begin) {
   if (behind) return;
@@ -1658,7 +1660,7 @@ function drawMenu() {
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
   $('whobox').hidden = !!war;
-  $('mark').hidden = C.id !== 'jasta';
+  $('mark').hidden = C.side !== 'C';
   $('who').placeholder = C.ranks[0];
   set(
     $('campsay'),
@@ -1863,7 +1865,7 @@ function brief() {
   }, 120);
 }
 $('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
-const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
+const myPaint = C => (C.side === 'C' ? (C.paint || 'me_') + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
@@ -2052,7 +2054,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     return then();
   }
   const C = camp(),
-    theirs = C.id === 'jasta',
+    theirs = C.side === 'C',
     field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
     ids = [...C.steps, ...C.medals].map(q => q.id),
@@ -2435,7 +2437,7 @@ const room = new Classroom({
   menu: () => menu(),
   watch: c => watch(c),
   show: id => show(id),
-  fly: id => go('school', () => new School(id, opt.side, opt.control)),
+  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : opt.side, opt.control)),
 });
 pages = setupMenu({
   opt,

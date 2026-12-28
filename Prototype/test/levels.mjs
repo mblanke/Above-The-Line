@@ -1,8 +1,8 @@
 // What each difficulty level does to the same pilot: a stand-in flies the campaign missions at every level, with the same seeds. Prints a table; a few minutes on several cores.
 // node test/levels.mjs [flights of each mission, 4] [skill of the stand-in, .7]   LEVELS=easy,normal and ONLY=mission,ids narrow it down; FROM=4 takes the seeds after the first four
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { availableParallelism } from 'node:os';
-import { Mission, SIXTY } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { Pilot, rng } from '../game/sim.js'; import { drive, nearest } from '../game/command.js'; import { LEVELS, apply, ease } from '../game/level.js';
-const WARS = [SIXTY, JASTA, LAFAYETTE], DT = 1 / 60, [N, skill] = isMainThread ? [+process.argv[2] || 4, +process.argv[3] || .7] : workerData;
+import { Mission, SIXTY } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { CIRCUS } from '../game/circus.js'; import { Pilot, rng } from '../game/sim.js'; import { drive, nearest } from '../game/command.js'; import { LEVELS, apply, ease } from '../game/level.js';
+const WARS = [SIXTY, JASTA, LAFAYETTE, CIRCUS], DT = 1 / 60, [N, skill] = isMainThread ? [+process.argv[2] || 4, +process.argv[3] || .7] : workerData;
 function fly(war, def, id, seed) {
   const o = LEVELS[id], r = rng(seed), m = new Mission(def, r, {}, false, ease(o), war), p = new Pilot(m.me, skill, r); apply(m, o); let look = 0, foe = null;
   while (!m.done && m.b.t < 920) { if ((look -= DT) < 0) { look = 1; foe = nearest(m); } drive(m, p, foe, DT); m.step(DT); m.b.take(); }
