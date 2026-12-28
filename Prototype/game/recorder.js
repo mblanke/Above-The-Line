@@ -46,7 +46,7 @@ export class Replay {
   constructor(tape) {
     this.tape = tape; this.replay = true; this.rate = 1; this.def = tape.def; this.goals = tape.goals; this.at = 0; this.e = 0; this.s = 0; air.wind = [...tape.wind];
     this.all = tape.planes.map(a => Object.assign(Object.create(Aircraft.prototype), { type: a.type, t: a.t, m: a.m, side: a.side, pilot: a.pilot, livery: a.livery, pos: [0, 0, 0], q: [1, 0, 0, 0], v: [0, 0, 0], w: [0, 0, 0], surf: { a: 0, e: 0, r: 0 }, hp: { engine: 1, fuel: 1, pilot: 1, spar: 1, controls: 1 }, stick: { pitch: 0, roll: 0, yaw: 0 }, jam: 0, nz: 1, black: 0, dead: false, crashed: false, landed: false, broken: 0, cause: '' }));
-    this.me = this.all[tape.planes.indexOf(tape.me)]; this.bags = tape.balloons.map(q => ({ home: q.home, pos: [...q.pos], side: q.side, burning: 0, balloon: true, get out() { return this.burning > 0; } }));
+    this.me = this.all[tape.planes.indexOf(tape.me)]; this.bags = tape.balloons.map(q => ({ home: q.home, pos: [...q.pos], side: q.side, burning: 0, balloon: true, free: q.free, model: q.model, L: q.L, psi: q.psi, get out() { return this.burning > 0; } }));
     const night = tape.battle.ghosts?.(); if (night) this.bags.splice(-night.ships.length || 1e9, night.ships.length, ...night.ships);      // airships and searchlights play themselves
     this.b = { t: 0, ...night, weather: undefined, planes: this.all, balloons: this.bags.filter(q => !q.airship), guns: { list: [] }, events: [], take() { const e = this.events; this.events = []; return e; } }; this.pose();
   }
@@ -67,7 +67,7 @@ export class Replay {
   }
   // Puts every aircraft where it was at this moment, between the two nearest pictures
   pose() {
-    const T = this.tape.frames, t = this.b.t; let i = clamp(first(T, t) - 1, 0, T.length - 1); const A = T[i], B = T[Math.min(i + 1, T.length - 1)], h = B.t - A.t, k = h > 0 ? clamp((t - A.t) / h, 0, 1) : 0, k2 = k * k, k3 = k2 * k;
+    const T = this.tape.frames, t = this.b.t; this.tape.battle.fleet?.pose(t + this.tape.t0); let i = clamp(first(T, t) - 1, 0, T.length - 1); const A = T[i], B = T[Math.min(i + 1, T.length - 1)], h = B.t - A.t, k = h > 0 ? clamp((t - A.t) / h, 0, 1) : 0, k2 = k * k, k3 = k2 * k;
     this.b.planes = this.all.slice(0, A.n); for (let j = A.n; j < this.all.length; j++) if (this.all[j].look3d) this.all[j].look3d.group.visible = false;
     for (let j = 0; j < A.n; j++) {
       const a = this.all[j], x = A.d, y = B.d, o = j * F, mix = n => x[o + n] + (y[o + n] - x[o + n]) * k; let same = 0; for (let n = 3; n < 7; n++) same += x[o + n] * y[o + n]; const sign = same < 0 ? -1 : 1, f = x[o + 23]; a.was = a.v;
@@ -77,7 +77,7 @@ export class Replay {
       a.rpm = mix(10); a.throttle = x[o + 11]; a.surf.a = mix(12); a.surf.e = mix(13); a.surf.r = mix(14); a.hp.engine = x[o + 15]; a.fire = x[o + 16]; a.broken = x[o + 17]; a.stress = x[o + 18]; a.rounds = x[o + 19]; a.drums = x[o + 20]; a.reload = x[o + 21]; a.fell = x[o + 22];
       a.dead = !!(f & FLAG.dead); a.crashed = !!(f & FLAG.crashed); a.landed = !!(f & FLAG.landed); a.burns = !!(f & FLAG.burns); a.dry = !!(f & FLAG.dry); a.aim = f & FLAG.aim ? [mix(24), mix(25), mix(26)] : null; a.attitude();
     }
-    if (A.x) nightPose(this.b, A.x, B.x, k); this.bags.forEach((q, j) => { if (q.airship) return; const o = A.n * F + j * Q, p = B.n === A.n ? B.d : A.d; q.pos = [0, 1, 2].map(n => A.d[o + n] + (p[o + n] - A.d[o + n]) * k); q.burning = A.d[o + 3]; });
+    if (A.x) nightPose(this.b, A.x, B.x, k); this.bags.forEach((q, j) => { if (q.airship) return; const o = A.n * F + j * Q, p = B.n === A.n ? B.d : A.d; q.pos = [0, 1, 2].map(n => A.d[o + n] + (p[o + n] - A.d[o + n]) * k); q.burning = A.d[o + 3]; if (q.free && Math.abs(p[o] - A.d[o]) + Math.abs(p[o + 1] - A.d[o + 1]) > .05) q.psi = Math.atan2(p[o + 1] - A.d[o + 1], p[o] - A.d[o]); });
   }
 }
 // The first entry later than t in a list that is in order of time

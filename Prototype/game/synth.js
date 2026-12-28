@@ -18,7 +18,7 @@ export const ENGINES = {
   raf12:   { n: 12, pipe: 1.9, open: .65, clatter: .9, blades: 4, body: 130, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
   falcon:  { n: 12, pipe: 1.0, open: .5, clatter: .4, blades: 2, body: 140, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
 };
-const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon' };
+const POWERED = { sopwith_baby: 'clerget', albatros_w4: 'mercedes', brandenburg_w12: 'mercedes', short_184: 'falcon', nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon' };
 // An aircraft added later still gets an engine of the right sort
 export const engineOf = (type, spins) => POWERED[type] || (spins ? 'clerget' : 'mercedes');
 export const BANDS = [380, 600, 900, 1250, 1650];                              // each loop is made at one of these speeds, so the pipes keep their own note while the engine changes speed

@@ -21,6 +21,9 @@ export const POSTS = {
   morane_l: { ...LEWIS, rounds: 47, drums: 5, guns: [{ at: [-1.71, 0, -.72], aft: true }], arc: Math.PI, wings: [[.59, -1.19, 5.6, -1.12, 0, .4]], tail: [-4.11, -4.91, 1.65, -.1], fin: [-4.62, -5.38, .72], hull: [.37, .44], prop: [1.5, 1.3], pilot: [-.51, -.44] },
   albatros_c1: { ...PARA, guns: [{ at: [-2.61, 0, -.76], aft: true }], arc: Math.PI, wings: [[.59, -1.21, 6.54, -1.22, 2, .5], [.59, -1.21, 5.64, .44, 2, 0]], tail: [-3.66, -5.76, 1.88, -.2], fin: [-4.16, -6.26, 1.16], hull: [.4, .42], prop: [1.47, 1.4], pilot: [-1.16, -.42] },
   roland: { ...PARA, guns: [{ at: [-1.98, 0, -1.34], aft: true }], arc: Math.PI, wings: [[.92, -.5, 5.17, -.98, 1.5, 0], [.02, -1.4, 5.17, .36, 1.5, 0]], tail: [-3.48, -5.05, 1.44, -.3], fin: [-3.68, -5.53, 1.18], hull: [.4, .98], prop: [1.81, 1.375], pilot: [-.58, -1.05] },
+  // The coast of 1917. The W.12's fin hangs below the tailplane, so the man behind sees over everything
+  brandenburg_w12: { ...PARA, guns: [{ at: [-2.85, 0, -.97], aft: true }], arc: Math.PI, wings: [[.7, -1.1, 5.6, -1.2, 1, .4], [.48, -1.32, 5.25, .5, 1.5, 0]], tail: [-4.94, -6.91, 1.75, -.73], fin: [-5.13, -7.23, .7], hull: [.42, .55], prop: [2.35, 1.4], pilot: [-1.4, -.55] },
+  short_184: { ...LEWIS, guns: [{ at: [-2.55, 0, -.68], aft: true }], arc: Math.PI, wings: [[.55, -1.13, 9.68, -1.06, 1.75, 0], [.5, -1.02, 9.68, .62, 1.75, 0]], tail: [-6.45, -8.7, 2.2, -.28], fin: [-6.35, -9.51, 1.3], hull: [.43, .42], prop: [2.8, 1.5], pilot: [-1.1, -.44] },
 };
 // The pilot's own gun, for the two whose crews here have none: R.E.8, one Vickers outside on the left; D.F.W., one Spandau. Only the player gets it, so that the
 // balance of every older mission stays as it was. The number of rounds is an ESTIMATE

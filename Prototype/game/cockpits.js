@@ -65,6 +65,10 @@ Object.assign(FITS, {       // 1915 and 1916. Which instruments these carried is
   fokker_e1: { ...FITS.fokker_e3, dials: [D(um, 0, .02, .05)] }, fokker_e4: { ...FITS.fokker_e3, dials: [D(um, -.12, .02, .05), D(ltr, 0, .012, .036), D({ ...hm, slung: true }, .13, .02, .046)] },
   halberstadt: { ...FITS.albatros_d2, tag: 'generated', starter: false, dials: [D(um, -.03, .025, .056), D(ltr, .085, .012, .037), D({ ...hm, slung: true }, .2, .005, .044)] }, albatros_c1: { ...FITS.lvg, dials: [D(um, -.06, .025, .054), D({ ...hm, slung: true }, .07, .02, .046)] }, roland: { ...FITS.lvg, dials: [D(um, 0, .025, .054), D({ ...hm, slung: true }, .13, .02, .046), D(ltr, -.12, .012, .036)] },
   bristol_scout: { tag: 'generated', src: ['coombs'], board: { w: .5, top: .09, h: .24, arch: .02, wood: '#6a4a32' }, stick: 'column', mix: true, pump: true, switches: [[-.18, -.07]], pulse: [.16, -.09], dials: [D(mph, -.12, .02, .046), D(compass, 0, .0, .046), D(kft, .12, .02, .046), D(revs, .21, .02, .034)] },
+  // The coast of 1917. Not one list of what stood in a seaplane has been found: these are the boards of their nearest relations on wheels
+  sopwith_baby: { ...FITS.strutter, tag: 'generated', src: ['coombs'], board: { w: .5, top: .03, h: .24, arch: 0, wood: '#66482f' }, stick: 'column', level: [0, -.125], pulse: [-.2, -.16], dials: [D(kft, -.1, -.045, .044), D(revs, .2, -.065, .042), D(compass, 0, -.055, .05), D(mph, .106, -.05, .046), D(lb, -.2, -.055, .032)] },
+  albatros_w4: { ...FITS.albatros_d2, tag: 'generated' }, brandenburg_w12: { ...FITS.dfw, dials: [D(um, 0, .025, .054), D({ ...hm, slung: true }, .13, .02, .046), D(ltr, -.115, .012, .036), D(atm, -.205, .012, .034)] },
+  short_184: { ...FITS.be2c, src: ['coombs'] },
   be2c_bomb: { ...FITS.be2c, dials: FITS.be2c.dials.slice(0, 4) },
   fb5: { ...FITS.dh2, board: { w: .54, top: .09, h: .25, arch: 0, wood: '#5c432e' } }, morane_l: { ...FITS.morane, dials: [D(ft, -.1, .015, .05), D(compass, .02, .01, .046), D(fm, .14, .015, .046)] },
 });
