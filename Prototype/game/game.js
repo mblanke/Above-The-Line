@@ -39,6 +39,8 @@ import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
+import { LONG_A, LONG_C } from './longwar.js';
+import { warPage } from './warpage.js';
 import { called as addressed, grade, step, title } from './ranks.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed, men as roster } from './rivals.js';
@@ -108,7 +110,16 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // The campaigns, each with its own saved career
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
+const CAMPAIGNS = {
+    sixty: SIXTY,
+    jasta: JASTA,
+    circus: CIRCUS,
+    lafayette: LAFAYETTE,
+    fa62: DOUAI,
+    sq24: HAWKER,
+    longA: LONG_A,
+    longC: LONG_C,
+  },
   SLOT = {
     sixty: 'atl_campaign',
     jasta: 'atl_jasta',
@@ -116,10 +127,16 @@ const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, circus: CIRCUS, lafayette: LAFAY
     lafayette: 'atl_lafayette',
     fa62: 'atl_fa62',
     sq24: 'atl_sq24',
+    longA: 'atl_longA',
+    longC: 'atl_longC',
   },
   german = type => MACHINES[type]?.side === 'C',
-  camp = () => CAMPAIGNS[opt.side] || SIXTY;
-let war = read(SLOT[camp().id], null);
+  camp = () => {
+    const C = CAMPAIGNS[opt.side] || SIXTY;
+    return C.endless ? C.follow(war) : C; // the long war makes its days up as it goes
+  };
+let war = null;
+war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
 
 // ---------- the world ----------
@@ -1841,14 +1858,15 @@ function drawMenu() {
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
   $('mark').hidden = C.side !== 'C';
-  $('startat').hidden = $('startas').hidden = !!war;
+  $('startas').hidden = !!war;
+  $('startat').hidden = !!war || !!C.endless;
   $('who').value = war ? (named(war) ? war.name : '') : draft;
   $('who').placeholder = 'No name yet';
   set($('wholabel'), `Your pilot's name with ${C.name}`);
   set(
     $('campsay'),
     on
-      ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
+      ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. ${C.endless ? `Flight ${war.day + 1}` : `Mission ${war.day + 1} of ${M.length}`}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -1994,6 +2012,8 @@ const book = squadronBook({
   },
 });
 $('tobook').onclick = () => book.open();
+const warmap = warPage({ $, el, show, pairs, camp, war: () => war, save, brief: () => brief() });
+$('towar').onclick = () => warmap.open();
 // ---------- your pilot's name ----------
 // Asked when a campaign begins, when another pilot takes over, and once in a career that never had a name. draft: typed on the menu before the campaign began
 let draft = '';
@@ -2074,7 +2094,13 @@ function brief(started = false) {
     music.card('brief', camp().id);
     return;
   }
+  if (warmap.due()) {
+    warmap.open();
+    music.card('brief', camp().id);
+    return;
+  }
   office.choose(brief);
+  $('towar').hidden = !camp().endless;
   const d = flight(camp(), war),
     boss = war.rank >= 2 && !d.duel,
     gone = d.flight.filter(m => war.lost[m]),
@@ -2083,14 +2109,20 @@ function brief(started = false) {
   set($('bdate'), `${d.date}. ${d.where[0].toUpperCase() + d.where.slice(1)}`);
   set($('btitle'), d.title);
   set($('btext'), d.brief);
-  set($('btag'), TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
+  set($('btag'), d.stake || TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
   set($('fly'), boss ? (office.table.may(d) ? 'Plan the flight' : 'Give your orders') : 'Take off');
   set($('blevel'), `Difficulty: ${levelOf(opt) ? levelName(opt) : 'your own'}`);
   $('bunit').replaceChildren(
     el('b', camp().name),
     el(
       'span',
-      d.planned ? 'Your own plan' : d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`,
+      d.planned
+        ? 'Your own plan'
+        : camp().endless
+          ? `Flight ${war.day + 1}`
+          : d.made
+            ? `Patrol ${(war.sorties || 0) + 1}`
+            : `Mission ${war.day + 1} of ${camp().missions.length}`,
     ),
   );
   show('brief');
@@ -2140,6 +2172,7 @@ const takeOff = plan => {
     return walkOut({ campaign: true, plan });
   }
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
+  if (d.foeScheme) d.foeLivery = locker.name(d.foeScheme);
   if (d.duel) office.plan = plan = null; // nobody comes with you
   prepare(
     d.date && !d.made ? `${d.title}, ${d.date}` : d.title,
@@ -3253,7 +3286,7 @@ const room = new Classroom({
   menu: () => menu(),
   watch: c => watch(c),
   show: id => show(id),
-  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : opt.side, opt.control)),
+  fly: id => go('school', () => new School(id, camp().side === 'C' ? 'jasta' : camp().endless ? 'sixty' : opt.side, opt.control)),
 });
 pages = setupMenu({
   opt,

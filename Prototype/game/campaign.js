@@ -910,7 +910,7 @@ export function settle(s, r, war = SIXTY) {
   for (const m of r.lost) made ? hurt(s, m) : (s.lost[m] = day.id);
   if (made) s.sorties = (s.sorties || 0) + 1;
   else s.log.push({ id: day.id, fate: r.fate, ok: r.ok, claims: r.claims, lost: r.lost, wards: r.wards });
-  if (!made) s.day++;
+  if (!made || war.endless) s.day++; // in the long war every flight counts, also one you planned
   s.sortie = null;
   s.rode = day.ride || war.type;
   if (!gone && (r.fate === 'killed' || r.fate === 'prisoner')) {
