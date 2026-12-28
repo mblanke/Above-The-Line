@@ -23,3 +23,25 @@ The three words are those of the project: **documented** (a surviving object or 
 So both could be seen in one squadron. In the game you wear yours on the shoulder, and half the officers in the line wear theirs on the cuff. In 1916 the shoulder was not yet the rule on an open coat: there it is our choice, so that a new star can be seen.
 
 UNSOURCED: the sizes and colours of the cloth badges, the red in the crown, the shape of the slash, the crown on the major's strap in metal of this pattern, and who in the line has which rank.
+
+## German
+
+| Rank | What the game shows | How sure |
+|---|---|---|
+| Unteroffizier | Braid along the edge of the collar and round the cuffs | reconstructed: braid on collar and sleeve ([GlobalSecurity](https://www.globalsecurity.org/military/world/europe/de-kaiserliche-heer-uniforms.htm)). Where on the collar it lies: UNSOURCED |
+| Vizefeldwebel | The same with a large button on each side of the collar | reconstructed: button of 30 mm for sergeants and above, 24 mm for a Gefreiter ([Kaiser's Bunker, on the 1915 Bluse](https://kaisersbunker.com/gtp/m15bluse.htm)). The game's is 26 mm. Collectors disagree on the second stripe of cuff braid of a company sergeant-major; the game has one |
+| Offizierstellvertreter | The same with braid round the shoulder straps | reconstructed: straps shown and named by collectors ([Gentleman's Military Interest Club](https://gmic.co.uk/topic/76378-ranked-shoulder-straps)) |
+| Leutnant, Oberleutnant, Hauptmann | Flat silver cords on the shoulder with no star, one star and two | reconstructed: GlobalSecurity |
+
+UNSOURCED: the black threads in the cords, the red cloth under them, the size and gilding of the stars and of the winged propeller between them, and how the cords run.
+
+## French
+
+| Rank | What the game shows | How sure |
+|---|---|---|
+| Caporal | Two woollen stripes, slanting | UNSOURCED |
+| Sergent | One gold stripe, slanting | reconstructed: one stripe, gold, silver for the chasseurs ([horizon14-18.eu](https://horizon14-18.eu/compoorgaarmeefr.html)). That it slants: UNSOURCED |
+| Adjudant, Adjudant-chef | One narrow stripe with a red line in it: silver, then gold | UNSOURCED. Drawn after the rule of today's army as we know it |
+| Sous-lieutenant, Lieutenant, Capitaine | One, two and three narrow gold stripes, on the képi as well | UNSOURCED |
+
+Shorter stripes came in during the war. We found the date only for the navy, May 1917 ([Chemins de mémoire](https://www.cheminsdememoire.gouv.fr/sites/default/files/editeur/grades%20a%C3%A9ro%20cb%203064.pdf)). The game keeps the full ring throughout.

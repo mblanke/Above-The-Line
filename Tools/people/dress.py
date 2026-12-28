@@ -10,6 +10,7 @@ from pathlib import Path
 
 import folds
 import french as F
+import german as G
 import numpy as np
 import sew as S
 from garments import NECK
@@ -212,10 +213,28 @@ def german_officer(w: Work) -> None:
             return [s * (0.128 + u * 0.0525), 1.7, 0.017 - s * v * 0.0245 * r], [0, -1, 0]
 
         w.add(S.sheet(w.all, "piping", under, 0.003, 16, 10, stiff=16))
-        w.add(S.stud(c, "button", 0, 0, 0.0075, 0.0058, (0, -1, 0), np.array([s * 0.09, 1.7, 0.017])))
+        w.add(S.stud(c, "button", 0, 0, 0.0075, 0.0078, (0, -1, 0), np.array([s * 0.09, 1.7, 0.017])))
+        w.add(cords(w.parts[-3], s))
     w.add(S.band(c, "belt", BELT, 0.045, 0.0085, 0.006))
     buckle(w, "button", 0.0, BELT + 0.006, 0.03, 0.026)
     w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.125, lift=0.0042, trim="piping")])
+
+
+def cords(board: dict, s: int) -> list[dict]:
+    """The flat silver cords of a company officer's strap: laid side by side from the shoulder seam, round the button and back, with dark flecks."""
+    on, out = S.Cloth(board["p"], board["f"]), []
+    x0, x1, r = 0.1765, 0.0965, 0.00205
+    for k in range(4):
+        h = 0.0024 + k * 0.0049
+        a = np.linspace(-np.pi / 2, np.pi / 2, 9 + 4 * k)
+        line = [(x, -h) for x in np.linspace(x0, x1, 26)] + [(x1 - 0.55 * h * np.cos(b), h * np.sin(b)) for b in a[1:-1]] + [(x, h) for x in np.linspace(x1, x0, 26)]
+        p = S.lay(on, [[s * x, 1.7, 0.017 + z] for x, z in line], 0.0011, (0, -1, 0))
+        out.append(S.tube("cord", p, r, 7))
+        far = np.r_[0, np.linalg.norm(np.diff(p, axis=0), axis=1).cumsum()]
+        for j, t in enumerate(np.arange(0.003 + 0.0016 * (k % 2), far[-1] - 0.003, 0.0048)):  # the twist of the cord, and every fourth turn a dark thread
+            stuff = "fleck" if j % 4 == k % 2 * 2 else "twist"
+            out.append(S.tube(stuff, np.stack([np.interp([t, t + 0.0005, t + 0.001], far, p[:, i]) for i in range(3)], 1), r + 0.00008, 7))
+    return out
 
 
 def buckle(w: Work, mat: str, x: float, y: float, a: float, b: float) -> None:
@@ -597,7 +616,7 @@ def build(root: str, work: str, name: str) -> Work:
     if not only:
         KIT[name](w)
     first = len(w.parts)
-    F.galon(w, name) if only else HAT[name](w)
+    (G if name.split("_")[1] in G.RANKS else F).galon(w, name) if only else HAT[name](w)
     head = np.zeros(len(w.m.rig.names))
     head[w.m.rig.at["head"]] = 1
     lean, side = (-5, 0) if name != "british_mechanic" else (-3, -13)

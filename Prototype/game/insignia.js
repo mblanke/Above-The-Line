@@ -2,10 +2,10 @@
 // Cloth badges are drawn on a canvas and laid on the sleeve triangle by triangle, on the same bones as the sleeve, so they bend with the arm.
 // What each badge is based on, and what is only general knowledge, is in docs/insignia.md
 import * as THREE from 'three';
-import { top, light } from './people.js';
+import { front, top, light } from './people.js';
 import { MAKE, TOOLS } from './medals.js';
 
-const { crown, crownPts, canvas } = TOOLS;
+const { crown, crownPts, canvas, put, slabOf } = TOOLS;
 const V = (...q) => new THREE.Vector3(...q),
   TAU = Math.PI * 2,
   cache = {};
@@ -27,7 +27,9 @@ class Sleeve {
     this.long = this.axis.length();
     this.axis.normalize();
     // straight out to the side is where a badge is centred; a turned arm shows it a little to the front
-    this.out = V(side, 0, 0.12).addScaledVector(this.axis, -V(side, 0, 0.12).dot(this.axis)).normalize();
+    this.out = V(side, 0, 0.12)
+      .addScaledVector(this.axis, -V(side, 0, 0.12).dot(this.axis))
+      .normalize();
     this.fore = V().crossVectors(this.axis, this.out);
     if (this.fore.z < 0) this.fore.negate();
     const P = g.attributes.position.array,
@@ -44,14 +46,12 @@ class Sleeve {
     const K = g.attributes.skinIndex.array,
       arm = new Set(fig.plan.B.names.flatMap((n, i) => (/^(upperarm|lowerarm|wrist)/.test(n) && n.endsWith(s) ? [i] : [])));
     for (let i = 0; i < I.length; i += 3)
-      if (arm.has(K[I[i] * 4]) && near(I[i]) && near(I[i + 1]) && near(I[i + 2])) this.T.push([I[i], I[i + 1], I[i + 2]].map(n => ({ n, p: V().fromArray(P, n * 3) })));
+      if (arm.has(K[I[i] * 4]) && near(I[i]) && near(I[i + 1]) && near(I[i + 2]))
+        this.T.push([I[i], I[i + 1], I[i + 2]].map(n => ({ n, p: V().fromArray(P, n * 3) })));
   }
   // The outermost cloth at `along` metres down the arm, `turn` radians from the outside of the arm towards the front
   at(along, turn) {
-    const r = this.out
-        .clone()
-        .multiplyScalar(Math.cos(turn))
-        .addScaledVector(this.fore, Math.sin(turn)),
+    const r = this.out.clone().multiplyScalar(Math.cos(turn)).addScaledVector(this.fore, Math.sin(turn)),
       c = this.from.clone().addScaledVector(this.axis, along),
       ray = new THREE.Ray(c.clone().addScaledVector(r, 0.11), r.clone().negate()),
       hit = V();
@@ -98,14 +98,22 @@ function laid(fig, side, { w, h, along, low = false, turn = 0, round = false, li
   if (ok.some(q => !q)) return null;
   // folds finer than the badge itself are bridged, never cut into
   let far = ok.map(q => q.far);
-  for (let k = 0; k < 3; k++) far = far.map((d, i) => Math.max(ok[i].far, (d * 2 + (far[i - 1] ?? d) + (far[i + 1] ?? d) + (far[i - n] ?? d) + (far[i + n] ?? d)) / 6));
+  for (let k = 0; k < 3; k++)
+    far = far.map((d, i) =>
+      Math.max(ok[i].far, (d * 2 + (far[i - 1] ?? d) + (far[i + 1] ?? d) + (far[i - n] ?? d) + (far[i + n] ?? d)) / 6),
+    );
   const P = [],
     uv = [],
     si = [],
     sw = [],
     I = [];
   ok.forEach((q, k) => {
-    P.push(...q.c.clone().addScaledVector(q.r, far[k] + lift).toArray());
+    P.push(
+      ...q.c
+        .clone()
+        .addScaledVector(q.r, far[k] + lift)
+        .toArray(),
+    );
     uv.push((k % n) / nu, 1 - Math.floor(k / n) / nv);
     const all = q.bones.reduce((s, b) => s + b[1], 0);
     for (let m = 0; m < 4; m++) {
@@ -206,7 +214,7 @@ const chevron = (g, y, w = 38, drop = 25, thick = 9.5) => {
 function patch(g, x, y, a, b) {
   g.save();
   g.translate(x, y);
-  worsted(g, c => c.ellipse(0, 0, a, b, 0, 0, TAU), { color: '#7d7048', step: 0.9, lean: 0.8, edge: 0.4 });
+  worsted(g, c => c.ellipse(0, 0, a, b, 0, 0, TAU), { color: '#70643f', step: 0.9, lean: 0.8, edge: 0.4 });
   g.restore();
 }
 function clothCrown(g, x, y, k) {
@@ -406,6 +414,95 @@ export function british(fig, what, on = 'strap') {
   return on === 'cuff' ? { cuff: cuffs(fig, what) } : { strap: straps(fig, what) };
 }
 
+// ---------- German ----------
+// Braid, collar buttons and the French stripes are thin meshes of their own (Tools/people/german.py and french.py), given to a Figure as `extra`
+const WORN = { unteroffizier: 'unteroffizier', vizefeldwebel: 'vizefeldwebel', stellvertreter: 'stellvertreter' };
+export const TRESSE = Object.values(WORN).map(k => 'galon_' + k);
+export const extra = badge => (WORN[badge] ? ['galon_' + WORN[badge]] : []);
+// The gilt four-pointed star of an officer's strap, 11 mm across
+function pip() {
+  const G = new THREE.Group(),
+    g = new THREE.BufferGeometry(),
+    P = [];
+  for (let i = 0; i < 8; i++) {
+    const c = k =>
+      k % 2
+        ? [Math.sin((k * Math.PI) / 4) * 2.5, Math.cos((k * Math.PI) / 4) * 2.5, 0.5]
+        : [Math.sin((k * Math.PI) / 4) * 6.4, Math.cos((k * Math.PI) / 4) * 6.4, 0];
+    P.push(0, 0, 3, ...c(i + 1), ...c(i));
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.computeVertexNormals();
+  put(G, g, GILT(), 0.2);
+  return G;
+}
+// The winged propeller of the flying troops
+function screw() {
+  const G = new THREE.Group(),
+    blade = [
+      [-0.7, 0],
+      [-1.7, 4],
+      [-1.5, 8.6],
+      [0, 10],
+      [1.2, 8.4],
+      [1.1, 4],
+      [0.7, 0],
+    ];
+  for (const a of [0, Math.PI]) put(G, slabOf(blade, 1.1, 0.3), GILT(), 0.5, 0, 0, a);
+  for (const o of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const L = 11 - i * 2.2,
+        y = 2.2 - i * 1.5;
+      put(
+        G,
+        slabOf(
+          [
+            [o * 1, y - 0.6],
+            [o * L, y + 1.6 - i * 0.3],
+            [o * (L - 0.6), y + 2.8 - i * 0.3],
+            [o * 1, y + 0.6],
+          ],
+          0.9,
+          0.2,
+        ),
+        GILT(),
+        0.35 + i * 0.08,
+      );
+    }
+  return G;
+}
+const PIPS = { leutnant: [], ober: [0.163], hauptmann: [0.163, 0.114] };
+export function german(fig, what) {
+  if (WORN[what]) return { view: what === 'stellvertreter' ? 'strap' : 'collar' };
+  if (!PIPS[what]) return {};
+  for (const o of [1, -1])
+    for (const [x, G] of [[0.139, screw()], ...PIPS[what].map(x => [x, pip()])]) {
+      const t = top(fig.kit, o * x, 0.017, 0, 0.012),
+        y = t.n,
+        u = V(-o, 0, 0)
+          .addScaledVector(y, o * y.x)
+          .normalize();
+      // it lies on the highest cords below it
+      let high = 0;
+      for (const a of [-0.005, 0, 0.005])
+        for (const b of [-0.005, -0.0025, 0, 0.0025, 0.005])
+          high = Math.max(
+            high,
+            top(fig.kit, o * x + a, 0.017 + b)
+              .at.sub(t.at)
+              .dot(y),
+          );
+      t.at.addScaledVector(y, high - 0.0002);
+      G.scale.setScalar(0.001);
+      G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(u, y), u, y));
+      G.position.copy(t.at);
+      fig.wear(t.at).add(G);
+    }
+  return { view: 'strap' };
+}
+// Puts a badge on a man of either side
+export const wear = (fig, badge, on) => (fig.theirs ? german(fig, badge) : british(fig, badge, on));
+
 // ---------- for a camera ----------
 // What to look at to see a badge that was put on: the place, the way it faces, and how many metres high the picture should be. All in the man's own measures, as he stands now
 export function sight(fig, b) {
@@ -419,6 +516,22 @@ export function sight(fig, b) {
   if (row?.length) {
     const at = row.reduce((s, G) => s.add(G.position), V()).divideScalar(row.length);
     return { at: fig.now(at, 'spine01'), face: V(0.36, 0.62, 0.7).normalize(), high: 0.125 };
+  }
+  if (b.view === 'strap')
+    return { at: fig.now(top(fig.kit, 0.135, 0.015).at, 'spine01'), face: V(0.36, 0.72, 0.6).normalize(), high: 0.125 };
+  if (b.view === 'collar')
+    return { at: fig.now(front(fig.kit, 0.022, 1.455).at, 'spine01'), face: V(0.3, 0.12, 0.94).normalize(), high: 0.16 };
+  if (b.view === 'stripes') {
+    // on the forearm, just above the hand, from outside
+    const { J } = fig.plan.B,
+      w = J[fig.id('wrist.L')],
+      up = J[fig.id('lowerarm01.L')].clone().sub(w).normalize(),
+      out = V(1, 0, 0.45)
+        .addScaledVector(up, -V(1, 0, 0.45).dot(up))
+        .normalize(),
+      at = w.clone().addScaledVector(up, 0.056).addScaledVector(out, 0.045),
+      a = fig.now(at.clone(), 'lowerarm01.L');
+    return { at: a, face: fig.now(at.add(out), 'lowerarm01.L').sub(a).normalize(), high: 0.125 };
   }
   return null;
 }

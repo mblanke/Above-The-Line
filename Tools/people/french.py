@@ -1,7 +1,7 @@
 """French uniforms: the horizon blue tunic, the képi, and stripes for the cuffs that a man wears as an extra mesh.
 
 Cut, collar patches, stripes and képi are general knowledge, not checked against a source (UNSOURCED, see docs/lafayette.md).
-Built by dress.py and export.py like the others: french_officer, french_mechanic, and galon_caporal, _sergent, _adjudant, _officer, _captain.
+Built by dress.py and export.py like the others: french_officer, french_mechanic, and galon_caporal, _sergent, _adjudant, _adjudantchef, _officer, _captain.
 """
 
 from __future__ import annotations
@@ -9,10 +9,10 @@ from __future__ import annotations
 import numpy as np
 import sew as S
 
-BLUE = {"coat": ("#7d8ea1", 0.95, 0, 1), "legs": ("#76879b", 0.95, 0, 1), "cap": ("#7d8ea1", 0.95, 0, 1), "patch": ("#3d4a63", 0.93, 0, 0.8), "boot": ("#3a2113", 0.38, 0, 0), "belt": ("#57321a", 0.4, 0, 0), "button": ("#8f8a76", 0.42, 1, 0), "brass": ("#a98545", 0.34, 1, 0), "gold": ("#c39a48", 0.42, 0.85, 0), "silver": ("#c4c3bd", 0.4, 0.85, 0), "wool": ("#27304a", 0.95, 0, 0.8), "peak": ("#121110", 0.2, 0, 0), "puttee": ("#76879b", 0.96, 0, 1), "sole": ("#17120d", 0.8, 0, 0)}
+BLUE = {"coat": ("#7d8ea1", 0.95, 0, 1), "legs": ("#76879b", 0.95, 0, 1), "cap": ("#7d8ea1", 0.95, 0, 1), "patch": ("#3d4a63", 0.93, 0, 0.8), "boot": ("#3a2113", 0.38, 0, 0), "belt": ("#57321a", 0.4, 0, 0), "button": ("#8f8a76", 0.42, 1, 0), "brass": ("#a98545", 0.34, 1, 0), "gold": ("#c39a48", 0.42, 0.85, 0), "silver": ("#c4c3bd", 0.4, 0.85, 0), "red": ("#9c2320", 0.7, 0, 0.6), "wool": ("#27304a", 0.95, 0, 0.8), "peak": ("#121110", 0.2, 0, 0), "puttee": ("#76879b", 0.96, 0, 1), "sole": ("#17120d", 0.8, 0, 0)}
 PAINT = {"french_officer": BLUE, "french_mechanic": {**BLUE, "coat": ("#66768a", 0.95, 0, 1), "legs": ("#5f6e82", 0.95, 0, 1), "puttee": ("#5f6e82", 0.96, 0, 1), "belt": ("#33200f", 0.5, 0, 0)}}
 # stuff, how many stripes, how wide each is, and how far it climbs from one side of the arm to the other (metres)
-GALONS = {"caporal": ("wool", 2, 0.0085, 0.03), "sergent": ("gold", 1, 0.0095, 0.03), "adjudant": ("silver", 1, 0.0058, 0.0), "officer": ("gold", 1, 0.0058, 0.0), "captain": ("gold", 3, 0.0058, 0.0)}
+GALONS = {"caporal": ("wool", 2, 0.0085, 0.03), "sergent": ("gold", 1, 0.0095, 0.03), "adjudant": ("silver", 1, 0.0058, 0.0), "adjudantchef": ("gold", 1, 0.0058, 0.0), "officer": ("gold", 1, 0.0058, 0.0), "captain": ("gold", 3, 0.0058, 0.0)}
 
 
 def coat(w, legs: str) -> None:
@@ -114,6 +114,8 @@ def galon(w, name: str) -> None:
                 return at + d * (0.034 + i * wide * 1.65 + v * wide / 2 + climb * r[0] * side * 0.5) + r * 0.085, -r
 
             w.add({**S.sheet(on, stuff, where, 0.0014, 64, 3, True, 0), "on": "arm"})
+            if "adjudant" in name:  # a line of red silk along the middle: neither a sergeant's stripe nor an officer's
+                w.add({**S.sheet(on, "red", lambda u, v: where(u, v * 0.3), 0.0019, 64, 3, True, 0), "on": "arm"})
     if name.endswith(("officer", "captain")):
         a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
         for i in range(count):

@@ -14,15 +14,15 @@ const BRITISH = {
   captain: r('star3', 2, 3, 2, 'Captain', '', 'You are promoted to Captain. The flight is yours.', 'Three stars, and the flight is yours. From now on the others follow you. The rank came with the job, and was often only temporary.', { was: 2, badge: 'captain' }),
 };
 const GERMAN = {
-  first: { id: 'start', level: 0, rank: 'Unteroffizier', nco: true },
-  sergeant: r('role1', 0, 2, 1, 'Vizefeldwebel', '', 'You are promoted to Vizefeldwebel.', 'The senior sergeant\'s rank. Sebastian Festner held it in Jasta 11, and was one of its best pilots.', { nco: true }),
-  deputy: r('role2', 0, 2, 1, 'Offizierstellvertreter', '', 'You are made Offizierstellvertreter: an officer\'s work, without the commission.', 'A deputy officer. He did an officer\'s duty, but was not one.', { nco: true }),
-  leutnant: r('role3', 0, 2, 1, 'Leutnant', 'Leutnant der Reserve', 'You are commissioned: Leutnant der Reserve.', 'An officer now, of the reserve.', { was: 0 }),
-  ober: r('role6', 2, 3, 1, 'Oberleutnant', '', 'You are promoted to Oberleutnant.', 'The next real rank, and a slow one: many famous pilots died as Leutnant. Wilhelm Reinhard led Jasta 11 for a time as Oberleutnant.'),
+  first: { id: 'start', level: 0, rank: 'Unteroffizier', nco: true, badge: 'unteroffizier' },
+  sergeant: r('role1', 0, 2, 1, 'Vizefeldwebel', '', 'You are promoted to Vizefeldwebel.', 'The senior sergeant\'s rank. Sebastian Festner held it in Jasta 11, and was one of its best pilots.', { nco: true, badge: 'vizefeldwebel', look: true }),
+  deputy: r('role2', 0, 2, 1, 'Offizierstellvertreter', '', 'You are made Offizierstellvertreter: an officer\'s work, without the commission.', 'A deputy officer. He did an officer\'s duty, but was not one.', { nco: true, badge: 'stellvertreter', look: true }),
+  leutnant: r('role3', 0, 2, 1, 'Leutnant', 'Leutnant der Reserve', 'You are commissioned: Leutnant der Reserve.', 'An officer now, of the reserve.', { was: 0, badge: 'leutnant', look: true }),
+  ober: r('role6', 2, 3, 1, 'Oberleutnant', '', 'You are promoted to Oberleutnant.', 'The next real rank, and a slow one: many famous pilots died as Leutnant. Wilhelm Reinhard led Jasta 11 for a time as Oberleutnant.', { badge: 'ober', look: true }),
 };
-const wing = (name, say, about) => r('role4', 1, 2, 1, name.rank, name.post, say, about, { was: 1 }), kette = r('role5', 2, 3, 1, 'Leutnant, leading a Kette', 'Leader of a Kette', 'You are to lead a Kette of your own. The others follow you now.', 'Not a new rank: you stay a Leutnant. But a Kette, a small flight of its own, now follows you.', { was: 2 });
-const staffel = about => r('command', 3, 3, 1, 'Oberleutnant, commanding Jasta 11', 'Leader of Jagdstaffel 11', 'The Staffel is yours.', about, { was: 3, post: true });
-const haupt = (flights, wins, rank, about) => r('role7', 3, flights, wins, rank, 'Hauptmann', 'You are promoted to Hauptmann.', about);
+const wing = (name, say, about) => r('role4', 1, 2, 1, name.rank, name.post, say, about, { was: 1, badge: 'leutnant' }), kette = r('role5', 2, 3, 1, 'Leutnant, leading a Kette', 'Leader of a Kette', 'You are to lead a Kette of your own. The others follow you now.', 'Not a new rank: you stay a Leutnant. But a Kette, a small flight of its own, now follows you.', { was: 2, badge: 'leutnant' });
+const staffel = about => r('command', 3, 3, 1, 'Oberleutnant, commanding Jasta 11', 'Leader of Jagdstaffel 11', 'The Staffel is yours.', about, { was: 3, post: true, badge: 'ober' });
+const haupt = (flights, wins, rank, about) => r('role7', 3, flights, wins, rank, 'Hauptmann', 'You are promoted to Hauptmann.', about, { badge: 'hauptmann', look: true });
 const BOELCKE = 'A captain. Few fighter pilots got this far: Oswald Boelcke did on 21 May 1916, ten days after his 25th birthday, as the youngest in the army.';
 
 export const LADDER = {
@@ -40,17 +40,17 @@ export const LADDER = {
     wing({ rank: 'Leutnant, the leader\'s wingman', post: 'The leader\'s wingman' }, 'The Rittmeister wants you near him.', 'Not a new rank: you stay a Leutnant. But you now fly in the leader\'s own Kette. He chose his men himself, and those who did not suit him were gone the same day.'), kette, GERMAN.ober,
     staffel('You now decide who flies. In the real war Jasta 11 had one temporary leader after another that summer.'), haupt(4, 2, 'Hauptmann, commanding Jasta 11', BOELCKE + ' The cavalry called the same rank Rittmeister, which is why Richthofen had that title.')],
   fa62: [GERMAN.first, GERMAN.sergeant, { ...GERMAN.leutnant, flights: 3 },
-    r('role4', 1, 3, 2, 'Leutnant, with a Fokker of your own', 'A Fokker of your own', 'The captain gives you a Fokker of your own.', 'Not a new rank: you stay a Leutnant. But you no longer have to ask whose turn it is.', { was: 1 }),
-    r('role5', 2, 3, 2, 'Leutnant, leading the Fokkers', 'Leader of the Fokkers in the air', 'You lead when the Fokkers go up together. The others follow you now.', 'Not a new rank: you stay a Leutnant. When two or three Fokkers go up together, you go first.', { was: 2 }),
+    r('role4', 1, 3, 2, 'Leutnant, with a Fokker of your own', 'A Fokker of your own', 'The captain gives you a Fokker of your own.', 'Not a new rank: you stay a Leutnant. But you no longer have to ask whose turn it is.', { was: 1, badge: 'leutnant' }),
+    r('role5', 2, 3, 2, 'Leutnant, leading the Fokkers', 'Leader of the Fokkers in the air', 'You lead when the Fokkers go up together. The others follow you now.', 'Not a new rank: you stay a Leutnant. When two or three Fokkers go up together, you go first.', { was: 2, badge: 'leutnant' }),
     { ...GERMAN.ober, flights: 4, about: 'The next real rank, and a slow one in peacetime. The war, and the newspapers, made it quicker for the first fighter pilots.' },
-    r('command', 3, 3, 2, 'Oberleutnant, in charge of the Fokkers', 'In charge of the Fokkers at Douai', 'The Fokkers at Douai are yours to send where you like.', 'There was no such post that we could find: it is our addition. Fighters were still lent to the reconnaissance sections. The first real Jagdstaffeln came in August 1916.', { was: 3, post: true }), haupt(2, 1, 'Hauptmann, in charge of the Fokkers', BOELCKE)],
+    r('command', 3, 3, 2, 'Oberleutnant, in charge of the Fokkers', 'In charge of the Fokkers at Douai', 'The Fokkers at Douai are yours to send where you like.', 'There was no such post that we could find: it is our addition. Fighters were still lent to the reconnaissance sections. The first real Jagdstaffeln came in August 1916.', { was: 3, post: true, badge: 'ober' }), haupt(2, 1, 'Hauptmann, in charge of the Fokkers', BOELCKE)],
   lafayette: [{ id: 'start', level: 0, rank: 'Caporal', was: 0, stripes: 'caporal' },
-    r('galon1', 1, 2, 1, 'Sergent', '', 'You are promoted to Sergent.', 'One gold stripe on the cuff. The Americans joined through the Foreign Legion, so everybody starts near the bottom.', { was: 1, stripes: 'sergent' }),
-    r('galon2', 2, 3, 2, 'Adjudant', '', 'You are promoted to Adjudant. A patrol of your own follows you now.', 'From now on a patrol follows you. Raoul Lufbery was made Adjudant after his fifth victory, in October 1916.', { was: 2, stripes: 'adjudant' }),
-    r('galon4', 2, 3, 2, 'Adjudant-chef', '', 'You are promoted to Adjudant-chef.', 'The highest rank below an officer.', { stripes: 'adjudant' }),
-    r('galon3', 3, 3, 2, 'Sous-lieutenant, leading the escadrille in the air', 'Sous-lieutenant, leading in the air', 'You are made Sous-lieutenant. In the air, the escadrille is yours.', 'An officer\'s single gold stripe. Captain Thenault keeps the command, as he really did until January 1918. But in the air they follow you.', { was: 3, post: true, stripes: 'officer' }),
-    r('galon5', 3, 3, 2, 'Lieutenant, leading the escadrille in the air', 'Lieutenant', 'You are promoted to Lieutenant.', 'Two gold stripes.', { stripes: 'lieutenant' }),
-    r('galon6', 3, 3, 2, 'Capitaine, leading the escadrille in the air', 'Capitaine', 'You are promoted to Capitaine.', 'Three gold stripes, as many as Captain Thenault. That two captains flew in one escadrille is our addition.', { stripes: 'captain' })],
+    r('galon1', 1, 2, 1, 'Sergent', '', 'You are promoted to Sergent.', 'One gold stripe on the cuff. The Americans joined through the Foreign Legion, so everybody starts near the bottom.', { was: 1, stripes: 'sergent', look: true }),
+    r('galon2', 2, 3, 2, 'Adjudant', '', 'You are promoted to Adjudant. A patrol of your own follows you now.', 'From now on a patrol follows you. Raoul Lufbery was made Adjudant after his fifth victory, in October 1916.', { was: 2, stripes: 'adjudant', look: true }),
+    r('galon4', 2, 3, 2, 'Adjudant-chef', '', 'You are promoted to Adjudant-chef.', 'The highest rank below an officer. The stripe is gold now, with a red line in it.', { stripes: 'adjudantchef', look: true }),
+    r('galon3', 3, 3, 2, 'Sous-lieutenant, leading the escadrille in the air', 'Sous-lieutenant, leading in the air', 'You are made Sous-lieutenant. In the air, the escadrille is yours.', 'An officer\'s single gold stripe. Captain Thenault keeps the command, as he really did until January 1918. But in the air they follow you.', { was: 3, post: true, stripes: 'officer', look: true }),
+    r('galon5', 3, 3, 2, 'Lieutenant, leading the escadrille in the air', 'Lieutenant', 'You are promoted to Lieutenant.', 'Two gold stripes.', { stripes: 'lieutenant', look: true }),
+    r('galon6', 3, 3, 2, 'Capitaine, leading the escadrille in the air', 'Capitaine', 'You are promoted to Capitaine.', 'Three gold stripes, as many as Captain Thenault. That two captains flew in one escadrille is our addition.', { stripes: 'captain', look: true })],
 };
 
 const place = war => war.missions.findIndex(m => m.id === war.vacancy);

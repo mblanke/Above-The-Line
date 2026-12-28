@@ -6,7 +6,7 @@ import { BADGE, cast } from './awards.js';
 import { FIELDS } from './country.js';
 import { brevet } from './french.js';
 import { wings } from './medals.js';
-import { british } from './insignia.js';
+import { wear, extra } from './insignia.js';
 import { GEAR } from './sheds.js';
 import { TYPES } from './sim.js';
 
@@ -382,9 +382,9 @@ const NAME = { filescamp: 'Filescamp Farm', brayelle: 'La Brayelle', roucourt: '
 const an = name => (/^[AEIOU]/.test(name) || /^S\.?E|^SPAD/.test(name) ? (/^SPAD/.test(name) ? 'A' : 'An') : 'A');
 /**
  * The film of a scene. what: 'arrival', 'end', or a part of the campaign (its place in C.parts).
- * o: { ride: the aircraft, livery: your colours, date: of the day, alive: for the end, boss: you command them, who: your rank and name, tune: the music between the parts }
+ * o: { ride: the aircraft, livery: your colours, date: of the day, alive: for the end, boss: you command them, who: your rank and name, rung: your place on the ladder (ranks.js), tune: the music between the parts }
  */
-export function story(C, what, { ride = C.type, livery = '', date = '', alive = true, boss = false, tune = 'theme', who: you = '' } = {}) {
+export function story(C, what, { ride = C.type, livery = '', date = '', alive = true, boss = false, tune = 'theme', who: you = '', rung = {} } = {}) {
   const theirs = C.side === 'C',
     french = C.id === 'lafayette' || !!C.french,
     base = FIELDS[C.base] ? C.base : theirs ? 'brayelle' : 'filescamp',
@@ -432,20 +432,22 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
           S.high = S.plane(type, others[1], C.side);
           for (const k of beats) BEATS[k].cast?.(S);
           const badge = g => (french ? brevet(g) : wings(g, ...BADGE[theirs ? 'C' : 'A'])),
-            galon = r => (french ? [`galon_${r}`] : []),
+            galon = r => (french ? [`galon_${r}`] : extra(r)),
+            // the uniform of his rank, his badges and his wings
+            ranked = (r, on) => g => {
+              badge(g);
+              if (!french) wear(g, r, on);
+            },
             man = (kit, face, o = {}) => S.man(kit, face, on(S, 165, 0), 0, o);
-          S.me = man(who.kit, who.me, { lod: 0, seed: 1, extra: galon('caporal'), dress: badge });
+          S.me = man(rung.nco ? who.crew : who.kit, who.me, { lod: 0, seed: 1, extra: galon(french ? rung.stripes || 'caporal' : rung.badge), dress: ranked(rung.badge || (theirs ? 'leutnant' : 'second')) });
           S.chief = man(who.kit, who.co, {
             lod: 0,
             seed: 2,
             tall: theirs ? 0.975 : 1,
-            extra: galon('captain'),
-            dress(g) {
-              badge(g);
-              if (!theirs && !french) british(g, 'major');
-            },
+            extra: galon(french ? 'captain' : ''),
+            dress: ranked(theirs ? 'hauptmann' : 'major'),
           });
-          S.pals = [0, 1, 2].map(i => man(who.kit, who.men[i], { lod: 0, seed: i + 3, tall: [1.02, 0.96, 1][i], wide: [1, 1.06, 0.96][i], extra: galon(['adjudant', 'sergent', 'caporal'][i]), dress: badge }));
+          S.pals = [0, 1, 2].map(i => man(who.kit, who.men[i], { lod: 0, seed: i + 3, tall: [1.02, 0.96, 1][i], wide: [1, 1.06, 0.96][i], extra: galon(['adjudant', 'sergent', 'caporal'][i]), dress: ranked(theirs ? ['leutnant', 'ober', 'leutnant'][i] : ['first', 'captain', 'second'][i], i ? 'cuff' : 'strap') }));
           S.crew = [0, 1].map(i => man(who.crew, who.men[3 + i], { seed: i + 7, tall: [0.97, 1.03][i], wide: [1.06, 1][i] }));
           if (beats.includes('tender')) S.car1 = S.car(theirs ? 'german' : 'crossley');
           if (beats.includes('chairs')) {

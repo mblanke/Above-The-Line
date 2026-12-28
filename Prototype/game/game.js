@@ -2983,6 +2983,7 @@ function sceneDue(first) {
       alive: fate !== 'killed' && fate !== 'prisoner',
       boss: war.rank >= 2,
       who: named(war) ? full(war, C) : '',
+      rung: step(war, C),
       tune: music.own.includes(C.id) ? C.id : 'theme',
     },
     scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
