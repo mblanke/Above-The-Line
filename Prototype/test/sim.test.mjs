@@ -170,3 +170,18 @@ test('strain: without forgiving, as on Brutal, a long steep dive still takes the
   const dive = forgive => { const a = new Aircraft('albatros_d3', [0, 0, -3000], 0, 155); a.forgive = forgive; for (let t = 0; t < 25 && !a.broken; t += DT) { a.stick.pitch = t < 5 ? -1 : 0; a.step(DT); } return a; };
   assert.ok(dive(false).broken); assert.ok(!dive(true).broken);
 });
+
+test('wings, forgiving: only ramming enemies again and again can take the player\'s wing off, and Brutal keeps the first', async () => {
+  const { Battle } = await import('../game/battle.js');
+  // Two machines put on top of each other, `times` times. Returns the battle and the two of them
+  const meet = (side, forgive, times) => {
+    const b = new Battle(rng(3)), me = b.add({ type: 'albatros_d3', side: 'C', player: true, at: [0, 0, 1500] }), him = b.add({ type: 'nieuport', side, at: [0, 400, 1500] }); me.forgive = forgive;
+    for (let k = 0; k < times; k++) { him.pos = me.pos.map((q, i) => q + (i === 1 ? 3 : 0)); him.v = [...me.v]; for (let t = 0; t < 4; t += DT) { b.step(DT); if (t > .5 && dist(me.pos, him.pos) < 30) him.pos[1] += 60; } } return { b, me, him };
+  };
+  const once = meet('A', true, 1); assert.ok(!once.me.broken && !once.him.broken && once.me.hp.spar < .8, 'one touch tears'); assert.equal(once.b.events.filter(e => e.kind === 'brush').length, 1);
+  const mate = meet('C', true, 5); assert.ok(!mate.me.broken && !mate.him.broken && mate.me.hp.spar >= .3, 'friends never cost a wing');
+  assert.ok(meet('A', true, 3).me.broken, 'a third ram does'); assert.ok(meet('A', false, 1).me.broken, 'Brutal');
+  // Wings with nothing left in them, and the worst the keys can do
+  for (const assist of [true, false]) for (const type of ['nieuport', 'albatros_d3', 'camel', 'dr1', 'fokker_e3']) { const a = new Aircraft(type, [0, 0, -3000], 0, 155), k = new KeyStick(), s = [0, 0]; a.forgive = true; a.assist = assist; a.hp.spar = 0;
+    for (let t = 0; t < 30; t += DT) { const h = k.step(t % 7 < 3 ? (t % 1 < .5 ? 1 : -1) : 0, t % 12 < 6 ? -1 : 1, a, null, DT, assist); s[0] += (h[0] - s[0]) * DT * 14; s[1] += (h[1] - s[1]) * DT * 14; a.stick.roll = s[0]; a.stick.pitch = s[1]; a.step(DT); assert.ok(!a.broken, `${type} ${assist}: ${a.cause}`); } }
+});

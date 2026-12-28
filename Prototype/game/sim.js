@@ -832,7 +832,7 @@ export class Aircraft {
     }
     const c = this.hp.controls;
     f.e *= 0.4 + 0.6 * c;
-    f.a *= 0.25 + 0.75 * c;
+    f.a *= (0.25 + 0.75 * c) * (this.forgive ? 0.6 + 0.4 * Math.min(1, this.hp.spar * 1.25) : 1); // shot-up wings answer slowly; with forgiving handling that comes in place of losing them
     f.r *= 0.4 + 0.6 * c;
   }
   step(dt) {
