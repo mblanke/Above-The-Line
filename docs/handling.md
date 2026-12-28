@@ -68,6 +68,17 @@ Marc-Andre: "plane is still fragile and the slightet damage causes stalls". Ever
 
 Measured (keys, 0, 6 and 20 hits in one place, six types, climbing, pulling, turning, level, 40 s): Assisted stalled up to 4.4 s with a hit engine and 2.7 s unhurt, now never. Random clumsy keys, 168 flights of 60 s with 10 random hits: Assisted, stalled in 34 before and 7 after; Full, 24 % of the time before and 0.9 % after. Stand-in pilot, 125 missions, 3 flights each on the same seeds: won 291 before and 338 after, killed 44 and 18. So Normal is easier than it was. Not flown by Marc-Andre yet.
 
+## Coming down (28 December, night)
+Marc-Andre: "if I can land a plane with a torn wing.. is the pilot automatically dead?" It was so: a lost wing counted as dead however she came down. Now the way she meets the ground decides (`arrival` in `sim.js`), for the player on every level. All limits are choices for play, not history.
+
+| | Sinking less than | Bank less than | Nose down less than | Slower than |
+|---|---|---|---|---|
+| Down in one piece, not on fire | 5 m/s | 26 degrees | 11 degrees | 158 km/h |
+| Wounded but alive | 13 m/s | 63 degrees | 34 degrees | 223 km/h |
+| The same on Brutal | 8 m/s | 40 degrees | 20 degrees | 180 km/h |
+
+Anything harder kills. On the far side of the lines you are a prisoner. Where flying is forgiving, a machine that has lost a wing keeps 55 % of her lift (42 % on Brutal), with less drag and much less roll (`RAGGED`), so she can be flown down but not kept up. Measured on the keys, 7 types, 42 flights each from 200 and 1,000 m, Assisted: flown with care, unhurt 81 of 84 and wounded 3; hands off, unhurt 33 and wounded 51; mashing the keys, killed 81 of 84. In Full with hands off 24 of 84 were killed. Computer pilots follow the old rule.
+
 ## Measured at 1,200 m in the game
 
 | Type | Stall | Full circle, left / right | To 60 degrees of bank, left / right | Spin, left / right |
