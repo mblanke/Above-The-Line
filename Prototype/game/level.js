@@ -1,0 +1,71 @@
+// How hard the game is: one choice, easy to brutal, that sets four things. Normal is the game as it was before there were levels.
+// The first half is numbers only, so Node can test it. All of them are choices for play, not history: see docs/difficulty.md for what each does to a stand-in pilot.
+// Whatever the level, enemies fly the same aircraft through the same air, with no extra speed, strength or eyes.
+import { clamp } from './sim.js';
+
+// ease: below 1 the enemy's skill is multiplied by it; above 1 he goes that share of the way from what he is to perfect.
+// gang: how many go for a man on his own at once
+export const FOES = {
+  easy: { name: 'Beginners', ease: .55, gang: 1 },
+  gentle: { name: 'Gentler', ease: .78, gang: 2 },
+  normal: { name: 'As they were', ease: 1, gang: 2 },
+  hard: { name: 'Sharper', ease: 1.45, gang: 3 },
+  brutal: { name: 'Deadly', ease: 1.75, gang: 4 },
+};
+// frail: how much each hit does to you. punch: how much each of yours does to another aeroplane
+export const HARM = {
+  kind: { name: 'Kind to you', frail: .4, punch: 1.5 },
+  mild: { name: 'Mild', frail: .65, punch: 1.2 },
+  fair: { name: 'Equal', frail: 1, punch: 1 },
+};
+// aim: how much the keys ease the nose onto an enemy near the sight (Assisted only). forgive: she spares her own wings, and comes back to level when you let go (handling.js)
+export const HELP = {
+  full: { name: 'Full', aim: 1, forgive: true },
+  half: { name: 'Less with aiming', aim: .5, forgive: true },
+  none: { name: 'None', aim: 0, forgive: false },
+};
+export const LIFE = { again: { name: 'You recover and keep your rank' }, one: { name: 'One life: a new pilot starts' } };
+export const PARTS = { foes: FOES, harm: HARM, help: HELP, life: LIFE };
+
+export const LEVELS = {
+  easy: { name: 'Easy', foes: 'easy', harm: 'kind', help: 'full', life: 'again', say: 'Enemy pilots are beginners and come one at a time. You can take more than twice the hits.' },
+  gentle: { name: 'Gentle', foes: 'gentle', harm: 'mild', help: 'full', life: 'again', say: 'Enemy pilots miss more and notice you later. You can take half as many hits again.' },
+  normal: { name: 'Normal', foes: 'normal', harm: 'fair', help: 'full', life: 'again', say: 'Enemy pilots as good as they were. Hits hurt you as much as them. The aircraft forgives your mistakes.' },
+  hard: { name: 'Hard', foes: 'hard', harm: 'fair', help: 'half', life: 'again', say: 'Enemy pilots are sharper and come three at a time. The keys help you half as much with aiming.' },
+  brutal: { name: 'Brutal', foes: 'brutal', harm: 'fair', help: 'none', life: 'one', say: 'Enemy pilots are deadly and hunt in packs. Pull too hard and the wings come off. If you are killed or captured, your career is over.' },
+};
+export const OWN = 'Your own mix';
+
+const parts = Object.keys(PARTS), pick = (o, k) => PARTS[k][o[k]] || PARTS[k][LEVELS.normal[k]];
+// The level these settings make up, or '' for a mix of your own
+export const levelOf = o => Object.keys(LEVELS).find(id => parts.every(k => LEVELS[id][k] === o[k])) || '';
+export const levelName = o => LEVELS[levelOf(o)]?.name || OWN;
+export const choose = (o, id) => { for (const k of parts) o[k] = LEVELS[id][k]; return o; };
+// Settings saved before there were levels, or damaged ones. "As they were" used to be called real
+export function tidy(o) { if (o.foes === 'real') o.foes = 'normal'; for (const k of parts) if (!Object.hasOwn(PARTS[k], o[k])) o[k] = LEVELS.normal[k]; return o; }
+
+export const hone = (skill, ease) => ease <= 1 ? skill * ease : skill + (Math.max(skill, .98) - skill) * (ease - 1);
+export const ease = o => pick(o, 'foes').ease;
+export const aim = o => pick(o, 'help').aim;
+// Sets up a flight that has just been made. foes: this flight has enemies of its own (a famous fight, a raid), so the level decides how good they are.
+// A mission has done that already, and in a quick fight or one you built you chose the enemy yourself
+export function apply(run, o, foes = false) {
+  const me = run.me, b = run.b, F = pick(o, 'foes'), H = pick(o, 'harm'); me.frail = H.frail; me.punch = H.punch; me.forgive = pick(o, 'help').forgive;
+  if (F !== FOES.normal) b.gang = F.gang;
+  if (foes && F.ease !== 1) for (const q of b.brains) if (q.ac.side !== me.side) { q.skill = hone(q.skill, F.ease); q.ac.gLimit = q.ac.t.gUlt * (.5 + .26 * clamp(q.skill, 0, 1)); }
+}
+
+// ---------- the page in the menu ----------
+// changed: called after any choice. Returns a function that shows what is chosen now
+export function levelPage({ $, opt, changed }) {
+  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+  const row = (box, name, all) => { for (const [value, q] of Object.entries(all)) { const l = make('label'), i = make('input'); Object.assign(i, { type: 'radio', name, value }); l.append(i, make('span', q.name)); box.append(l); } };
+  row($('level'), 'level', LEVELS); for (const k of parts) row($(k), k, PARTS[k]);
+  const sync = () => {
+    const id = levelOf(opt); for (const i of $('level').querySelectorAll('input')) i.checked = i.value === id; for (const k of parts) for (const i of $(k).querySelectorAll('input')) i.checked = i.value === opt[k];
+    $('levelsay').textContent = id ? LEVELS[id].say : 'Your own mix, from the choices below. Pick a level to go back to one of ours.';
+  };
+  $('level').addEventListener('change', e => { choose(opt, e.target.value); sync(); changed(); });
+  for (const k of parts) $(k).addEventListener('change', e => { opt[k] = e.target.value; sync(); changed(); });
+  sync(); return sync;
+}

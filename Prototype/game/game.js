@@ -35,6 +35,7 @@ import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
+import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
 import { Fight, unarmed } from './fight.js';
 import { setupDesk } from './fightdesk.js';
 import { School } from './school.js';
@@ -66,8 +67,6 @@ const store = { set: v => write('atl', v) },
       mine: 'nieuport',
       size: '1',
       skill: '.6',
-      foes: 'real',
-      life: 'again',
       control: touch ? 'touch' : 'keys',
       assist: 'yes',
       detail: touch ? '4' : '2',
@@ -79,6 +78,7 @@ const store = { set: v => write('atl', v) },
     },
     read('atl', {}),
   );
+tidy(opt); // the difficulty: foes, harm, help and life (level.js)
 if (!opt.keysFirst) {
   if (opt.control === 'mouse') opt.control = 'keys';
   opt.keysFirst = 1;
@@ -467,6 +467,7 @@ function start(kind, make) {
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
+  if (kind !== 'menu' && kind !== 'film' && !run.lesson) apply(run, opt, kind === 'famous');
   me = run.me;
   mode = kind;
   foe = null;
@@ -846,7 +847,7 @@ function steer(dt) {
     if (q.jam) clearJam();
   }
   const byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
-    [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead);
+    [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
@@ -1605,7 +1606,7 @@ const office = career({
   fly: p => takeOff(p),
   debrief: r => debrief(r),
   brief: () => brief(),
-  ease: () => (opt.foes === 'easy' ? 0.55 : 1),
+  ease: () => ease(opt),
   name: t => (TYPES[t] || TYPES.albatros).name,
 });
 function brief() {
@@ -1629,6 +1630,7 @@ function brief() {
   set($('btext'), d.brief);
   set($('btag'), TAG[d.tag] + (d.moved ? '. ' + d.moved + ' We fly it here.' : ''));
   set($('fly'), boss ? 'Give your orders' : 'Take off');
+  set($('blevel'), `Difficulty: ${levelOf(opt) ? levelName(opt) : 'your own'}`);
   $('bunit').replaceChildren(
     el('b', camp().name),
     el('span', d.made ? `Patrol ${(war.sorties || 0) + 1}` : `Mission ${war.day + 1} of ${camp().missions.length}`),
@@ -1654,10 +1656,7 @@ const takeOff = plan => {
   office.stop();
   const d = today(camp(), war);
   prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
-    start(
-      'mission',
-      () => new Mission(d, Math.random, war.lost, war.rank >= 2, opt.foes === 'easy' ? 0.55 : 1, camp(), myPaint(camp()), plan),
-    );
+    start('mission', () => new Mission(d, Math.random, war.lost, war.rank >= 2, ease(opt), camp(), myPaint(camp()), plan));
     say(`${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`, 6);
   });
 };
@@ -2101,7 +2100,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'foes', 'life', 'control', 'detail', 'assist', 'sound', 'music']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -2168,6 +2167,19 @@ $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
 $('resume').onclick = () => pause(false);
 for (const b of document.querySelectorAll('.home')) b.onclick = menu;
+levelPage({
+  $,
+  opt,
+  changed: () => {
+    store.set(opt);
+    pages.words();
+  },
+});
+// From the orders straight to the page, and back by the campaign button
+$('blevel').onclick = () => {
+  menu();
+  pages.open('level');
+};
 $('ctlback').onclick = () => {
   show('brief');
   $('fly').focus();

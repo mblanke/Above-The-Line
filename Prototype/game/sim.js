@@ -688,6 +688,7 @@ export class Aircraft {
     this.trim = 0;
     this.assist = true;
     this.forgive = false;
+    this.frail = this.punch = 1; // how much a hit does to it, and its hits to others: the player's level sets them (level.js)
     this.rest = this.worn = 0;
     this.trigger = false;
     this.rounds = this.t.rounds;
@@ -1208,21 +1209,22 @@ export class Guns {
   damage(ac, body, x, by) {
     const h = ac.hp,
       r = this.rand(),
-      was = ac.out;
-    if (!body) h.spar = Math.max(0, h.spar - 0.045);
-    else if (x > 0.7) h.engine = Math.max(0, h.engine - 0.09 - r * 0.1);
+      was = ac.out,
+      f = ac.frail * (by.punch ?? 1);
+    if (!body) h.spar = Math.max(0, h.spar - 0.045 * f);
+    else if (x > 0.7) h.engine = Math.max(0, h.engine - (0.09 + r * 0.1) * f);
     else if (x > -0.1) {
-      h.fuel = Math.max(0, h.fuel - 0.08);
-      if (!ac.fire && r < 0.06 + (1 - h.fuel) * 0.08) {
+      h.fuel = Math.max(0, h.fuel - 0.08 * f);
+      if (!ac.fire && r < (0.06 + (1 - h.fuel) * 0.08) * f) {
         ac.fire = 0.01;
         ac.cause ||= 'Fuel tank set alight';
       }
     } else if (x > -1.1) {
       if (r < 0.5) {
-        h.pilot -= 0.34;
+        h.pilot -= 0.34 * f;
         if (h.pilot <= 0) ac.kill('Pilot shot');
       }
-    } else h.controls = Math.max(0, h.controls - 0.05);
+    } else h.controls = Math.max(0, h.controls - 0.05 * f);
     ac.lastHit = by;
     if (!was && ac.out) {
       by.kills++;

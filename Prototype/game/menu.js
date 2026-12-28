@@ -1,5 +1,6 @@
 // The first page and the sheets it opens. What the choices do is in game.js; this only opens pages and says what is chosen.
 import { strip, keyboard, list, listen, OTHERS } from './controls.js';
+import { levelName } from './level.js';
 const $ = id => document.getElementById(id);
 
 export function setupMenu({ opt, touch, save, name, say }) {
@@ -17,7 +18,7 @@ export function setupMenu({ opt, touch, save, name, say }) {
   const board = () => { const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
   const words = () => {
     const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = { jasta: 'C', lafayette: 'F' }[opt.side] || 'A';
-    say($('say-pilot'), opt.side === 'jasta' ? `${who}, ${one('mark').toLowerCase()} nose` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);
+    say($('say-pilot'), opt.side === 'jasta' ? `${who}, ${one('mark').toLowerCase()} nose` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-level'), levelName(opt)); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);
   };
   board(); for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'who']) $(id).addEventListener('change', () => { words(); if (id === 'control') board(); });
   if (!opt.seenKeys && !touch && innerWidth > 900) open('controls', false);                       // the first time, the keys are already on the table
