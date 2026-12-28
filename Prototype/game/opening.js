@@ -26,13 +26,14 @@ const rolling = (S, a, [n, e], psi, t, o = {}) => {
 };
 
 // ---------- 1. La Brayelle, first light ----------
-const BLADE = PI / 2 - 0.1; // the propeller lies almost level, one tip just above his hands
+const OUT = 0.78, // how far out along the blade the mechanic takes hold of it
+  SWING = 1; // the way it turns
 const REDS = ['baron', 'wolff', 'allmenroder', 'lothar', 'schafer'];
 const dawn = {
   at: [B[0] + 160, B[1] - 20],
   high: 4,
   music: 'film_dawn',
-  card: 'Arras\nApril 1917',
+  card: ['Arras\nApril 1917', 'A morning like any other.'],
   weather: { hour: 'early', cover: 0.3, haze: 1.7 },
   wind: [0.6, 1.6],
   men: { kits: ['german_mechanic', 'german_officer'], faces: ['bern', 'emil', 'carl', 'hob'], lods: [0, 1] },
@@ -41,7 +42,7 @@ const dawn = {
     S.line = o => S.reds.forEach((a, i) => S.rest(a, [B[0] + 178, B[1] - 26 + i * 11.5], PI + (i % 2 ? 0.04 : -0.03), typeof o === 'function' ? o(i) : o));
     S.smith = S.man('german_mechanic', 'bern', [B[0] + 173.6, B[1] - 23.4], 0.5, { seed: 2, lod: 0 });
     S.crew = [
-      S.man('german_mechanic', 'hob', [B[0] + 174.5, B[1] - 9.5], -0.4, { seed: 5 }),
+      S.man('german_mechanic', 'hob', [B[0] + 172.9, B[1] - 8.4], -0.4, { seed: 5 }),
       S.man('german_officer', 'carl', [B[0] + 170.5, B[1] + 3], 1.2, { seed: 7 }),
       S.man('german_officer', 'emil', [B[0] + 170.8, B[1] + 4.3], -1.6, { seed: 9 }),
     ];
@@ -50,7 +51,7 @@ const dawn = {
     {
       len: 7,
       step: S => S.line(),
-      view: (S, s, k) => ({ from: near(S, B, 171.5, -42 + 5 * k, 0.55 + 0.5 * k), to: near(S, B, 176, -10, 1.7), fov: 30, blur: 0.25, sharp: 18, box: 16, lift: 1 }),
+      view: (S, s, k) => ({ from: near(S, B, 171.5, -42 + 5 * k, 0.55 + 0.5 * k), to: near(S, B, 176, -10, 1.7), fov: 30, blur: 0.25, sharp: 18, box: 21, middle: near(S, B, 176, -20, 1), lift: 1 }),
     },
     // a mechanic pulls the propeller through
     {
@@ -58,12 +59,16 @@ const dawn = {
       step(S, s) {
         S.line();
         const a = S.reds[0],
-          k = ease((s - 1.55) / 0.42),
-          up = 0.03 * sin(s * 2.2),
+          k = ease((s - 1.5) / 0.42),
+          up = 0.05 * sin(s * 2.2) + 0.06 * ease((s - 1.1) / 0.35) * (1 - ease((s - 1.45) / 0.1)),
           f = S.smith,
           hub = S.hub(a);
-        a.look3d.props[0].rotation.z = BLADE - up * 1.2 - k * 1.25;
-        Object.assign(f, { n: a.pos[0] - hub - 0.6, e: a.pos[1] - 0.5, psi: 0, act: Act.between('up', 'down', k + up) });
+        Object.assign(f, { n: a.pos[0] - hub - 0.47, e: a.pos[1] - OUT, psi: 0, act: Act.between('up', 'down', k + up) });
+        // the blade lies in his hands, and leaves them on the way down
+        f.act(f, S.t);
+        const high = (f.now(V(0, 0, 0).copy(f.plan.B.J[f.id('finger3-1.L')]), 'finger3-1.L').y + f.now(V(0, 0, 0).copy(f.plan.B.J[f.id('finger3-1.R')]), 'finger3-1.R').y) / 2 + S.ground(f.n, f.e),
+          shaft = a.look3d.props[0].getWorldPosition(V()).y;
+        a.look3d.props[0].rotation.z = PI / 2 + SWING * Math.asin(Math.max(-0.98, Math.min(0.98, (high - shaft) / OUT))) - 0.5 * ease((s - 1.8) / 0.3);
       },
       view: (S, s, k) => ({ from: near(S, B, 171.3, -30.2 + k * 0.5, 1.25), to: near(S, B, 175.2, -26.1, 1.7), fov: 27, blur: 0.4, sharp: 5.4, box: 6, lift: 1 }),
     },
@@ -96,7 +101,7 @@ const dawn = {
       step(S, s) {
         S.reds.forEach((a, i) => rolling(S, a, [B[0] + 62 + [0, 14, -14, 28, -27][i], B[1] + 118 + [0, 18, 21, 36, 40][i]], -PI / 2, s + 4.9 - i * 0.12));
       },
-      view: (S, s) => ({ from: near(S, B, 60, -22, 0.6), to: lerp(near(S, B, 62, 60, 5.4), near(S, B, 61, 6, 10.5), ease((s - 2.2) / 2.4)), fov: 30, blur: 0.15, sharp: 60, box: 26, shake: 1.2, lift: 0.8 }),
+      view: (S, s) => ({ from: near(S, B, 60, -22, 0.6), to: lerp(near(S, B, 62, 60, 5.4), near(S, B, 61, 6, 10.5), ease((s - 2.2) / 2.4)), fov: 9 + 21 * ease((s - 0.2) / 2.8), blur: 0.1, sharp: 80, box: 26, shake: 1.2, lift: 0.8 }),
       out: 0.8,
     },
   ],
@@ -152,9 +157,10 @@ const lines = {
   at: [N, E],
   high: 90,
   music: 'film_lines',
+  card: ['Over the front\nthe same morning', 'Somebody has to see where the shells fall.'],
   weather: { hour: 'early', cover: 0.42, haze: 1.1 },
   wind: [1, 5],
-  war: 50,
+  war: 30,
   build(S) {
     S.reds = REDS.map(k => S.plane('albatros_d3', k, 'C'));
     S.two = [S.plane('be2c', '', 'A'), S.plane('be2c', '', 'A')];
@@ -203,7 +209,7 @@ const lines = {
         if (s >= 1.6 && s - dt < 1.6) S.flak([S.two[0].pos[0] + 34, S.two[0].pos[1] - 26, -S.two[0].pos[2] + 9]);
       },
       begin: S => (S.next = 0),
-      view: (S, s, k) => ({ from: S.eye(S.two[0], 3.4, 2.1, 0.5), to: S.eye(S.two[0], 0.6, 0, -0.1), fov: 34, blur: 0.5, near: 0.05, box: 6, shake: s > 1.6 && s < 2.3 ? 9 : 1.2, free: true }),
+      view: (S, s, k) => ({ from: S.eye(S.two[0], 2.75, 2.1, 0.5), to: S.eye(S.two[0], 0.6, 0, -0.1), fov: 34, blur: 0.5, near: 0.05, box: 6, shake: s > 1.6 && s < 2.3 ? 9 : 1.2, free: true }),
     },
     // five, out of the sun
     {
@@ -221,7 +227,7 @@ const lines = {
         S.fly(S.two[0], straight([p[0] + 95, p[1] - 235, -p[2] - 92], 0.12, 31), 0, { rpm: 1600 });
         S.fly(S.two[1], straight([p[0] + 58, p[1] - 262, -p[2] - 84], 0.12, 31), 0, { rpm: 1600 });
       },
-      view: (S, s, k) => ({ from: S.eye(S.reds[0], -1.5, 0.75, 0.62), to: S.eye(S.reds[0], 10, -0.9 - k * 0.5, -5), fov: 42, near: 0.05, blur: 0.25, sharp: 6, box: 9, free: true, shake: 0.8 }),
+      view: (S, s, k) => ({ from: S.eye(S.reds[0], -1.25, 0.62, 0.42), to: S.eye(S.reds[0], 10, -0.9 - k * 0.5, -5), fov: 42, near: 0.05, blur: 0.2, sharp: 1.6, box: 9, free: true, shake: 0.8 }),
     },
     // over the wing and down
     {
@@ -236,12 +242,12 @@ const lines = {
         S.fly(S.two[0], victim, s);
         const b = S.two[0],
           a = S.reds[0],
-          d = 150 - s * 44;
-        S.fly(a, t => ({ at: [victim(t).at[0] - d * 0.8, victim(t).at[1] + d * 0.16, victim(t).at[2] + d * 0.46], v: [58 * 0.8, -58 * 0.16, -58 * 0.46], a: [0, 0, 0] }), s, { roll: 0.25 * sin(s * 2), nose: 0 });
-        S.fly(S.reds[1], t => ({ at: [victim(t).at[0] - d * 0.8 - 40, victim(t).at[1] + d * 0.16 - 22, victim(t).at[2] + d * 0.46 + 30], v: [58 * 0.8, -58 * 0.16, -58 * 0.46], a: [0, 0, 0] }), s, { nose: 0 });
+          d = 92 - s * 24;
+        S.fly(a, t => ({ at: [victim(t).at[0] - d * 0.8, victim(t).at[1] + d * 0.36, victim(t).at[2] + d * 0.46], v: [58 * 0.8, -58 * 0.36, -58 * 0.46], a: [0, 0, 0] }), s, { roll: 0.25 * sin(s * 2), nose: 0 });
+        S.fly(S.reds[1], t => ({ at: [victim(t).at[0] - d * 0.8 - 26, victim(t).at[1] + d * 0.36 - 15, victim(t).at[2] + d * 0.46 + 19], v: [58 * 0.8, -58 * 0.36, -58 * 0.46], a: [0, 0, 0] }), s, { nose: 0 });
         if (s > 0.9 && dt) S.fire(a, dt, { target: b });
       },
-      view: (S, s) => ({ from: S.on(S.two[0], -2.6, -1.5, 1.7), to: S.on(S.reds[0], 0, 0, 0), fov: 28, near: 0.05, box: 9, free: true, shake: 2 }),
+      view: (S, s) => ({ from: S.on(S.two[0], -2.6, -1.5, 1.7), to: S.on(S.reds[0], 0, 0, 0), fov: 24, near: 0.05, box: 9, free: true, shake: 2 }),
     },
     // the first burst goes home
     {
@@ -325,13 +331,13 @@ const lines = {
       step(S, s) {
         const b = S.two[0],
           g = S.ground(N + 700, E + 40),
-          fall = [560, 430, 615, 368, 665, 285, 705, 176, 732, 52, 752, -90];
+          fall = [175, 176, 190, 154, 204, 128, 217, 97, 228, 62, 238, 22];
         S.fly(b, path(2.1, ...[0, 2, 4, 6, 8, 10].map(i => [N + fall[i], E + 24 + i * 3, g + fall[i + 1]])), s + 0.5, { roll: s * 0.5, rpm: 300, throttle: 0 });
         b.fire = 7;
         S.ours.forEach((a, i) => S.fly(a, beside(straight([N + 420, E - 190, g + 330], 0.7, 46), i * 26, i * 12, i * 0.7), s));
       },
-      pre: 5,
-      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.62, -(N + 10)), to: V(E + 22, S.ground(N + 10, E) + 175 - 70 * ease(k), -(N + 480)), fov: 46, shake: 0.6, box: 20 }),
+      pre: 3.5,
+      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.62, -(N + 10)), to: S.on(S.two[0], 0, 0, 0).lerp(V(E + 10, S.ground(N + 10, E) + 2, -(N + 200)), 0.05), fov: 21, shake: 0.6, box: 20 }),
       out: 1.4,
     },
   ],
@@ -384,7 +390,7 @@ const evening = {
       len: 9,
       step(S, s) {
         S.rest(S.ours[0], [F[0] + 116, F[1] - 58], PI * 0.8, { rpm: s < 0.8 ? 260 : 0 });
-        S.wait.forEach((f, i) => going(f, [F[0] + 108 + i * 3.1, F[1] - 34 + (i % 2) * 2.2], [F[0] + 113 + i * 1.6, F[1] - 53 + (i % 2)], s + i * 0.3, 1.25 + i * 0.04));
+        S.wait.forEach((f, i) => going(f, [F[0] + [105, 108.6, 121.5, 125, 128.4][i], F[1] - 34 + (i % 2) * 2.2], [F[0] + [109, 111.4, 120, 122.2, 124.6][i], F[1] - 53 + (i % 2)], s + i * 0.3, 1.25 + i * 0.04));
       },
       view: (S, s, k) => ({ from: near(S, F, 113, -22 - 1.5 * k, 0.8 + 0.3 * k), to: near(S, F, 116, -60, 3.6 + 2 * k), fov: 36, blur: 0.2, sharp: 34, box: 22, lift: 1.1 }),
       title: ['Above the Lines'],

@@ -161,7 +161,7 @@ const FILM = /* glsl */ `uniform sampler2D light, glow; uniform float bright, as
 const LENS = /* glsl */ `varying vec2 u;
 #define v u
  uniform sampler2D light, depth; uniform float sharp, blur, near, far, aspect; float disc(vec2 p) { float d = texture2D(depth, p).r, z = near * far / (far - d * (far - near)); return clamp(blur * (1. - sharp / z), -.014, .014); }
-void main() { float c = disc(v), a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283; vec3 s = texture2D(light, v).rgb; float w = 1.; for (int i = 0; i < 56; i++) { float r = sqrt((float(i) + .5) / 56.) * .014, q = float(i) * 2.39996 + a; vec2 p = v + r * vec2(cos(q) / aspect, sin(q)); float o = disc(p); if (o > c) o = min(o, max(c, 0.) * 1.3 + .0004); float k = smoothstep(r - .0012, r + .0012, abs(o)); s += min(texture2D(light, p).rgb, vec3(9.)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`;
+void main() { float c = disc(v), a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283; vec3 s = min(texture2D(light, v).rgb, vec3(mix(60., 2.4, smoothstep(.001, .003, abs(c))))); float w = 1.; for (int i = 0; i < 56; i++) { float r = sqrt((float(i) + .5) / 56.) * .014, q = float(i) * 2.39996 + a; vec2 p = v + r * vec2(cos(q) / aspect, sin(q)); float o = disc(p); if (o > c) o = min(o, max(c, 0.) * 1.3 + .0004); float k = smoothstep(r - .0012, r + .0012, abs(o)); s += min(texture2D(light, p).rgb, vec3(2.4)) * k; w += k; } gl_FragColor = vec4(s / w, 1.); }`;
 export const GRADES = {
   4: { steps: 70, fine: 42, light: 3, scale: 0.25, samples: 2, tall: 0 },
   2: { steps: 130, fine: 26, light: 4, scale: 0.5, samples: 4, tall: 4096 },

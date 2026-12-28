@@ -345,7 +345,7 @@ export function shake(a, b, k, s, t) {
   for (const f of [a, b]) {
     const c = f.group.worldToLocal(m.clone());
     f.lean(-1 + 4 * k).look(0, -2 * k);
-    f.arm(0, c.add(V3(-0.022, 0.012, -0.098)), { fingers: V3(0.12, -0.06, 1), palm: V3(1, -0.12, -0.1), pole: V3(-0.45, -1, -0.5), grip: 'clasp', k });
+    f.arm(0, c.add(V3(-0.022, 0.012, -0.098)), { fingers: V3(0.12, -0.06, 1), palm: V3(1, -0.12, -0.1), pole: V3(-0.45, -1, -0.5), grip: 'shake', k });
     f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, speak: f === b && s > 0.8 && s < 3 ? 0.28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 });
     f.apply();
   }
@@ -389,7 +389,12 @@ export class Cinema {
       { w } = this;
     Object.assign(this, { i, state: 'load', waited: 0, black: 1 });
     this.shade();
-    this.card(set.card || '');
+    // words for the wait: one card, or several that follow each other
+    const words = [set.card || ''].flat();
+    this.card(words[0]);
+    clearInterval(this.turning);
+    let page = 0;
+    if (words[1]) this.turning = setInterval(() => (++page < words.length && this.state !== 'play' ? this.card(words[page]) : clearInterval(this.turning)), 3400);
     this.stage?.close();
     this.stage = null;
     // each set has its own piece, which begins on its first picture
@@ -441,7 +446,7 @@ export class Cinema {
     // what must have happened before the shot opens: smoke that hangs, men in mid-step
     if (shot.pre) {
       this.w.hush(true);
-      for (let s = -shot.pre; s < 0; s += 1 / 30) this.act(s, 1 / 30, true);
+      for (let s = -shot.pre; s < 0; s += 1 / 15) this.act(s, 1 / 15, true);
       this.w.hush(false);
     }
     this.act(0, 0, quiet);
@@ -562,17 +567,19 @@ export class Cinema {
     this.over = true;
     // land and men are never left half made: what is loading is waited for, and only then is the film closed
     if (this.state === 'load') {
-      this.card('');
-      $('cskip').disabled = true;
+      clearInterval(this.turning);
+      this.card('One moment');
+      $('cskip').hidden = true;
     } else this.finish();
   }
   finish() {
+    clearInterval(this.turning);
     const { done, stage, over } = this;
     if (!this.film) return;
     this.film = this.stage = null;
     stage?.close();
     this.box.hidden = true;
-    $('cskip').disabled = false;
+    $('cskip').hidden = false;
     this.card('');
     $('ctitle').classList.remove('on');
     $('ctext').classList.remove('on');
