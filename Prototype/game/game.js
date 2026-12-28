@@ -2995,7 +2995,7 @@ function frame(now) {
   sun.position.copy(c).addScaledVector(sunDir, 60);
   stream.update(-cam.position.z, cam.position.x, cam.position.y);
   land.refit(stream.stats.made);
-  land.near(-cam.position.z, cam.position.x, stream.stats.made);
+  land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
   const f = run.b.planes.find(p => p.flash && p === me) || run.b.planes.find(p => p.flash);
   flash.intensity = f ? lit(f) : fx.light(flash);
   camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
@@ -3420,7 +3420,7 @@ async function look({
   me.v = [0, 0, 0];
   await stream.settle(at[0], at[1], at[2], 90000);
   land.refit(stream.stats.made, 1e4);
-  land.near(at[0], at[1], stream.stats.made);
+  land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 1e4);
   place(me, 0.001, false);
   me.look3d.group.visible = near > 0;
   effects(0.001);
