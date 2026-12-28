@@ -19,7 +19,10 @@ const read = f => once(f, async () => {
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = MOVES.map(k => { const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); return new THREE.BufferAttribute(D, 3); }); }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
 });
-const picture = (f, colour = true) => once(f, async () => { const t = await new THREE.TextureLoader().loadAsync(at(f).href); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
+// Unpacked beside the game, not at the moment the graphics card asks for it: eight faces took most of a second
+const picture = (f, colour = true) => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
+// The faces that have come, for whoever hands them to the graphics card before they are needed
+export const faces = () => Object.values(store).filter(t => t?.isTexture);
 const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
 // extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance

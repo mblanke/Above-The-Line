@@ -25,7 +25,7 @@ import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
-import { load as loadMen, light as menLight, FLYERS } from './people.js';
+import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed } from './rivals.js';
@@ -455,6 +455,19 @@ function opened() {
   held.click();
   held = null;
 }
+// The faces of the men are large pictures. Each is handed to the graphics card ahead of time and on its own; otherwise the first men who come near stop the game for a fifth of a second
+const seen = new Set();
+async function present() {
+  for (const t of faces())
+    if (!seen.has(t)) {
+      seen.add(t);
+      sky.renderer.initTexture(t);
+      await new Promise(r => setTimeout(r, 20));
+    }
+}
+// The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
+const muster = (C = camp()) => ready(C.id === 'jasta', C.id === 'lafayette').then(present),
+  early = () => still.poor || muster().catch(() => {});
 async function prepare(line, begin) {
   if (behind) return;
   if (!window.event?.isTrusted && !held) return begin();
@@ -466,6 +479,7 @@ async function prepare(line, begin) {
     begin();
     placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
+    await present();
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     sky.warm(wounds?.warm);
     behind = 2;
@@ -1840,6 +1854,7 @@ function brief() {
     const wind = air.wind;
     layOut(new Mission(d, Math.random, war.lost, false, 1, camp()).me.pos);
     air.wind = wind;
+    setTimeout(early, 400); // for the medal that may wait at the end of it
   }, 120);
 }
 $('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
@@ -2086,14 +2101,21 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('aprev').hidden = !trial || i === 0;
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
-  ready(theirs, C.id === 'lafayette')
-    .then(() => new Promise(r => setTimeout(r, 60)))
+  // the ground is laid out while the files come and the faces are unpacked
+  const men = muster(C),
+    off = () => !party || party.list !== list || party.i !== i;
+  men.catch(() => {});
+  new Promise(r => setTimeout(r, 60))
     .then(() => {
-      if (!party || party.list !== list || party.i !== i) return;
+      if (off()) return;
       clear();
       fields.near(...at);
       fields.begin();
       land.focus(at[0], at[1]);
+    })
+    .then(() => men)
+    .then(() => {
+      if (off()) return;
       sky.steady = true;
       sky.weather({ hour: 'evening', cover: 0.34, haze: 1.5 });
       const S = new Ceremony(
@@ -2113,7 +2135,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       // the coarse ground of the first moments lies up to 20 cm too high: the men would stand in it without feet
       const fine = stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000);
       return Promise.all([fields.manned(...at).then(() => sky.warmLater()), fine]).then(() => {
-        if (!party || party.list !== list || party.i !== i || shown) return S.close();
+        if (off() || shown) return S.close();
         shown = S;
         last = performance.now();
         $('ago').focus({ preventScroll: true });
@@ -2144,6 +2166,7 @@ const leaveAward = () => {
   t?.();
 };
 $('amenu').onclick = leaveAward;
+$('honours').onpointerenter = $('honours').onfocus = early;
 $('honours').onclick = () => {
   const C = camp();
   honour([...C.steps, ...C.medals], menu, { trial: true });
@@ -3182,7 +3205,7 @@ if (!still.poor) {
   }
   // and the field you would start from, with its men
   fields.near(...home);
-  waits.push(fields.manned(...home));
+  waits.push(fields.manned(...home).then(present));
 }
 opened();
 if (!still.poor) {
