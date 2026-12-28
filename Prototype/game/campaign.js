@@ -672,8 +672,10 @@ export class Mission {
               : def.duel
                 ? b.planes.some(p => p.who && (p.out || p.brain.quit))
                 : this.home;
-    const fell = this.men.filter(m =>
-        b.planes.some(p => p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side))),
+    const fell = this.men.filter(
+        m =>
+          b.planes.some(p => p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side))) ||
+          this.war.fated?.[m] === def.id, // and on his day he is lost even if you went home before you saw it
       ),
       // a man the whole campaign turns on cannot be lost before the day he was really lost
       early = m => this.war.fated?.[m] && this.war.fated[m] !== def.id;
@@ -828,7 +830,7 @@ export function settle(s, r, war = SIXTY) {
     s.claims += r.claims.length;
   }
   s.victories += good;
-  s.rep += (r.ok ? 2 : 0) + good - r.lost.length;
+  s.rep += (r.ok ? 2 : 0) + good - r.lost.filter(m => war.fated?.[m] !== r.id).length;
   if (gone) {
     news.push(`${r.leader} led in your place.`);
     s.scold = 0;
