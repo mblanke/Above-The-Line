@@ -8,10 +8,10 @@ import { GALONS, LOW, brevet, decorate, rankOf } from './french.js';
 
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 // Where each award is worn: [x, y] on the chest, metres
-const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+export const BADGE = { C: [.1, 1.158], A: [.122, 1.37] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
 const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
-const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
+export const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'] });
 export const ready = (theirs, french = false) => { const c = cast(theirs, french); return Promise.all([load([c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
 const DEG = Math.PI / 180, hash = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };

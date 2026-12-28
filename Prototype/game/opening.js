@@ -128,6 +128,26 @@ const X = [N + 300, E + 300, 1500],
 const victim = path(1.5, off(-90, 0, 0), off(-44, 3, 0), off(0, 0, 1), off(44, -10, 3), off(84, -34, 6), off(112, -70, 4), off(124, -114, -4), off(120, -158, -16));
 const turning = path(1.2, off(-70, -60, 40), off(-22, -38, 38), off(20, 0, 40), off(40, 50, 48), off(30, 100, 56), off(-8, 132, 58), off(-56, 134, 54), off(-90, 100, 50), off(-98, 52, 50), off(-80, 8, 48));
 
+// Iron pickets and three strands of wire, close to the lens
+function wire(s) {
+  const rust = ['#5a3a28', 0.8],
+    posts = [-4.4, -2.5, -0.4, 1.9, 3.8].map((x, i) => [x, [1.15, 0.95, 1.25, 1.02, 1.2][i], [0.1, -0.2, 0.15, -0.1, 0.2][i], [0.1, -0.14, 0.03, 0.2, -0.06][i]]);
+  for (const [x, h, z, lean] of posts) s.beam('metal', [x, -0.2, z], [x + lean, h, z], 0.028, rust);
+  for (const at of [0.35, 0.62, 0.92])
+    for (let i = 0; i + 1 < posts.length; i++) {
+      const [a, b] = [posts[i], posts[i + 1]],
+        on = p => [p[0] + p[3] * at, p[1] * at, p[2]],
+        [p, q] = [on(a), on(b)];
+      let was = p;
+      for (let k = 1; k <= 8; k++) {
+        const u = k / 8,
+          to = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u - sin(u * PI) * 0.16 * (1 + at), p[2] + (q[2] - p[2]) * u + sin(u * 9 + i) * 0.05];
+        s.tube('metal', was, to, 0.005, rust, { n: 4, caps: false });
+        if (k < 8) s.beam('metal', [to[0] - 0.02, to[1] - 0.025, to[2]], [to[0] + 0.02, to[1] + 0.025, to[2]], 0.005, rust);
+        was = to;
+      }
+    }
+}
 const lines = {
   at: [N, E],
   high: 90,
@@ -139,6 +159,8 @@ const lines = {
     S.reds = REDS.map(k => S.plane('albatros_d3', k, 'C'));
     S.two = [S.plane('be2c', '', 'A'), S.plane('be2c', '', 'A')];
     S.ours = ['', '', ''].map(k => S.plane('nieuport', k, 'A'));
+    S.wire = S.thing([N + 13.2, E - 22.4], 0.35, wire);
+    S.wire.visible = false;
   },
   shots: [
     // the ground itself
@@ -275,14 +297,14 @@ const lines = {
       step(S, s, dt) {
         const a = S.ours[1],
           b = S.reds[0];
-        S.fly(a, straight(off(-105, -2, 20), 0, 50, 0), s, { roll: 0.9 * ease((s - 1.35) / 0.5) });
-        S.fly(b, straight(off(110, 2.2, 24), PI, 53, -1.4), s, { roll: 0.9 * ease((s - 1.4) / 0.5) });
+        S.fly(a, straight(off(-104, -1.4, 20.5), 0, 50, 0), s, { roll: 0.9 * ease((s - 1.35) / 0.5) });
+        S.fly(b, straight(off(100, 1.6, 24), PI, 53, -1.4), s, { roll: 0.9 * ease((s - 1.4) / 0.5) });
         if (dt && s < 1.5) {
           S.fire(a, dt);
           S.fire(b, dt);
         }
       },
-      view: (S, s) => ({ from: V(X[1] + 9, X[2] + 20.4, -(X[0] - 14)), to: lerp(V(X[1] + 2, X[2] + 24, -(X[0] + 60)), V(X[1] - 2, X[2] + 22, -(X[0] - 40)), ease((s - 1.55) / 0.55)), fov: 44, box: 20, free: true, shake: 3 }),
+      view: (S, s) => ({ from: V(X[1] + 7.5, X[2] + 20.2, -(X[0] + 14)), to: S.on(S.reds[0], 0, -1.5, 0), fov: 40, box: 20, free: true, shake: s > 1.4 && s < 1.9 ? 7 : 2 }),
     },
     // the camera machine does not come home
     {
@@ -299,15 +321,17 @@ const lines = {
     // seen from the wire
     {
       len: 6,
+      begin: S => (S.wire.visible = true),
       step(S, s) {
         const b = S.two[0],
-          g = S.ground(N + 620, E + 40);
-        S.fly(b, path(2.2, [N + 250, E + 40, g + 560], [N + 340, E + 50, g + 470], [N + 430, E + 56, g + 350], [N + 505, E + 52, g + 205], [N + 560, E + 40, g + 50], [N + 600, E + 30, g - 120]), s + 0.6, { roll: s * 0.5, rpm: 300, throttle: 0 });
+          g = S.ground(N + 700, E + 40),
+          fall = [560, 430, 615, 368, 665, 285, 705, 176, 732, 52, 752, -90];
+        S.fly(b, path(2.1, ...[0, 2, 4, 6, 8, 10].map(i => [N + fall[i], E + 24 + i * 3, g + fall[i + 1]])), s + 0.5, { roll: s * 0.5, rpm: 300, throttle: 0 });
         b.fire = 7;
-        S.ours.forEach((a, i) => S.fly(a, beside(straight([N + 300, E - 220, g + 760], 0.9, 46), i * 26, i * 12, i * 0.7), s));
+        S.ours.forEach((a, i) => S.fly(a, beside(straight([N + 420, E - 190, g + 330], 0.7, 46), i * 26, i * 12, i * 0.7), s));
       },
       pre: 5,
-      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.75, -(N + 10)), to: V(E + 34, S.ground(N + 10, E) + 150 - 62 * ease(k), -(N + 480)), fov: 46, shake: 0.6, box: 20 }),
+      view: (S, s, k) => ({ from: V(E - 24, S.ground(N + 10, E - 24) + 0.62, -(N + 10)), to: V(E + 22, S.ground(N + 10, E) + 175 - 70 * ease(k), -(N + 480)), fov: 46, shake: 0.6, box: 20, blur: 0.12, sharp: 300 }),
       out: 1.4,
     },
   ],

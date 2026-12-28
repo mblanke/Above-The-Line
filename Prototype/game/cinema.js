@@ -189,6 +189,11 @@ export class Stage {
     f.group.scale.x *= wide;
     f.group.scale.z *= 0.5 + wide * 0.5;
     dress?.(f);
+    // a badge shines in this sky, not in the one it was made for
+    const env = this.w.env();
+    f.group.traverse(o => {
+      if (o.isMesh && !o.isSkinnedMesh && o.material.envMap !== env) Object.assign(o.material, { envMap: env, envMapIntensity: o.material.metalness > 0.5 ? 1.25 : 0.6, needsUpdate: true });
+    });
     this.group.add(f.group);
     this.men.push(f);
     return f;
@@ -271,6 +276,20 @@ export const Act = {
     f.apply();
     grounded(f);
   },
+  // Heels together, head bowed
+  mourn: (f, t) => {
+    bearing(f, 1, true, 4, t);
+    f.look(Math.sin(t * 0.4) * 2, -24 - 4 * Math.sin(t * 0.23));
+    f.live(t, { busy: 0.2 });
+    f.apply();
+  },
+  // The right hand to the cap. k: a function that says how far, 0 to 1
+  salute: k => (f, t) => {
+    bearing(f, 1, true, 4, t);
+    f.salute(k());
+    f.live(t, { busy: 0.3 });
+    f.apply();
+  },
   // Between two of the ground crew's poses (crew.js), k from 0 to 1
   between: (a, b, k) => f => {
     const A = POSE[a],
@@ -309,6 +328,27 @@ export function going(f, from, to, t, speed = 1.35) {
   f.gone = g;
   f.act = Act.walk;
   return g / d;
+}
+
+// Two men shake hands, .74 m apart and facing each other. k: how far their hands have met, 0 to 1; s: seconds since they did
+export function shake(a, b, k, s, t) {
+  const V3 = (x, y, z) => V(x, y, z);
+  for (const f of [a, b]) {
+    f.act = () => {};
+    f.group.position.set(f.e, f.floor, -f.n);
+    f.group.rotation.y = PI - f.psi;
+    bearing(f, 1, true, 4, t + f.seed);
+    f.group.updateMatrixWorld(true);
+  }
+  const move = Math.sin(s * 7) * 0.016 * ease(1 - Math.abs(s - 0.9) / 1.2),
+    m = V((a.e + b.e) / 2, a.floor + 1.06 + move, -(a.n + b.n) / 2);
+  for (const f of [a, b]) {
+    const c = f.group.worldToLocal(m.clone());
+    f.lean(-1 + 4 * k).look(0, -2 * k);
+    f.arm(0, c.add(V3(-0.022, 0.012, -0.098)), { fingers: V3(0.12, -0.06, 1), palm: V3(1, -0.12, -0.1), pole: V3(-0.45, -1, -0.5), grip: 'clasp', k });
+    f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, speak: f === b && s > 0.8 && s < 3 ? 0.28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 });
+    f.apply();
+  }
 }
 
 // ---------- the projector ----------
@@ -527,7 +567,7 @@ export class Cinema {
     } else this.finish();
   }
   finish() {
-    const { done, stage } = this;
+    const { done, stage, over } = this;
     if (!this.film) return;
     this.film = this.stage = null;
     stage?.close();
@@ -539,7 +579,7 @@ export class Cinema {
     LIFT.value = 1;
     this.r = 0;
     this.w.leave();
-    done();
+    done(!over);
   }
 }
 export { path };

@@ -15,6 +15,16 @@ const three = [path.join(__dirname, '../node_modules/three'), path.join(__dirnam
   await p.route('**/cdn.jsdelivr.net/**', r => { const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js'); r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) }); }); await p.route('**/fonts.g*/**', r => r.abort());
   await p.addInitScript(d => localStorage.setItem('atl', JSON.stringify({ side: 'jasta', detail: d, keysFirst: 1, control: 'keys' })), DETAIL);
   await p.goto(`http://localhost:${srv.address().port}/?ground=${DETAIL}`); await p.waitForSelector('body.ready');
+  // by its own clock: how long each black wait lasts, and the longest stop within each shot
+  if (process.env.PLAY) {
+    const said = await p.evaluate(async name => {
+      const A = window.atl, C = A.cinema, film = await A.film(name), say = []; let over = false, t = performance.now(), from = t, key = '', worst = 0, n = 0, sum = 0; const seen = () => { if (key) say.push(`${key}: ${((t - from) / 1000).toFixed(1)} s${/play/.test(key) ? `, ${(sum / Math.max(1, n)).toFixed(1)} ms a picture, longest ${worst.toFixed(0)} ms` : ''}`); };
+      C.play(film, () => (over = true));
+      while (!over) { await new Promise(requestAnimationFrame); const now = performance.now(), k = C.on ? `set ${C.i + 1} ${C.state === 'play' ? `shot ${C.shot + 1} play` : 'behind black'}` : ''; if (k !== key) { seen(); key = k; from = now; worst = n = sum = 0; } if (k) { worst = Math.max(worst, now - t); sum += now - t; n++; } t = now; }
+      return say;
+    }, name);
+    console.log(said.join('\n')); console.log(errs.join('\n') || 'no errors'); await b.close(); srv.close(); process.exit(errs.length ? 1 : 0);
+  }
   // the film is stepped by hand: its own clock stands still
   await p.evaluate(async name => {
     const A = window.atl; A.hold = true; const film = await A.film(name); window.over = false; A.cinema.play(film, () => (window.over = true)); A.hold = true;

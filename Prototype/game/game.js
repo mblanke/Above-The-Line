@@ -27,6 +27,7 @@ import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
 import { Cinema } from './cinema.js';
+import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
@@ -83,6 +84,7 @@ const store = { set: v => write('atl', v) },
       mark: 'white',
       sound: '1',
       music: 'all',
+      films: 'yes',
     },
     read('atl', {}),
   );
@@ -1818,10 +1820,13 @@ const book = squadronBook({
 });
 $('tobook').onclick = () => book.open();
 function brief() {
-  if (!war) {
+  const films = told !== war && filming(),
+    first = !war;
+  if (first) {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
     save();
   }
+  if (films && sceneDue(first)) return;
   if (war.day >= camp().missions.length && !war.sortie) return ending();
   if (war.day < camp().missions.length && office.chapter(brief)) {
     music.card('brief', camp().id);
@@ -2345,7 +2350,7 @@ const cinema = new Cinema({
     $('view').focus();
   },
   // The land, the weather and the front of one set
-  async open({ at, high = 60, look = at, drift = [0, 0], weather, wind = [1, 3], date = '1917-04-09', war: secs = 0 }) {
+  async open({ at, high = 60, look = at, drift = [0, 0], weather, wind = [1, 3], date = '9 April 1917', war: secs = 0 }) {
     marked = false;
     await new Promise(r => setTimeout(r, 40));
     clear();
@@ -2405,9 +2410,73 @@ const cinema = new Cinema({
   },
 });
 // A film by its name: opening, or a story scene as campaign/part
-async function filmed(name) {
-  return (await import('./opening.js')).OPENING;
+const filmed = async name => (name === 'opening' ? (await import('./opening.js')).OPENING : (await import('./scenes.js')).scene(name));
+// Films begin by themselves only for a hand on the button, and not where the graphics are too slow for them
+const filming = () => opt.films === 'yes' && !still.poor && !behind && !navigator.webdriver && !!window.event?.isTrusted;
+let told = null; // the career whose scene has just been seen or skipped: the next page is a page again
+// make: gives the film; then: what comes after it, with true if it was seen to its end
+function project(make, then) {
+  if (cinema.on) return;
+  const over = seen => {
+    start('menu', () => new Show());
+    then(seen);
+  };
+  make()
+    .then(film => cinema.play(film, over))
+    .catch(e => {
+      console.error(e);
+      over(false);
+    });
 }
+// The scene that is due before the next page of the campaign, if there is one: how you arrive, a new part of the war, or the end of it
+function sceneDue(first) {
+  const C = camp(),
+    done = war.day >= C.missions.length,
+    k = done ? 0 : partOf(C, war.day),
+    part = !done && C.parts[k].text && (war.read || 0) < k,
+    what = part ? k : done && !war.sortie && !war.closed ? 'end' : first && !war.day ? 'arrival' : null;
+  if (what === null) return false;
+  const m = C.missions[Math.min(war.day, C.missions.length - 1)],
+    fate = war.log.at(-1)?.fate,
+    type = m.ride || C.type,
+    o = {
+      ride: type,
+      livery: locker.livery(type) || new Mission(m, Math.random, war.lost, false, 1, C).me.livery,
+      date: m.date,
+      alive: fate !== 'killed' && fate !== 'prisoner',
+      boss: war.rank >= 2,
+      tune: music.own.includes(C.id) ? C.id : 'theme',
+    },
+    scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
+    on = seen => {
+      if (part && seen) war.read = k;
+      if (done) war.closed = true;
+      save();
+      told = war;
+      brief();
+      told = null;
+    };
+  let fresh = first;
+  try {
+    fresh &&= !localStorage.getItem('atl-opening');
+    if (fresh) localStorage.setItem('atl-opening', '1');
+  } catch {
+    fresh = false;
+  }
+  // whoever skips the opening wants to fly
+  if (fresh)
+    project(
+      () => filmed('opening'),
+      seen => (seen ? scene() : on(false)),
+    );
+  else scene();
+  return true;
+}
+$('opening').onclick = () =>
+  project(
+    () => filmed('opening'),
+    () => menu(),
+  );
 function cinemaFrame(dt) {
   const n = -cam.position.z,
     e = cam.position.x,
@@ -2507,7 +2576,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -3745,6 +3814,8 @@ window.atl = {
   awardFrame,
   cinema,
   film: filmed,
+  project,
+  sceneDue,
   set hold(v) {
     paused = v;
   },
