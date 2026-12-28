@@ -9,6 +9,9 @@ a flight leader, or in command from the second part on.
 | Flight leader | Which men fly with you, the height, how freely they may attack |
 | In command | All of that, a second flight, who rests, and whether you go yourself |
 
+## Your pilot's name
+A campaign begins with "Who are you?". The game then uses rank and family name in the orders, the squadron book, medal scenes, the report in the newspaper, the story scenes, the mess, replays and the last page. Each campaign keeps its own pilot. The name can be changed at any time under "Your pilot", and a career begun without one is asked once. When a pilot is killed ("One life"), the next one gets a name of his own. Someone who has the name of a real man in the campaign flies beside him, and the page says so.
+
 ## Planning your own missions
 Once you command, "Plan the flight" on the order opens a map (`game/planning.js` has the rules, `game/planmap.js` the screen).
 - On a historical day the target, the hour and the enemy are given. The way there, the height and the men are yours. Days with a script of their own (21 April 1918) and duels are flown as before.

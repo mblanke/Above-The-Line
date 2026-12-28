@@ -100,10 +100,11 @@ export function edition(missions, i, side) {
   } return out;
 }
 // "From the squadron": what you did, told by the game
-export function told(def, r, war) {
+// who: the pilot, by rank and name, if he has a name
+export function told(def, r, war, who = '') {
   const good = r.claims.filter(c => c.ok), n = good.length, words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'], out = [];
   out.push(r.ok ? `${def.title}: the job was done.` : `${def.title}: the job was not done.`);
-  if (n) out.push(`${words[n] || n} ${n === 1 ? 'victory is' : 'victories are'} confirmed: ${good.map(c => c.what).join(', ')}.`); else out.push(r.claims.length ? 'A claim was made, but nobody saw it fall.' : 'No victory was claimed.');
+  if (n) out.push(`${words[n] || n} ${n === 1 ? 'victory is' : 'victories are'} confirmed${who ? ` for ${who}` : ''}: ${good.map(c => c.what).join(', ')}.`); else out.push(r.claims.length ? `${who ? `${who} made a claim` : 'A claim was made'}, but nobody saw it fall.` : 'No victory was claimed.');
   out.push(r.lost.length ? `Lost from the flight: ${r.lost.join(', ')}.` : 'Everyone else in the flight came home.');
-  if (r.fate === 'killed') out.push('One pilot was killed.'); if (r.fate === 'prisoner') out.push('One pilot is a prisoner.'); if (r.fate === 'wounded') out.push('One pilot was wounded.'); if (r.fate === 'landed') out.push('One machine came down on our own side.'); return out;
+  if (r.fate === 'killed') out.push(`${who || 'One pilot'} was killed.`); if (r.fate === 'prisoner') out.push(`${who || 'One pilot'} is a prisoner.`); if (r.fate === 'wounded') out.push(`${who || 'One pilot'} was wounded.`); if (r.fate === 'landed') out.push(`${who ? `${who} came down` : 'One machine came down'} on our own side.`); return out;
 }

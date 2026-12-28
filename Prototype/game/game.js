@@ -61,6 +61,7 @@ import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
 import { SeatView } from './seatview.js';
+import { NOBODY, ask, clean, full, listed, named, rename, surname, twin } from './named.js';
 import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
 import { Smooth } from './smooth.js';
@@ -660,7 +661,11 @@ function start(kind, make) {
     }
   }
   if (run.home && run.way) lineUp();
-  if (kind !== 'film') tape = kind === 'menu' ? null : Object.assign(new Tape(run), { hour: traffic.late });
+  if (kind !== 'film')
+    tape =
+      kind === 'menu'
+        ? null
+        : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
   signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
   $('flight').hidden = !signals?.leading;
   if (run.late) {
@@ -1824,13 +1829,15 @@ function drawMenu() {
     on = war && war.day < M.length;
   set($('camp'), on ? `Continue: ${M[war.day].date}` : war ? 'See how it ended' : C.join);
   $('newc').hidden = !war;
-  $('whobox').hidden = !!war;
   $('mark').hidden = C.side !== 'C';
-  $('who').placeholder = C.ladder[0].rank;
+  $('startat').hidden = $('startas').hidden = !!war;
+  $('who').value = war ? (named(war) ? war.name : '') : draft;
+  $('who').placeholder = 'No name yet';
+  set($('wholabel'), `Your pilot's name with ${C.name}`);
   set(
     $('campsay'),
     on
-      ? `${war.name === 'You' ? '' : war.name + ', '}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
+      ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -1976,13 +1983,80 @@ const book = squadronBook({
   },
 });
 $('tobook').onclick = () => book.open();
-function brief() {
-  const films = !told && filming(),
+// ---------- your pilot's name ----------
+// Asked when a campaign begins, when another pilot takes over, and once in a career that never had a name. draft: typed on the menu before the campaign began
+let draft = '';
+function enlist() {
+  const C = camp(),
+    heir = !!war?.heir,
+    d = C.missions[Math.min(war?.day || 0, C.missions.length - 1)],
+    box = $('enname');
+  const now = () => (war && !heir ? war : { ...office.newcomer(), ...(heir ? { rank: 0, grade: 0 } : {}) });
+  set($('enwhen'), `${C.name}. ${d.date}`);
+  set($('enhead'), heir ? 'Another pilot takes over' : 'Who are you?');
+  set(
+    $('ensay'),
+    heir
+      ? `${named(war) ? surname(war.name) : 'The last one'} is not coming back. Somebody new has the bed, and the war goes on from here.`
+      : war
+        ? 'Your career has no name on it yet. Nothing else about it changes.'
+        : 'This is the name they will use for you, from the first order to the last page.',
+  );
+  box.value = heir ? '' : opt.who || '';
+  const words = () => {
+    const n = clean(box.value),
+      same = twin(n, C);
+    set(
+      $('enas'),
+      n
+        ? `${full({ ...now(), name: n }, C)}.${same ? ` There is a real ${same} in this campaign too, and he flies as himself.` : ''}`
+        : 'Leave it empty and they call you by your rank.',
+    );
+    set($('enlistgo'), n ? 'Report for duty' : 'Go without a name');
+  };
+  box.oninput = words;
+  words();
+  show('enlist');
+  music.card('brief', C.id);
+  box.focus({ preventScroll: true });
+  box.select();
+}
+$('enform').onsubmit = e => {
+  e.preventDefault();
+  if ($('enlist').hidden) return;
+  const n = clean($('enname').value),
     first = !war;
-  if (first) {
-    war = office.begin($('who').value.trim().slice(0, 24) || 'You');
+  if (first) war = office.begin(n || NOBODY);
+  rename(war, n);
+  if (n) {
+    opt.who = n;
+    store.set(opt);
+  }
+  draft = '';
+  save();
+  brief(first);
+};
+$('who').addEventListener('change', () => {
+  const n = clean($('who').value);
+  if (war) {
+    if (!war.heir) rename(war, n);
+    save();
+  } else draft = n;
+  if (n) {
+    opt.who = n;
+    store.set(opt);
+  }
+  drawMenu();
+});
+function brief(started = false) {
+  const films = !told && filming(),
+    first = !war || started === true;
+  if (!war && draft) {
+    war = rename(office.begin(draft), draft);
+    draft = '';
     save();
   }
+  if (ask(war) && (!war || war.day < camp().missions.length)) return enlist();
   if (films && sceneDue(first)) return;
   if (war.day >= camp().missions.length && !war.sortie) return ending();
   if (war.day < camp().missions.length && office.chapter(brief)) {
@@ -2013,12 +2087,12 @@ function brief() {
   const seen = !choices(camp(), war).some(b => b.duel) && about(war, camp()),
     sheet = $('bmen').parentNode;
   const rows = [
-    ['Leading', lead || 'You'],
+    ['Leading', !lead || lead === 'You' ? listed(war, true) : lead],
     [
       'With',
       boss
         ? 'Whoever you choose'
-        : [...men.filter(m => m !== lead), ...(lead === 'You' || !lead ? [] : ['you'])].join(', ') || 'Nobody. You are alone.',
+        : [...men.filter(m => m !== lead), ...(lead === 'You' || !lead ? [] : [listed(war)])].join(', ') || 'Nobody. You are alone.',
     ],
     ...(gone.length && !boss ? [['Already lost', gone.join(', ')]] : []),
   ];
@@ -2129,6 +2203,7 @@ function debrief(r) {
     brief();
   };
   Object.assign(press, {
+    who: named(war) ? full(war, camp()) : '',
     made: !!r.sortie,
     on: !r.sortie && !!edition(camp().missions, war.day, camp().paper || camp().side),
     day: war.day,
@@ -2285,7 +2360,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     $('awhy'),
     trial
       ? `Given for ${a.goal}.`
-      : `${war.name === 'You' ? '' : war.name + ', '}${war.victories} confirmed ${war.victories === 1 ? 'victory' : 'victories'}, ${war.flights} ${war.flights === 1 ? 'mission' : 'missions'}.`,
+      : `${named(war) ? full(war, C) + ', ' : ''}${war.victories} confirmed ${war.victories === 1 ? 'victory' : 'victories'}, ${war.flights} ${war.flights === 1 ? 'mission' : 'missions'}.`,
   );
   set($('aabout'), a.about);
   set(
@@ -2520,7 +2595,7 @@ function stepOut(o) {
     hour = run.b.weather.now.clock ?? 8;
   const names = board_
     ? [
-        { name: war_.name, kills: war_.victories, me: true },
+        { name: listed(war_, true), kills: war_.victories, me: true },
         ...board_.here.map(m => ({ name: m.name, kills: m.kills })),
         ...board_.lost.map(m => ({ name: m.name, kills: m.kills, gone: true })),
       ]
@@ -2588,6 +2663,7 @@ function stepOut(o) {
         theirs,
         french,
         call: war_ && addressed(war_, C),
+        surname: war_ && named(war_) ? surname(war_.name) : '',
         wind: air.wind,
         hour,
         title: d?.title,
@@ -2884,6 +2960,7 @@ function sceneDue(first) {
       date: m.date,
       alive: fate !== 'killed' && fate !== 'prisoner',
       boss: war.rank >= 2,
+      who: named(war) ? full(war, C) : '',
       tune: music.own.includes(C.id) ? C.id : 'theme',
     },
     scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
@@ -2959,7 +3036,16 @@ function ending() {
       ...war.past,
       ...(war.log.at(-1)?.fate === 'killed' || war.log.at(-1)?.fate === 'prisoner'
         ? []
-        : [{ title: title(war, camp()), victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }]),
+        : [
+            {
+              title: title(war, camp()),
+              name: war.name,
+              victories: war.victories,
+              flights: war.flights,
+              fate: 'survived',
+              medals: war.medals,
+            },
+          ]),
     ],
     wins = all.reduce((s, p) => s + p.victories, 0),
     real = camp().real;
@@ -2967,13 +3053,13 @@ function ending() {
   set($('et'), all.at(-1)?.fate === 'survived' ? camp().end : 'The war went on without you');
   set(
     $('ec'),
-    `${all.length === 1 ? 'You flew it all as one pilot.' : `You flew it as ${all.length} pilots, one after the other.`} ${war.unit ? `The men you commanded brought down ${war.unit} more. ` : ''}${wins} confirmed ${wins === 1 ? 'victory' : 'victories'}, ${war.log.filter(l => l.ok).length} of ${camp().missions.length} jobs done.`,
+    `${all.length === 1 ? (named(war) ? `You flew it all as ${full(war, camp())}.` : 'You flew it all as one pilot.') : `You flew it as ${all.length} pilots, one after the other.`} ${war.unit ? `The men you commanded brought down ${war.unit} more. ` : ''}${wins} confirmed ${wins === 1 ? 'victory' : 'victories'}, ${war.log.filter(l => l.ok).length} of ${camp().missions.length} jobs done.`,
   );
   $('ep').replaceChildren(
     ...all.map((p, i) =>
       el(
         'li',
-        `${i + 1}. ${p.title || camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
+        `${i + 1}. ${named(p) ? p.name + ', ' : ''}${p.title || camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
       ),
     ),
   );
@@ -3008,7 +3094,6 @@ $('newc').onclick = () => {
     }
     delete $('newc').dataset.sure;
     set($('newc'), 'Start again');
-    $('whobox').hidden = false;
     drawMenu();
   } else {
     $('newc').dataset.sure = 1;
@@ -3153,7 +3238,7 @@ pages = setupMenu({
   touch,
   save: () => store.set(opt),
   say: set,
-  name: () => (war ? (war.name === 'You' ? title(war, camp()).split(',')[0] : war.name) : $('who').value.trim() || camp().ladder[0].rank),
+  name: () => (war ? (named(war) ? war.name : 'No name yet') : draft || 'New pilot'),
 });
 window.early?.menu();
 const desk = setupDesk({
@@ -3225,6 +3310,7 @@ function news() {
       war,
       photo: press.shot?.photo,
       caption: press.shot?.caption,
+      who: press.who,
     })
   )
     return brief();
@@ -3362,7 +3448,7 @@ const orbit = { az: 0, el: 0.22, r: 17 },
 const reel = { on: false, auto: true, only: false, tags: false, plan: null, bouts: null, cut: null };
 let back = 'end';
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
-  called = a => (a === run.you ? 'You' : a.pilot || TYPES[a.type].name);
+  called = a => (a === run.you ? tape?.who || 'You' : a.pilot || TYPES[a.type].name);
 function watch(card) {
   if (!tape || tape.length < 1) return;
   back = card;
