@@ -22,6 +22,48 @@ const PI = Math.PI,
 // A hand holding a camera: a slow drift that never quite repeats
 const hand = (t, k) => Math.sin(t * 1.13 + k * 2.1) * 0.6 + Math.sin(t * 2.31 + k * 4.7) * 0.3 + Math.sin(t * 5.3 + k) * 0.1;
 
+// ---------- where a tyre meets the grass ----------
+// The sun's shadow map is too coarse for the last few centimetres under a wheel, and without them an aircraft seems to float
+let dim;
+const soft = () =>
+  (dim ||= (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d'),
+      q = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    for (const [at, k] of [
+      [0, 0.95],
+      [0.3, 0.7],
+      [0.65, 0.22],
+      [1, 0],
+    ])
+      q.addColorStop(at, `rgba(12,10,7,${k})`);
+    g.fillStyle = q;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  })());
+const treads = {};
+// The lowest points of each wheel, in the aircraft's own metres: how far to the side, and how far back
+function tread(a) {
+  return (treads[a.type] ||= (() => {
+    const g = a.look3d.group,
+      v = V(),
+      low = [];
+    g.updateMatrixWorld(true);
+    g.traverse(o => {
+      const p = o.isMesh && !o.isInstancedMesh && !a.look3d.props.includes(o) && o.geometry.attributes.position;
+      if (!p || /Circle|Plane/.test(o.geometry.type)) return;
+      for (let i = 0; i < p.count; i += 2) {
+        g.worldToLocal(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+        if (v.z < 0.9 && v.z > -1.6) low.push([v.y, v.x, v.z]);
+      }
+    });
+    const y = low.reduce((m, q) => Math.min(m, q[0]), 9),
+      mean = (l, k) => l.reduce((t, q) => t + q[k], 0) / Math.max(1, l.length);
+    return [-1, 1].map(side => low.filter(q => q[0] < y + 0.06 && q[1] * side > 0.1)).filter(l => l.length).map(l => [mean(l, 1), y, mean(l, 2)]);
+  })());
+}
+
 // ---------- one place, with everybody in it ----------
 export class Stage {
   // w: what the game lends (filmWorld in game.js); set: { at, build(stage), shots }
@@ -81,10 +123,36 @@ export class Stage {
     const { rest, sit, tail: low } = this.w.legs(a),
       pitch = rest * tail + (climb ? Math.atan2(climb, Math.max(1, v)) : 0),
       h = this.ground(n, e) + sit + (low - sit) * tail + up;
-    this.put(a, [n, e, h], this.w.euler(roll, pitch, psi), [Math.cos(psi) * v, Math.sin(psi) * v, -climb]);
+    this.press(a, psi, up);
+    this.put(a, [n, e, h - (up ? 0 : 0.012)], this.w.euler(roll, pitch, psi), [Math.cos(psi) * v, Math.sin(psi) * v, -climb]);
     a.rpm = rpm;
     a.throttle = throttle;
     return a;
+  }
+  // The dark under its wheels. They are laid out in dabs(), when the aircraft has its place
+  press(a, psi, up) {
+    a.dabs ||= tread(a).map(at => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), soft());
+      m.renderOrder = 1;
+      m.scale.set(0.42, 1, 0.95);
+      this.group.add(m);
+      return { m, at };
+    });
+    a.pressed = up < 0.05 ? psi : null;
+  }
+  dabs() {
+    for (const a of this.planes) {
+      if (!a.dabs) continue;
+      a.look3d.group.updateMatrixWorld(true);
+      for (const { m, at } of a.dabs) {
+        m.visible = a.cineOn && a.pressed != null;
+        if (!m.visible) continue;
+        a.look3d.group.localToWorld(m.position.set(...at));
+        m.position.y = this.ground(-m.position.z, m.position.x) + 0.015;
+        m.rotation.y = -a.pressed;
+      }
+      a.pressed = null;
+    }
   }
   empty(a, on = true) {
     for (const o of a.look3d.crew || []) o.visible = !on;
@@ -446,8 +514,10 @@ export class Cinema {
     // what must have happened before the shot opens: smoke that hangs, men in mid-step
     if (shot.pre) {
       this.w.hush(true);
+      this.early = true;
       for (let s = -shot.pre; s < 0; s += 1 / 15) this.act(s, 1 / 15, true);
       this.w.hush(false);
+      this.early = false;
     }
     this.act(0, 0, quiet);
   }
@@ -460,9 +530,10 @@ export class Cinema {
     this.w.tick(dt, quiet);
     S.settleMen();
     for (const a of S.planes) if (a.cineOn) this.w.place(a, dt, a === this.seat);
+    S.dabs();
     for (const a of S.planes) if (a.cineOn && a.cineEmpty) for (const o of a.look3d.crew || []) o.visible = false;
     this.aim(s);
-    this.w.effects(dt);
+    this.w.effects(dt, this.early);
   }
   aim(s) {
     const S = this.stage,

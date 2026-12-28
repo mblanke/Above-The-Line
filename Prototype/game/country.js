@@ -12,7 +12,7 @@ export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 4375
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = FL ? FL.SIZE : 50000, CELL = 125, ORIGIN = FL ? FL.ORIGIN : [50.32, 2.8];
 const KN = 111230, KE = 111320 * Math.cos(ORIGIN[0] * Math.PI / 180);
-export const place = (lat, lon) => [(lat - ORIGIN[0]) * KN, (lon - ORIGIN[1]) * KE];      // metres north and east of a point just north-east of Arras
+export const placed = (from, lat, lon) => [(lat - from[0]) * KN, (lon - from[1]) * (111320 * Math.cos(from[0] * Math.PI / 180))], place = (lat, lon) => placed(ORIGIN, lat, lon);      // metres north and east of a point just north-east of Arras
 export const TOWNS = PLACES.map(([name, a, b, size]) => ({ name, at: place(a, b), size })), town = name => { const t = TOWNS.find(t => t.name === name); if (!t) { if (FL) return [0, 0]; throw Error('No such place: ' + name); } return t.at; };          // the Arras campaigns are read but not flown over Flanders
 export const FIELDS = FL ? Object.fromEntries(Object.entries(FL.FIELDS).map(([k, p]) => [k, place(...p)])) : { filescamp: place(50.3156, 2.5471), brayelle: place(50.3656, 3.0353), roucourt: place(50.3345, 3.14) };
 

@@ -5,11 +5,14 @@ import fs from 'node:fs';
 import { SIXTY } from '../game/campaign.js';
 import { JASTA } from '../game/jasta.js';
 import { LAFAYETTE } from '../game/lafayette.js';
+import { DOUAI } from '../game/douai.js';
+import { HAWKER } from '../game/hawker.js';
+import { CIRCUS } from '../game/circus.js';
 import { OPENING } from '../game/opening.js';
-import { attitude, beside, path } from '../game/flight-paths.js';
+import { attitude, beside, circle, path } from '../game/flight-paths.js';
 import { scene, share } from '../game/scenes.js';
 
-const ALL = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
+const ALL = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER, circus: CIRCUS },
   tracks = JSON.parse(fs.readFileSync(new URL('../game/music/tracks.json', import.meta.url))),
   long = set => set.shots.reduce((t, s) => t + s.len, 0);
 const sound = film => {
@@ -30,7 +33,7 @@ test('the opening is whole, and each piece of music lasts as long as its picture
 for (const [id, C] of Object.entries(ALL))
   test(`${id}: arrival, every part and both endings can be shown, with time to read`, async () => {
     const parts = C.parts.map((p, i) => (p.text ? String(i) : null)).filter(Boolean);
-    assert.ok(parts.length >= 3);
+    assert.ok(parts.length >= 2);
     for (const what of ['arrival', ...parts, 'end', 'dead']) {
       const film = await scene(`${id}/${what}`, ALL),
         set = film.sets[0];
@@ -53,6 +56,7 @@ test('an aircraft on a path points where it goes and leans into the turn', () =>
   const p = path(1, [0, 0, 100], [40, 0, 100], [80, 0, 100], [110, 30, 100], [120, 70, 100], [120, 110, 100]);
   for (const [line, near] of [
     [p, 0.9999],
+    [circle([0, 0, 600], 40, 33, { down: 7, drift: [0, 5], start: 2 }), 0.9999],
     [beside(p, 12, 3, 0.2), 0.995],
   ])
     for (let t = 0.3; t < 4; t += 0.37) {

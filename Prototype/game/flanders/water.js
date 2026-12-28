@@ -3,11 +3,6 @@
 import * as THREE from 'three';
 import { FL } from '../country.js';
 
-
-// After six weeks of battle and rain there is hardly a weed left between the holes
-export const CHURNED = FL?.POUNDED > 2 ? '1.35' : '1.05',
-  WEEDS = FL?.POUNDED > 2 ? '.62, .74' : '.52, .62';
-
 const FROM = -72000,
   WIDE = 144000,
   POINTS = 1152;
@@ -26,13 +21,18 @@ export function uniforms() {
     },
   };
 }
-export const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5;`;
+// The words of the program. F: this front as flanders/land.js gives it, or as much of it as front.js tells beforehand
+export function words(F) {
+  // After six weeks of battle and rain there is hardly a weed left between the holes
+  const CHURNED = F.POUNDED > 2 ? '1.35' : '1.05',
+    WEEDS = F.POUNDED > 2 ? '.62, .74' : '.52, .62';
+  const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5;`;
 
-// Runs before the light: beach and dunes over the painted ground, then the sea over everything
-export const SHORE = /* glsl */ `{
+  // Runs before the light: beach and dunes over the painted ground, then the sea over everything
+  const SHORE = /* glsl */ `{
     float sx = clamp((at.x - ${FROM.toFixed(1)}) / ${WIDE.toFixed(1)}, 0., .99999) * ${(POINTS - 1).toFixed(1)}; int si = int(sx);
     out0 = at.y - mix(texelFetch(shoreMap, ivec2(si, 0), 0).x, texelFetch(shoreMap, ivec2(si + 1, 0), 0).x, fract(sx)); float d = -out0;
-    if (max(abs(at.x), abs(at.y)) > ${(FL ? FL.SIZE / 2 : 0).toFixed(1)}) { wet = 0.; if (ground.b > ground.r) ground = vec3(.13, .14, .062); }          // past the edge of the map the picture is a mirror, and its water means nothing
+    if (max(abs(at.x), abs(at.y)) > ${(F.SIZE / 2).toFixed(1)}) { wet = 0.; if (ground.b > ground.r) ground = vec3(.13, .14, .062); }          // past the edge of the map the picture is a mirror, and its water means nothing
     if (d < 1500. && d > -60.) {
       float dry = d + (m2 - .5) * 46. + (m3 - .5) * 16., belt = smoothstep(1500., 700., d) * (1. - wet), tuft = m2 * .34 + m3 * .34 + m4 * .32;
       vec3 sand = mix(vec3(.47, .4, .285), vec3(.56, .49, .36), m2 * .5 + m3 * .5), marram = mix(vec3(.15, .165, .085), vec3(.235, .235, .13), m3);
@@ -49,8 +49,19 @@ export const SHORE = /* glsl */ `{
       foam *= smoothstep(26., 9., px);
     }
   }`;
-// After the ground's own colour: the North Sea is green-brown inshore and grey-green outside
-export const SEA = /* glsl */ `if (sea > 0.) { float shoal = smoothstep(1700., 60., out0 + (m1 - .5) * 500.); vec3 deep = mix(vec3(.036, .058, .056), vec3(.05, .068, .056), ns(at / 2300.)); deep = mix(deep, vec3(.125, .125, .085), shoal * .75); deep *= .88 + .24 * ns(at / vec2(700., 240.)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(deep, vec3(.72, .74, .72), foam), sea); }`;
-// Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
-export const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
-
+  // After the ground's own colour: the North Sea is green-brown inshore and grey-green outside
+  const SEA = /* glsl */ `if (sea > 0.) { float shoal = smoothstep(1700., 60., out0 + (m1 - .5) * 500.); vec3 deep = mix(vec3(.036, .058, .056), vec3(.05, .068, .056), ns(at / 2300.)); deep = mix(deep, vec3(.125, .125, .085), shoal * .75); deep *= .88 + .24 * ns(at / vec2(700., 240.)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(deep, vec3(.72, .74, .72), foam), sea); }`;
+  // Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
+  const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
+  // The plots of the shelled towns, known by the brick red the painter gave them (rubble.js): loose bricks, lumps of plaster, dust between them. what: the painted colour, px: metres to a point of the screen
+  const BRICK = /* glsl */ `{ float rub = smoothstep(.24, .32, (what.r - what.g) / max(what.r, .01)) * smoothstep(.09, .13, what.r) * smoothstep(.15, .5, on.a) * (1. - wet) * smoothstep(3., 1.2, px); if (rub > .01) {
+      float drift = ns(at / 5.3 + 2.) * .6 + ns(at / 1.7) * .4, thick = smoothstep(.36, .62, drift); vec3 heap = what * mix(.62, 1.12, drift);
+      for (int i = 0; i < 2; i++) { float s = i == 0 ? 1.1 : .42, seen = smoothstep(s * .9, s * .35, px); if (seen < .01) continue;
+        vec2 g = mat2(.8, .6, -.6, .8) * at / s + float(i) * 17.3, c = floor(g), f = fract(g) - .5; float id = hs(c), a = id * 6.283; if (hs(c + 31.) > thick * .85) continue;
+        f -= (vec2(hs(c + 7.), hs(c + 13.)) - .5) * .4; vec2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * f, h = vec2(.3, .17) * (.7 + hs(c + 19.) * .6); float w = px / s, in1 = (1. - smoothstep(h.x - w, h.x + w, abs(r.x))) * (1. - smoothstep(h.y - w, h.y + w, abs(r.y)));
+        vec2 r2 = r + vec2(.07, .05); float dark = (1. - smoothstep(h.x, h.x + .1 + w, abs(r2.x))) * (1. - smoothstep(h.y, h.y + .1 + w, abs(r2.y)));
+        float kind = hs(c + 23.); vec3 own = kind < .62 ? vec3(.27, .14, .095) : kind < .86 ? vec3(.43, .385, .31) : vec3(.085, .07, .06); own *= .75 + id * .5;
+        heap = mix(heap, heap * .45, dark * seen * .8); heap = mix(heap, own, in1 * seen); lean += (vec2(id, hs(c + 5.)) - .5) * .7 * in1 * seen * rub; }
+      what = mix(what, heap, rub); } }`;
+  return { BRICK, CHURNED, WEEDS, HEAD, SHORE, SEA, WAVES };
+}

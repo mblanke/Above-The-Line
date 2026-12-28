@@ -593,6 +593,17 @@ export class Sky {
       yield;
     }
   }
+  // Has the program of one thing built that will only be needed after the page is loaded again. The browser keeps built programs, and then has it at once
+  async ahead(o) {
+    const { properties: P } = this.renderer;
+    for (const _ of this.ask(o)) await breath();
+    for (let i = 0; i < 3000; i++) {
+      const p = P.get(o.material).currentProgram;
+      if (!p) return;
+      if (p.isReady()) return void p.getUniforms(); // asking for something is what makes the browser keep it
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
   glass() {
     return (this.blur ||= this.pass(LENS, {
       light: { value: null },

@@ -47,6 +47,16 @@ export const straight =
     return { at: at.map((k, i) => k + v[i] * t), v, a: [0, 0, 0] };
   };
 
+// Round and round to the right: middle, radius in metres, speed. down: metres a second lost; drift: the wind, metres a second north and east; start: seconds round the ring ahead
+export const circle =
+  (mid, R, speed, { down = 0, drift = [0, 0], start = 0 } = {}) =>
+  t => {
+    const w = speed / R,
+      u = (t + start) * w,
+      [c, s] = [Math.cos(u), Math.sin(u)];
+    return { at: [mid[0] + R * c + drift[0] * t, mid[1] + R * s + drift[1] * t, mid[2] - down * t], v: [-R * w * s + drift[0], R * w * c + drift[1], -down], a: [-R * w * w * c, -R * w * w * s, 0] };
+  };
+
 // The attitude that flies such a line: the nose along it, the lift where the turn needs it. roll: radians more to the right than that; nose: radians the nose stands above the line
 export function attitude({ v, a }, roll = 0, nose = 0.035) {
   const x = unit([v[0], v[1], -v[2]]),
