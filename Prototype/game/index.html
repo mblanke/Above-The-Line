@@ -92,4 +92,13 @@ body:not(:has(#flight:not([hidden]))) #keys .forflight,body:not(.crewed) :is(#ke
 <div id="film" hidden><div id="reel"><span id="filmtime">0:00</span><div id="track"><div id="falls"></div><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Moment in the flight"></div><span id="filmlen"></span></div><div class="row"><button class="go" id="filmplay">Pause</button><button id="filmrate" title="Speed" aria-label="Playback speed">1×</button><button id="filmwho" title="Follow another pilot">You</button><button id="filmnext" title="Jump to the next one shot down">Next one down</button><button id="filmonly" title="Skip the quiet parts" aria-pressed="false">Highlights</button><button id="filmtags" title="Show names, and the path each aircraft flew" aria-pressed="false">Paths</button><button id="filmclose">Done</button></div><div id="cams" role="group" aria-label="Camera"></div><p class="note" id="filmsay"></p></div>
 <section class="card" id="tale" hidden><p class="when" id="tdate"></p><h2 id="ttitle"></h2><p id="ttext"></p><p>You fly the <b id="tmine"></b>.</p><p class="note" id="tmoved">Flown over our ground around Arras, which is not where it happened. The named pilots were there; how they fly, and when each arrives, is the game's.</p><div class="row"><button class="go" id="tfly">Fly</button><button class="home">Menu</button></div></section>
 <section class="card broad" id="pause" hidden><h2>Paused</h2><div class="kbdhere"></div><div class="row"><button class="go" id="resume">Resume</button><button class="home">Leave</button></div></section>
-<noscript>This game needs JavaScript.</noscript><script type="module" src="game.js"></script></body></html>
+<noscript>This game needs JavaScript.</noscript><script>
+// Keeps the button somebody presses before the game is there: see opened() in game.js
+window.early = (() => {
+  let kept = null, menu = false; const c = document.getElementById('curtain'), sheet = b => b.dataset.sheet || b.id === 'shut';
+  const keep = e => { const b = e.target.closest?.('button'); if (!b || (menu && sheet(b))) return; e.stopImmediatePropagation(); e.preventDefault(); kept = b; if (sheet(b)) return; c.firstElementChild.textContent = 'One moment'; c.classList.add('on'); };
+  addEventListener('click', keep, true);
+  return { menu() { menu = true; if (kept && sheet(kept)) { const b = kept; kept = null; b.click(); } }, done() { removeEventListener('click', keep, true); return kept; } };
+})();
+</script>
+<script type="module" src="game.js"></script></body></html>

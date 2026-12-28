@@ -446,23 +446,10 @@ const curtain = (line = '') => {
   if (line) set(c.firstElementChild, line);
   c.classList.toggle('on', !!line);
 };
-// The menu can be read before the world behind it is made. A button pressed that early is kept, and pressed again when there is a world to fly in
-let made = false,
-  held = null;
-addEventListener(
-  'click',
-  e => {
-    const b = e.target.closest?.('button');
-    if (made || !b || b.dataset.sheet || b.id === 'shut') return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    held = b;
-    curtain('One moment');
-  },
-  true,
-);
+// The menu can be read before the world behind it is made, and even before this file has come. A small script in index.html keeps a button pressed that early; here it is pressed again, now that there is a world to fly in
+let held = null;
 function opened() {
-  made = true;
+  held = window.early?.done() || null;
   if (!held) return;
   curtain();
   held.click();
@@ -2417,6 +2404,7 @@ pages = setupMenu({
   name: () =>
     war ? (war.name === 'You' ? camp().ranks[war.rank].split(',')[0] : war.name) : $('who').value.trim() || camp().ranks[0].split(',')[0],
 });
+window.early?.menu();
 const desk = setupDesk({
   box: $('build'),
   tally: $('say-build'),
