@@ -91,7 +91,8 @@ const COLOUR = /* glsl */`
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
   float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet);
-  float leafy = 0., bare = 1., sunk = 0.;          // bare: 0 on roads, streets and water, where no field shows
+  float far = smoothstep(-.012, .012, ground.g - ground.r) * .75 * (1. - wet), leafy = far, bare = 1., sunk = 0.;          // far: how leafy the painted fields are, by their green
+           // bare: 0 on roads, streets and water, where no field shows
   if (sharp > 0.) {
     vec2 p = at + vec2(ns(at / 17.) - .5, ns(at.yx / 17. + 40.) - .5) * 3.4 + vec2(ns(at / 4.1 + 9.) - .5, ns(at.yx / 4.1) - .5) * .9; ivec2 c = ivec2(floor(p.x / ${F}.), floor(p.y / ${F}.)) + ${G}; vec2 A, B, C, D;
     for (int i = 0; i < 4; i++) { A = knot(c); B = knot(c + ivec2(1, 0)); C = knot(c + 1); D = knot(c + ivec2(0, 1)); ivec2 go = ivec2(0); if (cr(B - A, p - A) < 0.) go.y--; else if (cr(D - C, p - C) < 0.) go.y++; if (cr(C - B, p - B) < 0.) go.x++; else if (cr(A - D, p - D) < 0.) go.x--; if (go == ivec2(0)) break; c += go; }
@@ -105,7 +106,7 @@ const COLOUR = /* glsl */`
     float streak = (ns(vec2(run.x / 1.9, run.y / 80.) + seed * 90.) - .5) * smoothstep(1.6, .5, px) * .5 + (ns(vec2(run.x / 7.3, run.y / 210.) + seed * 70.) - .5) * .7; if (layer < .5) streak *= .3;
     vec4 k = close(o + seed * 40., layer, way, dx, dy, smoothstep(.9, .12, px)); float thin = clamp(1. + (mott * 1.7 + streak * .7) * (layer < .5 ? .55 : 1.3), 0., 1.25), cover = min(k.a * thin, 1.); earth *= 1. - (m1 - .5) * .5 + (m3 - .5) * .25; if (layer < .5) leaf = mix(leaf, leaf * vec3(1.14, 1.05, .9), smoothstep(.45, .75, ns(at / 23. + 7.) * .6 + m3 * .4));
     vec3 field = mix(earth, leaf * (1. + mott * .5), cover) * (1. + streak * .42);
-    float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec4 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.rgb, balk * .85); } field *= k.rgb * above(at + seed * 50., layer < .5 ? 6. : 8., px, bare * (layer < .5 ? .5 : layer < 1.5 ? .34 : .5) * smoothstep(6.5, 3., px)); leafy = cover;
+    float balk = 1. - smoothstep(.35, 1.1, rim + (m4 - .5) * 1.1); if (balk > .01) { vec4 g = close(o, 0., vec2(.8, .6), dx, dy, balk * smoothstep(.9, .12, px)); field = mix(field, vec3(.115, .12, .052) * (.75 + m3 * .6) * g.rgb, balk * .85); } field *= k.rgb * above(at + seed * 50., layer < .5 ? 6. : 8., px, bare * (layer < .5 ? .5 : layer < 1.5 ? .34 : .5) * smoothstep(6.5, 3., px)); leafy = mix(far, cover, sharp);
     vec4 on = texture2D(over, q + (vec2(m4, ns(at.yx / 3.7 + 5.)) - .5) * 2.4 / box.z * smoothstep(4., 1., px)) * (1. - turf); vec3 what = lin(on.rgb / max(on.a, .004)); bare = 1. - on.a; float green = smoothstep(-.01, .02, what.g - what.r); if (on.a > .02 && px < .9) { lean *= bare; vec4 g = close(at - box.xy, green > .5 ? 0. : 5., vec2(.96, .28), dx, dy, on.a * (1. - wet) * smoothstep(.9, .12, px)); what *= g.rgb; }
     field = mix(field, what * (1. + mott * .5), on.a); wet = mix(wet, smoothstep(.02, .05, what.b - what.r) * on.a, inbox); ground = mix(ground, field, sharp * inbox + sharp * (1. - inbox) * step(on.a, -1.));
   }
