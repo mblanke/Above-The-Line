@@ -56,6 +56,8 @@ import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
 import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
+import { Arcade } from './arcade.js';
+import { Fairground } from './fairground.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { Signals, ORDER_KEYS } from './signals.js';
@@ -197,6 +199,7 @@ let land,
   stream = null,
   wounds = null,
   second = null, // your own second seat: his gun, the sight, the bombs and the plates
+  fair = null, // the gates and toy balloons of the challenges
   giants = null; // airships, searchlights and what else shines at night
 const protos = {},
   pool = {},
@@ -279,6 +282,7 @@ function clear() {
     }
   wounds?.clear();
   giants?.clear();
+  fair?.clear();
   second?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
@@ -626,7 +630,7 @@ function start(kind, make) {
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
-  if (kind !== 'menu' && kind !== 'film' && !run.lesson) apply(run, opt, kind === 'famous');
+  if (kind !== 'menu' && kind !== 'film' && !run.lesson && !run.arcade) apply(run, opt, kind === 'famous');
   me = run.me;
   mode = kind;
   foe = null;
@@ -654,8 +658,9 @@ function start(kind, make) {
   traffic.begin(run);
   fields.near(me.pos[0], me.pos[1]);
   fields.begin();
-  if (kind !== 'film' && !run.raid) Warfront.kites(run.b, Balloon);
+  if (kind !== 'film' && !run.raid && !run.arcade) Warfront.kites(run.b, Balloon);
   giants.begin(run);
+  fair.begin(run);
   second.begin(run, me, kind === 'film');
   canopies.begin();
   for (const a of run.b.planes) body(a);
@@ -843,6 +848,7 @@ addEventListener('keydown', e => {
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
+  if (e.code === 'Backspace' && run.arcade) return arcade.again();
   if (e.code === 'KeyM') swapSeat();
   if (e.code === 'KeyN') second.work();
   if (e.code === 'KeyY') lookDown();
@@ -1039,7 +1045,7 @@ function steer(dt) {
     if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
     return;
   }
-  if (!run.lesson) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
+  if (!run.lesson && !run.arcade) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
@@ -1166,6 +1172,7 @@ function tick(dt) {
     lines.event(e);
     giants.event(e);
     if (!film) canopies.event(e, me, quiet);
+    fair.event(e, quiet ? null : heard);
     const a = e.a,
       far = p => cam.position.distanceTo(p),
       side = p => {
@@ -1301,6 +1308,13 @@ function tick(dt) {
     say('Guns clear', 1.5);
   }
 }
+// What a challenge sounds like: a toy balloon bursting, and a gate passed well or badly
+const heard = (kind, p) =>
+  kind === 'pop'
+    ? sound.play('backfire', 0.9 / (1 + cam.position.distanceTo(p) / 300), { rate: 1.7 })
+    : kind === 'gate'
+      ? sound.play('cock', 0.7, { rate: 1.5 })
+      : sound.play('strike', 0.6, { rate: 0.6 });
 let smokeT = 0,
   earT = 0;
 // Thin blue-grey exhaust from the pipes of aircraft near enough to see it
@@ -1378,6 +1392,7 @@ function effects(dt, lean = false) {
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
+  fair.update(run);
   second.update(dt);
   canopies.update(run.b, mode === 'film' ? tape : null, air.wind);
   lines.update(dt, cam, air.wind, stream.stats.made);
@@ -1623,6 +1638,7 @@ function mark(d, pos, cls, text, edge) {
 function hud(dt) {
   if (mode === 'film') {
     $('keys').hidden = true;
+    arcade.draw(null);
     return filmHud(dt);
   }
   keysOn -= dt;
@@ -1702,6 +1718,7 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   room.draw(run.lesson ? run : null);
+  arcade.draw(run);
   for (const q of (!second.down && run.marks) || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
   const T = run.target;
   if (T && run.order && !run.close && !(foe && T === foe.pos))
@@ -1808,6 +1825,10 @@ function hud(dt) {
 }
 const SAY = {
   Fight: () => run.opening,
+  Waves: () => run.opening,
+  Burning: () => run.opening,
+  Race: () => run.opening,
+  Gunnery: () => run.opening,
   Quick: () => `Enemy ahead, slightly above. Hold ${touch ? 'Look' : 'T'} to keep your eyes on it.`,
   Famous: () =>
     ({
@@ -2274,6 +2295,7 @@ function finish() {
   $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
   $('change').hidden = !built;
+  set($('change'), built?.label || 'Change the fight');
   if (built?.head) {
     set($('endt'), built.head);
     set($('endc'), built.text);
@@ -2292,13 +2314,14 @@ function finish() {
   }
   pairs($('endr'), [
     ...(run.rows || []),
-    [me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [[me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)]]),
     ...(built?.rows || []),
-    ['Time', clock(run.b.t)],
-    ['Hits', String(me.hitsMade)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [['Time', clock(run.b.t)]]),
+    ...(run.arcade === 'race' ? [] : [['Hits', String(me.hitsMade)]]),
     ['Hardest pull', best.g.toFixed(1) + ' g'],
     ['Top speed', Math.round(best.v) + ' km/h'],
   ]);
+  if (run.arcade) arcade.finish(run);
   show('end');
   music.card('end', '', won || mode === 'free' || me.landed || !!me.man?.alive);
   $('again').focus({ preventScroll: true });
@@ -3372,10 +3395,26 @@ const desk = setupDesk({
   specs: () => specs,
 });
 $('change').onclick = () => {
+  const dared = run.arcade;
   menu();
-  pages.open('build');
-  $('build').querySelector('[data-k=fly]').focus({ preventScroll: true });
+  pages.open(dared ? 'challenges' : 'build');
+  const at = document.querySelector(dared ? `[data-challenge=${dared}]` : '#build [data-k=fly]');
+  at.focus({ preventScroll: true });
+  if (dared) at.scrollIntoView({ block: 'nearest' });
 };
+// The challenges. Starting one over needs no dark page: everything is there already
+let dare = null;
+const arcade = new Arcade({
+  fly: (make, line) => {
+    dare = () => {
+      start('quick', make);
+      say(SAY[run.constructor.name](), 5);
+    };
+    again = () => prepare(line, dare);
+    again();
+  },
+  again: () => dare(),
+});
 // ---------- the newspaper ----------
 // A moment of the flight that just ended, seen from beside it: the one you shot down if there was one, or you
 function photograph(claims = []) {
@@ -4117,6 +4156,7 @@ function picture(now) {
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
   second = new SeatView({ scene, cam, sky, fx, renderer, say, sound, scars: wounds.scars });
+  fair = new Fairground(scene, fx);
   giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
 }
 drawMenu(); // your side and your career, before anything else: the page itself knows neither
@@ -4528,6 +4568,7 @@ window.atl = {
   look,
   desk,
   built: plan => go('quick', () => new Fight(plan)),
+  arcade,
   get traffic() {
     return traffic;
   },
