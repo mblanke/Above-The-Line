@@ -22,7 +22,7 @@ const three = [path.join(__dirname, '../node_modules/three'), path.join(__dirnam
   await p.evaluate(() => (window.atl.films = true)); let s; console.log('the menu is there', Math.round((Date.now() - t0) / 1000), 's');
   if (only.includes('first')) {
     await tap('#camp'); await film('opening'); need((await state()).mode === 'cinema', 'the first campaign opens with the film'); await skip(); s = await state(); need(s.card === 'brief' && s.mode !== 'cinema', 'skipped: straight to the orders ' + JSON.stringify(s));
-    await tap('#brief .home'); await tap('#camp'); s = await state(); need(!s.film && s.card === 'brief', 'and never by itself again');
+    await tap('#brief .home'); await tap('#camp'); s = await state(); need(!s.film && s.card === 'brief', 'and never by itself again'); await tap('#brief .home');
   } else await p.evaluate(() => { window.atl.films = false; localStorage.setItem('atl-opening', '1'); document.querySelector('#camp').click(); document.querySelector('#brief .home').click(); window.atl.films = true; });
   if (only.includes('part')) {
     const day = k => p.evaluate(async k => { const { JASTA: C } = await import('./jasta.js'), w = window.atl.war; w.day = C.missions.findIndex(m => m.id === C.parts[k].start); }, k);
