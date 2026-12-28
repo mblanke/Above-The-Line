@@ -202,3 +202,18 @@ test('damage, forgiving: a key held back or over never stalls or spins the playe
   }
   const real = new Aircraft('camel', [0, 0, -2000], 0, 140); for (let i = 0; i < 4; i++) new Guns(rng(3)).damage(real, true, 1, { kills: 0 }); assert.ok(real.hp.engine < .65, 'without forgiving, as on Brutal and for everyone else, a hit still costs what it did');
 });
+test('coming down: how she meets the ground decides whether you live, not whether a wing is gone', () => {
+  const drop = (sink, set = {}) => { const a = new Aircraft('camel', [0, 0, -1], 0, 100); a.you = true; a.forgive = true; a.v[2] = sink; Object.assign(a, set); a.ground(0); return a.battered ? 'hurt' : a.landed ? 'down' : 'killed'; };
+  assert.deepEqual([drop(2), drop(9), drop(20)], ['down', 'hurt', 'killed']);
+  assert.deepEqual([drop(2, { broken: 1 }), drop(9, { broken: 1 }), drop(2, { fire: 1 }), drop(2, { dead: true })], ['down', 'hurt', 'hurt', 'killed']);
+  assert.deepEqual([drop(2, { broken: 1, forgive: false }), drop(7, { forgive: false }), drop(9, { forgive: false })], ['down', 'hurt', 'killed'], 'Brutal: a gentle landing saves you too');
+  assert.equal(drop(2, { you: false, broken: 1 }), 'killed', 'everyone else as before');
+});
+test('a lost wing can be flown down on the keys where flying is forgiving, and hands off you are hurt but alive', () => {
+  for (const type of ['nieuport', 'camel', 'se5a', 'albatros_d3']) for (const side of [-1, 1]) for (const hands of [true, false]) {
+    const a = new Aircraft(type, [0, 0, -300], 0, 150), k = new KeyStick(); a.you = a.forgive = a.assist = true; a.throttle = 1; a.snap(side, 'x', 'cut'); let kx = 0, ky = 0;
+    for (let i = 0; i < 36000 && !a.crashed; i++) { if (hands && i % 14 === 0) { const want = a.alt < 25 ? .06 : a.speed < 30 ? -.12 : -.04; kx = a.phi > .12 ? -1 : a.phi < -.12 ? 1 : 0; ky = a.th < want - .03 ? 1 : a.th > want + .05 ? -1 : 0; }
+      const h = k.step(kx, ky, a, null, DT); a.stick.roll += (h[0] - a.stick.roll) * DT * 14; a.stick.pitch += (h[1] - a.stick.pitch) * DT * 14; a.step(DT); a.ground(0); }
+    assert.ok(a.landed && (!hands || !a.battered), `${type} ${side} ${hands ? 'flown' : 'left alone'}: sink ${a.battered}`);
+  }
+});
