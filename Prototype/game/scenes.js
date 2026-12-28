@@ -60,7 +60,7 @@ const BEATS = {
       put(S.me, on(S, 165, 18.63), sunward(S));
       put(S.chief, on(S, 165, 19.37), -sunward(S));
       S.me.floor = S.chief.floor = S.ground(...on(S, 165, 19));
-      shake(S.me, S.chief, ease((s - 0.2) / 0.8) * (1 - ease((s - 3.6) / 0.8)), s - 0.9, s);
+      shake(S.me, S.chief, s - 0.1, s);
       put(S.pals[0], on(S, 168.4, 21.4), -sunward(S) - 0.7);
       put(S.pals[1], on(S, 169, 20.6), -sunward(S) - 0.4);
     },
