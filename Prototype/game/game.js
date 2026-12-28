@@ -2288,6 +2288,7 @@ const cinema = new Cinema({
   sun,
   sunDir,
   ground,
+  fx,
   toW,
   toB: (a, v) => toBody(a.q, v),
   euler,
@@ -2344,7 +2345,7 @@ const cinema = new Cinema({
     $('view').focus();
   },
   // The land, the weather and the front of one set
-  async open({ at, high = 60, look = at, weather, wind = [1, 3], date = '1917-04-09', war: secs = 0 }) {
+  async open({ at, high = 60, look = at, drift = [0, 0], weather, wind = [1, 3], date = '1917-04-09', war: secs = 0 }) {
     marked = false;
     await new Promise(r => setTimeout(r, 40));
     clear();
@@ -2352,6 +2353,7 @@ const cinema = new Cinema({
     run.b.planes.length = 0;
     sky.steady = true;
     wet.begin(sky.weather(weather), cam);
+    sky.drift.set(...drift);
     air.wind = wind;
     air.rough = 0;
     lines.begin({ def: { date } });

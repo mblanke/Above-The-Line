@@ -364,7 +364,92 @@ def honour() -> tuple[Score, int]:
     return s, 11
 
 
-PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "fight": (fight, True), "home": (home, True), "lost": (lost, False), "honour": (honour, False)}
+def film_dawn() -> tuple[Score, int]:
+    """The opening film, first light at La Brayelle: 22 seconds. The propeller is swung in bar 3, the wheels leave the grass in bar 6."""
+    s = Score(76)
+    s.pads(["celli", "violas", "violas"], 0, "Dm Dm Bb Gm", 42, 55, "basses", 38)
+    s.pads(["tremolo"], 0, "Dm Dm Bb Gm", 26, 69, None)
+    s.tune("horns", 0, "r:2 A3 D4 | F4:3 E4 | D4:1.5 E4:.5 F4 A4 | G4:4", 68, lead=False)
+    s.hits("timpani", 2, 2, "x---x---", 38, 40, 12)
+    s.hits("drums", 3, 1, "--x.xxxx", SNARE, 34, 16)
+    s.pads(STR, 4, "Dm Bb A", 74, 60)
+    s.pads(BRASS, 4, "Dm Bb A", 64, 53, "tuba", 34)
+    s.tune("horns", 4, "D4:1.5 E4:.5 F4 A4 | D5:2 F5:2 | E5:3 r:1", 90)
+    s.tune("violins", 4, "D4:1.5 E4:.5 F4 A4 | D5:2 F5:2 | E5:3 r:1", 80, 12, lead=False)
+    s.hits("drums", 4, 2, "X-.xx-xx", SNARE, 52, 14)
+    s.hits("drums", 4, 1, "X-------", CYMBAL, 56)
+    s.rolls("timpani", 24, 3, 45, 88, 30)
+    return s, 7
+
+
+def film_lines() -> tuple[Score, int]:
+    """The opening film over the front, 56 seconds at two seconds a bar: the camera machines, five in the sun (bar 9), the dive (14), the fight (16), the fall (24)."""
+    s = Score(120)
+    plan = "Dm Dm Bb Bb Gm Gm A A Cm Cm Ab Fm G7 G7 G7 Dm Dm Bb C Dm Bb Gm A".split()
+    # the ground: a slow pulse, far guns, one clarinet
+    s.pads(["celli", "violas"], 0, " ".join(plan[:8]), 44, 53, "basses", 36)
+    s.hits("timpani", 0, 8, "x-----.-", 38, 44, 8)
+    s.tune("clarinet", 1, "r:2 A4 F4 | D4:3 E4 | F4:4 | G4:2 Bb4:2 | A4:2 G4:2 | E4:4 | C#4:4", 66)
+    # five in the sun: the tune of Jasta 11, low and cold
+    s.pads(["celli", "celli", "violas"], 8, "Cm Cm Ab Fm G7", 56, 51, "basses", 36)
+    s.pads(["tremolo"], 8, "Cm Cm Ab Fm G7", 40, 67, None)
+    s.tune("horns", 8, "C4:1.5 D4:.5 Eb4 G4 | Ab4:3 G4 | F4:1.5 G4:.5 Ab4 C5 | C5:4 | B4:4", 86, -12, lead=False)
+    s.hits("drums", 8, 5, "x---x.x-", SNARE, 38, 18)
+    s.hits("timpani", 8, 5, "X--xx---", 36, 56, 10)
+    # over the wing and down
+    s.pads(["tremolo", "tremolo", "violins"], 13, "G7 G7", 74, 70, None)
+    for k in range(16):
+        s.add("violins", 52 + k / 2, 0.5, 79 - k, 80 + k)
+        s.add("celli", 52 + k / 2, 0.5, 67 - k, 80 + k)
+    s.rolls("drums", 52, 8, SNARE, 26, 96)
+    s.rolls("timpani", 52, 8, 43, 36, 96)
+    # the fight
+    for b in range(15, 23):
+        tones, root = chord(plan[b])
+        low = 36 + root if root >= 2 else 48 + root
+        third, fifth = low + (tones[1] - root) % 12, low + (tones[2] - root) % 12
+        for k, p in enumerate((low, low, low + 12, low, fifth, low, third + 12 if third - low < 5 else third, low)):
+            s.add("celli", b * 4 + k / 2, 0.36, p, 96 if k in (0, 3, 6) else 76)
+        for k in (0, 1.5, 3):
+            s.add("basses", b * 4 + k, 0.6, low if low < 46 else low - 12, 92)
+    s.pads(BRASS, 15, " ".join(plan[15:23]), 86, 55, "tuba", 34, 0.6)
+    s.tune("trumpet", 15, "D5:1.5 E5:.5 F5 A5 | A5:2 F5:2 | D5:1.5 C5:.5 Bb4 D5 | E5:2 G5:2 | F5:3 E5 | D5:2 F5:2 | G5:2 Bb5:2 | A5:4", 94)
+    s.tune("violins", 15, "D5:1.5 E5:.5 F5 A5 | A5:2 F5:2 | D5:1.5 C5:.5 Bb4 D5 | E5:2 G5:2 | F5:3 E5 | D5:2 F5:2 | G5:2 Bb5:2 | A5:4", 90, lead=False)
+    s.hits("drums", 15, 8, "X..xx.x.X.xx.xxx", SNARE, 62, 10)
+    s.hits("drums", 15, 8, "X-----x-", BASS_DRUM, 80)
+    for b in (15, 19):
+        s.hits("drums", b, 1, "X-------", CYMBAL, 74)
+    s.hits("timpani", 15, 8, "X--x--x-", 38, 84)
+    # one of them falls: everything stops but a solo violin
+    s.hits("drums", 23, 1, "X-------", CYMBAL, 70)
+    s.hits("timpani", 23, 1, "X-------", 38, 96)
+    s.pads(["violas", "violas", "celli"], 23, "Gm Gm Dm A7 Dm", 46, 58, "basses", 38)
+    s.tune("violin", 23, "D5:3 Bb4 | G4:2 A4 Bb4 | A4:2 F4:2 | E4:2 C#4:2 | D4:4", 84)
+    s.rolls("timpani", 96, 16, 38, 34, 12)
+    return s, 28
+
+
+def film_evening() -> tuple[Score, int]:
+    """The end of the opening film: evening at Filescamp, 21 seconds. The title stands on the major chord of bar 5."""
+    s = Score(76)
+    s.pads(["celli", "violas", "violas"], 0, "Dm Bb", 44, 57, "basses", 38)
+    s.pads(STR, 2, "A7 A7", 58, 58)
+    s.tune("horns", 0, "D4:1.5 E4:.5 F4 A4 | D5:2 F5:2", 70)
+    s.tune("violins", 2, "E5:1.5 D5:.5 C#5 E5 | G5:2 E5 C#5", 82)
+    s.tune("clarinet", 2, "A4:4 | Bb4:2 A4:2", 56, lead=False)
+    s.rolls("timpani", 14, 2, 45, 28, 78)
+    s.rolls("drums", 14, 2, SNARE, 20, 62)
+    s.pads(STR, 4, "D Gm/D D", 80, 62)
+    s.pads(BRASS, 4, "D Gm/D D", 70, 54, "tuba", 38)
+    s.tune("trumpet", 4, "F#5:4 | G5:2 D5:2 | F#5:4", 92)
+    s.tune("violins", 4, "F#5:4 | G5:2 D5:2 | F#5:4", 86, 12, lead=False)
+    s.tune("horns", 4, "D4 A4 D5:2 | Bb4:2 G4:2 | A4:4", 84, lead=False)
+    s.hits("drums", 4, 1, "X-------", CYMBAL, 70)
+    s.hits("timpani", 4, 1, "X-------", 38, 88)
+    return s, 7
+
+
+PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "fight": (fight, True), "home": (home, True), "lost": (lost, False), "honour": (honour, False), "film_dawn": (film_dawn, False), "film_lines": (film_lines, False), "film_evening": (film_evening, False)}
 
 
 def render(name: str) -> dict:

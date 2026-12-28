@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { attitude, path } from './flight-paths.js';
 import { Figure, light } from './people.js';
 import { bearing } from './awards.js';
-import { strike, walk, STRIDE } from './crew.js';
+import { strike, walk, POSE, STRIDE } from './crew.js';
 import { driven } from './motors.js';
 import { Shop } from './maker.js';
 import { LIFT } from './soil.js';
@@ -110,6 +110,27 @@ export class Stage {
       s = L > 0.5 ? a.v[1] / L : Math.sin(a.psi);
     return at3([a.pos[0] + c * x - s * y, a.pos[1] + s * x + c * y, -a.pos[2] + z]);
   }
+  // A point measured from the pilot's eye: ahead, right, up
+  eye(a, x = 0, y = 0, z = 0) {
+    const g = a.look3d.group;
+    g.updateMatrixWorld(true);
+    return g.localToWorld(a.look3d.eye.clone().add(V(y, z, -x)));
+  }
+  // How far ahead of its middle the propeller turns
+  hub(a) {
+    const o = a.look3d.props[0];
+    a.look3d.group.updateMatrixWorld(true);
+    const v = o.getWorldPosition(V());
+    return (-v.z - a.pos[0]) * Math.cos(a.psi) + (v.x - a.pos[1]) * Math.sin(a.psi);
+  }
+  // The cough of smoke when an engine catches
+  puff(a, n = 10) {
+    for (let i = 0; i < n; i++) {
+      const p = this.on(a, 0.4 + Math.random(), (Math.random() - 0.5) * 1.1, 0.1 + Math.random() * 0.5),
+        back = this.on(a, -1, 0, 0).sub(this.on(a, 0, 0, 0)).multiplyScalar(3.4);
+      this.w.fx.add(p, 0xb4b7ba, { size: 0.25, grow: 1.5, life: 1.2 + Math.random() * 1.2, alpha: 0.5, vel: [back.x, 0.5, back.z], drag: 1.4 });
+    }
+  }
   // Its guns, for this step. target: an aircraft the bullets go to; else straight ahead. The swung gun of a two-seater needs a target
   fire(a, dt, { target, wide = 1, swung = false } = {}) {
     const g = (swung && a.t.gunner) || a.t.gun || { x: 1.6, y: 0.18, z: -0.55, rate: 0.06 };
@@ -151,7 +172,8 @@ export class Stage {
       path: [p.map((k, i) => k - n[i] * 3), p.map((k, i) => k + n[i] * 3)],
     });
   }
-  flak(at, side = 'C') {
+  // A shell burst in the air. side: whom it is meant for; the Germans' burst black
+  flak(at, side = 'A') {
     this.b.events.push({ kind: 'archie', at: [at[0], at[1], -at[2]], side, near: 99 });
   }
   shell(n, e, heavy = false) {
@@ -161,7 +183,9 @@ export class Stage {
   // act: what he does, a function (figure, t) called for every picture; the others are ready-made ones in Act below
   man(kit, face, [n, e], psi, { lod = 1, tall = 1, seed = this.men.length + 1, act = Act.stand, extra = [], wide = 1, dress } = {}) {
     const f = new Figure(kit, { face, lod, tall, seed, extra });
-    Object.assign(f, { n, e, psi, act, seed, on: true, gone: 0 });
+    f.seed = seed;
+    f.start = { n, e, psi, act, on: true, gone: 0, up: 0, nod: undefined };
+    Object.assign(f, f.start);
     f.group.scale.x *= wide;
     f.group.scale.z *= 0.5 + wide * 0.5;
     dress?.(f);
@@ -247,6 +271,25 @@ export const Act = {
     f.apply();
     grounded(f);
   },
+  // Between two of the ground crew's poses (crew.js), k from 0 to 1
+  between: (a, b, k) => f => {
+    const A = POSE[a],
+      B = POSE[b],
+      q = Math.max(0, Math.min(1, typeof k === 'function' ? k() : k)),
+      m = (x = 0, y = 0) => x + (y - x) * q,
+      two = (x = [0, 0], y = [0, 0]) => x.map((v, i) => m(v, y[i]));
+    strike(f, {
+      hip: two(A.hip, B.hip),
+      knee: two(A.knee, B.knee),
+      lean: m(A.lean, B.lean),
+      turn: m(A.turn, B.turn),
+      look: m(A.look, B.look),
+      nod: m(A.nod, B.nod),
+      heel: A.heel,
+      arms: (A.arms || []).map((t, i) => t && [...t.slice(0, 6).map((v, j) => m(v, B.arms?.[i]?.[j] ?? v)), t[6]]),
+    });
+    grounded(f);
+  },
 };
 // The lower foot stays on the grass, however far the other is lifted
 function grounded(f) {
@@ -288,7 +331,7 @@ export class Cinema {
   get on() {
     return !!this.film;
   }
-  // film: { sets, music, end } ; done: what to do when it is over or skipped
+  // film: { sets }; done: what to do when it is over or skipped
   async play(film, done = () => {}) {
     const mine = (this.film = film);
     Object.assign(this, { done, i: 0, t: 0, state: 'load', stage: null, black: 1, waited: 0, over: false });
@@ -296,10 +339,7 @@ export class Cinema {
     say($('ctext'), '');
     $('ctitle').classList.remove('on');
     this.w.enter();
-    if (film.music) {
-      this.w.music.scene(null, false, 0.8);
-      await this.w.music.fetch?.(film.music);
-    }
+    this.w.music.scene(null, false, 0.8);
     if (this.film === mine) await this.load(0);
   }
   // One set: the land, the sky, the aircraft and the men, all behind black
@@ -312,6 +352,8 @@ export class Cinema {
     this.card(set.card || '');
     this.stage?.close();
     this.stage = null;
+    // each set has its own piece, which begins on its first picture
+    const tune = set.music && w.music.fetch(set.music);
     try {
       await w.open(set);
       if (this.film !== film) return;
@@ -323,6 +365,7 @@ export class Cinema {
       this.begin(0);
       this.show(0);
       await w.ready(set, S);
+      await tune;
     } catch (e) {
       console.error(e);
       this.finish();
@@ -352,7 +395,8 @@ export class Cinema {
     S.b.guns.list = [];
     if (!shot.keep) this.w.wipe();
     S.hide();
-    S.dt = 0;
+    for (const f of S.men) Object.assign(f, f.start);
+    S.next = S.dt = 0;
     shot.begin?.(S);
     // what must have happened before the shot opens: smoke that hangs, men in mid-step
     if (shot.pre) {
@@ -438,7 +482,7 @@ export class Cinema {
       this.begin(0, false);
       this.state = 'play';
       this.card('');
-      if (!this.i && this.film.music) this.w.music.scene(this.film.music, true, 0.2);
+      if (this.set.music) this.w.music.scene(this.set.music, true, 3);
       this.w.lift();
       dt = 0;
     }
