@@ -1,0 +1,17 @@
+/* On foot (onfoot.js): a dot, what you can do here, what somebody says, and a card when you stop */
+[data-mode=foot] :is(#menu,#hud,#film,#keys){display:none}
+#foot{position:fixed;inset:0;pointer-events:none;color:#fff6e2;font-family:var(--type);text-shadow:0 1px 3px #000c,0 0 14px #0007}
+#foot p{margin:0;position:absolute;left:50%;transform:translateX(-50%);zoom:var(--ui,1)}
+#fdot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff9;box-shadow:0 0 3px #000a;transition:transform .18s,background .18s}#fdot.on{transform:scale(1.9);background:#fff}
+#fdo{top:57%;font-size:20px;opacity:0;transition:opacity .16s;white-space:nowrap;display:flex;gap:10px;align-items:center}#fdo.on{opacity:1}
+#fdo b,#fkeys b{font:700 15px/1 Barlow,sans-serif;text-shadow:none;color:#17242c;background:#fff6e2;border-radius:4px;padding:5px 9px;box-shadow:0 2px 0 #0008}#fdo b:not(:first-child){margin-left:16px}
+#fsay{bottom:15%;width:max-content;max-width:min(760px,88vw);text-align:center;font-size:21px;line-height:1.4;background:#12181ccc;padding:12px 22px 9px;opacity:0;transition:opacity .25s;text-shadow:none}#fsay.on{opacity:1}#fsay b{display:block;font-size:15px;font-weight:400;color:var(--sand);margin-bottom:2px}
+#fkeys{bottom:20px;display:flex;gap:8px 20px;flex-wrap:wrap;justify-content:center;font-size:16px;width:max-content;max-width:94vw;opacity:0;transition:opacity .8s}#fkeys.on{opacity:1}#fkeys span{white-space:nowrap}#fkeys b{margin-right:5px;font-size:13px;padding:4px 7px}
+#foot #fwhere{left:28px;top:22px;transform:none;font:400 34px/1 var(--gothic);letter-spacing:.02em;transition:opacity 1.6s}#fwhere.gone{opacity:0}
+#frest{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;gap:10px;width:min(380px,88vw);padding:26px 30px;background:#e9dfc2;color:#241f1a;pointer-events:auto;text-shadow:none;box-shadow:0 14px 40px #0009;zoom:var(--ui,1)}#frest h2{font:400 40px/1 var(--gothic);margin-bottom:6px}
+#frest button{font:400 20px/1 var(--type);padding:4px 18px 0;min-height:46px;color:#241f1a;background:none;border:1.5px solid currentColor;border-radius:0}#frest button.go{background:#a3211b;color:#fff6e4;border-color:#a3211b}#frest :focus-visible{outline-color:#27508f}
+#ftouch{display:none}
+@media(pointer:coarse){#fkeys{display:none!important}#ftouch{display:block}#ftouch button{position:absolute;right:18px;pointer-events:auto;font:400 18px var(--type);min-height:52px;min-width:92px;background:#17242cb8;color:#fff6e2;border-radius:4px;touch-action:none}#fact{bottom:40px}#fleave{top:14px}#fpad{position:absolute;left:26px;bottom:30px;width:128px;height:128px;border:2px solid #fff8;border-radius:50%;pointer-events:auto;touch-action:none}#fpad i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#fff6e2aa}#fsay{bottom:30%;font-size:17px}}
+@media(prefers-reduced-motion:reduce){#foot *{transition:none!important}}
+/* nothing speaks over the pause card */
+#foot:has(#frest:not([hidden])) :is(#fsay, #fdo, #fdot, #fkeys) { visibility: hidden; }

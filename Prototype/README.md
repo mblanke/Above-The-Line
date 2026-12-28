@@ -31,6 +31,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/opening.js`, `scenes.js` | The opening film, and the scenes at arrival, between the parts of a campaign and at its end. What is sourced and invented: `docs/film.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
 | `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
+| `game/onfoot.js` | Walking about the airfield, with `solid.js`, `company.js`, `clubroom.js`, `fittings.js` and `talk.js`. See `docs/on-foot.md` |
 | `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |
 | `game/kit.js`, `guns.js`, `engines.js`, `planes.json` | Copied from `Models/` by `assets.py`. Don't edit here |
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |

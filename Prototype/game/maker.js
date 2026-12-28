@@ -26,6 +26,8 @@ const PICTURES = {
   hay: [1.5, g => { g.fillStyle = '#cbbd92'; g.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { g.strokeStyle = ['#f0e2b4', '#8d7d50', '#b7a672', '#6d5e3a'][i % 4]; g.globalAlpha = .5; const x = hash(i, 1) * S, y = hash(i, 2) * S, a = hash(i, 3) * 6.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); g.stroke(); } g.globalAlpha = 1; }, null, .97, 0],
 };
 export const span = k => PICTURES[k][0];
+// One more material, for a workshop that needs its own: [metres, how to paint it, how high it stands or null, roughness, bump]
+export const learn = (k, how) => { PICTURES[k] ||= how; };
 // Dents and ridges are left out once they are finer than the screen can show, or they would crawl
 // A surface seen exactly edge-on has no slope to work with and would come out as a glowing dot
 export const SOUND = 'if (!(dot(normal, normal) > .25)) normal = dot(nonPerturbedNormal, nonPerturbedNormal) > .25 ? nonPerturbedNormal : normalize(vViewPosition);';
