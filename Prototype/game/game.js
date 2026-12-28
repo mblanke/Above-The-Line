@@ -35,13 +35,15 @@ import { drawMap } from './map.js';
 import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
-import { Fight, unarmed } from './fight.js';
+import { Fight } from './fight.js';
 import { setupDesk } from './fightdesk.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { Signals, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
+import { JOBS, Sortie } from './twoseat.js';
+import { SeatView } from './seatview.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -153,6 +155,7 @@ let land,
   specs,
   stream = null,
   wounds = null,
+  second = null, // your own second seat: his gun, the sight, the bombs and the plates
   giants = null; // airships, searchlights and what else shines at night
 const protos = {},
   pool = {},
@@ -220,7 +223,7 @@ function body(a) {
 }
 const seat = a => {
   if (!a.look3d.ready) {
-    a.look3d.cockpit(sightline(a.type, a.look3d.eye.y), a.type);
+    a.look3d.cockpit(sightline(a.t || a.type, a.look3d.eye.y), a.type);
     a.look3d.ready = true;
     wounds?.prepare(a.look3d);
   }
@@ -234,6 +237,7 @@ function clear() {
     }
   wounds?.clear();
   giants?.clear();
+  second?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
   fx.clear();
   lights.clear();
@@ -454,8 +458,10 @@ async function prepare(line, begin) {
     curtain();
   }
 }
+// In the pilot's own seat, where his cockpit is drawn whole and he is not. False at the rear gun and while looking down through the sight
+const seated = () => view === 0 && !second?.away;
 const placeAll = () => {
-  for (const a of run.b.planes) place(a, 0, a === me && view === 0);
+  for (const a of run.b.planes) place(a, 0, a === me && seated());
   camera(0.05);
 };
 function start(kind, make) {
@@ -495,6 +501,7 @@ function start(kind, make) {
   fields.begin();
   if (kind !== 'film' && !run.raid) Warfront.kites(run.b, Balloon);
   giants.begin(run);
+  second.begin(run, me, kind === 'film');
   for (const a of run.b.planes) body(a);
   if (kind !== 'menu') {
     seat(me);
@@ -664,6 +671,11 @@ addEventListener('keydown', e => {
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
+  if (!paused) {
+    if (e.code === 'KeyM') swapSeat();
+    if (e.code === 'KeyN') second.work();
+    if (e.code === 'KeyY') lookDown();
+  }
   if (/^Digit\d$/.test(e.code)) me.throttle = (+e.code[5] || 10) / 10;
   if (e.code === 'KeyH') {
     keysOn = $('keys').hidden ? 1e9 : 0;
@@ -684,7 +696,17 @@ addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   pad.fire = false;
 });
+const swapSeat = () => {
+    if (second.swap()) view = 0;
+    headQ.identity();
+  },
+  lookDown = () => {
+    second.peer();
+    if (second.down) view = 0;
+    headQ.identity();
+  };
 const nextView = () => {
+  second.down = false;
   view = (view + 1) % 3;
   say(['Cockpit', 'Chase', 'Fly-by'][view], 1.2);
 };
@@ -776,6 +798,9 @@ V.addEventListener(
   $('tview').onclick = nextView;
   $('tthr').oninput = e => (me.throttle = +e.target.value);
   $('tjam').onclick = clearJam;
+  $('tseat').onclick = swapSeat;
+  $('tdown').onclick = lookDown;
+  $('twork').onclick = () => second.work();
   $('tpause').onclick = () => pause();
 }
 // Flight stick or gamepad: which control does what is in stick.js
@@ -844,6 +869,23 @@ function steer(dt) {
     stickLook = q.glance;
     if (q.view) nextView();
     if (q.jam) clearJam();
+  }
+  if (me.crew?.on && !me.crashed) {
+    // at the rear gun: arrows, mouse or stick swing it, the letters tell the pilot where to go
+    const gx = k('ArrowRight', 'ArrowLeft'),
+      gy = k('ArrowUp', 'ArrowDown'),
+      mouse = opt.control === 'mouse';
+    second.man(
+      dt,
+      gx || gy ? [gx, gy] : opt.control === 'keys' ? [0, 0] : mouse ? [shape(mx), -shape(my)] : opt.control === 'touch' ? [x, -y] : [x, y],
+      [k('KeyD', 'KeyA'), k('KeyS', 'KeyW')],
+      fire,
+      foe,
+      me.assist,
+    );
+    keyStick.clear();
+    stick = [0, 0];
+    return;
   }
   const byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
     [hx, hy, hz] = keyStick.step(kx, ky, me, foe, dt, byKeys && me.assist && !me.dead);
@@ -925,6 +967,7 @@ function tick(dt) {
         const v = p.clone().sub(cam.position).normalize();
         return v.dot(camRight);
       };
+    second.event(e, quiet, far, side);
     if (e.kind === 'shot') {
       discharge(e.by, e.swung, e.top);
       if (!quiet) {
@@ -1109,6 +1152,7 @@ function effects(dt) {
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
+  second.update(dt);
   lines.update(dt, cam, air.wind, stream.stats.made);
   traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
@@ -1258,6 +1302,8 @@ function camera(dt) {
     cam.position.copy(camPos);
     cam.up.copy(track ? new THREE.Vector3(0, 1, 0) : camUp);
     cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30));
+  } else if ((fov = second.aim(g, cam.aspect))) {
+    if (second.manned && !second.down) shake *= 0.6;
   } else {
     const eye = me.look3d.eye.clone();
     eye.y -= clamp((me.nz - 1) * 0.02, -0.03, 0.05); // the head sinks under load, and bobs in rough air
@@ -1332,6 +1378,8 @@ function hud(dt) {
   }
   keysOn -= dt;
   $('keys').hidden = keysOn <= 0 || mode === 'menu';
+  second.inside = view === 0;
+  second.draw();
   sayT -= dt;
   if (sayT <= 0) $('say').classList.remove('on');
   $('black').style.opacity = clamp(me.black * 1.15, 0, 0.96);
@@ -1344,17 +1392,22 @@ function hud(dt) {
   set($('thr'), Math.round(me.throttle * 100) + '%');
   set(
     $('amm'),
-    (unarmed(me.type)
-      ? 'Observer'
-      : me.jam
-        ? 'Jammed'
-        : me.reload
-          ? 'Changing drum'
-          : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) + (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
+    (me.crew?.on
+      ? me.crew.reload
+        ? 'Changing drum'
+        : `${me.crew.rounds} + ${me.crew.drums * me.crew.T.rounds}`
+      : !me.t.rounds
+        ? 'Observer'
+        : me.jam
+          ? 'Jammed'
+          : me.reload
+            ? 'Changing drum'
+            : me.rounds + (me.drums ? ` + ${me.drums * me.t.rounds}` : '')) +
+      (me.top ? ` / ${me.top.reload ? 'drum' : me.top.rounds}` : ''),
   );
   $('amm').classList.toggle(
     'bad',
-    !unarmed(me.type) && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
+    !!me.t.rounds && !me.crew?.on && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
   );
   $('strain').style.width = clamp(me.stress, 0, 1) * 100 + '%';
   $('strain').classList.toggle('bad', me.stress > 0.75);
@@ -1388,7 +1441,7 @@ function hud(dt) {
       if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   room.draw(run.lesson ? run : null);
-  for (const q of run.marks || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
+  for (const q of (!second.down && run.marks) || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
   const T = run.target;
   if (T && run.order && !run.close && !(foe && T === foe.pos))
     mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
@@ -1478,6 +1531,12 @@ const SAY = {
       last: 'The Camel ahead of you, low. Do not follow him too far.',
     })[run.id],
   Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
+  Sortie: () =>
+    ({
+      photo: 'Follow the marks. Y looks down through the camera, N takes the picture.',
+      bomb: 'Y looks down through the sight, N lets a bomb go.',
+      fight: 'Use your own gun. He covers the tail. M takes his place.',
+    })[run.story.work],
   Free: () =>
     touch
       ? 'Throttle to full, keep straight, then pull back gently.'
@@ -1682,6 +1741,8 @@ function finish() {
     $('endsrc').textContent = tale.src[0];
     $('endsrc').href = tale.src[1];
   }
+  const glass = second.mosaic();
+  $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
   $('change').hidden = !built;
   if (built?.head) {
@@ -1689,7 +1750,8 @@ function finish() {
     set($('endc'), built.text);
   }
   pairs($('endr'), [
-    ['Shot down by you', String(n)],
+    ...(run.rows || []),
+    [me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)],
     ...(built?.rows || []),
     ['Time', clock(run.b.t)],
     ['Hits', String(me.hitsMade)],
@@ -1698,7 +1760,7 @@ function finish() {
   ]);
   show('end');
   music.card('end', '', won || mode === 'free' || me.landed);
-  $('again').focus();
+  $('again').focus({ preventScroll: true });
 }
 const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
 function debrief(r) {
@@ -2130,7 +2192,7 @@ let again = null;
 const WHERE = {
   free: () => (/^(Albatros|Fokker)/.test(TYPES[opt.mine].name) ? 'La Brayelle' : 'Filescamp Farm'),
   school: () => 'Flying school',
-  famous: () => (FAMOUS[tale] || RAIDS[tale]).title,
+  famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale]).title,
 };
 const go = (kind, make) => {
   again = () =>
@@ -2143,9 +2205,13 @@ const go = (kind, make) => {
 const FLOWN = $('tmoved').textContent,
   MOVED =
     'It did not happen here. We fly it behind the British lines near Arras, because that is the ground we have. The men, the machines and the order of events are real; the searchlights, the guns and the exact courses are ours.',
-  MADE_UP = 'This raid is made up from how such nights usually went. Nobody in it is a real person.';
+  MADE_UP = 'This raid is made up from how such nights usually went. Nobody in it is a real person.',
+  WORK = {
+    generated: 'This flight is made up from how such work was done. Nobody in it is a real person.',
+    reconstructed: 'This flight happened, and here. The courses, the heights and who flies beside you are ours.',
+  };
 let tale = null;
-for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS })) {
+for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
   const b = el('button', f.title);
   b.textContent = '';
   b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
@@ -2155,14 +2221,14 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS })) {
     set($('ttitle'), f.title);
     set($('ttext'), f.brief);
     set($('tmine'), f.mine);
-    set($('tmoved'), RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
+    set($('tmoved'), JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
     show('tale');
     music.card('tale');
     $('tfly').focus();
   };
-  $(RAIDS[id] ? 'raids' : 'tales').append(b);
+  $(JOBS[id] ? 'jobs' : RAIDS[id] ? 'raids' : 'tales').append(b);
 }
-$('tfly').onclick = () => go('famous', () => (RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+$('tfly').onclick = () => go('famous', () => (JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
@@ -2659,7 +2725,8 @@ function frame(now) {
     if (run.done) break;
   }
   const real = between(acc / DT);
-  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && view === 0 && !me.crashed);
+  second.hide(second.manned && view === 0);
+  for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed);
   effects(now3);
   camera(dt);
   hud(dt);
@@ -2680,7 +2747,7 @@ function frame(now) {
     cam,
     air.wind,
     renderer.domElement.height,
-    view === 0 && mode !== 'menu' && !me.crashed,
+    view === 0 && !second.down && mode !== 'menu' && !me.crashed,
     me.speed,
     run.b.weather?.bolt,
     run.b.t,
@@ -2728,6 +2795,7 @@ function frame(now) {
     if (!film)
       music.fight(Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5), 0.08);
   }
+  if (second.wanted.length) second.develop();
   sky.render();
   for (const [a, p, q] of real) {
     a.pos = p;
@@ -2761,6 +2829,7 @@ function frame(now) {
   specs = a;
   setHouses(b);
   wounds = new Wounds(scene, fx, ground, specs, proto);
+  second = new SeatView({ scene, cam, sky, fx, renderer, say, sound, scars: wounds.scars });
   giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
 }
 dress.light = sky.mirror();
@@ -3194,9 +3263,20 @@ window.atl = {
     go('famous', () => new Raid(id));
     paused = true;
   },
+  sortie: id => {
+    tale = id;
+    go('famous', () => new Sortie(id));
+    paused = true;
+  },
+  get second() {
+    return second;
+  },
+  hud: () => hud(0),
+  finish: () => finish(),
   seatNow: () => {
     view = 0;
-    place(me, 0.001, true);
+    second.hide(second.manned);
+    place(me, 0.001, seated());
     for (let i = 0; i < 40; i++) camera(0.1);
   },
   get giants() {

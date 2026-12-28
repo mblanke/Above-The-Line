@@ -1,7 +1,7 @@
 // Every control in the game, in one place. The strip at take-off, the pause screen and the Controls page are all drawn from this list,
 // so a new key is added here and nowhere else (besides the code that acts on it).
 //   key: KeyboardEvent.code   cap: what is printed on the key   word: one or two words, drawn on the key   does: the full sentence
-export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', mates: 'Your flight', look: 'Looking', other: 'Other' };
+export const GROUPS = { fly: 'Flying', gun: 'Guns', engine: 'Engine', mates: 'Your flight', crew: 'Two-seaters', look: 'Looking', other: 'Other' };
 export const KEYS = [
   { keys: ['ArrowUp', 'KeyW'], group: 'fly', word: 'nose down', does: 'Stick forward, nose down' },
   { keys: ['ArrowDown', 'KeyS'], group: 'fly', word: 'nose up', does: 'Stick back, nose up' },
@@ -20,6 +20,9 @@ export const KEYS = [
   { keys: ['KeyO'], group: 'mates', word: 'cover me', does: 'Signal: cover me' },
   { keys: ['KeyK'], group: 'mates', word: 'close up', does: 'Signal: close up on me' },
   { keys: ['KeyL'], group: 'mates', word: 'go home', does: 'Signal: go home' },
+  { keys: ['KeyM'], group: 'crew', word: 'rear gun', does: 'Change places: take the rear gun, or fly again' },
+  { keys: ['KeyN'], group: 'crew', word: 'drop, picture', does: 'Let a bomb go, or take a picture' },
+  { keys: ['KeyY'], group: 'crew', word: 'sight', does: 'Look straight down, through the bombsight or the camera' },
   { keys: ['KeyT'], group: 'look', word: 'the enemy', does: 'Hold to watch the enemy' },
   { keys: ['KeyZ'], group: 'look', word: 'look left', does: 'Look left' },
   { keys: ['KeyX'], group: 'look', word: 'look right', does: 'Look right' },
@@ -31,11 +34,11 @@ export const KEYS = [
   { keys: ['KeyH'], group: 'other', word: 'show keys', does: 'Show or hide the keys' },
 ];
 // The one-line reminder shown at take-off
-export const STRIP = [['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
+export const STRIP = [['M', 'rear gun'], ['Y', 'look straight down'], ['N', 'drop, or take a picture'], ['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
 export const OTHERS = {
   mouse: ['Mouse', [['Move', 'Steer: the further from the middle of the screen, the harder she turns'], ['Left button', 'Fire'], ['Right button', 'Hold to keep your eyes on the enemy'], ['Wheel', 'Throttle'], ['Any flying key', 'Takes the stick back from the mouse until you click']]],
-  stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam'], ['Hat', 'Look around'], ['The keyboard', 'Every key still works']]],
-  touch: ['Touch', [['Left half of the screen', 'Drag to steer'], ['Fire, Look, View, Clear', 'The buttons on the right'], ['Slider', 'Throttle']]],
+  stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam'], ['Hat', 'Look around'], ['At the rear gun', 'The stick swings the gun, the trigger fires it. Change places with M on the keyboard'], ['The keyboard', 'Every key still works']]],
+  touch: ['Touch', [['Left half of the screen', 'Drag to steer'], ['Fire, Look, View, Clear', 'The buttons on the right'], ['Slider', 'Throttle'], ['Gun, Sight, Drop', 'In a two-seater: the rear gun, the look straight down, and a bomb or a picture']]],
 };
 const ROWS = [['Escape', ...'1234567890'].map(k => k.length > 1 ? k : 'Digit' + k), [...'QWERTYUIOP'].map(k => 'Key' + k), [...'ASDFGHJKL'].map(k => 'Key' + k), [...'ZXCVBNM'].map(k => 'Key' + k), ['Space']];
 const ARROWS = ['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'], CAPS = { Escape: 'Esc', Space: '', ArrowUp: '↑', ArrowLeft: '←', ArrowDown: '↓', ArrowRight: '→' };
@@ -44,7 +47,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // One key as it looks on the keyboard, for a page that wants to show only that one
 export function keycap(code) { const k = of(code), b = el('div', 'key ' + (k?.group || 'idle')); b.dataset.code = code; b.append(el('b', '', code === 'Space' ? 'Space' : cap(code)), el('small', '', !k ? '' : k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); return b; }
-export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span', what === 'signal your flight' ? 'forflight' : ''); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
+export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span', what === 'signal your flight' ? 'forflight' : 'MYN'.includes(k) ? 'forcrew' : ''); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
 // A picture of the keyboard. Each working key carries its job and the colour of its group; the rest are left blank
 export function keyboard() {
   const box = el('div', 'kbd'), draw = code => { const k = of(code), b = el('div', 'key' + (k ? ' ' + k.group : ' idle')); b.dataset.code = code; b.append(el('b', '', cap(code))); if (k) { b.title = k.does; b.append(el('small', '', k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); } return b; };

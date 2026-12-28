@@ -1,5 +1,6 @@
 // A fight you put together yourself: which aircraft, how many, how good, where, how high, at what hour and in what weather.
 // Rules only; no graphics here, so Node can fly them. The page that fills one in is fightdesk.js.
+import { PILOTS_GUN } from './gunseat.js';
 import { Battle, front, ground } from './battle.js';
 import { TYPES, air, clamp, dist } from './sim.js';
 import { town } from './country.js';
@@ -54,7 +55,7 @@ export function warnings(p) {
   if (low.length) out.push(`${cap(join(low.map(t => `the ${TYPES[t].name}`)))} cannot hold ${row(HEIGHTS, p.height)[1]} and will sink lower.`);
   const lie = layer(p), W = lie.now, far = Math.round(W.sees / 10) * 10; if (lie.in) out.push(`The cloud runs from ${lie.foot} to ${lie.top} m, and you start inside it.`); else if (lie.over) out.push(`You start above the cloud, which ends at ${lie.top} m.`);
   if (W.night > .5) out.push(`At night nobody sees an aircraft without lights from more than about ${far} m, so ${far < 250 ? 'you will have to look for each other' : 'you start close together'}.`);
-  if (unarmed(p.mine)) out.push(`You have no gun of your own in the ${TYPES[p.mine].name}. Your observer shoots when an enemy comes within 260 m of his gun.`); return out;
+  if (PILOTS_GUN[p.mine]) out.push('You have one gun in the nose, and your observer has his.'); else if (unarmed(p.mine)) out.push(`You have no gun of your own in the ${TYPES[p.mine].name}. Your observer shoots when an enemy comes within 260 m of his gun.`); return out;
 }
 // How far one side starts above the other: less at night, when they would not see each other
 const rise = p => conditions(skyOf(p)).night > .5 ? 100 : 400;
@@ -105,7 +106,7 @@ export class Fight {
   come(ahead, up, heading, from, alt) { this.wave++; this.since = this.b.t; this.plan.theirs.forEach((f, i) => this.flight(f, this.them, ahead + (i ? 60 : 0), i ? (i === 1 ? 260 : -260) : 0, up + i * 60, heading, null, from, alt)); }
   tell() { return this.waves > 1 ? `Flight ${this.wave} of ${this.waves}` : ''; }
   first() {
-    const p = this.plan, one = total(p, 'theirs') === 1; if (unarmed(p.mine)) return 'Your observer has the only gun. Fly so that he can use it.';
+    const p = this.plan, one = total(p, 'theirs') === 1; if (unarmed(p.mine) && !PILOTS_GUN[p.mine]) return 'Your observer has the only gun. Fly so that he can use it.';
     return { even: one ? 'Enemy ahead, at your height.' : 'Enemy flight ahead, at your height.', above: `They are ahead, ${rise(p)} m below you.`, below: `They are ahead, ${rise(p)} m above you.`, hunt: 'Just ahead, below you. They have not seen you.', hunted: 'Behind you! Turn!' }[p.start];
   }
   // They fly straight on until somebody comes close or fires

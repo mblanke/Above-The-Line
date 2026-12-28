@@ -1087,7 +1087,7 @@ export class Aircraft {
 export const TWIN = { n: 2, y: 0.18, z: -0.55, x: 1.6, rate: 0.06, up: -5 };
 // Slope, up from the nose, of the line from an eye this high to where the bullets are at 120 m. The sight is built on it.
 export function sightline(type, eye, R = 120) {
-  const g = TYPES[type].gun || TWIN;
+  const g = (TYPES[type] || type).gun || TWIN;
   if (g.elev) return Math.tan(g.elev);
   const t = ((1 - Math.exp((-0.55 * R) / 745)) / 0.55) * 1.045;
   return (-g.z - g.up * t - (G * t * t) / 2 - eye) / R;

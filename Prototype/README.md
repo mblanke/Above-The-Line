@@ -45,6 +45,10 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/raiders.js` | Night raiders: airships with gas bags that leak and burn, their gunners, searchlights, bombs, the upward-firing B.E.2c |
 | `game/raids.js` | The five night raids: briefing, sources, set-up, what wins. See `docs/raids.md` |
 | `game/giants.js` | Draws the raids: airship hull and girders, fire showing through the cloth, beams, exhaust flames |
+| `game/gunseat.js`, `stores.js` | The second seat: rear gun, crew, bombs and camera. Rules only. See `docs/two-seaters.md` |
+| `game/twoseat.js` | The six two-seater flights: briefing, sources, set-up, what wins |
+| `game/seatview.js` | Draws them: the gunner's eye, the sights, falling bombs, the plates and the mosaic |
+| `test/twoseat.cjs` | Photographs them. `test/crewpilot.mjs` is the stand-in crew of `twoseat.test.mjs` |
 | `test/raids.cjs` | Photographs the raids. `test/nightpilot.mjs` is the stand-in pilot of `raids.test.mjs` |
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
