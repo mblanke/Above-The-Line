@@ -193,7 +193,9 @@ export function caption(m, tape, name = t => t, claims = []) {
     when = min < 1 ? 'just after we set out' : `${count(min)} ${min === 1 ? 'minute' : 'minutes'} out`,
     a = t => `${/^[AEIOU]|^(F\.|R\.|S\.|L)/.test(t) ? 'An' : 'A'} ${t}`;
   if (m.kind === 'fall') {
-    const sure = claims.some(c => c.ok && c.what === name(who.type));
+    // the claims stand in the order of the aircraft, not of the falls: with two of one type, each must get its own
+    const alike = [...new Set(tape.moments.filter(q => q.mine && q.a >= 0 && P[q.a].type === who.type).map(q => q.a))].sort((x, y) => x - y),
+      sure = !!claims.filter(c => c.what === name(who.type))[alike.indexOf(m.who)]?.ok;
     return `${who.pilot ? `${who.pilot}, ` : ''}${who.pilot ? name(who.type) : a(name(who.type))} going down. ${sure ? 'Confirmed.' : 'Nobody else saw it.'}`;
   }
   if (m.kind === 'balloon') return 'The balloon, alight.';

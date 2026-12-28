@@ -92,3 +92,9 @@ test('pictures of a flight that was undone go, but never one the player took', (
   assert.deepEqual(q.loose.map(p => p.id), [3]);
   assert.deepEqual(sorted(l, 'sixty', new Set(['a', 'b']), 3).gone, [1, 2]);
 });
+test('two of one type, one claim confirmed: each photograph says its own', () => {
+  const tape = { planes: [{ type: 'albatros' }, { type: 'nieuport' }, { type: 'nieuport' }], moments: [{ t: 90, mine: true, a: 2 }, { t: 40, mine: true, a: 1 }] },
+    claims = [{ what: 'nieuport', ok: false }, { what: 'nieuport', ok: true }];
+  assert.match(caption({ kind: 'fall', who: 1, t: 40 }, tape, t => t, claims), /Nobody else saw it/);
+  assert.match(caption({ kind: 'fall', who: 2, t: 90 }, tape, t => t, claims), /Confirmed/);
+});
