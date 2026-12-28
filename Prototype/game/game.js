@@ -1707,7 +1707,12 @@ function hud(dt) {
   once('leak', me.hp.fuel < 0.7 && !me.fire, 'Petrol is pouring from the tank', 4);
   once('dry', me.dry, 'The tank is empty', 4);
   once('rags', me.forgive && me.hp.spar < 0.35 && !me.broken, 'Your wings are in rags. She rolls slowly now: break off if you can.', 5);
-  once('snap', me.broken, 'A wing is gone', 4);
+  once(
+    'snap',
+    me.broken,
+    me.forgive ? 'A wing is gone! Throttle back, keep her level and let her sink. You can still put her down.' : 'A wing is gone',
+    7,
+  );
   once('hit', me.hp.pilot < 1 && !me.dead, 'You are hit', 3);
   const home = me.side === 'A' ? 'west' : 'east';
   once(
@@ -2164,7 +2169,18 @@ function finish() {
   $('endsrc').hidden = !tale;
   const won = me && !me.crashed,
     n = run.b.planes.filter(p => p.side !== me.side && p.creditTo === me).length;
-  set($('endt'), mode === 'free' ? 'Back to earth' : won ? 'The sky is yours' : me.landed ? 'Down in one piece' : 'Struck off strength');
+  set(
+    $('endt'),
+    mode === 'free'
+      ? 'Back to earth'
+      : won
+        ? 'The sky is yours'
+        : me.battered
+          ? 'Shot down, but alive'
+          : me.landed
+            ? 'Down in one piece'
+            : 'Struck off strength',
+  );
   set($('endc'), won ? 'Every one of them is down.' : me.cause + '.');
   if (tale) {
     set($('endt'), told.head);

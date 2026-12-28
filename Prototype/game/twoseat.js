@@ -2,7 +2,7 @@
 // What is known, what is guessed and where it comes from: docs/two-seaters.md
 import { Battle, ground, front } from './battle.js';
 import { NightBattle } from './raiders.js';
-import { air, clamp, dist } from './sim.js';
+import { air, clamp, dist, ending } from './sim.js';
 import { SUN } from './tactics.js';
 import { FIELDS, RAILS, TRENCHES, town } from './country.js';
 import { Weather } from './weather.js';
@@ -146,6 +146,6 @@ export class Sortie {
   end(how, head, text) { this.result ||= { how, head, text }; }
   step(dt) {
     const b = this.b, m = this.me; b.step(dt); if (!m.out) this.waves = this.waves.filter(w => this.done01 < w.share || this.come(w)); for (const a of this.foes) if (!a.out && a.brain.route.length) a.brain.route = [[m.pos[0] + m.v[0] * 5, m.pos[1] + m.v[1] * 5, m.alt + 150]]; this.rack?.step(b, dt); for (const q of this.mates || []) q.rack.step(b, dt); this.camera?.step(b, dt);
-    if (m.out && !this.result) this.end('dead', m.landed ? 'Down in one piece' : 'Killed in action', ''); if (!this.result) this.story.tick(this, dt); else if (!m.crashed && this.result.how !== 'dead' && b.t - (this.at ??= b.t) > 4) this.done = true; if (m.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; }
+    if (m.out && !this.result) this.end('dead', ending(m), ''); if (!this.result) this.story.tick(this, dt); else if (!m.crashed && this.result.how !== 'dead' && b.t - (this.at ??= b.t) > 4) this.done = true; if (m.crashed) { if (this.result.how === 'dead') this.result.head = ending(m); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; }
   }
 }
