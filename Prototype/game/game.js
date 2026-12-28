@@ -3155,6 +3155,8 @@ function frame(now) {
   second = new SeatView({ scene, cam, sky, fx, renderer, say, sound, scars: wounds.scars });
   giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
 }
+drawMenu(); // your side and your career, before anything else: the page itself knows neither
+await breath();
 dress.light = sky.mirror();
 menLight.env = dress.light;
 {
