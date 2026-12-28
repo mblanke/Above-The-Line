@@ -45,7 +45,7 @@ Parschau's fall on 21 July 1916 near Allaines is not confirmed. "Neuville" in th
 - Iron Cross, First Class, at two victories. The rest of the German steps follow the two men.
 - Colours of enemy aircraft. Immelmann's machine carries the numbers E.3/15 and E.37/15 on our E.I and E.III; how they were painted on is ours.
 - German uniforms are those of the Jasta 11 campaign. No difference between 1915 and 1917 has been looked up: `source_ref: UNSOURCED`.
-- No newspaper: we have not read any for these years, so there is none between the missions.
+- The newspaper is made from real papers of 1915 and 1916, listed with links in `Prototype/game/earlynews.js`. We read the libraries’ machine reading, or a summary of it, not the pages. Days without a source have no paper: most of autumn 1915 for Immelmann, and September and November 1916 for 24 Squadron.
 
 ## Stand-ins
 - Fokker E.III for the E.II. Halberstadt D.II for the Fokker D.II and D.III. Morane L for the BB, Bristol Scout for the Morane N.

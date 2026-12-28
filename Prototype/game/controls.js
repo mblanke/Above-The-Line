@@ -10,7 +10,7 @@ export const KEYS = [
   { keys: ['KeyQ'], group: 'fly', word: 'rudder left', does: 'Left rudder' },
   { keys: ['KeyE'], group: 'fly', word: 'rudder right', does: 'Right rudder' },
   { keys: ['Space'], group: 'gun', word: 'FIRE', does: 'Fire' },
-  { keys: ['KeyJ'], group: 'gun', word: 'jam, repair', does: 'Clear a gun jam, or make a small repair: put out a fire, stop a leak, turn on the reserve tank, nurse the engine' },
+  { keys: ['KeyJ'], group: 'gun', word: 'jam, repair', does: 'Clear a gun jam, or repair: fire, leak, reserve tank, engine' },
   { keys: ['KeyR'], group: 'engine', word: 'more', does: 'More throttle' },
   { keys: ['KeyF'], group: 'engine', word: 'less', does: 'Less throttle' },
   { keys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'], group: 'engine', word: '%', does: 'Throttle, 10 % to full' },
