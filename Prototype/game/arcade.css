@@ -1,0 +1,21 @@
+/* The challenges: the page in the menu, the board while you fly, and the medal afterwards. Colours and lettering come from paper.css */
+#challenges{display:grid;gap:14px}
+#sheet .dare{display:grid;grid-template-columns:66px 1fr;gap:20px;align-items:center;text-align:left;padding:14px 18px 12px}
+.dare .words{display:grid;gap:5px}.dare .words b{font:700 24px/1.1 var(--serif)}.dare .words span{font:400 17px/1.35 var(--serif)}#sheet .dare .tally{font:400 16px/1.3 var(--type);color:var(--crayon)}
+.amedal{display:block;width:66px}.amedal svg{display:block;width:100%;height:auto;overflow:visible}
+.amedal .rib{fill:#27508f}.amedal .stripe{fill:#efe5cb}
+.amedal .rim{fill:var(--r);stroke:#0005;stroke-width:1}.amedal .face{fill:var(--f);stroke:#0003;stroke-width:1.500}.amedal .sign{fill:var(--s)}
+.m0{--r:#c99518;--f:#f0c648;--s:#7d5606}.m1{--r:#8f979c;--f:#d9dee0;--s:#566067}.m2{--r:#8a5227;--f:#cf8a50;--s:#5b3111}
+.m3{opacity:.55}.m3 .rib,.m3 .stripe{fill:none;stroke:currentColor;stroke-width:1.500;stroke-dasharray:4 3}.m3 .rim,.m3 .face{fill:none;stroke:currentColor;stroke-width:1.500;stroke-dasharray:4 3}.m3 .face{stroke:none}.m3 .sign{fill:currentColor;opacity:.5}
+#board9{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:grid;justify-items:center;zoom:var(--ui,1);color:#fff6e2;text-shadow:0 2px 6px #000c,0 0 2px #000a;pointer-events:none}
+#board9 b{font:400 68px/.9 "League Gothic",Impact,sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+#board9 span{font:700 18px/1.2 Barlow,sans-serif}
+#board9 em{position:absolute;left:calc(100% + 18px);top:14px;font:400 44px/1 "League Gothic",Impact,sans-serif;white-space:nowrap;color:#ffd65c;opacity:0}
+#board9 em.on{opacity:1;animation:gain .3s ease-out}#board9 em.bad{color:#ff9c86}
+@keyframes gain{from{transform:translateY(16px) scale(.7);opacity:0}}
+body:has(#board9:not([hidden])) #say{top:19%}
+.result{display:grid;grid-template-columns:104px 1fr;gap:26px;align-items:start}.result .amedal{width:104px}
+.result .score{font:400 60px/1 var(--gothic)}.result .when{font:italic 400 17px/1.2 var(--serif);color:var(--soft);margin-top:12px!important}
+.result ol{margin:4px 0 0;padding:0 0 0 1.5em;font:400 18px/1.45 var(--type);columns:2}.result li.now{color:var(--crayon);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){#board9{top:auto;bottom:12px}#board9 b{font-size:44px}#board9 em{font-size:30px;top:4px}body:has(#board9:not([hidden])) #say{top:96px}.result{grid-template-columns:72px 1fr;gap:16px}.result .amedal{width:72px}#sheet .dare{grid-template-columns:52px 1fr;gap:14px}.dare .amedal{width:52px}}
+@media(prefers-reduced-motion:reduce){#board9 em.on{animation:none}}
