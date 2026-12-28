@@ -20,6 +20,8 @@ import { Lookout } from './lookout.js';
 import { brittle, drumming, felt } from './handling.js';
 import { begin, wrong } from './repair.js';
 import { Sticks } from './stick.js';
+import { Gaze } from './gaze.js';
+import { entry, told as lastly, without } from './strike.js';
 import { setHouses } from './towns.js';
 import { FIELDS, drowned, hash, seaward } from './country.js';
 import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
@@ -658,6 +660,7 @@ function start(kind, make) {
   lookout.clear();
   sticks.begin();
   stickLook = 0;
+  gaze.clear();
   hand = opt.control === 'mouse' ? 'mouse' : 'keys';
   keysOn = kind === 'menu' || kind === 'film' || opt.control === 'touch' || opt.control === 'stick' ? 0 : 14;
   over = 0;
@@ -845,8 +848,9 @@ let hand = 'keys',
 const keyStick = new KeyStick(),
   lookout = new Lookout(); // sees the ground coming when you do not
 // Looking around with the keys: left, right, behind
+const gaze = new Gaze();
 const glance = () =>
-  stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
+  gaze.az + (stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0));
 addEventListener('keydown', e => {
   if (document.body.dataset.mode !== 'fly' || e.target.matches('select,input')) return;
   // the pause screen is a page to read: no key there may move the throttle or the camera, and Space presses its buttons
@@ -1024,27 +1028,33 @@ $('skip').onclick = () => {
   tellStick(sticks.skip());
   keepStick();
 };
+$('unlearn').onclick = () => {
+  tellStick(sticks.undo());
+  keepStick();
+};
 $('levers').onclick = () => {
   tellStick(sticks.flip());
   keepStick();
 };
 const keepStick = () => {
-  if (!sticks.learn && sticks.saved && opt.binds !== sticks.saved) {
+  if (!sticks.learn && (opt.binds || null) !== sticks.saved) {
     opt.binds = sticks.saved;
     store.set(opt);
   }
 };
 function learning(dt) {
   if (!$('stickset').hidden) {
-    const at = sticks.power(),
-      text = at === null ? '' : `Throttle lever: ${Math.round(at * 100)} %`;
+    const text = sticks.now();
     if ($('leverat').textContent !== text) $('leverat').textContent = text;
+    $('unlearn').hidden = !sticks.saved;
+    $('skip').hidden = !sticks.learn;
   }
   if (sticks.learn) {
     tellStick(sticks.lesson(dt));
     keepStick();
   }
 }
+keepStick(); // settings thrown away by stick.js are gone for good
 for (const k of ['gamepadconnected', 'gamepaddisconnected'])
   addEventListener(k, () => {
     if (!sticks.learn) tellStick(sticks.describe());
@@ -1062,6 +1072,7 @@ function steer(dt) {
     fire = pad.fire || keys.Space;
   const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
   if (me.man) {
+    gaze.step(dt, 0, 0);
     hanging = [
       clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA') + pad.x),
       clamp(k('ArrowUp', 'ArrowDown') + k('KeyW', 'KeyS') - pad.y),
@@ -1095,6 +1106,7 @@ function steer(dt) {
     fire ||= q.fire;
     lookFoe = !!(keys.KeyT || q.look);
     stickLook = q.glance;
+    gaze.step(dt, ...q.gaze.slice(0, 2), view !== 1, q.gaze[2]);
     if (q.view) nextView();
     if (q.jam) clearJam();
   }
@@ -1580,6 +1592,7 @@ function camera(dt) {
     fov = 40;
   } else if (view === 1) {
     if (glance()) fwd.applyAxisAngle(up, glance());
+    if (gaze.el) fwd.applyAxisAngle(gv.crossVectors(fwd, up).normalize(), gaze.el);
     const want = g.position.clone().addScaledVector(fwd, -18).addScaledVector(up, 3.4);
     if (track)
       want
@@ -1595,6 +1608,7 @@ function camera(dt) {
     }
     camUp.lerp(up, 1 - Math.exp(-dt * 5)).normalize();
     cam.position.copy(camPos);
+    if (gaze.away) cam.position.y = Math.max(cam.position.y, ground(-cam.position.z, cam.position.x) + 1.5);
     cam.up.copy(track ? new THREE.Vector3(0, 1, 0) : camUp);
     cam.lookAt(track ? foeP : g.position.clone().addScaledVector(fwd, 30));
   } else if ((fov = second.aim(g, cam.aspect))) {
@@ -1607,7 +1621,7 @@ function camera(dt) {
     if (track) {
       M4.lookAt(cam.position, foeP, up);
       q.setFromRotationMatrix(M4).premultiply(g.quaternion.clone().invert());
-    } else q.setFromEuler(new THREE.Euler(keys.KeyV ? -0.72 : TYPES[me.type].gun?.elev ? 0.47 : -0.045, glance(), 0, 'YXZ'));
+    } else q.setFromEuler(new THREE.Euler(keys.KeyV ? -0.72 : (TYPES[me.type].gun?.elev ? 0.47 : -0.045) + gaze.el, glance(), 0, 'YXZ'));
     headQ.slerp(q, 1 - Math.exp(-dt * 9));
     cam.quaternion.copy(g.quaternion).multiply(headQ);
     fov = innerWidth < innerHeight ? 80 : 70;
@@ -1992,6 +2006,10 @@ function drawMenu() {
       ? `${named(war) ? war.name + ', ' : ''}${title(war, C)}. ${war.victories} confirmed. ${C.endless ? `Flight ${war.day + 1}` : `Mission ${war.day + 1} of ${M.length}`}. ${office.ahead()}`
       : C.about,
   );
+  const q = struck();
+  $('strikebox').hidden = !q;
+  if (q) set($('strikesay'), lastly(q, M[q.war.day]?.date || 'the last one'));
+  calm($('strikelast'));
   office.stop();
   office.drawStart();
   pages?.words();
@@ -2381,6 +2399,28 @@ function finish() {
   $('again').focus({ preventScroll: true });
 }
 const clock = t => `${Math.floor(Math.round(t) / 60)} min ${Math.round(t) % 60} s`;
+// Taking the last flight off your file, on the page after it and later under Your pilot. The first press only asks
+const struck = () => without(SLOT[camp().id], war, read('atl_before', null)),
+  calm = b => {
+    delete b.dataset.sure;
+    set(b, 'Take it off my file');
+  };
+for (const id of ['strike', 'strikelast'])
+  $(id).onclick = () => {
+    const b = $(id),
+      q = struck();
+    if (!q) return;
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1;
+      return set(b, q.won ? `Sure? ${q.won} confirmed goes too` : 'Sure? Take it off');
+    }
+    office.stop();
+    war = q.war;
+    save();
+    calm(b);
+    if (id === 'strike') menu();
+    else drawMenu();
+  };
 function debrief(r) {
   // Unless you asked for one life only, nobody is killed or locked up for good: you lose the day, not the career
   const down = r.fate === 'killed' || r.fate === 'prisoner',
@@ -2416,6 +2456,8 @@ function debrief(r) {
   const told = office.after(r, was);
   const dead = news[0] === 'another';
   save();
+  write('atl_before', entry(SLOT[camp().id], kept, war, r));
+  calm($('strike'));
   set(
     $('dt'),
     {

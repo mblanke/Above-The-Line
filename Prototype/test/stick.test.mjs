@@ -45,12 +45,28 @@ test('setting up by moving each control: reversed axes, two devices, a stick sti
   s.axes[9] = -1; assert.equal(k.lesson(.02), null, 'the hat is not an axis'); s.axes[9] = AT_REST;
   s.axes[0] = -.9; assert.match(k.lesson(.02), /back/); assert.equal(k.lesson(.02), null); s.axes[0] = 0; assert.equal(k.lesson(.02), null, 'letting go is not an answer');
   s.axes[1] = 1; assert.match(k.lesson(.02), /pedal/); s.axes[1] = 0; s.axes[5] = -1; assert.match(k.lesson(.02), /throttle right back/); s.axes[5] = 0;
-  t.axes[1] = -1; for (let i = 0; i < 100; i++) k.lesson(.02); t.axes[1] = -.99; assert.match(k.lesson(1.5) , /forward/); t.axes[1] = 1; assert.match(k.lesson(.02), /trigger/);
-  for (const [i, next] of [[4, /watch/], [6, /view/], [7, /jam/], [8, /^Set/]]) { s.buttons[i].pressed = true; assert.match(k.lesson(.02), next); s.buttons[i].pressed = false; k.lesson(.02); }
-  assert.deepEqual(k.saved, { roll: ['0738:2221', 0, -1], pitch: ['0738:2221', 1, 1], yaw: ['0738:2221', 5, -1], thr: ['0738:a221', 1, 1], fire: ['0738:2221', 4], look: ['0738:2221', 6], view: ['0738:2221', 7], jam: ['0738:2221', 8] });
+  for (let i = 0; i < 40; i++) assert.equal(k.lesson(.02), null); t.axes[1] = -1; let said = null; for (let i = 0; i < 30; i++) assert.equal(k.lesson(.02), null, 'not while the lever has only just stopped'); for (let i = 0; i < 100 && !said; i++) said = k.lesson(.02); assert.match(said, /forward/); t.axes[1] = 1; assert.match(k.lesson(.02), /trigger/);
+  for (const [i, next] of [[4, /watch/], [6, /view/], [7, /jam/], [8, /thumb stick/]]) { s.buttons[i].pressed = true; assert.match(k.lesson(.02), next); s.buttons[i].pressed = false; k.lesson(.02); }
+  s.axes[3] = .9; assert.match(k.lesson(.02), /up/); s.axes[3] = 0; k.lesson(.02); s.axes[4] = -.9; assert.match(k.lesson(.02), /^Set/); s.axes[4] = 0;
+  assert.deepEqual(k.saved, { gx: ['0738:2221', 3, 1], gy: ['0738:2221', 4, -1], roll: ['0738:2221', 0, -1], pitch: ['0738:2221', 1, 1], yaw: ['0738:2221', 5, -1], thr: ['0738:a221', 1, 1], fire: ['0738:2221', 4], look: ['0738:2221', 6], view: ['0738:2221', 7], jam: ['0738:2221', 8] });
   const later = new Sticks(JSON.parse(JSON.stringify(k.saved)), null, () => [s, t]); s.axes[0] = -1; near(later.read().roll, 1); near(later.read().thr ?? 1, 1);
 });
 test('skipping everything keeps the usual layout; no device says so', () => {
   const { all } = x56(), k = new Sticks(null, null, () => all); k.teach(); for (let i = 0; i < STEPS.length && k.learn; i++) k.skip(); assert.equal(k.saved, null); assert.equal(k.learn, null); near(k.read().thr, 0);
   assert.match(new Sticks(null, null, () => [null, null]).teach(), /No stick/); assert.equal(nameOf('0738-2221-X56 Stick'), '0738:2221');
 });
+test('the setup does not take a throttle that is heard for the first time for a stick being moved', () => {
+  // As it happened on the real X56: nothing from the throttle until it is touched, and then its levers stand at 151 of 1023 with a switch held down
+  const { s, t, all } = x56(), k = new Sticks(null, null, () => all); s.axes[0] = s.axes[1] = .001; t.axes.fill(0); assert.match(k.teach(), /right/); assert.equal(k.lesson(.02), null);
+  t.axes = [-.705, -.705, -1, -1, 0, 0, 1, 1]; t.buttons[22].pressed = true; for (let i = 0; i < 20; i++) assert.equal(k.lesson(.02), null, 'nothing was moved');
+  s.axes[5] = .75; s.axes[0] = 1; assert.match(k.lesson(.02), /back/); assert.deepEqual(k.learn.out.roll, ['0738:2221', 0, 1], 'the one moved furthest, although the hand twists the stick a little'); s.axes[0] = s.axes[5] = 0; k.lesson(.02);
+  s.axes[1] = 1; assert.match(k.lesson(.02), /pedal/); assert.deepEqual(k.learn.out.pitch, ['0738:2221', 1, 1]); s.axes[1] = 0; k.lesson(.02); k.skip(); k.skip();
+  assert.match(STEPS[k.learn.i][2], /trigger/); assert.equal(k.lesson(.02), null, 'the switch was down before'); k.begin(); assert.equal(k.learn, null, 'taking off ends a setup left half done');
+});
+test('settings that put flying on the X56 throttle are thrown away, and a setup can be undone', () => {
+  const bad = { roll: ['0738:a221', 0, -1], pitch: ['0738:a221', 1, -1], yaw: ['0738:a221', 2, -1], thr: ['0738:a221', 3, 1], fire: ['0738:2221', 0], look: ['0738:a221', 4], view: ['0738:a221', 3], jam: ['0738:a221', 22] };
+  const { s, t, all } = x56(), k = new Sticks(bad, null, () => all); assert.equal(k.saved, null); s.axes[0] = .5; t.axes[0] = -1; const q = k.read(); near(q.roll, .5); near(q.pitch, 0); near(q.thr, 1); assert.match(k.now(), /stick 50 % right\. Rudder in the middle\. Throttle 100 %/);
+  const good = { roll: ['0738:2221', 0, -1] }, u = new Sticks(good, null, () => all); u.teach(); u.learn.out = { roll: ['0738:2221', 3, 1] }; u.learn.i = STEPS.length - 1; assert.match(u.skip(), /^Set/); assert.equal(u.saved.roll[1], 3); u.undo(); assert.deepEqual(u.saved, good); u.undo(); assert.equal(u.saved, null);
+});
+test('a throttle first heard in mid-flight is glided to', () => { const { t, all } = x56(), k = new Sticks(null, null, () => all); t.axes.fill(0); assert.equal(k.read(1 / 60, 1).thr, null); t.axes[0] = t.axes[1] = 1; assert.ok(k.read(1 / 60, 1).thr > .9); near(run(k, 60, 1).at(-1), 0); });
+test('the little thumb stick of the X56 only looks around', () => { const { s, all } = x56(), k = new Sticks(null, null, () => all); s.axes[3] = 1; s.axes[4] = -1; s.buttons[3].pressed = true; const q = k.read(); assert.deepEqual(q.gaze, [1, 1, true]); assert.equal(q.roll, 0); assert.equal(q.pitch, 0); assert.equal(q.yaw, 0); assert.equal(q.jam, false); });
