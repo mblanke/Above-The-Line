@@ -4,11 +4,13 @@
 //   en: what a German line says in English   text: the substance, in our words
 // source_ref is `from` and `url`. British items come from New Zealand papers, which printed the London cables: Papers Past, National Library of New Zealand.
 // From May 1917 they come from The Spectator of London: its archive shows the opening lines of each note, and those are what was read.
-// Days without a source have no paper: 4 June 1917, 12 March and 8 August 1918 for Jasta 11.
+// Days without a source have no paper.
 // German items are the daily army report and home news in Karlsruhe papers: Badische Landesbibliothek. All were read through the libraries' machine
 // reading of the page, with obvious misreadings of single letters put right, and have not been compared with the page itself.
 // No graphics here, so tests can use it.
+// 1915, 1916 and the German side of 1918 are in earlynews.js.
 import { CUTTINGS } from './cuttings.js';
+import { EARLY_A, EARLY_C } from './earlynews.js';
 const PP = 'https://paperspast.natlib.govt.nz/newspapers/', KA = 'https://digital.blb-karlsruhe.de/download/pdf/', SP = 'https://archive.spectator.co.uk/issue/';
 const item = (on, head, text, from, url, en) => ({ on, head, text, from, url, en });
 
@@ -80,6 +82,8 @@ export const NEWS = {
 };
 // The credit under an item. A cable took a day or more to reach a paper overseas, so both days are given when they differ
 export const credit = n => { const day = written(Date.parse(n.on)); return n.from.endsWith(', ' + day) || !/\d{4}$/.test(n.from) || /chronicle/.test(n.from) ? n.from : `News of ${day}, printed in ${n.from}`; };
+NEWS.A.push(...EARLY_A);
+NEWS.C.push(...EARLY_C);
 NEWS.F = CUTTINGS;                                                        // the Americans with the French: their news comes by post, see cuttings.js
 export const MASTHEAD = { F: { name: 'Cuttings from Home', sub: 'American papers, by post', where: 'With the French army' }, A: { name: 'News of the War', sub: 'From the papers' }, C: { name: 'Neues vom Kriege', sub: 'News of the war' } };
 
@@ -98,6 +102,18 @@ export function edition(missions, i, side) {
     const fresh = all.filter(n => { const t = Date.parse(n.on); return !printed.has(n) && (side === 'F' && !n.cable ? t <= paper - POST.least && t > paper - POST.most : t <= paper && t > paper - FRESH); }); const items = fresh.slice().sort((a, b) => (Date.parse(b.on) - Date.parse(a.on)) || all.indexOf(a) - all.indexOf(b)).slice(0, MOST);
     if (!items.length) continue; for (const n of items) printed.add(n); out = { date: `News up to ${written(paper)}`, items };
   } return out;
+}
+// Your own name at the head of the report, on a day that deserves it. total: your confirmed victories, this flight's among them. '' on any other day
+const NTH = { 1: 'First', 5: 'Fifth', 10: 'Tenth', 15: 'Fifteenth', 20: 'Twentieth', 25: 'Twenty-fifth', 30: 'Thirtieth', 40: 'Fortieth', 50: 'Fiftieth' };
+export function headline(r, who = '', total = 0) {
+  if (!who) return '';
+  if (r.fate === 'killed') return `${who} killed`;
+  if (r.fate === 'prisoner') return `${who} is a prisoner`;
+  const n = r.claims.filter(c => c.ok).length, mark = Object.keys(NTH).map(Number).filter(k => k <= total && k > total - n).pop();
+  if (mark) return `${NTH[mark]} victory for ${who}`;
+  if (n > 1) return `${n === 2 ? 'Two' : n === 3 ? 'Three' : n} in one flight for ${who}`;
+  if (r.fate === 'wounded') return `${who} wounded`;
+  return n ? `Another victory for ${who}` : '';
 }
 // "From the squadron": what you did, told by the game
 // who: the pilot, by rank and name, if he has a name

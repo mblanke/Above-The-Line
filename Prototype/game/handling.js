@@ -59,7 +59,8 @@ export const drumming = (b, t) => [b * .0055 * (Math.sin(t * 69) + .6 * Math.sin
 
 // How much of the stall's shake the player feels and hears. At the edge of the stall is where a hard turn flies, so on the keys (`forgive`) that much is left out: she shakes when she is really going.
 // `lesson`: the flying school teaches the warning, so there it is whole
-export const felt = a => a.forgive && !a.lesson ? lim((a.buffet - .7) / .3, 0, 1) * .7 : a.buffet;
+// In Assisted it waits until the wings have really let go
+export const felt = a => !a.forgive || a.lesson ? a.buffet : .7 * (a.assist ? lim((a.gone - .5) / .3, 0, 1) : lim((a.buffet - .7) / .3, 0, 1));
 
 // ---------- forgiving ----------
 // For the person at the keys (`forgive` on the aircraft; Battle.add sets it for the player). The physics is the same for everyone; what changes is what the hands on the
@@ -68,6 +69,7 @@ export const felt = a => a.forgive && !a.lesson ? lim((a.buffet - .7) / .3, 0, 1
 // so it goes red when the wings are shot to pieces. Without `forgive` (Brutal) both are the real figures
 const G0 = 9.80665, TOUGH = 2, FAST = 1.6;
 // What breaks the wings: the load up, the load down (both in g) and the speed (as a share of vne)
+export const brittle = a => !a.forgive || a.hp.spar <= .45;           // can flying alone break her? Sound wings under forgiving handling never fail, so nothing should creak or warn of it
 export const limits = a => { const k = a.forgive ? TOUGH : 1, h = .45 + .55 * a.hp.spar; return [a.t.gUlt * h * k, a.t.gNeg * k, a.forgive ? FAST : 1]; };
 // The most load the key asks her to carry: about three quarters of what the real aircraft could, whatever its wings have been through, unless they are nearly gone.
 // With the ground coming up (`room`, metres of air underneath, from Battle) it pulls harder, if that is what the pull-out takes
@@ -129,4 +131,14 @@ export function ease(a, p) {
   if (onPurpose(a)) return p;
   const near = (a.alpha + .16 * a.w[1] - .18) * 9, high = Math.abs(a.phi) > 1.4 ? -9 : (a.th + .35 * a.w[1] - highest(a)) * 2;
   return Math.max(-.6, p - Math.max(0, near, high));
+}
+
+// ---------- forgiving: the hard turn ----------
+// With the stick back and over together (two keys held) she used to roll on past the vertical and wind down in a spiral. In Assisted she now stops at the steepest bank that still turns,
+// flatter while the nose is below the horizon. Without back stick she rolls as far as you like. s: the roll asked for. Returns the roll to fly
+const STEEP = 1.3;
+export function lean(a, s) {
+  const phi = a.phi * Math.sign(s), most = STEEP - lim((-a.th - .05) * 2, 0, .5);
+  if (!s || a.stick.pitch < .3 || a.lesson || phi < 0 || phi > 1.7) return s;
+  return Math.sign(s) * Math.min(Math.abs(s), lim((most - phi) * 2.5 - .25 * Math.max(0, a.w[0] * Math.sign(s)), -.5, 1));
 }

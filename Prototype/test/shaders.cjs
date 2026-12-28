@@ -15,6 +15,8 @@ const root = path.join(__dirname, '../game'), out = process.argv[2] || '.', thre
       a.fire = .1; step(3, k + ' fire'); a.broken = 1; for (const how of ['fold', 'lower']) { atl.wounds.apply(a, { kind: 'snap', how }, a.v); step(3, k + ' ' + how); }
       a.crashed = true; a.burns = true; a.was = [30, 0, 30]; a.fell = 0; atl.wounds.apply(a, { kind: 'crash', was: [0, 30, 30] }, a.v); step(4, k + ' crash');
     }
+    // a parachute, from the jump to the ground
+    { const { me, canopies, run } = atl; canopies.go(run.b, me); canopies.event(run.b.events.find(e => e.kind === 'jump') ?? {}, me, true); for (const t of [.5, 2, 9, me.man.jump.land + 2]) { me.man.ahead = t - run.b.t + me.man.from; canopies.camera(1, run.b, me, [0, 0], 0); canopies.update(run.b, null, [0, 4]); show(); note('parachute'); } if (!canopies.pool[0].group.visible) out.unseen = 'no canopy drawn'; }
     return out; });
   console.log(Object.keys(late).length > 1 || errs.length ? 'FAIL' : 'OK', JSON.stringify(late, null, 1), errs); await b.close(); srv.close(); process.exit(+(Object.keys(late).length > 1 || errs.length > 0));
 })().catch(e => { console.error(e); process.exit(1); });

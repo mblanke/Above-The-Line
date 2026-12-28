@@ -14,10 +14,50 @@
   "length": 113.3333,
   "loop": true
  },
+ "lafayette": {
+  "file": "lafayette.mp3",
+  "length": 80.0,
+  "loop": true
+ },
+ "fa62": {
+  "file": "fa62.mp3",
+  "length": 126.6667,
+  "loop": true
+ },
+ "sq24": {
+  "file": "sq24.mp3",
+  "length": 113.6842,
+  "loop": true
+ },
+ "circus": {
+  "file": "circus.mp3",
+  "length": 124.8,
+  "loop": true
+ },
+ "stalk": {
+  "file": "stalk.mp3",
+  "length": 55.6522,
+  "loop": true
+ },
  "fight": {
   "file": "fight.mp3",
   "length": 55.6522,
   "loop": true
+ },
+ "blaze": {
+  "file": "blaze.mp3",
+  "length": 55.6522,
+  "loop": true
+ },
+ "down": {
+  "file": "down.mp3",
+  "length": 1.7391,
+  "loop": false
+ },
+ "clear": {
+  "file": "clear.mp3",
+  "length": 12.6316,
+  "loop": false
  },
  "home": {
   "file": "home.mp3",

@@ -19,11 +19,12 @@ const out = path.resolve(process.argv[2] || 'out/test'), exe = process.argv[3]; 
   // The X56, as two devices. Only the readings are pretend
   await page.evaluate(() => {
     const pad = (id, axes, n, index) => ({ id, axes, index, mapping: '', connected: true, buttons: Array.from({ length: n }, () => ({ pressed: false, value: 0 })) });
-    window.S = pad('X56 H.O.T.A.S. Stick (Vendor: 0738 Product: 2221)', [0, 0, 0, 0, 0, 0, 0, 0, 0, 9 / 7], 17, 0); window.T = pad('X56 H.O.T.A.S. Throttle (Vendor: 0738 Product: a221)', [-1, -1, 0, 0, 0, 0, 0, 0], 36, 1); navigator.getGamepads = () => [S, T, null, null]; dispatchEvent(new Event('gamepadconnected'));
+    window.S = pad('X56 H.O.T.A.S. Stick (Vendor: 0738 Product: 2221)', [0, 0, 0, 0, 0, 0, 0, 0, 0, -9 / 7], 17, 0); window.T = pad('X56 H.O.T.A.S. Throttle (Vendor: 0738 Product: a221)', [-1, -1, 0, 0, 0, 0, 0, 0], 36, 1); navigator.getGamepads = () => [S, T, null, null]; dispatchEvent(new Event('gamepadconnected'));
   });
   assert.equal(await page.evaluate(() => document.querySelector('[name=control]:checked').value), 'stick'); assert.match(await page.evaluate(() => document.getElementById('learnsay').textContent), /stick and throttle found/);
   await page.evaluate(() => document.getElementById('free').click()); await until(page, () => document.body.dataset.mode === 'fly' && atl.me.throttle > .95);
-  const before = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll })); await page.evaluate(() => { S.axes[0] = .6; T.axes[0] = .2; S.buttons[0].pressed = true; }); await until(page, () => atl.me.stick.roll > .3 && atl.me.trigger); const after = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll, trigger: atl.me.trigger }));
+  const before = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll })); await page.evaluate(() => { S.axes[0] = .6; T.axes[0] = .2; S.buttons[0].pressed = true; }); await until(page, () => atl.me.stick.roll > .3 && atl.me.trigger && Math.abs(atl.me.throttle - .397) < .02);      // the engine glides to where the lever is
+  const after = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll, trigger: atl.me.trigger }));
   console.log('stick', before, after); assert.ok(before.thr > .95 && Math.abs(before.roll) < .05); assert.ok(after.roll > .15 && after.trigger); assert.ok(Math.abs(after.thr - .397) < .02); await shot(page, 'flight.png');
   // Out of a flight: P, then Exit game. The first press only asks
   await page.keyboard.press('KeyP'); await until(page, () => !!document.getElementById('exitpause')?.offsetParent); await page.evaluate(() => { const b = document.getElementById('exitpause'); b.focus(); b.click(); }); assert.match(await page.evaluate(() => document.getElementById('exitpause').textContent), /lose this flight/); await shot(page, 'exit.png');
