@@ -126,12 +126,12 @@ const root = path.join(__dirname, '../game'),
       draw = s.render;
     window.pictures = 0;
     s.render = (...q) => {
-      if (slow && window.pictures-- <= 0 && !document.querySelector('#curtain').classList.contains('on')) return;
+      if (window.pictures-- <= 0 && slow && !document.querySelector('#curtain').classList.contains('on')) return;
       return draw.apply(s, q);
     };
   }, !process.env.GPU);
   await p.evaluate(() => (document.querySelector('#who').value = 'Pilot'));
-  await tap('#camp');
+  await tap('#camp'); await p.evaluate(() => document.querySelector('#enlistgo').click());
   if (day) {
     await p.evaluate(d => {
       const w = atl.war;
@@ -139,7 +139,7 @@ const root = path.join(__dirname, '../game'),
       atl.war = w;
     }, day);
     await tap('.home');
-    await tap('#camp');
+    await tap('#camp'); await p.evaluate(() => document.querySelector('#enlistgo').click());
   }
   await shot('orders');
   need(

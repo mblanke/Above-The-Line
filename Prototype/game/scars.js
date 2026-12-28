@@ -12,7 +12,7 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
 export class Scars {
   constructor(scene, ground) {
-    this.scene = scene; this.ground = ground; this.all = []; this.wait = 0;
+    this.scene = scene; this.ground = ground; this.all = []; this.wait = 0; this.coarse = 1;       // coarse: 2.5 for a crash far away, where fine work would only hold the picture up
     this.earth = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
     this.earth.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 plot; varying vec2 vPlot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlot = plot;');
@@ -26,6 +26,7 @@ export class Scars {
   }
   // look(u, v): what lies u metres along and v metres across: height above the ground, depth it is shaded as, colour, and how much of it there is
   lay(x, z, dir, U, V, nu, nv, look, r, lumps) {
+    const K = this.coarse; nu = Math.round(nu / K); nv = Math.round(nv / K); lumps = Math.round(lumps / K / K);
     const P = [], C = [], T = [], H = [], ix = [], cx = -dir.z, cz = dir.x, m = nv + 1, base = [];
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = U[0] + (U[1] - U[0]) * i / nu, v = V[0] + (V[1] - V[0]) * j / nv, X = dir.x * u + cx * v, Z = dir.z * u + cz * v, q = look(u, v), edge = Math.min(1, Math.min(i, nu - i, j, nv - j) * .5); P.push(X, Math.max(.015, q.h), Z); H.push(q.h); C.push(...q.c, q.a * edge); T.push(X, Z); if (i && j) { const a = (i - 1) * m + j - 1, b = a + 1, c = i * m + j - 1, d = c + 1; ix.push(a, b, c, b, d, c); } }
     const du = (U[1] - U[0]) / nu, dv = (V[1] - V[0]) / nv, N = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const h = (a, b) => H[Math.max(0, Math.min(nu, a)) * m + Math.max(0, Math.min(nv, b))], a = (h(i - 1, j) - h(i + 1, j)) / (2 * du), b = (h(i, j - 1) - h(i, j + 1)) / (2 * dv), n = new THREE.Vector3(dir.x * a + cx * b, 1, dir.z * a + cz * b).normalize(); N.push(n.x, n.y, n.z); }
