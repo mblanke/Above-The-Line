@@ -3,7 +3,7 @@
 // Camel, Nieuport 17 and Albatros D.III performance mirrors Data/aircraft. Albatros D.V, two-seaters, handling and every
 // structural limit are ESTIMATES.
 
-import { DEEP, buffet, bumps, look, rig, easing, hand, lost, spare, spinning, steady, wash, wings } from './handling.js';
+import { DEEP, buffet, bumps, look, rig, easing, hand, limits, lost, spare, spinning, steady, wash, wings } from './handling.js';
 
 export const G = 9.80665;
 export const air = { wind: [0, 0], rough: 0 }; // metres a second, north and east; everything airborne drifts with it
@@ -937,11 +937,13 @@ export class Aircraft {
   // The airframe. Stress of 1 is failure; the player hears it coming from about 0.75.
   strain(dt) {
     const t = this.t,
-      lim = t.gUlt * (0.45 + 0.55 * this.hp.spar),
-      over = this.nz >= 0 ? this.nz / lim : this.nz / t.gNeg;
+      [up, down, vMost] = limits(this),
+      over = this.nz / (this.nz >= 0 ? up : down);
     const roll = 1 + (0.12 * Math.abs(this.w[0])) / t.pMax,
-      fast = (this.speed * 3.6) / t.vne;
+      fast = (this.speed * 3.6) / t.vne / vMost;
     this.stress = Math.max(over * roll, fast * fast * 0.98 * (1 + 0.1 * Math.max(0, this.nz - 1)));
+    // where flying is forgiving, only wings that are shot to pieces can fail: nothing you do with the stick breaks sound ones
+    if (this.forgive && this.hp.spar > 0.3) this.stress = Math.min(this.stress, 0.95);
     // wood and wire give a little first. For the player it takes a moment of overload, or a great deal of it at once
     this.worn = this.stress > 1 ? this.worn + dt : Math.max(0, this.worn - dt * 0.5);
     if (!this.broken && this.stress > 1 && (!this.forgive || this.worn > 0.7 || this.stress > 1.45))

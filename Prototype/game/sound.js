@@ -1,5 +1,5 @@
 // What you hear in the air: mixes the sounds made in synth.js. Music is in music.js.
-import { clamp } from './sim.js';
+import { clamp } from './sim.js'; import { felt } from './handling.js';
 import * as S from './synth.js';
 const SOUND = 340, many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 export const sound = {
@@ -54,7 +54,7 @@ export const sound = {
     const on = ac.rpm < 160 || ac.crashed || ac.dead && ac.hp.engine <= 0 ? 0 : 1, pull = ac.throttle * ac.hp.engine; this.run(this.mine, S.engineOf(ac.type, E), ac.rpm, q * on * near * (sick ? .4 : 1) * (blip ? .16 : 1) * (.5 + .5 * pull), (inside ? 1300 : 2000) + (inside ? 2700 : 4500) * pull * (far ? Math.exp(-far.d / 200) : 1), far ? far.side : 0, far ? doppler(far) : 1);
     // Wind: louder on the cheek you are slipping toward. Wires hum at a fifth of the speed divided by their thickness, as a wire in a stream does
     const blow = clamp((v - 10) / 62, 0, 1.2) ** 1.4, ear = far ? .1 * near : inside ? 1 : .5, slip = clamp((ac.beta || 0) * 3, -.7, .7); this.air.forEach((a, i) => { set(a.g.gain, q * ear * blow * .62 * (1 + (i ? 1 : -1) * slip)); set(a.b.frequency, 260 + v * 17); }); for (const l of this.wires) { set(l.g.gain, q * ear * clamp((v - 33) / 45, 0, 1.2) ** 2 * 1.5); set(l.b.frequency, clamp(.2 * v / l.d, 200, 6000), .15); }
-    const flying = up && !ac.crashed; set(this.buffet.g.gain, q * ear * (flying ? clamp(((ac.alpha || 0) - .22) / .1, 0, 1) * clamp(v / 35, 0, 1) * .8 : 0)); set(this.flap.g.gain, q * ear * (flying ? clamp((.92 - ac.hp.spar) * 1.3 + (ac.broken ? .7 : 0), 0, 1) * clamp(v / 50, 0, 1.2) * .5 : 0)); set(this.roll.g.gain, q * (far ? near : 1) * (ac.rolling ? clamp((ac.run ?? v) / 24, 0, 1) * .75 : 0)); set(this.flames.g.gain, q * near * (ac.fire ? .75 : 0), .3);
+    const flying = up && !ac.crashed; set(this.buffet.g.gain, q * ear * (flying ? (ac.forgive ? felt(ac) : clamp(((ac.alpha || 0) - .22) / .1, 0, 1)) * clamp(v / 35, 0, 1) * .8 : 0)); set(this.flap.g.gain, q * ear * (flying ? clamp((.92 - ac.hp.spar) * 1.3 + (ac.broken ? .7 : 0), 0, 1) * clamp(v / 50, 0, 1.2) * .5 : 0)); set(this.roll.g.gain, q * (far ? near : 1) * (ac.rolling ? clamp((ac.run ?? v) / 24, 0, 1) * .75 : 0)); set(this.flames.g.gain, q * near * (ac.fire ? .75 : 0), .3);
     const lines = more.lines ?? 1e5, low = more.low ?? 1000; set(this.front.g.gain, q * (more.heavy === undefined ? .5 : .2 + .9 * clamp(more.heavy, 0, 1)) / (1 + (Math.hypot(lines, low) / 2600) ** 1.6), 1.5);
     if (q) {
       if (ac.stress > .74 && !ac.broken && !ac.crashed && t > (w.creak || 0)) { this.play('creak', clamp((ac.stress - .7) * 3, .1, .9) * ear); w.creak = t + .5 - .35 * clamp((ac.stress - .74) * 4, 0, 1); }

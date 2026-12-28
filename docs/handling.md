@@ -34,6 +34,17 @@ Found on the way: limiting how fast the nose may come up, and not only the load,
 
 All limits are choices for play, not history. Test: "forgiving" in `test/sim.test.mjs`.
 
+## Strain, for the player (28 December)
+Marc-Andre: "strain is still way too high ..". Measured on the keys, ten types: a long dive held the bar in the red (above .75) for 61 to 84 % of the time, only from speed, and a hard turn in Assisted shook the picture for up to 94 % of the time, because it flies at the edge of the stall. So with `forgive` (every level but Brutal):
+
+- **Wings carry twice the load and 1.6 times the speed** of the real figures (`limits` in `handling.js`). The stick still asks for the same load, so turns are as tight as before. The bar shows the share of the new strength.
+- **With sound wings the bar stayed at .40 or below** in hard turns, snatches, jinking, long dives and hauling out. With the wings shot to nothing it reached about .8 in a hard pull. No creaking, warning or shaking comes from strain below .74.
+- **The stall's shake and sound** are left out until she is really going (`felt`). Assisted: 0 % of a hard turn for nine of the ten types, 14 % for the D.VII. Full control still shakes when you haul her into a stall. The stall and spin lessons keep the whole warning.
+- **Shot-up wings matter much less** than before: they no longer fold from your own flying. Collisions still take them off.
+- **Brutal keeps the real limits.**
+
+Same seeds, old against new, stand-in pilot: 556 and 550 of 750 missions won, 113 and 114 killed. All of it is a choice for play, not history. The bullets about pulling, diving and wings giving above are the first, milder version; the letting go and the lifted nose are unchanged.
+
 ## Measured at 1,200 m in the game
 
 | Type | Stall | Full circle, left / right | To 60 degrees of bank, left / right | Spin, left / right |

@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
+import { Battle } from '../game/battle.js';
 import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
@@ -149,6 +150,7 @@ test('forgiving: the usual mistakes on the keys never break the player\'s wings,
       const [x, y, z] = keys(t), h = k.step(x, y, a, null, DT, assist), r = DT * 14; if (what.startsWith('spins')) a.throttle = t < 7 ? 0 : 1;
       s[0] += (h[0] - s[0]) * r; s[1] += (h[1] - s[1]) * r; a.stick.roll = s[0]; a.stick.pitch = s[1]; a.stick.yaw += (z - a.stick.yaw) * DT * 6; a.step(DT);
       assert.ok(!a.broken, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: ${a.cause} at ${t.toFixed(1)} s`);
+      assert.ok(a.stress < .65, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: the strain bar stays well clear of the red, ${a.stress.toFixed(2)} at ${t.toFixed(1)} s`);
     }
     assert.ok(!a.spin && Math.abs(a.th) < .5 && Math.abs(a.phi) < 1.2, `${type} ${assist ? 'assisted' : 'full control'}, ${what}: ends ${(a.th / D).toFixed(0)} degrees up, ${(a.phi / D).toFixed(0)} of bank`);
   }
@@ -163,4 +165,15 @@ test('hauling back brings the player out of a steep dive, wing down or not', () 
 });
 test('a pilot who stops shooting takes his foot off the rudder', () => {
   const a = new Aircraft('albatros_d3', [0, 0, -120]), f = new Aircraft('nieuport', [80, 4, -120]), p = new Pilot(a, .6, rng(1)); for (let i = 0; i < 20; i++) p.think(f, DT, 0); a.stick.yaw = .84; a.pos[2] = -90; p.think(f, DT, 0); assert.equal(a.stick.yaw, 0);
+});
+
+test('strain: without forgiving, as on Brutal, a long steep dive still takes the wings off', () => {
+  const dive = forgive => { const a = new Aircraft('albatros_d3', [0, 0, -3000], 0, 155); a.forgive = forgive; for (let t = 0; t < 25 && !a.broken; t += DT) { a.stick.pitch = t < 5 ? -1 : 0; a.step(DT); } return a; };
+  assert.ok(dive(false).broken); assert.ok(!dive(true).broken);
+});
+test('no handling of the stick breaks sound wings where flying is forgiving', () => {
+  for (const type of ['nieuport', 'albatros_d3', 'camel']) for (let k = 0; k < 4; k++) {
+    const b = new Battle(rng(k + 1)), a = b.add({ type, side: 'A', player: true, pilot: 'You', at: [0, -9000, 3000], heading: 0, kmh: 170 }); a.forgive = true; a.assist = k % 2 === 0; a.throttle = 1;
+    const r = rng(k * 7 + 1); for (let t = 0, next = 0; t < 60 && !a.crashed; t += 1 / 120) { if (t > next) { next = t + 1 + r() * 4; a.stick.pitch = [1, 1, -1, 0][r() * 4 | 0]; a.stick.roll = [-1, 0, 1][r() * 3 | 0]; } b.step(1 / 120); assert.equal(a.broken, 0, type + ' ' + k + ' ' + a.cause); }
+  }
 });
