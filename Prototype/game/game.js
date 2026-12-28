@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline } from './sim.js';
+import { Pilot, TYPES, air, clamp, dist, euler, rng, sightline, toBody } from './sim.js';
 import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
@@ -26,6 +26,8 @@ import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready, wardrobe } from './awards.js';
+import { Cinema } from './cinema.js';
+import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
@@ -83,6 +85,7 @@ const store = { set: v => write('atl', v) },
       mark: 'white',
       sound: '1',
       music: 'all',
+      films: 'yes',
     },
     read('atl', {}),
   );
@@ -1013,7 +1016,7 @@ function discharge(a, swung, top) {
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
-  const film = mode === 'film',
+  const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
   run.step(dt);
@@ -1658,6 +1661,13 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape') leaveShop(menu);
     return;
   }
+  if (m === 'cinema') {
+    if (/^(Escape|Space|Enter)$/.test(e.code)) {
+      e.preventDefault();
+      cinema.skip();
+    }
+    return;
+  }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
   if (e.code === 'Escape' && m === 'card') {
     document.querySelector('.card:not([hidden]) :is(.home, #oback)')?.click();
@@ -1850,10 +1860,13 @@ const book = squadronBook({
 });
 $('tobook').onclick = () => book.open();
 function brief() {
-  if (!war) {
+  const films = !told && filming(),
+    first = !war;
+  if (first) {
     war = office.begin($('who').value.trim().slice(0, 24) || 'You');
     save();
   }
+  if (films && sceneDue(first)) return;
   if (war.day >= camp().missions.length && !war.sortie) return ending();
   if (war.day < camp().missions.length && office.chapter(brief)) {
     music.card('brief', camp().id);
@@ -2311,6 +2324,238 @@ function awardFrame(dt) {
   for (const k of ['atext', 'ashade']) $(k).classList.toggle('on', S.named);
   sky.render();
 }
+// ---------- films: the opening, and the scenes between the chapters (cinema.js) ----------
+let marked = false;
+const cinema = new Cinema({
+  scene,
+  cam,
+  sky,
+  sun,
+  sunDir,
+  ground,
+  fx,
+  toW,
+  toB: (a, v) => toBody(a.q, v),
+  euler,
+  music,
+  get run() {
+    return run;
+  },
+  get lines() {
+    return lines;
+  },
+  env: () => dress.light,
+  body: a => {
+    body(a);
+    stand(a);
+    return a;
+  },
+  legs: a => a.gear,
+  place,
+  effects,
+  star: a => a && (me = a),
+  hush: on => (mute = on),
+  tick: (dt, quiet) => {
+    const was = mute;
+    mute ||= quiet;
+    tick(dt);
+    mute = was;
+  },
+  wipe: () => {
+    fx.clear();
+    wounds.clear();
+    for (const a of run.b.planes)
+      Object.assign(a, {
+        fire: 0,
+        dead: false,
+        broken: 0,
+        crashed: false,
+        burns: false,
+        trail: null,
+        leakTrail: null,
+        aim: null,
+        flash: 0,
+        cinePhi: null,
+      }).hp.engine = 1;
+  },
+  fresh: () => (sky.fresh = 1),
+  enter: () => {
+    curtain();
+    paused = false;
+    mode = 'cinema';
+    document.body.dataset.mode = 'cinema';
+    for (const c of document.querySelectorAll('.card')) c.hidden = true;
+    $('film').hidden = true;
+    if (sound.ctx) sound.tick(me, true);
+    $('view').focus();
+  },
+  // The land, the weather and the front of one set
+  async open({ at, high = 60, look = at, drift = [0, 0], weather, wind = [1, 3], date = '9 April 1917', war: secs = 0 }) {
+    marked = false;
+    await new Promise(r => setTimeout(r, 40));
+    clear();
+    run = { b: new Battle(), step() {}, me };
+    run.b.planes.length = 0;
+    sky.steady = true;
+    wet.begin(sky.weather(weather), cam);
+    sky.drift.set(...drift);
+    air.wind = wind;
+    air.rough = 0;
+    lines.begin({ def: { date } });
+    traffic.begin({ def: { date }, b: run.b });
+    fields.near(...at);
+    fields.begin();
+    await unhurried(land.laying(...look));
+    await stream.settle(at[0], at[1], ground(...at) + high, 8000);
+    land.refit(stream.stats.made, 1e4);
+    cam.position.set(at[1], ground(...at) + high, -at[0]);
+    if (secs)
+      lines.warm(secs, cam, air.wind, dt => {
+        traffic.late += dt;
+        traffic.update(dt, cam, stream.stats.made);
+      });
+  },
+  load: ({ kits, faces: who, lods = [1], extra }) => loadMen(kits, who, lods, extra).then(present),
+  async ready({ at }, S) {
+    if (sound.ctx) sound.ready(S.planes);
+    await Promise.all([
+      sky.warmLater(),
+      fields.manned(...at).then(() => sky.warmLater()),
+      stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000),
+    ]);
+    sky.warm(wounds.warm);
+  },
+  through: () => {
+    if (!marked) sky.mark();
+    marked = true;
+    return sky.through();
+  },
+  lift: () => (last = performance.now()),
+  draw: cinemaFrame,
+  leave: () => {
+    clear();
+    run.b.planes.length = 0;
+    sky.lens = null;
+    sky.steady = false;
+    flash.intensity = 0;
+    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -0.0006;
+    cam.up.set(0, 1, 0);
+    cam.near = 0.12;
+    cam.updateProjectionMatrix();
+    if (sound.ctx) sound.tick(me, true);
+    last = performance.now();
+  },
+});
+// A film by its name: opening, or a story scene as campaign/part
+const filmed = async name => (name === 'opening' ? (await import('./opening.js')).OPENING : (await import('./scenes.js')).scene(name));
+// Films begin by themselves only for a hand on the button, and not where the graphics are too slow for them
+const filming = () =>
+  opt.films === 'yes' && !behind && !!(window.event?.isTrusted || held) && (window.atl?.films ?? (!still.poor && !navigator.webdriver));
+let told = false; // a scene has just been seen or skipped: what comes now is a page
+// make: gives the film; then: what comes after it, with true if it was seen to its end
+function project(make, then) {
+  if (cinema.on) return;
+  const over = seen => {
+    start('menu', () => new Show());
+    then(seen);
+  };
+  make()
+    .then(film => cinema.play(film, over))
+    .catch(e => {
+      console.error(e);
+      over(false);
+    });
+}
+// The scene that is due before the next page of the campaign, if there is one: how you arrive, a new part of the war, or the end of it
+function sceneDue(first) {
+  const C = camp(),
+    done = war.day >= C.missions.length,
+    k = done ? 0 : partOf(C, war.day),
+    part = !done && C.parts[k].text && (war.read || 0) < k,
+    what = part ? k : done && !war.sortie && !war.closed ? 'end' : first && !war.day ? 'arrival' : null;
+  if (what === null) return false;
+  const m = C.missions[Math.min(war.day, C.missions.length - 1)],
+    fate = war.log.at(-1)?.fate,
+    type = m.ride || C.type,
+    o = {
+      ride: type,
+      livery: locker.livery(type) || new Mission(m, Math.random, war.lost, false, 1, C).me.livery,
+      date: m.date,
+      alive: fate !== 'killed' && fate !== 'prisoner',
+      boss: war.rank >= 2,
+      tune: music.own.includes(C.id) ? C.id : 'theme',
+    },
+    scene = () => project(async () => (await import('./scenes.js')).story(C, what, o), on),
+    on = seen => {
+      if (part && seen) war.read = k;
+      if (done) war.closed = true;
+      save();
+      told = true;
+      brief();
+      told = false;
+    };
+  let fresh = first;
+  try {
+    fresh &&= !localStorage.getItem('atl-opening');
+    if (fresh) localStorage.setItem('atl-opening', '1');
+  } catch {
+    fresh = false;
+  }
+  // whoever skips the opening wants to fly
+  if (fresh)
+    project(
+      () => filmed('opening'),
+      seen => (seen ? scene() : on(false)),
+    );
+  else scene();
+  return true;
+}
+$('opening').onclick = () =>
+  project(
+    () => filmed('opening'),
+    () => menu(),
+  );
+function cinemaFrame(dt) {
+  const n = -cam.position.z,
+    e = cam.position.x,
+    h = cam.position.y;
+  stream.update(n, e, h);
+  land.refit(stream.stats.made, 4);
+  land.near(n, e, stream.stats.made, h - ground(n, e), dt ? 0.7 : 40);
+  const f = run.b.planes.find(p => p.flash > 0 && p.cineOn);
+  flash.intensity = f ? lit(f) : fx.light(flash);
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
+  sky.bright = 1.02 + Math.max(0, fx.glow) * 0.06;
+  sky.drift.x -= dt * 6;
+  wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, 0);
+  if (sound.ctx && (earT -= dt) < 0) {
+    earT = 0.08;
+    // the ear is at the camera, and the nearest engine is the one it follows
+    const all = [...run.b.planes.filter(p => p.cineOn && p.rpm > 60 && !p.crashed), ...fields.engines()]
+      .map(p => {
+        const v = P3(p.pos).sub(cam.position),
+          d = v.length() || 1;
+        v.divideScalar(d);
+        return { ac: p, d, side: v.dot(camRight), pull: -P3(p.v).dot(v) };
+      })
+      .filter(o => o.d < 1500)
+      .sort((a, b) => a.d - b.d);
+    const near = all.shift();
+    if (near) me = near.ac;
+    sound.tick(me, !near, all.slice(0, 4), false, {
+      own: near && { d: near.d, side: near.side, pull: near.pull },
+      lines: Math.abs(e - front(n)),
+      heavy: lines.loud,
+      low: h - ground(n, e),
+      bullets: run.b.guns.list,
+      right: [-camRight.z, camRight.x, -camRight.y],
+    });
+  }
+  sky.render();
+}
 function ending() {
   const all = [
       ...war.past,
@@ -2372,7 +2617,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -3076,6 +3321,7 @@ function frame(now) {
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
+  if (mode === 'cinema' && document.body.dataset.mode === 'cinema') return paused || cinema.frame(dt);
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;
@@ -3611,6 +3857,10 @@ window.atl = {
   },
   awardFrame,
   rehearsal,
+  cinema,
+  film: filmed,
+  project,
+  sceneDue,
   set hold(v) {
     paused = v;
   },

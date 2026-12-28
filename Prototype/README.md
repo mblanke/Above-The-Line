@@ -25,6 +25,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
+| `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |
+| `game/opening.js`, `scenes.js` | The opening film, and the scenes at arrival, between the parts of a campaign and at its end. What is sourced and invented: `docs/film.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
 | `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |
 | `game/sheds.js`, `motors.js`, `crew.js`, `maker.js` | Hangars, huts and gear; lorries and tenders; the ground crews; the surfaces they are made of |

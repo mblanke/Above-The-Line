@@ -12,6 +12,8 @@ export const music = {
       n.g = c.createGain(); n.g.connect(this.bus); let at = c.currentTime + .08; const lay = () => { const s = c.createBufferSource(); s.buffer = b; s.connect(n.g); s.start(at); n.src.push(s); if (n.src.length > 3) n.src.shift(); if (!T.loop) return; at += T.length; const again = () => { if (n.over) return; if (c.state === 'running' && at - c.currentTime < 4) return lay(); n.next = setTimeout(again, 1000); }; n.next = setTimeout(again, 1000); }; lay();        // the next time round starts on the beat while the last notes still ring
     } catch (e) { if (this.now === n) this.now = null; console.warn('No music:', e.message); }
   },
+  // Fetches a piece ahead of time, so that it begins on the first picture of a film
+  async fetch(name) { const c = sound.ctx; if (!c || this.level === 'off' || this.buffers[name]) return; try { this.list ||= await (await fetch('music/tracks.json')).json(); this.buffers[name] = await c.decodeAudioData(await (await fetch('music/' + this.list[name].file)).arrayBuffer()); } catch (e) { console.warn('No music:', e.message); } },
   // The first press or click: now sound is allowed
   wake() { sound.start(); if (this.want && !this.now?.g && sound.ctx) { this.now = null; this.scene(this.want, true); } },
   // In the air: quiet until the enemy is near, then the fight music until you have been clear of them for a while. near: metres to the closest one still flying; dt: seconds
