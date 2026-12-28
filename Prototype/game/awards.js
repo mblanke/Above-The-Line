@@ -1,7 +1,7 @@
 // The award scene: evening on your own airfield, your aircraft behind you, the men drawn up, and the medal seen from as near as your own hand.
 // The airfields, the aircraft and the medals are real. The parade itself is staged for the game.
 import * as THREE from 'three';
-import { Figure, load, light } from './people.js';
+import { Figure, load, light, mapping } from './people.js';
 import { LIFT } from './soil.js';
 import { MAKE, pin, stars, atThroat, wings } from './medals.js';
 import { GALONS, LOW, brevet, decorate, rankOf } from './french.js';
@@ -20,7 +20,7 @@ const shine = (g, env) => g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) re
 export function* wardrobe(theirs, french, awards, env) {
   light.env = env; const C = cast(theirs, french), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
   const me = man(C.kit, { face: C.me, ...(french ? { extra: ['galon_' + rankOf(awards[0], [])] } : {}) }); yield; man(C.kit, { face: C.co }); yield; for (const [i, face] of C.men.entries()) { man(i % 2 ? C.kit : C.crew, { face, lod: 1, seed: i }); yield; }
-  french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) atThroat(me); else if (!french) stars(me, 1, 3); yield;
+  yield* mapping(C.kit, 'front'); yield* mapping(C.kit, 'top'); yield; french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) atThroat(me); else if (!french) stars(me, 1, 3); yield;
   for (const id of awards) { if (WORN[id]) pin(me, id, ...WORN[id]); else if (french) decorate(me, id, []); yield; }
   shine(g, env); return { group: g, close: () => men.forEach(f => f.skeleton.dispose()) };
 }

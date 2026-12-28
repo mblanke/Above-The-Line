@@ -506,7 +506,8 @@ export class Sky {
     return true;
   }
   // three leaves out the programs that draw things into the shadow map. They depend on the side that is drawn, on a picture and on how the thing is put together, so one of each kind is asked for, set up the way three does it when it draws
-  shades(scene, cam) {
+  // part: the things to do it for; scene: where they will stand
+  shades(part, cam, scene = part) {
     const R = this.renderer,
       made = new Set(),
       plain = (this.dark ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
@@ -521,7 +522,7 @@ export class Sky {
         if (o.isMesh && (o.castShadow || tall) && !Array.isArray(o.material)) cast.push(o);
         for (const k of o.children) find(k, tall);
       };
-    find(scene, false);
+    find(part, false);
     for (const o of cast) {
       const m = o.material,
         d = o.customDepthMaterial || plain,
@@ -566,6 +567,31 @@ export class Sky {
       };
       setTimeout(look, 10);
     });
+  }
+  // Asks for the programs of a few things that are not in the scene yet, one thing at a time (pieces.js). Nobody waits for them: the graphics card builds them beside the game
+  *ask(group) {
+    const { renderer: R, scene, cam } = this,
+      all = [],
+      seen = new Set();
+    group.traverse(o => o.isMesh && all.push(o));
+    for (const o of all) {
+      const key = [
+        [].concat(o.material).map(m => m.uuid),
+        o.isSkinnedMesh,
+        o.isInstancedMesh,
+        o.geometry.morphAttributes.position?.length,
+      ].join();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const kids = o.children;
+      o.children = [];
+      R.setRenderTarget(this.A);
+      R.compile(o, cam, scene);
+      this.shades(o, cam, scene);
+      R.setRenderTarget(null);
+      o.children = kids;
+      yield;
+    }
   }
   glass() {
     return (this.blur ||= this.pass(LENS, {

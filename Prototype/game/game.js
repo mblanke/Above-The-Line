@@ -9,7 +9,7 @@ import { HAWKER } from './hawker.js';
 import { CIRCUS, COATS } from './circus.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
-import { breath, ease as unhurried } from './pieces.js';
+import { breath, ease as unhurried, pace as tempo, turn } from './pieces.js';
 import { Sky } from './sky.js';
 import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
@@ -490,47 +490,80 @@ function opened() {
   held = null;
 }
 // The faces of the men are large pictures. Each is handed to the graphics card ahead of time and on its own; otherwise the first men who come near stop the game for a fifth of a second
-const given = new Set();
+const given = new Map();
 async function present() {
-  for (const t of faces())
-    if (!given.has(t)) {
-      given.add(t);
-      sky.renderer.initTexture(t);
-      await new Promise(r => setTimeout(r, 20));
-    }
+  for (const t of faces()) {
+    if (!given.has(t)) given.set(t, handOver(t));
+    await given.get(t);
+  }
+}
+// While the menu moves, a picture goes over in strips: all of it at once is felt
+async function handOver(t) {
+  const R = sky.renderer,
+    gl = R.getContext(),
+    { width: w, height: h } = t.image,
+    ROWS = 256;
+  if (!tempo.gentle()) {
+    R.initTexture(t);
+    return new Promise(r => setTimeout(r, 20));
+  }
+  t.source.dataReady = false;
+  await turn();
+  R.initTexture(t);
+  // three's own copyTextureToTexture asks the card for its settings each time, and that waits until the card has caught up
+  for (let y = 0; y < h; y += ROWS) {
+    const strip = await createImageBitmap(t.image, 0, y, w, Math.min(ROWS, h - y), { colorSpaceConversion: 'none' });
+    await turn();
+    R.state.bindTexture(gl.TEXTURE_2D, R.properties.get(t).__webglTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+    if (y + ROWS >= h) gl.generateMipmap(gl.TEXTURE_2D);
+    R.state.unbindTexture();
+    strip.close();
+  }
+  t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
 const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
-// A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, in small pieces, and the graphics card gets their programs then, not when the medal is due
-const rehearsed = {};
-function rehearsal(C = camp()) {
-  return (rehearsed[C.id] ||= (async () => {
-    const theirs = C.side === 'C',
-      french = C.id === 'lafayette';
-    await muster(C);
-    const men = await unhurried(
-      wardrobe(
-        theirs,
-        french,
-        C.medals.map(m => m.id),
-        dress.light,
-      ),
-      10,
-    );
-    men.group.visible = false;
-    scene.add(men.group);
-    for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
-      await breath();
-      proto(rideNow(C), livery);
+// A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
+// In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
+const rehearsed = {},
+  lined = {};
+let rehearsing = 0;
+tempo.gentle = () => rehearsing > 0 && document.body.dataset.mode === 'menu' && !behind;
+async function rehearsal(C = camp()) {
+  const theirs = C.side === 'C',
+    french = C.id === 'lafayette';
+  await (rehearsed[C.id] ||= (async () => {
+    rehearsing++;
+    try {
+      await muster(C);
+      const men = await unhurried(
+        wardrobe(
+          theirs,
+          french,
+          C.medals.map(m => m.id),
+          dress.light,
+        ),
+        10,
+      );
+      await unhurried(sky.ask(men.group), 10);
+      men.close();
+    } catch (e) {
+      delete rehearsed[C.id];
+      throw e;
+    } finally {
+      rehearsing--;
     }
-    await sky.warmLater();
-    scene.remove(men.group);
-    men.close();
-  })().catch(e => {
-    delete rehearsed[C.id];
-    throw e;
-  }));
+  })());
+  if (document.body.dataset.mode === 'menu' || lined[C.id]) return;
+  lined[C.id] = true;
+  for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+    await breath();
+    proto(rideNow(C), livery);
+  }
 }
 async function prepare(line, begin) {
   if (behind) return;
@@ -2081,7 +2114,9 @@ function debrief(r) {
     $('dc'),
     r.fate === 'home'
       ? r.wards
-        ? `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
+        ? /^The /.test(wards)
+          ? `${wards} ${r.wards[0] ? 'got' : 'did not get'} back.`
+          : `${r.wards[0]} of ${r.wards[1]} ${r.wards[1] === 1 ? wards.replace(/s$/, '') : wards} got back.`
         : ''
       : r.cause + '.',
   );

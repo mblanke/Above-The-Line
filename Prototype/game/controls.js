@@ -35,6 +35,8 @@ export const KEYS = [
 ];
 // The one-line reminder shown at take-off
 export const STRIP = [['M', 'rear gun'], ['Y', 'look straight down'], ['N', 'drop, or take a picture'], ['Arrows or WASD', 'stick, down pulls up'], ['Space', 'fire'], ['Q E', 'rudder'], ['R F or 1 to 0', 'throttle'], ['T', 'watch the enemy'], ['Z X B', 'look left, right, behind'], ['V', 'look down at the instruments'], ['C', 'camera'], ['J', 'clear a jam'], ['U I O K L', 'signal your flight'], ['P', 'pause'], ['H', 'these keys']];
+// The same for the mouse. The keys still work and take the stick back until you click
+const BY_MOUSE = { 'Arrows or WASD': ['Mouse', 'steer, down pulls up'], Space: ['Left button', 'fire'], 'R F or 1 to 0': ['Wheel', 'throttle'], T: ['Right button', 'watch the enemy'] };
 export const OTHERS = {
   mouse: ['Mouse', [['Move', 'Steer: the further from the middle of the screen, the harder she turns'], ['Left button', 'Fire'], ['Right button', 'Hold to keep your eyes on the enemy'], ['Wheel', 'Throttle'], ['Any flying key', 'Takes the stick back from the mouse until you click']]],
   stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4', 'Camera, and clear a gun jam'], ['Hat', 'Look around'], ['At the rear gun', 'The stick swings the gun, the trigger fires it. Change places with M on the keyboard'], ['The keyboard', 'Every key still works']]],
@@ -47,7 +49,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 // One key as it looks on the keyboard, for a page that wants to show only that one
 export function keycap(code) { const k = of(code), b = el('div', 'key ' + (k?.group || 'idle')); b.dataset.code = code; b.append(el('b', '', code === 'Space' ? 'Space' : cap(code)), el('small', '', !k ? '' : k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); return b; }
-export function strip() { return STRIP.flatMap(([k, what]) => { const s = el('span', what === 'signal your flight' ? 'forflight' : 'MYN'.includes(k) ? 'forcrew' : ''); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
+export function strip(control) { return STRIP.map(q => control === 'mouse' && BY_MOUSE[q[0]] || q).flatMap(([k, what]) => { const s = el('span', what === 'signal your flight' ? 'forflight' : 'MYN'.includes(k) ? 'forcrew' : ''); s.append(el('b', '', k), ' ' + what); return [s, ' ']; }); }
 // A picture of the keyboard. Each working key carries its job and the colour of its group; the rest are left blank
 export function keyboard() {
   const box = el('div', 'kbd'), draw = code => { const k = of(code), b = el('div', 'key' + (k ? ' ' + k.group : ' idle')); b.dataset.code = code; b.append(el('b', '', cap(code))); if (k) { b.title = k.does; b.append(el('small', '', k.word === '%' ? (code === 'Digit0' ? 'full' : code.slice(5) + '0 %') : k.word)); } return b; };
