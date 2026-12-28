@@ -16,10 +16,10 @@ import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
-import { drumming, felt } from './handling.js';
+import { brittle, drumming, felt } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
-import { FIELDS, drowned, hash } from './country.js';
+import { FIELDS, drowned, hash, seaward } from './country.js';
 import { FLANDERS, FLIGHT, GO, GROUND } from './region.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
@@ -1149,7 +1149,7 @@ function tick(dt) {
       fx.splinters(p, P3(a.v || STILL), e.body ? 1 : 2, 0.25);
       if (!a.balloon) wounds.hit(a, e);
       if (a === me && !quiet) {
-        sound.hit();
+        sound.hit(e.zone, Math.max(-0.7, Math.min(0.7, a.local(e.p)[1] * 0.4)));
         music.hurt();
         shake = 0.5;
       }
@@ -1685,7 +1685,7 @@ function hud(dt) {
   if (!me.jam) seen.jam = 0;
   once('drum', me.reload || me.top?.reload, me.top ? 'Changing the Lewis drum' : 'Changing the drum. Keep turning.', 3);
   if (!me.reload && !me.top?.reload) seen.drum = 0;
-  once('creak', me.stress > 0.8 && !me.broken, 'She is creaking. Ease off!', 2.5);
+  once('creak', me.stress > 0.8 && brittle(me) && !me.broken, 'She is creaking. Ease off!', 2.5);
   if (me.stress < 0.5) seen.creak = 0;
   if (!me.rolling && !me.broken && !me.dead) {
     const left = touch ? 'left pedal' : 'left pedal (Q)',
@@ -2633,7 +2633,9 @@ function stepOut(o) {
   } catch (e) {
     console.warn('No map in the mess:', e.message);
   }
-  const night = hour < 5.5 || hour > 20.5;
+  const night = hour < 5.5 || hour > 20.5,
+    now = run.b.weather.now,
+    birds = !night && !now.rain && !now.snow && !now.lying && (!d || /March|April|May|June|July/.test(d.date)); // larks sing from the end of winter to July
   mode = 'foot';
   document.body.dataset.mode = 'foot';
   tape = null;
@@ -2666,6 +2668,7 @@ function stepOut(o) {
       theirs,
       french,
       night,
+      birds,
       from: o.from || 'mess',
       parked: Object.values(pool)
         .flat()
@@ -2680,7 +2683,7 @@ function stepOut(o) {
         night,
         col: theirs ? '#7d776a' : '#9a8d74',
       },
-      tune: 'home',
+      tune: d ? C.id : 'home',
       facts: () => ({
         type: TYPES[me.type].name,
         spins: !!me.t.spins,
@@ -2761,7 +2764,7 @@ function footWhole(seat) {
 }
 function footFrame(dt) {
   const was = foot;
-  if (!was.mess && !was.solids) return;
+  if ((!was.mess && !was.solids) || was.x === undefined) return; // still being built, and nobody stands anywhere yet
   place(me, dt, !!foot.aboard);
   // close by, the hole you look into is the real cockpit; further off, the kit's plain dark one does
   if (cam.position.distanceTo(me.look3d.group.localToWorld(me.look3d.eye.clone())) < 5) me.look3d.pit?.show(true);
@@ -2793,6 +2796,8 @@ function footFrame(dt) {
       lines: Math.abs(me.pos[1] - front(me.pos[0])),
       heavy: lines.loud,
       low: 2,
+      sea: -seaward(me.pos[0], me.pos[1]),
+      foot: { dark: foot.dark, birds: foot.o.birds && foot.shed < 0.5, wind: Math.hypot(...air.wind) },
       bullets: [],
       right: [0, 1, 0],
     });
@@ -3049,6 +3054,7 @@ function cinemaFrame(dt) {
       lines: Math.abs(e - front(n)),
       heavy: lines.loud,
       low: h - ground(n, e),
+      sea: -seaward(n, e),
       bullets: run.b.guns.list,
       right: [-camRight.z, camRight.x, -camRight.y],
     });
@@ -3974,6 +3980,7 @@ function picture(now) {
       lines: Math.abs(me.pos[1] - front(me.pos[0])),
       heavy: lines.loud,
       low: me.alt - ground(me.pos[0], me.pos[1]),
+      sea: -seaward(me.pos[0], me.pos[1]),
       bullets: run.b.guns.list,
       right: toW(me, [0, 1, 0]),
     });
