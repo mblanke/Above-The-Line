@@ -2,7 +2,7 @@
 // Rules only; no graphics here, so Node can fly them. The page that fills one in is fightdesk.js.
 import { PILOTS_GUN } from './gunseat.js';
 import { Battle, front, ground } from './battle.js';
-import { TYPES, air, clamp, dist } from './sim.js';
+import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js';
 import { town } from './country.js';
 import { Weather, conditions } from './weather.js';
 
@@ -11,6 +11,7 @@ export const MACHINES = {
   nieuport: { side: 'A', ceil: 5800 }, dh2: { side: 'A', ceil: 3600 }, spad: { side: 'A', ceil: 5500 }, triplane: { side: 'A', ceil: 6400 }, camel: { side: 'A', ceil: 5900 }, se5a: { side: 'A', ceil: 5300 }, nieuport11: { side: 'A', ceil: 4900 }, nieuport_fr: { side: 'A', ceil: 5800 },
   albatros_d2: { side: 'C', ceil: 5200 }, albatros_d3: { side: 'C', ceil: 4400 }, albatros: { side: 'C', ceil: 4400 }, dr1: { side: 'C', ceil: 6100 }, d7: { side: 'C', ceil: 4900 }, fokker_e3: { side: 'C', ceil: 3600 },
   bristol: { side: 'A', ceil: 6000 }, strutter: { side: 'A', ceil: 5800 }, fe2b: { side: 'A', ceil: 3100 }, be2c: { side: 'A', ceil: 2300 }, re8: { side: 'A', ceil: 2600 }, dfw: { side: 'C', ceil: 3500 }, morane: { side: 'A', ceil: 5300 }, lvg: { side: 'C', ceil: 2500 },
+  fokker_e1: { side: 'C', ceil: 2600 }, fokker_e4: { side: 'C', ceil: 3300 }, halberstadt: { side: 'C', ceil: 6300 }, bristol_scout: { side: 'A', ceil: 4600 }, fb5: { side: 'A', ceil: 2100 }, morane_l: { side: 'A', ceil: 2400 }, albatros_c1: { side: 'C', ceil: 2700 }, roland: { side: 'C', ceil: 4200 },
 };
 export const SKILLS = [['.25', 'Green'], ['.6', 'Veteran'], ['.97', 'Ace']];
 export const HEIGHTS = [['500', '500 m'], ['1300', '1,300 m'], ['2500', '2,500 m'], ['4000', '4,000 m'], ['5000', '5,000 m']];

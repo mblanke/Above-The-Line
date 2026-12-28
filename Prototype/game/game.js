@@ -4,6 +4,8 @@ import { Battle, Balloon, front, ground, west, own, SIZE } from './battle.js';
 import { Mission, SIXTY, fresh, settle, onward } from './campaign.js';
 import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
+import { DOUAI, LIVERIES as EARLY } from './douai.js';
+import { HAWKER } from './hawker.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { breath, ease as unhurried } from './pieces.js';
@@ -41,7 +43,7 @@ import { edition } from './news.js';
 import { drawPaper, halftone } from './paper.js';
 import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
-import { Fight } from './fight.js';
+import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
@@ -92,8 +94,9 @@ if (!opt.keysFirst) {
   store.set(opt);
 }
 // Two campaigns, each with its own saved month
-const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE },
-  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette' },
+const CAMPAIGNS = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER },
+  SLOT = { sixty: 'atl_campaign', jasta: 'atl_jasta', lafayette: 'atl_lafayette', fa62: 'atl_fa62', sq24: 'atl_sq24' },
+  german = type => MACHINES[type]?.side === 'C',
   camp = () => CAMPAIGNS[opt.side] || SIXTY;
 let war = read(SLOT[camp().id], null);
 const save = () => write(SLOT[camp().id], war);
@@ -193,7 +196,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS, FRENCH);
+Object.assign(LIVERIES, PAINTS, FRENCH, EARLY);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -271,7 +274,7 @@ const keys = {},
 class Quick {
   // a fight with no story
   constructor(mine, n, skill) {
-    const british = !/^(Albatros|Fokker)/.test(TYPES[mine].name),
+    const british = !german(mine),
       met = {
         nieuport: ['albatros_d3'],
         nieuport11: ['fokker_e3'],
@@ -281,7 +284,12 @@ class Quick {
         dr1: ['camel', 'se5a'],
         se5a: ['albatros', 'd7'],
         d7: ['camel', 'se5a'],
-        dh2: ['albatros_d2'],
+        dh2: ['albatros_d2', 'fokker_e3'],
+        fokker_e1: ['morane_l', 'be2c'],
+        fokker_e3: ['fb5', 'dh2'],
+        fokker_e4: ['fe2b', 'dh2'],
+        bristol_scout: ['fokker_e3', 'albatros_c1'],
+        halberstadt: ['dh2'],
         albatros_d2: ['dh2'],
       }[mine] || [british ? 'albatros_d3' : 'nieuport'],
       theirs = met[(Math.random() * met.length) | 0],
@@ -469,7 +477,7 @@ async function present() {
     }
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp()) => ready(C.id === 'jasta', C.id === 'lafayette').then(present),
+const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
   early = () => still.poor || muster().catch(() => {});
 async function prepare(line, begin) {
   if (behind) return;
@@ -2052,7 +2060,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     return then();
   }
   const C = camp(),
-    theirs = C.id === 'jasta',
+    theirs = C.side === 'C',
     field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
     ids = [...C.steps, ...C.medals].map(q => q.id),
@@ -2134,7 +2142,8 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           french: C.id === 'lafayette',
           before,
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
-          lead: theirs ? 'baron' : C.livery?.Lufbery || '',
+          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
+          coats: C.coats,
         },
       );
       S.settled = 0;
@@ -2188,7 +2197,7 @@ const leaveShop = then => {
   then();
 };
 function openShop(type = opt.mine) {
-  const field = /^(Albatros|Fokker)/.test(TYPES[type].name) ? FIELDS.brayelle : FIELDS.filescamp,
+  const field = german(type) ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 172, field[1] - 70];
   paused = false;
   mode = 'shop';
@@ -2359,7 +2368,7 @@ music.level = opt.music;
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
 const WHERE = {
-  free: () => (/^(Albatros|Fokker)/.test(TYPES[opt.mine].name) ? 'La Brayelle' : 'Filescamp Farm'),
+  free: () => (german(opt.mine) ? 'La Brayelle' : 'Filescamp Farm'),
   school: () => 'Flying school',
   famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale]).title,
 };

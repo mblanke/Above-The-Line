@@ -16,6 +16,11 @@ export const POSTS = {
   lvg: { ...PARA, guns: [{ at: [-2.61, 0, -.78], aft: true }], arc: Math.PI, wings: [[.56, -1.09, 6.42, -1.18, 2, .5], [.49, -1.06, 5.7, .44, 2, 0]], tail: [-3.79, -5.99, 1.72, -.2], fin: [-4.74, -6.49, 1.14], hull: [.38, .42], prop: [1.54, 1.4], pilot: [-1.19, -.44] },
   dfw: { ...PARA, guns: [{ at: [-2.63, 0, -.8], aft: true }], arc: Math.PI, wings: [[.67, -1.08, 6.63, -1.38, 2, .55], [.49, -1.26, 6.4, .42, 2, 0]], tail: [-3.74, -5.67, 1.8, -.3], fin: [-4.14, -6.09, 1.2], hull: [.38, .45], prop: [1.49, 1.4], pilot: [-1.16, -.46] },
   morane: { ...LEWIS, guns: [{ at: [-1.72, 0, -.74], aft: true }], arc: Math.PI, wings: [[.58, -1.18, 5.58, -1.12, 0, .4]], tail: [-4.37, -5.17, 1.65, -.09], fin: [-4.42, -5.63, .72], hull: [.36, .45], prop: [1.53, 1.325], pilot: [-.57, -.48] },
+  // 1915 and 1916. The Lewis still had the small drum of 47 rounds
+  fb5: { ...LEWIS, rounds: 47, drums: 6, guns: [{ at: [1.55, 0, -.62] }], arc: 1.5, wings: [[.55, -1.13, 5.57, -1.37, 1.2, 1.3], [.55, -1.13, 5.57, .46, 1.2, 0]], tail: [-4.15, -5.7, 1.95, -.52], fin: [-4.7, -6.17, 1.28], hull: [.38, .36], prop: [-1.32, 1.275], pilot: [.15, -.38] },
+  morane_l: { ...LEWIS, rounds: 47, drums: 5, guns: [{ at: [-1.71, 0, -.72], aft: true }], arc: Math.PI, wings: [[.59, -1.19, 5.6, -1.12, 0, .4]], tail: [-4.11, -4.91, 1.65, -.1], fin: [-4.62, -5.38, .72], hull: [.37, .44], prop: [1.5, 1.3], pilot: [-.51, -.44] },
+  albatros_c1: { ...PARA, guns: [{ at: [-2.61, 0, -.76], aft: true }], arc: Math.PI, wings: [[.59, -1.21, 6.54, -1.22, 2, .5], [.59, -1.21, 5.64, .44, 2, 0]], tail: [-3.66, -5.76, 1.88, -.2], fin: [-4.16, -6.26, 1.16], hull: [.4, .42], prop: [1.47, 1.4], pilot: [-1.16, -.42] },
+  roland: { ...PARA, guns: [{ at: [-1.98, 0, -1.34], aft: true }], arc: Math.PI, wings: [[.92, -.5, 5.17, -.98, 1.5, 0], [.02, -1.4, 5.17, .36, 1.5, 0]], tail: [-3.48, -5.05, 1.44, -.3], fin: [-3.68, -5.53, 1.18], hull: [.4, .98], prop: [1.81, 1.375], pilot: [-.58, -1.05] },
 };
 // The pilot's own gun, for the two whose crews here have none: R.E.8, one Vickers outside on the left; D.F.W., one Spandau. Only the player gets it, so that the
 // balance of every older mission stays as it was. The number of rounds is an ESTIMATE
