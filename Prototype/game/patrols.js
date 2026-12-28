@@ -3,6 +3,7 @@
 import { TOWNS, front } from './country.js';
 import { clamp, rng } from './sim.js';
 import { muster, partOf, place, pool } from './command.js';
+import { cast, due, duel } from './rivals.js';
 
 // What each step up takes. settle() in campaign.js goes by the same table
 export const CLIMB = [{ flights: 3, wins: 0 }, { flights: 6, wins: 3 }, { flights: 10, wins: 5, post: true }];
@@ -45,7 +46,7 @@ export function patrol(war, s, kind, seed) {
 // The board for today: three jobs, the same however often you look, and new ones after every flight
 export function board(war, s) {
   muster(s, war); const seed = s.day * 1009 + (s.sorties || 0) * 131 + s.flights * 17 + 7, r = rng(seed), kinds = KINDS[war.side].filter(k => k !== 'balloon' || war.id !== 'lafayette').filter(k => k !== 'strafe' || partOf(war, Math.min(s.day, war.missions.length - 1)) > 0 || s.rank > 0), rest = kinds.slice(1).sort(() => r() - .5);
-  return ['patrol', ...rest.slice(0, 2)].map((k, i) => ({ ...patrol(war, s, k, seed + i * 7919), line: WORDS[k][1] }));
+  const l = ['patrol', ...rest.slice(0, 2)].map((k, i) => ({ ...cast(war, s, patrol(war, s, k, seed + i * 7919), seed + i * 7919 + 1), line: WORDS[k][1] })), q = due(s, war); if (q) l[2] = duel(war, s, q, patrol(war, s, 'patrol', seed + 5)); return l;
 }
 // What is flown today: the patrol you took from the board, or the next historical mission
 export const today = (war, s) => s.sortie || war.missions[s.day];

@@ -14,7 +14,7 @@ The post falls vacant on 5 August 1917 for 60 Squadron and 14 May 1917 for Jasta
 ## Patrols, as many as you like
 - On every briefing you choose: the mission of that day, or one of three patrols the game makes up. New ones come after every flight. The rules are in `patrols.js`.
 - A patrol counts for flights, victories, rank, medals and tiredness. It never moves the date. After the last mission, "Keep flying patrols" goes on.
-- Patrols are invented, and the briefing says so. They have no named enemies and no sources. No real man dies in one: he is hurt and rests.
+- Patrols are invented, and the briefing says so. They have no sources, except for the enemy aces in them ([rivals.md](rivals.md)). No real man dies in one: he is hurt and rests.
 - Promotions take 3 flights; 6 flights and 3 victories; 10 flights and 5 victories. The screens say what is missing. Command also waits for the date the post is free (`war.vacancy`).
 - Shot down or captured, you keep your rank and everything earned, and may fly the same day again. "Your pilot" has the old rule: one life, a new pilot starts.
 - Careers saved before this go on as they were. Pilots who died under the old rule stay dead.

@@ -17,6 +17,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions, and what each promotion takes. No graphics |
+| `game/rivals.js` | Enemies who come back, duels, what the men of the squadron have done. No graphics. See `docs/rivals.md` |
+| `game/mess.js` | The squadron book, on the screen |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
 | `game/country.js` | The shape of the land and the front line |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
@@ -91,6 +93,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
+| `test/rivals.test.mjs`, `rivals-flow.cjs` | The rules of rivals and duels, old saved careers; and the book, the orders, a duel and the report played through the real screens, with pictures |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |
 | `test/shots.cjs` | Plays the game in a headless browser and takes screenshots (needs `npx playwright install chromium`) |
 

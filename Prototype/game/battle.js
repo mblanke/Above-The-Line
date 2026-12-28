@@ -72,7 +72,7 @@ export class Battle {
       a.forgive = true;
       return a;
     }
-    const b = new Fighter(a, o.skill ?? 0.5, this.rand, ACES[o.pilot]?.habits);
+    const b = new Fighter(a, o.skill ?? 0.5, this.rand, o.habits || ACES[o.pilot]?.habits);
     Object.assign(b, {
       lead: o.lead,
       slot: o.slot || [0, 0, 0],
@@ -175,6 +175,7 @@ export class Battle {
         (onMe ? 300 : 0) -
         (f.job !== 'fight' && a.job === 'fight' ? 250 : 0) -
         (f === b.foe ? 160 : 0) -
+        (f === b.grudge ? 350 : 0) - // he has a score to settle with this one
         (b.habits && R < 900 && this.brains.some(x => x !== b && x.ac.side === a.side && !x.ac.out && this.trouble.get(x.ac) === f)
           ? 500 * b.habits.loyal
           : 0);
