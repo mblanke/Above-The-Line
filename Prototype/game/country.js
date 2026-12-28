@@ -68,7 +68,7 @@ export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.le
 const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / (x * x + y * y))), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < best) best = d; } return best; };
 export const away = seg;
 // The same, but only as far as `most`: stretches of 12 pieces that lie farther off are not looked at. Laying out the ground asks this 800,000 times
-const boxes = new Map(), within = (n, e, p, most) => {
+const boxes = new Map(); export const within = (n, e, p, most) => {
   let list = boxes.get(p), best = 1e9; if (!list) { list = []; for (let i = 0; i < p.length - 1; i += 12) { const q = p.slice(i, i + 13), a = q.map(v => v[0]), b = q.map(v => v[1]); list.push([Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b), q]); } boxes.set(p, list); }
   for (const [n0, n1, e0, e1, q] of list) if (n > n0 - most && n < n1 + most && e > e0 - most && e < e1 + most) best = Math.min(best, seg(n, e, q)); return best;
 };

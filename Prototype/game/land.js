@@ -12,6 +12,7 @@ import {
   TOWNS,
   FIELDS,
   RIVERS,
+  within,
   ROADS,
   RAILS,
   WOODS,
@@ -56,6 +57,9 @@ function offRails([n, e]) {
   for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) if (tracks.has(key(Math.round(n / 8) + i, Math.round(e / 8) + j))) return false;
   return true;
 }
+// and out of the water: a bend or a jitter can put a willow in the stream
+const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
+  free = q => offRails(q) && dry(q);
 // Fields come from soil.js, worked out from their place on the ground, so the sharp and coarse pictures agree. over: leave them out, and paint only what lies on top
 function paint(g, px, cn, ce, size, fine, over = false) {
   const k = px / size,
@@ -630,7 +634,7 @@ export function buildLand(scene, low, stream) {
         o.scale.set(L, 1.25, 7);
       });
     }
-    forest(grove, inst, height, live.filter(offRails), dead.filter(offRails), low);
+    forest(grove, inst, height, live.filter(free), dead.filter(free), low);
   }
   // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
   // made: how many tiles have come in so far; nothing is done while that stays the same

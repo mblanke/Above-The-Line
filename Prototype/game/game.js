@@ -2381,9 +2381,10 @@ $('ctlback').onclick = () => {
   show('brief');
   $('fly').focus();
 };
-document.querySelector('[data-sheet=raids]').addEventListener('click', () => {
-  if (!still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants?.ready(() => sky.warmLater())));
-});
+const raidsAhead = () => {
+  if (window.atl && !still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants.ready(() => sky.warmLater())));
+};
+document.querySelector('[data-sheet=raids]').addEventListener('click', raidsAhead);
 document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
@@ -3610,3 +3611,4 @@ window.atl = {
   },
   fly: (d, w = {}) => start('mission', () => new Mission(d, Math.random, w, false, 1, camp())),
 }; // for tests and for Claude Code
+if (!document.querySelector('[data-page=raids]').hidden) raidsAhead();
