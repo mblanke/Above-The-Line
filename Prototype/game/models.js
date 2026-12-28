@@ -158,8 +158,9 @@ export function dress(proto, spec) {
       for (const q of valves) q.rotation.z = Math.sin(out.cam + (q.name.endsWith('b') ? 1.57 : 0)) ** 5 * 0.03;
     }
     for (const d of discs) {
-      d.visible = fast;
-      if (fast) d.turn(dt, ac.rpm, full);
+      // it comes up while the blades can still be seen, so that neither jumps in
+      d.visible = fast || (!full && ac.rpm > 270);
+      if (d.visible) d.turn(dt, ac.rpm, full);
     }
     for (const q of crew) q.visible = !full;
     for (const [near, away] of men) {

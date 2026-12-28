@@ -480,11 +480,22 @@ export class Sky {
       setTimeout(look, 10);
     });
   }
+  glass() {
+    return (this.blur ||= this.pass(LENS, {
+      light: { value: null },
+      depth: this.shared.depth,
+      sharp: { value: 1 },
+      blur: { value: 0 },
+      near: { value: 0 },
+      far: { value: 0 },
+      aspect: { value: 1 },
+    }));
+  }
   // The passes that make the picture out of the drawn scene are the largest programs there are. Started early, they are built while the ground is laid out
   prime() {
     this.size();
     const all = [
-      [this.B, [this.march, this.keep, this.mix, this.down, this.up]],
+      [this.B, [this.march, this.keep, this.mix, this.down, this.up, this.glass()]],
       [null, [this.film]],
     ].flatMap(([target, list]) => {
       this.renderer.setRenderTarget(target);
@@ -596,15 +607,7 @@ export class Sky {
     this.mix.uniforms.nooks.value = this.nooks && !(this.lens?.sharp < 1) ? 1 : 0;
     this.draw(this.mix, this.B);
     if (this.lens) {
-      const l = (this.blur ||= this.pass(LENS, {
-          light: { value: null },
-          depth: this.shared.depth,
-          sharp: { value: 1 },
-          blur: { value: 0 },
-          near: { value: 0 },
-          far: { value: 0 },
-          aspect: { value: 1 },
-        })),
+      const l = this.glass(),
         q = l.uniforms;
       if (!this.B2 || this.B2.width !== this.B.width || this.B2.height !== this.B.height) {
         this.B2?.dispose();
