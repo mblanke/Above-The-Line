@@ -24,3 +24,9 @@ test('the ground folder is found itself or one level down, and a wrong one is re
   const d = tmp(), g = path.join(d, 'ground'); assert.equal(groundIn(d), null); fs.mkdirSync(g); fs.writeFileSync(path.join(g, 'index.json'), '{"cells":128,"levels":{}}'); assert.equal(groundIn(d), null); fs.writeFileSync(path.join(g, 'index.json'), '{"cells":256,"levels":{"3":[0,1,0,1]}}');
   assert.equal(groundIn(d), g); assert.equal(groundIn(g), g); assert.equal(findGround(path.join(d, 'gone'), [d]), g); assert.equal(findGround(null, []), null); fs.rmSync(d, { recursive: true });
 });
+test('the record of how smoothly it ran takes only small flat lines and keeps the newest 200', () => {
+  const { clean, add, MOST } = createRequire(import.meta.url)('../shell/smooth.cjs'), f = path.join(tmp(), 'smooth.json');
+  assert.deepEqual(clean({ mean: 16.7, worst: 31, what: 'free', still: false }), { mean: 16.7, worst: 31, what: 'free', still: false });
+  for (const bad of [null, 'x', [1], {}, { a: { b: 1 } }, { a: NaN }, { a: 'x'.repeat(81) }, Object.fromEntries(Array.from({ length: 81 }, (_, i) => [i, 1])), Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i, 'x'.repeat(80)]))]) assert.equal(clean(bad), null);
+  for (let i = 0; i < MOST + 5; i++) add(f, { i }); const all = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(all.length, MOST); assert.equal(all.at(-1).i, MOST + 4); fs.writeFileSync(f, '{spoiled'); assert.equal(add(f, { i: 1 }), 1);
+});
