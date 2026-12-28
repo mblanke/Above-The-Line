@@ -35,7 +35,7 @@ are `reconstructed`.
 - Briefings are written by us in the voice of the Staffel. Small touches such as the English jam at Léchelle are invented.
 - Your promotions, and the command of the Staffel after Weiß's death.
 - Stand-ins: R.E.8 for the Armstrong Whitworth F.K.8, Sopwith Strutter for the Breguet, the older Nieuport for the Nieuport 28.
-- The 1918 newspapers are missing: the German paper has only 1917 news, so none appears in this campaign.
+- The newspaper uses real German papers of 1918, listed with links in `Prototype/game/earlynews.js`. We read the libraries’ machine reading, or a summary of it, not the pages. Numbers of victories are the army report’s own.
 
 ## Tests
 `node --test test/circus.test.mjs` (people, paint, sources, 21 April), `WAR=circus node test/campaign.test.mjs` (every mission flown),

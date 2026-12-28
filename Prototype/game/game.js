@@ -2226,6 +2226,7 @@ function debrief(r) {
   };
   Object.assign(press, {
     who: named(war) ? full(war, camp()) : '',
+    total: war.victories + (r.absent ? 0 : r.claims.filter(c => c.ok).length),
     made: !!r.sortie,
     on: !r.sortie && !!edition(camp().missions, war.day, camp().paper || camp().side),
     day: war.day,
@@ -3333,6 +3334,8 @@ function news() {
       photo: press.shot?.photo,
       caption: press.shot?.caption,
       who: press.who,
+      total: press.total,
+      unit: C.unit?.replace(/^The /, ''),
     })
   )
     return brief();
