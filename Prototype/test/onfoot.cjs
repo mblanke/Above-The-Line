@@ -126,7 +126,7 @@ const root = path.join(__dirname, '../game'),
       draw = s.render;
     window.pictures = 0;
     s.render = (...q) => {
-      if (slow && window.pictures-- <= 0 && !document.querySelector('#curtain').classList.contains('on')) return;
+      if (window.pictures-- <= 0 && slow && !document.querySelector('#curtain').classList.contains('on')) return;
       return draw.apply(s, q);
     };
   }, !process.env.GPU);
