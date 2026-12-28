@@ -86,7 +86,7 @@ const HEAD = /* glsl */`
     if (px < 3.) { vec2 n = textureLod(skin, vec3(M * p, layer), lod).rg * 2. - 1.; n.y = -n.y; lean += vec2(.8 * n.x + .6 * n.y, -.6 * n.x + .8 * n.y) * much * .7; } return max(1. + (a * 2. - 1.) * much + (b * 2. - 1.) * much * .7, .2);
   }`;
 const COLOUR = /* glsl */`
-  vec2 at = (vMapUv - .5) * ${SIZE.toFixed(1)}, dx = dFdx(at), dy = dFdy(at), q = (at - box.xy) / box.z + .5, lim = min(q, 1. - q); float px = sqrt(length(dx) * length(dy)), inbox = smoothstep(0., .04, min(lim.x, lim.y)), sharp = 1. - smoothstep(2.6, 6.5, px);
+  vec2 at = (vMapUv - .5) * ${SIZE.toFixed(1)}, dx = dFdx(at), dy = dFdy(at), q = (at - box.xy) / box.z + .5, lim = min(q, 1. - q); float px = sqrt(length(dx) * length(dy)), inbox = smoothstep(0., .04, min(lim.x, lim.y)), sharp = (1. - smoothstep(2.6, 6.5, px)) * step(max(abs(at.x), abs(at.y)), ${(SIZE / 2).toFixed(1)});          // beyond the map of the fields there is nothing to look up, and nothing divided by nothing is black
   vec3 ground = mix(texture2D(map, vMapUv).rgb, texture2D(near, q).rgb, inbox); wet = smoothstep(.02, .05, ground.b - ground.r);         // only the painted rivers are bluer than red
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
