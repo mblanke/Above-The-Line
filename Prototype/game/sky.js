@@ -182,6 +182,9 @@ export class Sky {
     this.scale = 1;
     this.count = 0;
     this.bright = 1;
+    this.lamplit = 0;
+    this.dusky = 0;
+    this.roof = 1; // how much of the sky's own light reaches the eye's surroundings: less under a roof
     renderer.toneMapping = THREE.NoToneMapping;
     this.flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const g = new THREE.BufferGeometry();
@@ -358,7 +361,7 @@ export class Sky {
     this.tallFrom = null;
     // how far the eye has opened: things that shine by themselves are drawn as bright as by day, so at night they stand out
     this.eyes = 1 + 2.3 * Math.min(1, n * 1.15) ** 1.3;
-    this.film.uniforms.night.value = Math.max(0, Math.min(1, (n - 0.3) / 0.6));
+    this.dusky = Math.max(0, Math.min(1, (n - 0.3) / 0.6));
     this.heaven.set(W);
     this.climb();
     if (this.env) this.mirror();
@@ -446,7 +449,7 @@ export class Sky {
     }
     for (const g of this.tallFrom || [])
       g?.traverse(o => {
-        if (o.isMesh) o.castShadow = draw;
+        if (o.isMesh) o.castShadow = draw || this.close; // close: a man on foot walks among them, and wants their sharp shadows too
       });
     this.mix.uniforms.tallOn.value = 1;
   }
@@ -658,7 +661,7 @@ export class Sky {
       const p = this.wet.bolt.at;
       this.shared.bolt.value.set(p[1], -p[2], -p[0], zap);
     } else this.shared.bolt.value.w = 0;
-    this.fill.intensity = this.glowing + zap * 0.9 * Math.exp(-(this.wet?.bolt?.far || 0) / 9000);
+    this.fill.intensity = this.glowing * this.roof + zap * 0.9 * Math.exp(-(this.wet?.bolt?.far || 0) / 9000);
     R.setRenderTarget(this.A);
     R.render(this.scene, cam);
     this.triangles = R.info.render.triangles;
@@ -746,6 +749,7 @@ export class Sky {
     F.light.value = this.B.texture;
     F.glow.value = g.texture;
     F.bright.value = this.bright * this.open * this.used;
+    F.night.value = this.dusky * (1 - this.lamplit); // in a lit room the eye keeps its colours
     F.aspect.value = this.w / this.h;
     F.tick.value = this.count % 60;
     this.draw(this.film, null);
