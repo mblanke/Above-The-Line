@@ -41,8 +41,8 @@ export function turf(g, X, Y) {
   g.fillStyle = css(blend(TURF.earth, TURF.leaf, .86)); for (const [n, e] of Object.values(FIELDS)) { const [h, w] = TURF.half, k = X(1) - X(0); g.beginPath(); g.roundRect(X(e - w), Y(n + h), w * 2 * k, h * 2 * k, TURF.round * k); g.fill(); }
 }
 // The same fields as flat colour, for the pictures seen from far off
-export function paintFields(g, X, Y, n0, e0, size) {
-  for (let j = Math.floor(n0 / F) - 1; j <= (n0 + size) / F + 1; j++) for (let i = Math.floor(e0 / F) - 1; i <= (e0 + size) / F + 1; i++) {
+export function* paintFields(g, X, Y, n0, e0, size) {
+  for (let j = Math.floor(n0 / F) - 1; j <= (n0 + size) / F + 1; j++, yield) for (let i = Math.floor(e0 / F) - 1; i <= (e0 + size) / F + 1; i++) {
     const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A];
     for (const s of strips) { g.fillStyle = g.strokeStyle = css(s.mean); g.lineWidth = 1; g.beginPath(); [mixp(a, b, s.from), mixp(a, b, s.to), mixp(d, c, s.to), mixp(d, c, s.from)].forEach(([n, e], z) => z ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.closePath(); g.fill(); g.stroke(); }
   }

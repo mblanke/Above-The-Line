@@ -77,6 +77,8 @@ export class Warfront {
   constructor(scene, fx, sun, sky, low) {
     this.scene = scene; this.fx = fx; this.low = low; this.smoke = new Smoke(scene, fx.mesh.material.uniforms.map.value, sun, sky, low ? 1800 : 9000); this.mat = earthy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, side: THREE.DoubleSide })); this.O = new THREE.Object3D(); this.shape = {}; this.jobs = []; this.at = null; this.crowd = null; this.made = -1; this.job = [0, 0]; this.chutes = []; this.todo = []; this.heard = () => {}; this.loud = 0; this.hush = 0;
     const silk = new THREE.SphereGeometry(3.6, 14, 6, 0, 6.3, 0, 1.35); silk.scale(1, .8, 1); this.silk = forge([[silk, 0xd9d3bf, [0, 6.6, 0]], ...Array.from({ length: 8 }, (_, i) => [rod(.015, 7.4, 3), 0x8f8973, [Math.cos(i * .785) * 1.75, 3.95, Math.sin(i * .785) * 1.75], [Math.sin(i * .785) * .47, 0, -Math.cos(i * .785) * .47]])]);
+    // The guns and banks are put up while the first pictures are drawn. This stands for them before that, with nothing to show, so that their program is built in time
+    const first = new THREE.InstancedMesh(this.silk, this.mat, 1); first.count = 0; first.frustumCulled = false; scene.add(first);
   }
   mesh(kind, color, list, place, home) { const I = new THREE.InstancedMesh(this.shape[kind + color] ||= SHAPES[kind](color), this.mat, Math.max(1, list.length)); I.count = list.length; I.frustumCulled = false; const j = { I, list, place }; home.group.add(I); home.jobs.push(j); home.fresh.push(j); return I; }
   // Puts everything new in its place, stopping for breath so that no picture has to wait

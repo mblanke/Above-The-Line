@@ -1,11 +1,13 @@
 // Shows the ground as a tree of tiles. Four big tiles make the world; any tile close enough is swapped for the four finer
 // ones inside it, down to one height every half metre. Uses measured ground if Tools/terrain/arras.py has built it.
 import * as THREE from 'three';
-import { live, grid } from './country.js';
+import { live, grid, gridding } from './country.js';
+import { ease } from './pieces.js';
 import { FULL, sizeOf, rich, makeTile, meshOf, rimOf } from './tiles.js';
 
 export async function openGround(base = 'ground/', st = 1) {
   let index = null; try { const r = await fetch(base + 'index.json'); if (r.ok) index = await r.json(); if (index?.cells !== 256 || !index.levels) index = null; } catch { index = null; }
+  await ease(gridding());
   const s = new Stream(new URL(base, document.baseURI).href, index, st); await s.pin(5); live.height = (n, e) => s.height(n, e); return s;
 }
 

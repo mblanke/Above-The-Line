@@ -27,6 +27,7 @@ import {
   rear,
 } from './country.js';
 import { canvas } from './models.js';
+import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
 import { buildSoil, paintFields, turf } from './soil.js';
 import { forest } from './trees.js';
@@ -61,14 +62,14 @@ function offRails([n, e]) {
 const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
   free = q => offRails(q) && dry(q);
 // Fields come from soil.js, worked out from their place on the ground, so the sharp and coarse pictures agree. over: leave them out, and paint only what lies on top
-function paint(g, px, cn, ce, size, fine, over = false) {
+function* paint(g, px, cn, ce, size, fine, over = false) {
   const k = px / size,
     X = e => (e - ce + size / 2) * k,
     Y = n => (cn + size / 2 - n) * k,
     n0 = cn - size / 2,
     e0 = ce - size / 2;
   if (over) g.clearRect(0, 0, px, px);
-  else paintFields(g, X, Y, n0, e0, size);
+  else yield* paintFields(g, X, Y, n0, e0, size);
   const line = (p, w, c, a = 1, dash) => {
     g.strokeStyle = c;
     g.globalAlpha = a;
@@ -103,6 +104,7 @@ function paint(g, px, cn, ce, size, fine, over = false) {
     line(p, r.w * 14, '#5f6d42', 0.4);
     line(p, r.w * 6, '#56663f', 0.5);
     line(p, Math.max(r.w, fine ? 9 : 16), '#75858a');
+    yield;
   }
   for (const t of TOWNS) {
     const near = TOWNS.filter(q => q !== t)
@@ -110,10 +112,12 @@ function paint(g, px, cn, ce, size, fine, over = false) {
       .sort((a, b) => a[0] - b[0])
       .slice(0, 3);
     for (const [, q] of near) line(bend([t.at, q.at]), 5, '#a89e80', 0.8);
+    yield;
   }
   for (const p of ROADS) {
     line(p, 13, '#687048', 0.6);
     line(p, 8, '#c4bca2');
+    yield;
   }
   for (const p of RAILS) {
     line(p, 12, '#6a6157');
@@ -123,6 +127,7 @@ function paint(g, px, cn, ce, size, fine, over = false) {
   for (const w of WOODS) {
     const [n, e] = w.at;
     if (Math.abs(n - cn) > size / 2 + w.l || Math.abs(e - ce) > size / 2 + w.l) continue;
+    yield;
     g.save();
     g.translate(X(e), Y(n));
     g.rotate(-w.t);
@@ -141,6 +146,7 @@ function paint(g, px, cn, ce, size, fine, over = false) {
     const [n, e] = t.at,
       R = reach(t) * 1.3;
     if (Math.abs(n - cn) > size / 2 + R || Math.abs(e - ce) > size / 2 + R) continue;
+    yield;
     const P = plan(t);
     if (P.core) {
       g.fillStyle = '#7b7163';
@@ -217,12 +223,14 @@ function paint(g, px, cn, ce, size, fine, over = false) {
   for (const o of WORKS) {
     if (!fine && Math.abs(o) !== 95 && Math.abs(o) !== 640) continue;
     dig(works(o, Q0 * 25, Q1 * 25));
+    yield;
   }
-  if (fine) for (let c = Math.floor((n0 - 700) / 230); c < (n0 + size + 700) / 230; c++) dig(sap(c), 0.8);
+  if (fine) for (let c = Math.floor((n0 - 700) / 230); c < (n0 + size + 700) / 230; c++, yield) dig(sap(c), 0.8);
   for (const t of rear)
     for (const q of t.lines) {
       line(q, t.wide ? 40 : 14, '#6f6248', 0.3);
       dig(q, fine ? 1 : 0.6);
+      yield;
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
   for (const p of ROADS) line(p, 6, '#c4bca2');
@@ -234,10 +242,12 @@ function paint(g, px, cn, ce, size, fine, over = false) {
     } // water over the diggings, bridges over the water
 }
 
-export function buildLand(scene, low, stream) {
+// Work in pieces (pieces.js), like the laying out below
+export function* buildLand(scene, low, stream) {
   const big = low ? 2048 : 4096,
-    far = canvas(big, big, c => paint(c, big, 0, 0, SIZE, false)),
+    far = canvas(big, big, () => {}),
     sharp = document.createElement('canvas');
+  yield* paint(far.image.getContext('2d'), big, 0, 0, SIZE, false);
   sharp.width = sharp.height = big;
   const near = new THREE.CanvasTexture(sharp);
   near.colorSpace = THREE.SRGBColorSpace;
@@ -250,9 +260,11 @@ export function buildLand(scene, low, stream) {
   over.colorSpace = THREE.NoColorSpace;
   over.premultiplyAlpha = true;
   over.anisotropy = 12;
+  yield;
   const soil = buildSoil(),
     U = { ...soil.uniforms, near: { value: near }, over: { value: over }, box: { value: new THREE.Vector3(0, 0, NEAR) } };
   // Towns and later suburbs, where the photo's own streets would show beside the game's houses: there the painted ground takes over
+  yield;
   const built = canvas(2048, 2048, c => {
     c.fillStyle = '#000';
     c.fillRect(0, 0, 2048, 2048);
@@ -275,6 +287,7 @@ export function buildLand(scene, low, stream) {
       c.fillRect(x - R * 1.4, y - R * 1.4, R * 2.8, R * 2.8);
     }
   });
+  yield;
   built.colorSpace = THREE.NoColorSpace;
   U.built = { value: built };
   const pic = stream.photo,
@@ -323,6 +336,7 @@ export function buildLand(scene, low, stream) {
       jobs.push({ I, list, put, stay: home === scene });
       return I;
     };
+  yield;
   const wall = new THREE.BoxGeometry(1, 1, 1);
   // pit heaps and winding towers; the airfields are in airfield.js
   inst(scene, new THREE.ConeGeometry(1, 1, 18), mat(0x38342f), stream.measured ? [] : HEAPS, (o, { at: [n, e], h }) => {
@@ -368,18 +382,20 @@ export function buildLand(scene, low, stream) {
     yard = null,
     close = null;
   // Ruins: three storey heights, two of each kind; every one drawn plainly from afar and brick by brick close by (ruins.js)
-  const smashed = KINDS.flatMap((kind, k) =>
-      (kind === 'heap' ? [1] : [1, 2, 3]).flatMap(floors =>
-        (kind === 'heap' ? [1, 2, 3] : [1, 2]).map(v => ({
+  const smashed = [];
+  for (const [k, kind] of KINDS.entries())
+    for (const floors of kind === 'heap' ? [1] : [1, 2, 3])
+      for (const v of kind === 'heap' ? [1, 2, 3] : [1, 2]) {
+        yield;
+        smashed.push({
           harm: k + 1,
           floors: kind === 'heap' ? 0 : floors,
           v,
           plain: ruin(kind, floors, v * 7 + k * 3 + floors, false),
           fine: low ? null : ruin(kind, floors, v * 7 + k * 3 + floors),
-        })),
-      ),
-    ),
-    shade = ruinShadow(),
+        });
+      }
+  const shade = ruinShadow(),
     homes = { house: house(), barn: house(true) },
     chapel = ['nave', 'tower'].map(p => ({ plain: churchRuin(p, 5, false), fine: low ? null : churchRuin(p, 5) }));
   const standRuin = (o, h) => {
@@ -410,7 +426,7 @@ export function buildLand(scene, low, stream) {
     o.rotation.set(0, h.turn, 0);
     o.scale.set(h.long, h.tall * y, h.deep);
   };
-  function settle(n, e) {
+  function* settle(n, e) {
     if (streets) {
       scene.remove(streets);
       streets.traverse(o => o.isInstancedMesh && o.dispose());
@@ -426,6 +442,7 @@ export function buildLand(scene, low, stream) {
       stump = [];
     const reachFar = low ? 4500 : 9000;
     for (const t of TOWNS) {
+      yield;
       const P = plan(t),
         d = Math.hypot(t.at[0] - n, t.at[1] - e),
         c = { ...P.church, n: P.church.at[0], e: P.church.at[1] },
@@ -460,6 +477,7 @@ export function buildLand(scene, low, stream) {
       I: inst(streets, smashed[i].plain, sm, list, standRuin, from(BRICK)),
     }));
     for (const I of streets.children) if (I.material === wm || I.material === rm) I.customDepthMaterial = dark;
+    yield;
     if (yard) {
       scene.remove(yard);
       yard.children.forEach(o => o.geometry.dispose());
@@ -471,6 +489,7 @@ export function buildLand(scene, low, stream) {
       wetAt,
     );
     scene.add(yard);
+    yield;
     for (const o of yard.children) jobs.push({ yard: o });
     // churches: nave, tower and slate spire; near the lines only a stump is left
     inst(streets, kit.wall, wm, nave, stand, from([0xb8aa90, 0xa8957a]));
@@ -503,6 +522,7 @@ export function buildLand(scene, low, stream) {
     for (const { I } of old) I.customDepthMaterial = shade;
     close = low ? null : new Close(streets, old, sm, shade, standRuin);
   }
+  yield;
   const sights = landmarks();
   scene.add(sights);
   const spire = new THREE.CylinderGeometry(0.001, 0.72, 1, 4);
@@ -523,18 +543,19 @@ export function buildLand(scene, low, stream) {
       return x < 0 || y < 0 || x >= MASK || y >= MASK || covered[(y * MASK + x) * 4 + 3] > 200;
     },
     verge = low ? null : new Verge(scene, height, taken);
-  function focus(n, e) {
+  // laying: the ground round a place, in pieces. Whoever starts it must see it through before anything else asks for ground
+  function* laying(n, e) {
     e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e));
     if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return;
     now = [n, e];
     jobs = jobs.filter(j => j.stay);
     at = [0, 0, false];
     fine = -1;
-    paint(top.getContext('2d'), big, n, e, NEAR, true, true);
+    yield* paint(top.getContext('2d'), big, n, e, NEAR, true, true);
     {
       const g = sharp.getContext('2d'),
         k = big / NEAR;
-      paintFields(
+      yield* paintFields(
         g,
         x => (x - e + NEAR / 2) * k,
         y => (n + NEAR / 2 - y) * k,
@@ -543,6 +564,7 @@ export function buildLand(scene, low, stream) {
         NEAR,
       );
       g.drawImage(top, 0, 0);
+      yield;
     }
     if (!low) {
       const g = mask.getContext('2d', { willReadFrequently: true });
@@ -550,6 +572,7 @@ export function buildLand(scene, low, stream) {
       g.drawImage(top, 0, 0, MASK, MASK);
       covered = g.getImageData(0, 0, MASK, MASK).data;
     }
+    yield;
     near.needsUpdate = over.needsUpdate = true;
     soil.focus(n);
     U.box.value.set(e, n, NEAR);
@@ -576,10 +599,11 @@ export function buildLand(scene, low, stream) {
         const d = Math.abs(b - front(a));
         (s || d < 1100 * torn(a) + 150 ? (r() < 0.45 ? dead : []) : live).push([a, b, h, v, kind]);
       };
-    settle(n, e);
+    yield* settle(n, e);
     for (const w of WOODS) {
       const [a, b] = w.at;
       if (!inn(a, b)) continue;
+      yield;
       const c = Math.min(low ? 500 : 5200, (w.l * w.w) / 55);
       for (let i = 0; i < c; i++) {
         const t = r() * 6.3,
@@ -589,7 +613,8 @@ export function buildLand(scene, low, stream) {
         put(a + x * Math.sin(w.t) + y * Math.cos(w.t), b + x * Math.cos(w.t) - y * Math.sin(w.t), 9 + r() * 8, w.smashed);
       }
     }
-    for (const p of ROADS)
+    for (const p of ROADS) {
+      yield;
       for (let i = 1; i < p.length; i++) {
         const [a, b] = [p[i - 1], p[i]],
           L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -599,6 +624,7 @@ export function buildLand(scene, low, stream) {
             put(a[0] + (b[0] - a[0]) * f + ((b[1] - a[1]) / L) * o, a[1] + (b[1] - a[1]) * f - ((b[0] - a[0]) / L) * o, 13 + r() * 5);
           }
       }
+    }
     for (const t of TOWNS)
       if (inn(...t.at))
         for (let i = 0; i < (low ? 12 : 34); i++) {
@@ -607,6 +633,7 @@ export function buildLand(scene, low, stream) {
           put(t.at[0] + Math.cos(a) * q, t.at[1] + Math.sin(a) * q, 6 + r() * 6);
         }
     for (const q of yard.trees) if (inn(q[0], q[1])) live.push(q);
+    yield;
     const sown = seeded(131);
     for (const [a, b, h, v, kind] of willows(low, sown)) put(a, b, h, false, v, kind);
     for (const q of hedges(
@@ -616,6 +643,7 @@ export function buildLand(scene, low, stream) {
       sown,
     ))
       if (inn(q[0], q[1]) && !taken(q[0], q[1])) live.push(q);
+    yield;
     verge?.forget();
     if (!low) {
       const bays = [];
@@ -634,13 +662,14 @@ export function buildLand(scene, low, stream) {
         o.scale.set(L, 1.25, 7);
       });
     }
+    yield;
     forest(grove, inst, height, live.filter(free), dead.filter(free), low);
   }
   // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
-  // made: how many tiles have come in so far; nothing is done while that stays the same
+  // made: how many tiles have come in so far; nothing is done while that stays the same. True once all of it is done
   function refit(made, ms = 0.7) {
     if (at[0] === 0 && at[1] === 0) {
-      if (made === fine) return;
+      if (made === fine) return true;
       fine = made;
     }
     const t0 = performance.now();
@@ -680,11 +709,13 @@ export function buildLand(scene, low, stream) {
       }
     }
     at = [0, 0, false];
+    return true;
   }
   let last = [],
     key = '';
   return {
-    focus,
+    laying,
+    focus: (n, e) => whole(laying(n, e)),
     at: () => now || [0, 0],
     refit,
     town,

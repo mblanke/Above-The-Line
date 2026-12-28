@@ -1,6 +1,7 @@
 // The air: a sky that belongs to the sun's position, haze that thickens near the ground, solid clouds you can fly into,
 // the shadows they and the houses throw, and the last steps from light to picture (glow, film curve, colour).
 import * as THREE from 'three';
+import { breath } from './pieces.js';
 import { conditions, overhead } from './weather.js';
 import { NightSky, aloft } from './night.js';
 
@@ -461,6 +462,30 @@ export class Sky {
       hidden.visible = false;
     }
     this.renderer.setRenderTarget(null);
+  }
+  // Hands the pictures of everything in the scene to the graphics card one at a time, so that the first picture does not have to wait for all of them together. stop: tells when there is no more time for it
+  async pictures(stop) {
+    const R = this.renderer,
+      all = new Set(),
+      look = q => {
+        for (const v of [].concat(q))
+          if (v?.isTexture && v.version && v.image && v.image.complete !== false && !v.isRenderTargetTexture && !v.isDepthTexture)
+            all.add(v);
+      };
+    this.scene.traverse(o => {
+      for (const m of [].concat(o.material || [])) {
+        for (const k in m) if (m[k]?.isTexture) look(m[k]);
+        const U = R.properties.get(m).uniforms || m.uniforms;
+        for (const k in U) look(U[k]?.value);
+      }
+    });
+    for (const m of [this.march, this.mix, this.film]) for (const k in m.uniforms) look(m.uniforms[k].value);
+    for (const t of all) {
+      if (R.properties.get(t).__version === t.version) continue;
+      if (stop()) return;
+      R.initTexture(t);
+      await breath();
+    }
   }
   // mark: remembers what the graphics card has been given so far. through: whether it has finished that, or two seconds have gone by
   mark() {

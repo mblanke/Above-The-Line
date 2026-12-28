@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SOUND } from './maker.js';
 import { Figure, load, frozen, cloth, light } from './people.js';
+import { ease } from './pieces.js';
 
 const V = (...q) => new THREE.Vector3(...q), DEG = 180 / Math.PI, FACE = { british_mechanic: ['carl', 'aldous'], british_officer: ['aldous', 'carl'], german_mechanic: ['bern', 'emil'], german_officer: ['emil', 'bern'] };
 
@@ -64,9 +65,9 @@ export class Crew {
     const face = FACE[kit][w], one = part => { const [a, b] = CLIP[clip].map(n => pose(kit, part === 'coat' ? FACE[kit][0] : face, l, part, n)), g = a.clone(); g.setAttribute('pos2', b.attributes.position); g.setAttribute('nor2', b.attributes.normal); g.setAttribute('iMix', this.mixer = new THREE.InstancedBufferAttribute(new Float32Array(ROOM), 1).setUsage(THREE.DynamicDrawUsage)); const I = new THREE.InstancedMesh(g, material(part === 'coat' ? 'coat' : face, figure(kit, face, l)), ROOM); I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (part === 'coat') I.setColorAt(0, new THREE.Color()); I.customDepthMaterial = dark; I.castShadow = I.receiveShadow = true; I.frustumCulled = false; I.mix = this.mixer; I.count = 0; this.group.add(I); return I; };
     this.sets[[kit, l, clip, w]] = l === 1 ? [one('coat'), one('face')] : [one('coat')];
   }
-  finish() { while (here && this.todo.length) this.make(this.todo.shift()); }
+  *finish() { while (here && this.todo.length) { this.make(this.todo.shift()); yield; } }
   // Everything now, for when the picture is hidden anyway. On a slow line it does not wait for the men for ever
-  async manned() { await Promise.race([came, new Promise(r => setTimeout(r, 5000))]); this.finish(); }
+  async manned() { await Promise.race([came, new Promise(r => setTimeout(r, 5000))]); await ease(this.finish()); }
   draw(dt, cam, ground) {
     if (!here) return; if (this.todo.length) this.make(this.todo.shift()); const all = Object.values(this.sets); for (const s of all) if (s) for (const I of s) I.count = 0; const M = this.M ||= new THREE.Matrix4(), q = new THREE.Quaternion(), p = V(), s = V(), Y = V(0, 1, 0), c = new THREE.Color(), S = this.shade, sun = S?.sun(); let shades = 0; const long = sun && Math.min(6, 1.7 * Math.hypot(sun.x, sun.z) / Math.max(.05, sun.y)), way = sun && Math.atan2(sun.x, sun.z);
     for (const m of this.men) {
@@ -83,4 +84,4 @@ export function stroll(m, path, speed, dt, loop = false) {
   m.leg ??= 0; let go = speed * dt; if (m.wait > 0) { m.wait -= dt; m.clip = m.idle || 'stand'; return false; } while (go > 0) { const t = path[m.leg]; if (!t) { if (loop) { m.leg = 0; continue; } m.clip = m.idle || 'stand'; return true; } const dn = t[0] - m.n, de = t[1] - m.e, d = Math.hypot(dn, de), a = Math.atan2(de, dn); if (d > .05) { let q = a - m.face; q = Math.atan2(Math.sin(q), Math.cos(q)); m.face += q * Math.min(1, dt * 7); } if (d <= go) { m.n = t[0]; m.e = t[1]; go -= d; m.gone = (m.gone || 0) + d; m.leg++; if (t[2]) { m.wait = t[2]; if (t[3] !== undefined) m.idle = t[3]; return false; } } else { m.n += dn / d * go; m.e += de / d * go; m.gone = (m.gone || 0) + go; go = 0; } m.clip = 'walk'; } return false;
 }
 // For looking at them: every clip side by side (test/model.cjs)
-export async function lineup(kit, l = 1, env) { const s = new THREE.Group(), C = new Crew(s, env), names = ['stand', 'easy', 'watch', 'wave', 'swing', 'work', 'high', 'kneel', 'hold', 'sit', 'walk', 'chock', 'smooth', 'kneel']; names.forEach((n, i) => { const m = C.add(kit, [i < 7 ? 0 : -2.2, (i % 7 - 3) * 1.15], 2.7, n, { mix: n === 'swing' ? 0 : i % 2 }); if (n === 'walk') m.gone = i * .35; }); REACH[0] = l === 1 ? 99 : -1; await came; C.finish(); C.draw(0, { position: V() }, () => 0); return s; }
+export async function lineup(kit, l = 1, env) { const s = new THREE.Group(), C = new Crew(s, env), names = ['stand', 'easy', 'watch', 'wave', 'swing', 'work', 'high', 'kneel', 'hold', 'sit', 'walk', 'chock', 'smooth', 'kneel']; names.forEach((n, i) => { const m = C.add(kit, [i < 7 ? 0 : -2.2, (i % 7 - 3) * 1.15], 2.7, n, { mix: n === 'swing' ? 0 : i % 2 }); if (n === 'walk') m.gone = i * .35; }); REACH[0] = l === 1 ? 99 : -1; await came; await ease(C.finish()); C.draw(0, { position: V() }, () => 0); return s; }

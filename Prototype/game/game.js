@@ -6,6 +6,7 @@ import { JASTA, LIVERIES, MARKS } from './jasta.js';
 import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
+import { breath, ease as unhurried } from './pieces.js';
 import { Sky } from './sky.js';
 import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
@@ -440,7 +441,8 @@ class Show {
 // Setting up a flight takes a second or two of work that stops the picture. It is done behind a black page that says where you are going, and the page goes when everything is ready to be drawn.
 // Only a real click or key gets the page. A flight started by a script (the tests do that) begins at once
 // Lays out fields, houses and trees round a place. It takes up to a second, and nothing when you are still near the last one
-const layOut = ([n, e]) => land.focus(n, front(n) * 0.7 + e * 0.3);
+const middle = ([n, e]) => [n, front(n) * 0.7 + e * 0.3],
+  layOut = at => land.focus(...middle(at));
 let behind = 0; // 0: nothing hidden; 1: at work; 2 and up: pictures drawn behind the page
 const curtain = (line = '') => {
   const c = $('curtain');
@@ -3164,10 +3166,12 @@ menLight.env = dress.light;
 sky.grade(still.poor ? '4' : opt.detail);
 size();
 const primed = still.poor ? null : sky.prime().catch(e => console.warn('Not ready ahead of time', e)); // the graphics programs are built beside the work below
-sky.casters = () => fields.casters(land.tall());
+sky.casters = () => (fields ? fields.casters(land.tall()) : []);
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
-land = buildLand(scene, touch, stream);
+land = await unhurried(buildLand(scene, touch, stream));
+await breath();
 lines = new Warfront(scene, fx, sunDir, sky, touch);
+await breath();
 traffic = new Columns(scene, lines.smoke, sunDir, touch);
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
@@ -3190,14 +3194,16 @@ fields = new Airfields({
 });
 if (!still.poor) sky.warmLater().catch(() => {});
 await stream.settle(0, 0, 900);
-land.refit(stream.stats.made, 1e4);
+while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
 const { home } = new Free(opt.mine),
   waits = [];
-layOut(home);
+await unhurried(land.laying(...middle(home)));
+await breath();
 behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
 menu();
 behind = 0;
+await breath();
 tellCard();
 desk.draw();
 // The aircraft you are likely to take next is built now, cockpit and all, and the graphics card gets its programs while the menu shows. Otherwise the first fight starts with a stop.
@@ -3208,10 +3214,11 @@ if (!still.poor) {
       m = body(a);
     seat(a);
     m.used = m.group.visible = false;
+    await breath();
   }
   // and the field you would start from, with its men
   fields.near(...home);
-  waits.push(fields.manned(...home).then(present));
+  waits.push(fields.manned(...home).then(() => sky.warmLater()));
   mix(sky.renderer);
 }
 opened();
@@ -3221,7 +3228,10 @@ if (!still.poor) {
   const chosen = new Promise(r => (look = setInterval(() => behind && r(), 50)));
   await Promise.race([Promise.all([primed, ...waits, sky.warmLater()]), chosen, new Promise(r => setTimeout(r, 20000))]).catch(() => {});
   clearInterval(look);
-  if (mode === 'menu') sky.warm(wounds?.warm);
+  // the pictures go to the graphics card after its programs are done; while it builds those, each picture has to wait for them
+  if (!behind) await present();
+  if (!behind) await sky.pictures(() => behind);
+  if (mode === 'menu' && !behind) sky.warm(wounds?.warm);
 }
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
