@@ -1240,8 +1240,8 @@ export class Guns {
 }
 
 // The opponent. It flies through the same controls and physics as you: no cheats.
-// How much of a pull is worth having, 1 to 0.2: right at the stall more stick only makes more drag, and she sinks with her nose up
-export const bite = a => clamp((0.25 - a.alpha) / 0.05, 0.2, 1);
+// The most stick worth having: right at the stall more of it only makes more drag, and she sinks all the way down with her nose up. Past it, ease off until the wings bite again; not in the last few metres (`g`)
+export const bite = (a, g) => clamp((0.23 - a.alpha) * 20, g > 25 ? -0.25 : 0.1, 1);
 export class Pilot {
   constructor(ac, skill = 0.6, rand = Math.random) {
     this.ac = ac;
@@ -1312,7 +1312,7 @@ export class Pilot {
       pull = Math.abs(a.phi) < 1.1 ? clamp(0.35 + sink * 0.02 + (150 - g) * 0.003, -0.1, 1) : 0;
       if (g < 110 && sink > 5) pull = Math.max(pull, 0.8);
       if (a.speed < 30 && sink < 3) pull = Math.min(pull, 0.05);
-      pull *= bite(a);
+      pull = Math.min(pull, bite(a, g));
     } else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? 0.7 : 0.85)) {
       // too fast for the wings: ease out, throttle back
       roll = -a.phi * 1.6;

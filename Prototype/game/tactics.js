@@ -59,7 +59,7 @@ export class Fighter extends Pilot {
   hold(th, psi, dt, floor) { const a = this.ac; let t = psi - a.psi; t = Math.atan2(Math.sin(t), Math.cos(t)); this.hands((clamp(t * 1.4, -.9, .9) - a.phi) * 1.8, clamp((th - a.th) * 2.6 + (Math.abs(a.phi) > .4 ? .15 : 0), -.5, .6), dt, floor); }
   hands(roll, pull, dt, floor) {
     const a = this.ac, s = a.stick, g = a.alt - floor, sink = a.v[2]; s.yaw = 0;
-    if (g < sink * Math.abs(sink) / 28 + 90 + Math.max(0, sink) * Math.max(0, Math.abs(a.phi) - .5) / a.t.pMax || g < 110 || (Math.abs(a.phi) > 1.7 && g < 330)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0; if (g < 110 && sink > 5) pull = Math.max(pull, .8); if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05); pull *= bite(a); }
+    if (g < sink * Math.abs(sink) / 28 + 90 + Math.max(0, sink) * Math.max(0, Math.abs(a.phi) - .5) / a.t.pMax || g < 110 || (Math.abs(a.phi) > 1.7 && g < 330)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? clamp(.35 + sink * .02 + (150 - g) * .003, -.1, 1) : 0; if (g < 110 && sink > 5) pull = Math.max(pull, .8); if (a.speed < 30 && sink < 3) pull = Math.min(pull, .05); pull = Math.min(pull, bite(a, g)); }
     else if ((a.speed - 29 * Math.sin(Math.min(a.th, 0))) * 3.6 > a.t.vne * (a.t.pMax < 1.2 ? .7 : .85)) { roll = -a.phi * 1.6; pull = Math.abs(a.phi) < 1.1 ? .75 : 0; a.throttle = 0; }
     if (a.speed < 30) pull = Math.min(pull, .2);
     const load = a.nz / (a.t.gUlt * (.45 + .55 * a.hp.spar)); if (load > .72) pull = Math.min(pull, clamp((.95 - load) * 2, 0, 1)); if (a.speed * 3.6 > a.t.vne * .72) a.throttle = Math.min(a.throttle, .4);
