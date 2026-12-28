@@ -25,6 +25,7 @@ const WORDS = {
   strafe: ['Down on the trenches', 'Low, with everybody shooting at you.', ['The infantry asks for help. There is smoke on the place. Dive, fire into it, and climb away. Do not stay low longer than you must.']],
 };
 // No balloons for the Escadrille: it has no balloon mission, and half of the test flights with its first Nieuport did not burn one
+const AFAR = ['lafayette', 'sq24'];       // they flew somewhere else, and no attacks on balloons are known to us
 const KINDS = { A: ['patrol', 'escort', 'intercept', 'balloon', 'look', 'strafe'], C: ['patrol', 'intercept', 'escort'] };
 const spotters = (war, day) => { const near = [...war.missions.keys()].sort((a, b) => Math.abs(a - day) - Math.abs(b - day)); for (const i of near) { const f = war.missions[i].foes.find(q => q[3] === 'recon'); if (f) return f[0]; } return 'dfw'; };
 
@@ -41,11 +42,11 @@ export function patrol(war, s, kind, seed) {
   if (kind === 'balloon') Object.assign(d, { points: [[n, 1500]], balloons: [[n, 1500, 900]], late: true, foes: foes(2, -.03), foeAt: [n - 900, 3300] });
   if (kind === 'strafe') Object.assign(d, { points: [[n, 1300]], call: 'Fire into the smoke', late: true, foes: foes(2), foeAt: [n + 400, 3300] });
   if (kind === 'look') { const L = near.filter(q => q.off > 700 && q.off < 3000 && Math.abs(q.t.at[0]) < 11000), one = pick(L), two = L.filter(q => q !== one).sort((p, q) => Math.abs(Math.hypot(p.t.at[0] - one.t.at[0], p.t.at[1] - one.t.at[1]) - 3000) - Math.abs(Math.hypot(q.t.at[0] - one.t.at[0], q.t.at[1] - one.t.at[1]) - 3000))[0]; Object.assign(d, { points: [one, two].map(q => [q.t.at[0], q.off]), foes: [...eyes(1), ...foes(1)], foeAt: [two.t.at[0] + 200, two.off + 1500] }); }
-  const [pn, pe] = d.points[0], p = near.sort((q, w) => Math.hypot(q.t.at[0] - pn, q.off - pe) - Math.hypot(w.t.at[0] - pn, w.off - pe))[0]; d.where = war.id === 'lafayette' ? 'over the lines' : `${west || pe < 0 ? 'near' : 'around'} ${p.t.name}`; return d;
+  const [pn, pe] = d.points[0], p = near.sort((q, w) => Math.hypot(q.t.at[0] - pn, q.off - pe) - Math.hypot(w.t.at[0] - pn, w.off - pe))[0]; d.where = AFAR.includes(war.id) ? 'over the lines' : `${west || pe < 0 ? 'near' : 'around'} ${p.t.name}`; return d;
 }
 // The board for today: three jobs, the same however often you look, and new ones after every flight
 export function board(war, s) {
-  muster(s, war); const seed = s.day * 1009 + (s.sorties || 0) * 131 + s.flights * 17 + 7, r = rng(seed), kinds = KINDS[war.side].filter(k => k !== 'balloon' || war.id !== 'lafayette').filter(k => k !== 'strafe' || partOf(war, Math.min(s.day, war.missions.length - 1)) > 0 || s.rank > 0), rest = kinds.slice(1).sort(() => r() - .5);
+  muster(s, war); const seed = s.day * 1009 + (s.sorties || 0) * 131 + s.flights * 17 + 7, r = rng(seed), kinds = KINDS[war.side].filter(k => k !== 'balloon' || !AFAR.includes(war.id)).filter(k => k !== 'strafe' || partOf(war, Math.min(s.day, war.missions.length - 1)) > 0 || s.rank > 0), rest = kinds.slice(1).sort(() => r() - .5);
   const l = ['patrol', ...rest.slice(0, 2)].map((k, i) => ({ ...cast(war, s, patrol(war, s, k, seed + i * 7919), seed + i * 7919 + 1), line: WORDS[k][1] })), q = due(s, war); if (q) l[2] = duel(war, s, q, patrol(war, s, 'patrol', seed + 5)); return l;
 }
 // What is flown today: the patrol you took from the board, or the next historical mission

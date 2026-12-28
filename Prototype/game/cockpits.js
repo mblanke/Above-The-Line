@@ -61,6 +61,13 @@ export const FITS = {
   lvg: { tag: 'generated', src: ['d5390'], tube: true, stick: 'horns', pump: true, low: 'right', dials: [D(um, .06, .025, .054), D({ ...hm, slung: true }, -.07, .02, .046), D(ltr, .175, .012, .036)] },
 };
 // The same board as the day machine, with a clock where the pilot of a three-hour patrol wants it: no drawing of the night version has been found (generated)
+Object.assign(FITS, {       // 1915 and 1916. Which instruments these carried is a guess, after their relations above
+  fokker_e1: { ...FITS.fokker_e3, dials: [D(um, 0, .02, .05)] }, fokker_e4: { ...FITS.fokker_e3, dials: [D(um, -.12, .02, .05), D(ltr, 0, .012, .036), D({ ...hm, slung: true }, .13, .02, .046)] },
+  halberstadt: { ...FITS.albatros_d2, tag: 'generated', starter: false, dials: [D(um, -.03, .025, .056), D(ltr, .085, .012, .037), D({ ...hm, slung: true }, .2, .005, .044)] }, albatros_c1: { ...FITS.lvg, dials: [D(um, -.06, .025, .054), D({ ...hm, slung: true }, .07, .02, .046)] }, roland: { ...FITS.lvg, dials: [D(um, 0, .025, .054), D({ ...hm, slung: true }, .13, .02, .046), D(ltr, -.12, .012, .036)] },
+  bristol_scout: { tag: 'generated', src: ['coombs'], board: { w: .5, top: .09, h: .24, arch: .02, wood: '#6a4a32' }, stick: 'column', mix: true, pump: true, switches: [[-.18, -.07]], pulse: [.16, -.09], dials: [D(mph, -.12, .02, .046), D(compass, 0, .0, .046), D(kft, .12, .02, .046), D(revs, .21, .02, .034)] },
+  be2c_bomb: { ...FITS.be2c, dials: FITS.be2c.dials.slice(0, 4) },
+  fb5: { ...FITS.dh2, board: { w: .54, top: .09, h: .25, arch: 0, wood: '#5c432e' } }, morane_l: { ...FITS.morane, dials: [D(ft, -.1, .015, .05), D(compass, .02, .01, .046), D(fm, .14, .015, .046)] },
+});
 FITS.be2c_night = { ...FITS.be2c, dials: [FITS.be2c.dials[2], ...FITS.be2c.dials.slice(0, 2), ...FITS.be2c.dials.slice(3)].map((d, i) => ({ ...d, r: d.r * (i ? 1 : 1.06) })) };
 export const cockpitSources = type => (FITS[type]?.src || ['none']).map(k => SRC[k]);
 
