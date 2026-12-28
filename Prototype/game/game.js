@@ -17,7 +17,10 @@ import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
 import { FIELDS, hash } from './country.js';
-import { FLANDERS, FLIGHT, GROUND, travel } from './region.js';
+import { FLANDERS, GROUND } from './region.js';
+import { NAMES } from './flanders/front.js';
+import { FLIGHTS, fly as flanders } from './flanders/flights.js';
+import { flandersMenu } from './flanders/menu.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
 import { Effects } from './fx.js';
@@ -454,7 +457,12 @@ const curtain = (line = '') => {
 let held = null;
 function opened() {
   held = window.early?.done() || null;
-  if (!held) return;
+  if (!held) {
+    held = 'front'; // what was chosen before the page loaded again for the other front
+    atFront(id => pages.open(id));
+    held = null;
+    return;
+  }
   curtain();
   held.click();
   held = null;
@@ -1574,13 +1582,23 @@ const SAY = {
       voss: 'Two S.E.5as below you. More are coming.',
       last: 'The Camel ahead of you, low. Do not follow him too far.',
     })[run.id],
+  Flown: () =>
+    ({
+      baron: 'Six of them, below you. Stay out of the way of the front guns.',
+      black: 'Below you, over the ridge. Dive!',
+      gothas: 'Below you, on their way home. Get in close.',
+      guynemer: 'A two-seater, alone. Look behind you.',
+      voss17: 'Two S.E.5as below you. More are coming.',
+    })[run.id],
   Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
   Sortie: () =>
-    ({
-      photo: 'Follow the marks. Y looks down through the camera, N takes the picture.',
-      bomb: 'Y looks down through the sight, N lets a bomb go.',
-      fight: 'Use your own gun. He covers the tail. M takes his place.',
-    })[run.story.work],
+    run.story.sheds
+      ? 'Straight ahead. Keep her level, and N lets a bomb go.'
+      : {
+          photo: 'Follow the marks. Y looks down through the camera, N takes the picture.',
+          bomb: 'Y looks down through the sight, N lets a bomb go.',
+          fight: 'Use your own gun. He covers the tail. M takes his place.',
+        }[run.story.work],
   Free: () =>
     touch
       ? 'Throttle to full, keep straight, then pull back gently.'
@@ -2360,9 +2378,12 @@ music.level = opt.music;
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
 const WHERE = {
-  free: () => (/^(Albatros|Fokker)/.test(TYPES[opt.mine].name) ? 'La Brayelle' : 'Filescamp Farm'),
+  free: () => {
+    const german = /^(Albatros|Fokker)/.test(TYPES[opt.mine].name);
+    return FLANDERS ? NAMES[german ? 'brayelle' : 'filescamp'] : german ? 'La Brayelle' : 'Filescamp Farm';
+  },
   school: () => 'Flying school',
-  famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale]).title,
+  famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale] || FLIGHTS[tale]).title,
 };
 const go = (kind, make) => {
   again = () =>
@@ -2375,31 +2396,46 @@ const go = (kind, make) => {
 const FLOWN = $('tmoved').textContent,
   MOVED =
     'It did not happen here. We fly it behind the British lines near Arras, because that is the ground we have. The men, the machines and the order of events are real; the searchlights, the guns and the exact courses are ours.',
+  HERE = 'Flown over the ground where it happened. The story after the flight says what is known and what is ours.',
   MADE_UP = 'This raid is made up from how such nights usually went. Nobody in it is a real person.',
   WORK = {
     generated: 'This flight is made up from how such work was done. Nobody in it is a real person.',
     reconstructed: 'This flight happened, and here. The courses, the heights and who flies beside you are ours.',
   };
 let tale = null;
+// The card of a flight with a story. fly: what its button does
+function tell(id, f, fly = flyTale) {
+  tale = id;
+  set($('tdate'), `${f.date}, ${f.where}`);
+  set($('ttitle'), f.title);
+  set($('ttext'), f.brief);
+  set($('tmine'), f.mine);
+  set($('tmoved'), FLIGHTS[id] ? HERE : JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
+  show('tale');
+  if (JOBS[id]?.hour === 'night') raidsAhead();
+  music.card('tale');
+  $('tfly').onclick = fly;
+  $('tfly').focus();
+}
 for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
   const b = el('button', f.title);
   b.textContent = '';
   b.append(el('b', f.title), el('span', `${f.date}, ${f.where}. You fly the ${f.mine.replace(/^Red/, 'red')}.`));
-  b.onclick = () => {
-    tale = id;
-    set($('tdate'), `${f.date}, ${f.where}`);
-    set($('ttitle'), f.title);
-    set($('ttext'), f.brief);
-    set($('tmine'), f.mine);
-    set($('tmoved'), JOBS[id] ? WORK[f.tag] : RAIDS[id] ? (f.tag === 'generated' ? MADE_UP : MOVED) : FLOWN);
-    show('tale');
-    if (JOBS[id]?.hour === 'night') raidsAhead();
-    music.card('tale');
-    $('tfly').focus();
-  };
+  b.onclick = () => tell(id, f);
   $(JOBS[id] ? 'jobs' : RAIDS[id] ? 'raids' : 'tales').append(b);
 }
-$('tfly').onclick = () => go('famous', () => (JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+const flyTale = () =>
+  go('famous', () => (FLIGHTS[tale] ? flanders(tale) : JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
+const atFront = flandersMenu({
+  el,
+  tell: (id, fly) => tell(id, FLIGHTS[id], fly),
+  go: id => {
+    tale = id;
+    flyTale();
+  },
+  free: () => go('free', () => new Free(opt.mine)),
+  leave: to => curtain(to),
+});
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
