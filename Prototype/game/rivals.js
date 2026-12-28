@@ -116,18 +116,25 @@ export const dressed = (war, s, d, paint) => ({ ...d, foes: d.foes.map(f => { if
 // ---------- a duel ----------
 // Who has a score to settle with you: he has beaten you, or you him, or you keep running into each other
 // noDuel: the stand-in pilot beat him once in 36 duels, so he is only met with friends about
-export const due = (s, war) => known(s, war).filter(q => !real(war, q.id)?.noDuel && (q.beat + q.downed ? q.met > 1 : q.met > 2) && s.flights - (q.duel ?? -9) > 3).sort((a, b) => heat(b) - heat(a))[0];
+// A campaign with `duels: false` has none, and `duels: { type: x }` makes a rival in that aircraft x times as good (both measured, see docs/rivals.md)
+export const due = (s, war) => war.duels === false ? undefined : known(s, war).filter(q => !real(war, q.id)?.noDuel && (q.beat + q.downed ? q.met > 1 : q.met > 2) && s.flights - (q.duel ?? -9) > 3).sort((a, b) => heat(b) - heat(a))[0];
+// How a stranger asks for it. All made up, as the page says
+const LETTERS = [
+  one => `A tin with a streamer came down beside the sheds this morning. There was a drawing of a machine in it, a place, and an hour. No name. You all know the paint. ${one} Your friends will stay on the ground, and the guns will look the other way.`,
+  one => `He came over at breakfast, alone, went round the field once and dropped a glove. There was an hour written on the cuff. ${one} The others want to come. You have told them to finish their coffee.`,
+  one => `The balloon men have rung again. He is up there by himself, going round and round the same village, and he lets everybody else go by. ${one} It is you he is waiting for.`,
+];
 // base: an ordinary patrol of that day, for the place and the weather
 export function duel(war, s, q, base) {
   const a = real(war, q.id), k = card(s, war, q), west = war.side === 'A', [n] = base.points[0], e = west ? 1300 : 2300, one = q.beat > q.downed ? 'He has beaten you before.' : q.downed ? 'You have beaten him before.' : 'So far nobody has won.';
   const d = { ...base, kind: 'duel', job: 'patrol', duel: q.id, prey: q.id, call: 'Settle it', flight: [], lead: null, wards: 0, balloons: undefined, late: undefined, cloud: .2, hour: base.hour === 'noon' ? '' : base.hour, points: [[n, e]], foeAt: [n + 200, west ? e + 1100 : e - 1900], high: west ? -200 : -350, archie: 4, links: a ? [a.src] : [],
     title: a ? `Go after ${q.id}` : `Duel: ${q.id}`, line: 'One against one.',
-    brief: a ? `${a.full} has been seen up there alone, at the same hour, two days running. ${one} You have asked to go, and you have been given one hour and no company.` : `A tin with a streamer came down beside the sheds this morning. There was a drawing of a machine in it, a place, and an hour. No name. You all know the paint. ${one} Your friends will stay on the ground, and the guns will look the other way.`,
+    brief: a ? `${a.full} has been seen up there alone, at the same hour, two days running. ${one} You have asked to go, and you have been given one hour and no company.` : LETTERS[s.flights % LETTERS.length](one),
     fact: a ? `No such duel is known: the game made it up. ${a.fact}` : `The game made this up. Airmen on both sides did drop notes on each other's aerodromes, mostly to say what had become of a missing man. We have no source for a duel arranged this way.` };
   if (!a) d.links = [['Legion Magazine, notes dropped between enemies', 'https://legionmagazine.com/in-days-of-yore-how-ww-i-rivals-revived-chivalry-in-war/']];
   // alone against him there is nobody to help: he flies a duel a little below his best, and against Jasta 11, whose machines are slower, lower still (measured, see docs/rivals.md)
   const w = who(s, war, q.id, base), type = a?.alone || typeFor(war, base, a); if (a?.alone) Object.assign(w, { type, look: a.aloneLook });
-  d.foes = [[type, q.id, +((a ? a.skill : q.skill) * (west ? .95 : .82)).toFixed(2), '', w]]; return d;
+  d.foes = [[type, q.id, +((a ? a.skill : q.skill) * (west ? .95 : .82) * (war.duels?.[type] ?? 1)).toFixed(2), '', w]]; return d;
 }
 
 // ---------- in the air ----------

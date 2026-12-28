@@ -100,7 +100,7 @@ const numbered = (slug, nose, at) => { const t = number[slug]; if (t) at(slug ==
 export const LIVERIES = { linen: { marking: 'cross_pattee' }, immelmann: { marking: 'cross_pattee', badge: numbered } };
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];
-export const DOUAI = { id: 'fa62', side: 'C', type: 'fokker_e1', ward: ['albatros_c1', 'Camera crew'], wards: 'two-seaters', mark: 'linen', coats: ['immelmann', 'linen'], missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Feldflieger-Abteilung 62', join: 'Join the Fokkers at Douai', unit: 'The section', hq: 'The army\'s air staff', field: 'La Brayelle',
+export const DOUAI = { id: 'fa62', duels: false, few: true, side: 'C', type: 'fokker_e1', ward: ['albatros_c1', 'Camera crew'], wards: 'two-seaters', mark: 'linen', coats: ['immelmann', 'linen'], missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Feldflieger-Abteilung 62', join: 'Join the Fokkers at Douai', unit: 'The section', hq: 'The army\'s air staff', field: 'La Brayelle',
   ground: 'The trenches under you are those of April 1917. Near Lens and Vimy they had hardly moved since 1915, but south of Arras the front was then further west.',
   skill: { [IMM]: .76, [BOE]: .8, Kastner: .5, Hess: .54, Mulzer: .66 },       // our estimates
   livery: { ...Object.fromEntries(men.map(m => [m, 'linen'])), [IMM]: 'immelmann' }, ranks: ['Leutnant', 'Leutnant, with a Fokker of your own', 'Leutnant, leading the Fokkers', 'Leutnant, in charge of the Fokkers'],

@@ -43,3 +43,12 @@ Duels, won of 20 flown:
 
 With a full-strength McCudden 0 of 16 were won, and 1 of 20 with a weakened one, so he is not offered. The Escadrille Lafayette was flown before the last change: 9 to 16 won of 16.
 The 65 missions still fly. For the eight weakest the results are identical to those before this change, flight by flight.
+
+## The three campaigns of December 2026
+
+Flown by the same stand-in pilot (`drive()` in command.js, skill .7).
+
+- **Immelmann (fa62) has no duels.** He won 1 of 56 against strangers and 0 of 12 against Hawker and Ball. A Fokker that turns with a Gunbus or a D.H.2 loses, and a weaker opponent (skill .15) or 700 m of height made no difference. Rivals are still met on patrols and missions, with friends about.
+- **24 Squadron**: Fokkers are beaten easily (37 of 40 strangers, 24 of 24 aces). Against the Albatros D.II, strangers were beaten 7 of 32 times, on two of the four days tried never. With `duels: { albatros_d2: .8 }` it is 14 of 64, Richthofen 7 of 24, Boelcke 2 of 8. Which kind of pilot he is matters more than the day: 4 of 24 (comes straight at you) to 10 of 24.
+- **The Flying Circus**: strangers 32 of 48, Beauchamp-Proctor 10 of 18, MacLaren 5 of 18. Left as it was.
+- **Patrols**: 24 Squadron won 119 of 150 and was killed 10 times, the Circus 61 of 72 and 7 times. Immelmann's killed him 29 times in 90, so the enemy there now flies in twos and threes (`few`): killed 31 times in 144, and the hardest historical missions of that campaign are as hard.

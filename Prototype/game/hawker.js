@@ -79,7 +79,7 @@ export const PARTS = [
 ];
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];
-export const HAWKER = { id: 'sq24', side: 'A', type: 'dh2', ward: ['be2c', 'B.E.2c'], wards: 'B.E.s', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: '24 Squadron', join: 'Join 24 Squadron', unit: 'The squadron', hq: 'Wing', posts: ['New pilot', 'Flight commander', 'Leading in the air'], field: 'The squadron\'s aerodrome',
+export const HAWKER = { id: 'sq24', duels: { albatros_d2: .8 }, side: 'A', type: 'dh2', ward: ['be2c', 'B.E.2c'], wards: 'B.E.s', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: '24 Squadron', join: 'Join 24 Squadron', unit: 'The squadron', hq: 'Wing', posts: ['New pilot', 'Flight commander', 'Leading in the air'], field: 'The squadron\'s aerodrome',
   ground: 'The squadron lived at Bertangles, near Amiens, and fought mostly over the Somme. The field and the ground you see are ours at Filescamp and round Arras, with the trenches of April 1917.',
   skill: { Andrews: .7, Tidmarsh: .62, Sibley: .5, Cowan: .66, Manfield: .52, Wilkinson: .7, Wilson: .52, Summers: .48, Saundby: .58, Lerwill: .44, Evans: .64, McKay: .6, 'Langan-Byrne': .7, Crawford: .58, Long: .58, Hawker: .74 },       // our estimates
   livery: Object.fromEntries(men.map(m => [m, ''])), ranks: ['Second Lieutenant', 'Lieutenant', 'Captain', 'Captain, leading the squadron in the air'],
