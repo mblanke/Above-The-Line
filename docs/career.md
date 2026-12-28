@@ -1,6 +1,6 @@
 # The career
 
-Three careers: 60 Squadron (21 missions) and Jasta 11 (25), April 1917 to 1918, and the Escadrille Lafayette (19), May 1916 to December 1917, see `docs/lafayette.md`. You can start in any part, as a new pilot,
+Four careers: 60 Squadron (21 missions) and Jasta 11 (25), April 1917 to 1918, and the Escadrille Lafayette (19), May 1916 to December 1917, see `docs/lafayette.md`, and the Flying Circus (22), March to August 1918, see `docs/circus.md`. You can start in any part, as a new pilot,
 a flight leader, or in command from the second part on.
 
 | Post | How you get it | What you decide |

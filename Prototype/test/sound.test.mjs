@@ -15,5 +15,5 @@ test('every screen of every campaign asks for a piece that exists', async () => 
   const { music } = await import('../game/music.js'), { SIXTY } = await import('../game/campaign.js'), { JASTA } = await import('../game/jasta.js'), { LAFAYETTE } = await import('../game/lafayette.js'), { CIRCUS } = await import('../game/circus.js'), fs = await import('node:fs');
   const list = JSON.parse(fs.readFileSync(new URL('../game/music/tracks.json', import.meta.url))), asked = [], scene = music.scene; music.scene = n => asked.push(n);
   try { for (const war of [SIXTY, JASTA, LAFAYETTE, CIRCUS]) for (const card of ['brief', 'tale', 'debrief', 'end', 'ending']) for (const won of [true, false]) music.card(card, war.id, won); } finally { music.scene = scene; }
-  assert.equal(asked.length, 30); for (const n of asked) { assert.ok(list[n], n); assert.ok(fs.existsSync(new URL('../game/music/' + list[n].file, import.meta.url)), list[n].file); }
+  assert.equal(asked.length, 4 * 5 * 2); for (const n of asked) { assert.ok(list[n], n); assert.ok(fs.existsSync(new URL('../game/music/' + list[n].file, import.meta.url)), list[n].file); }
 });
