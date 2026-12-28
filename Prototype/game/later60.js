@@ -1,7 +1,7 @@
 // 60 Squadron after April 1917: the same tags and fields as in campaign.js. Three things are new:
 //   ride    what the squadron flew by then            from   where you start, in metres east of the lines, when the work is far over
 //   moved   it happened off our map, and is flown over Arras instead
-// The front line drawn is still that of 8 April 1917. Unless a fact below names them, who flew beside you and how many enemies there were are our choice.
+// Each is flown over the front of its day (artois.js). Unless a fact below names them, who flew beside you and how many enemies there were are our choice.
 import { front } from './battle.js';
 import { town } from './country.js';
 

@@ -117,7 +117,7 @@ const OWN = { Thaw: 'thaw', Lufbery: 'lufbery', Rumsey: 'rumsey', 'Bert Hall': '
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];
 export const LAFAYETTE = { id: 'lafayette', side: 'A', type: N11, ward: ['strutter', 'Bomber'], wards: 'bombers', wardLivery: 'french', mark: 'lafayette', paper: 'F', missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Escadrille Lafayette', join: 'Join the Escadrille Lafayette', unit: 'The escadrille', hq: 'The Groupe', posts: ['New pilot', 'Patrol leader', 'Leading in the air'], field: 'The squadron\'s aerodrome',
-  ground: 'None of this happened over Arras. The ground, the towns and the trenches under you are those of Arras in April 1917.',
+  ground: 'None of this happened over Arras. The ground and the towns under you are those of Arras, and the front is the one that ran there at the time.',
   skill: { Lufbery: .82, Rockwell: .68, Thaw: .66, 'de Laage': .68, Prince: .58, Chapman: .56, Thenault: .55, McConnell: .48, 'Bert Hall': .54, Balsley: .4, Rumsey: .46, Masson: .52, Genet: .5, Hoskier: .5, Willis: .52, Haviland: .54, Parsons: .56, Peterson: .62, 'Robert Rockwell': .54, Bridgman: .55, Campbell: .52, Jones: .52, Marr: .52, MacMonagle: .5, 'J. N. Hall': .5, 'de Maison-Rouge': .55 },       // our estimates
   livery: Object.fromEntries(men.map(m => [m, OWN[m] || 'lafayette'])), ranks: ['Caporal', 'Sergent', 'Adjudant', 'Sous-lieutenant, leading the escadrille in the air'],
   about: `${MISSIONS.length} missions, from May 1916 to December 1917: Americans who flew for France. They really flew at Verdun, on the Somme and on the Aisne. Here you fly their days over Arras.`,

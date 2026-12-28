@@ -6,7 +6,7 @@ Vickers, SPAD VII. New to meet or guard: Fokker E.III, LVG C.II, Morane-Saulnier
 ## Moved
 **None of it happened over Arras.** The squadron flew in Alsace, at Verdun, on the Somme, round Saint-Quentin and on the Aisne. The game
 has only the Arras ground, so every mission is flown there. Each briefing names the real place and says that it is off our map (`where`,
-`moved`). Distances from the lines are ours. Towns, trenches and front line are those of April 1917, also in 1916.
+`moved`). Distances from the lines are ours. The front line is that of Arras on the date of the flight (`docs/front.md`).
 
 ## Sourced
 - Dates, places, losses and claims: "What happened that day" in each mission, with links in the game (`SOURCES` in `lafayette.js`).

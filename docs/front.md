@@ -1,5 +1,44 @@
 # The front line: what is sourced and what is not
 
+## The line follows the date
+`Prototype/game/artois.js` holds seven front lines near Arras and `when.js` the first day of each. The line is chosen when the page loads. When the next
+orders of a campaign belong to another line, the page loads again and comes back to those orders. The next visit starts on the line that was flown last.
+
+| Line | From | What decides it | Tag | source_ref |
+|---|---|---|---|---|
+| `1915` | start | Loos, Hulluch and Souchez German until the attacks of 25 September 1915 | reconstructed, *lead* | Wikipedia, Battle of Loos and Third Battle of Artois (citing Doughty, Greenhalgh) |
+| `1916` | 26 September 1915 | Loos and Souchez Allied; Hulluch and Hill 70 German | reconstructed, *lead* | same |
+| `1916`, south of Arras | | Beaurains, Monchy-au-Bois and Gommecourt German until February and March 1917 | documented | Haig's despatch, London Gazette 30140 |
+| `april` | 18 March 1917 | British at Saint-Léger and Beaurains on 19 March; the new German line joins the old one at Tilloy | documented | same |
+| `after` | 12 April 1917 | Monchy taken on 11 April, Wancourt and Héninel on the 12th, Vimy, Willerval and Bailleul on the 13th, Liévin by the evening of the 14th. General line of 14 April: 1,000 yards east of Bailleul, down to a point opposite Fontaine | documented | Haig's despatch, London Gazette 30462 |
+| `summer` | 4 May 1917 | Gavrelle 23 April, Guémappe 24 April, Arleux 28 April, Rœux 13 to 14 May, Bullecourt 17 May, Avion 28 June, Hill 70 15 August. Fresnoy lost again on 8 May, Chérisy given up on 3 May | documented | same |
+| `spring18` | 23 March 1918 | Monchy given up on 22 March, Hénin and Neuville-Vitasse lost on 28 March, Feuchy held, Ayette retaken on 2 April | reconstructed | Conan Doyle, *The British Campaign in France and Flanders, January to July 1918*, Gutenberg 65046 |
+| `autumn18` | 26 August 1918 | The line of 26 September: Havrincourt, Mœuvres, the west side of the Canal du Nord, the Sensée floods at Écourt-Saint-Quentin. Plouvain British by the end of August | documented | Haig's despatch, London Gazette 31111 |
+
+The despatches name villages, not trenches. Between those villages every line is **drawn by eye**, good to a few hundred metres at best, and no trench map
+was used. The scans were read through a text extract, so the wording should be checked against the page before it is quoted.
+
+Estimated, or known to be wrong (`source_ref: UNSOURCED`):
+- Which side held the villages that the table does not name, above all Agny, Wailly, Ficheux, Ransart, Berles and Bienvillers before 1917, and Mercatel,
+  Boyelles, Moyenneville and Bucquoy in 1918. They come from general knowledge of the front.
+- Each line stands still between its dates. Hill 70 and Avion are British from 4 May 1917, up to three months early. On 26 August to 25 September 1918 the
+  line is already that of 26 September.
+- The ground won and kept at Cambrai in November and December 1917 is missing. It lies in the south-east corner of the map.
+- How torn the ground is along each line, how ruined each village is, and Lens falling to pieces from 1917 to 1918 are guesses.
+- The old line of 1916 keeps its craters and four of its trenches after the armies have moved on. Older traces of the other lines show only in ruined villages.
+- The Hindenburg Line and the other named rear lines are there from 18 March 1917 on. No rear lines are drawn before that.
+- Jasta 11 lives at Roucourt from the line of `after` to that of `summer`, and at La Brayelle before. The month is sourced in the campaign, the day is not.
+  All three airfields are drawn on every line; whether each was in use in 1915 has not been looked up.
+- "Famous fights", night raids, lessons and quick fights are flown over whichever line is loaded.
+
+Test: `node --test test/fronts.test.mjs` checks for each line who holds which village, that guns stand on their own side, and that every mission of that time
+starts in reach of its goal. `node test/lines-flow.cjs <outdir>` plays the change of line in the browser. `test/campaign.test.mjs` flies each mission over
+the line of its own day. To see one line: `#arras-1916` behind the address, or `ATL_FRONT=arras-1916` for a test.
+
+Missions moved because the true line had gone past their old places: `roeux`, `howard`, `major`, `switch`, `douai`, `hendecourt`, `third`, `croisilles`,
+`inchy` and `canal` of 60 Squadron, `oppy`, `arleux` and `guemappe` of Jasta 11. The balloon of `clark` stands 600 m further back.
+
+## Guns, flak and balloons
 `Prototype/game/batteries.js` decides where guns stand and when they fire, `flak.js` what the ground throws at aircraft, `warfront.js` how it looks.
 Test: `node --test test/warfront.test.mjs`. Pictures: `node test/views.cjs <outdir> test/front.json` (with `GROUND=1`, the finest ground).
 
@@ -33,6 +72,5 @@ Tags as in `.claude/rules/history.md`. Wikipedia is a lead, not a source: rows m
 Every mission flown 20 times by the stand-in pilot, with this work and without it, on main at 82a938a: 278 wins of 460, against 291. That is within chance. The balloon attack of 8 April (`gasbag`) is truly harder: 8 of 20 against 15, and on the version before 14 of 44 against 25.
 
 ## Known to be wrong
-- The front line does not move. After 9 April the British were up to several kilometres further east, so later missions are flown over the line of 8 April.
 - The trenches are typical, not traced from the 1917 maps (task 9).
 - It snowed on 9 April. The game's Easter Monday has no snow.

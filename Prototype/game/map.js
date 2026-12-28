@@ -53,7 +53,7 @@ export function drawMap(canvas, def, side, what, bare = false) {
   // the squares
   g.strokeStyle = INK; g.globalAlpha = .3; g.lineWidth = u; g.beginPath(); for (let e = Math.ceil((F.e0 - half) / 1000) * 1000; e < F.e0 + half; e += 1000) { g.moveTo(X(e), M); g.lineTo(X(e), H - M); } for (let n = Math.ceil((F.n0 - tall) / 1000) * 1000; n < F.n0 + tall; n += 1000) { g.moveTo(M, Y(n)); g.lineTo(W - M, Y(n)); } g.stroke(); g.globalAlpha = 1;
   // none of these lines had been occupied before 1917 (the work on the Hindenburg Line began in September 1916)
-  const REAR = /19(15|16)/.test(def.date || '') ? [] : TRENCHES.filter(t => !t.old);
+  const REAR = /19(15|16)/.test(def.date || '') ? [] : TRENCHES.filter(t => !t.old).map(t => ({ ...t, p: t.p.filter(([n, e]) => e > front(n) - 300) })).filter(t => t.p.length > 1);          // what had been taken is no longer theirs
   // both trench systems, and the lines behind the German one
   const q0 = Math.floor((F.n0 - tall) / 25), q1 = Math.ceil((F.n0 + tall) / 25); for (const o of WORKS) { g.strokeStyle = Math.sign(o) === own ? BLUE : RED; g.lineWidth = (Math.abs(o) < 100 ? 2.6 : 1.5) * u; g.beginPath(); for (let q = q0; q <= q1; q++) { const [n, e] = dugout(o, q); q === q0 ? g.moveTo(X(e), Y(n)) : g.lineTo(X(e), Y(n)); } g.stroke(); }
   for (const t of REAR) if (seen(t.p)) { trace(t.p); g.strokeStyle = west ? RED : BLUE; g.lineWidth = 2.2 * u; g.stroke(); g.lineWidth = 7 * u; g.lineCap = 'butt'; g.setLineDash([1.6 * u, 7 * u]); g.globalAlpha = .6; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.lineCap = 'round'; }

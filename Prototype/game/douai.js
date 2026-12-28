@@ -1,6 +1,6 @@
 // Douai, August 1915 to June 1916: the Fokkers of Feldflieger-Abteilung 62, with Immelmann and Boelcke. Same tags and fields as campaign.js.
 // The field is La Brayelle, the one Jasta 11 had later, and most of these fights really were on this map. Where one was not, `moved` says so.
-// The front drawn is that of 8 April 1917. In 1915 and 1916 it ran much the same near Lens and Vimy, but further west south of Arras.
+// Each flight is flown over the front of its day (artois.js): that of the summer of 1915, or that between the battle of Loos and the German withdrawal.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
 import { LADDER } from './ranks.js';
 import { by } from './later60.js';
@@ -101,7 +101,7 @@ export const LIVERIES = { linen: { marking: 'cross_pattee' }, immelmann: { marki
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];
 export const DOUAI = { id: 'fa62', duels: false, few: true, side: 'C', type: 'fokker_e1', ward: ['albatros_c1', 'Camera crew'], wards: 'two-seaters', mark: 'linen', coats: ['immelmann', 'linen'], missions: MISSIONS, parts: PARTS, roster: men, sources: SOURCES, name: 'Feldflieger-Abteilung 62', join: 'Join the Fokkers at Douai', unit: 'The section', hq: 'The army\'s air staff', field: 'La Brayelle',
-  ground: 'The trenches under you are those of April 1917. Near Lens and Vimy they had hardly moved since 1915, but south of Arras the front was then further west.',
+  ground: 'The front under you is that of the day, traced from the villages each side held. The trenches themselves are dug to a pattern, not copied from a map.',
   skill: { [IMM]: .76, [BOE]: .8, Kastner: .5, Hess: .54, Mulzer: .66 },       // our estimates
   livery: { ...Object.fromEntries(men.map(m => [m, 'linen'])), [IMM]: 'immelmann' }, ranks: ['Leutnant', 'Leutnant, with a Fokker of your own', 'Leutnant, leading the Fokkers', 'Leutnant, in charge of the Fokkers'],
   about: `${MISSIONS.length} missions, from August 1915 to June 1916. The first aeroplanes with a gun that fires through the propeller, with Immelmann and Boelcke, before anybody knew how air fighting was done.`,

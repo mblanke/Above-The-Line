@@ -25,7 +25,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/rivals.js` | Enemies who come back, duels, what the men of the squadron have done. No graphics. See `docs/rivals.md` |
 | `game/mess.js` | The squadron book, on the screen |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
-| `game/country.js` | The shape of the land and the front line |
+| `game/country.js` | The shape of the land |
+| `game/artois.js`, `game/when.js` | The front line near Arras at seven dates, and which day belongs to which |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
@@ -100,6 +101,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/pupil.mjs`, `school.test.mjs`, `school.cjs` | A stand-in pupil on the keys flies every lesson on both sides, and makes the usual mistakes; the same in the running game, with pictures (`node test/school.cjs out 1500 900 spin,landing`) |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
 | `test/paintshop.cjs`, `paint.test.mjs` | Paints, undoes, saves and flies like a player, with pictures; checks that every real scheme has a source |
+| `test/fronts.test.mjs`, `test/lines-flow.cjs` | Who holds which village on each of the seven lines; the change of line played in the browser |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
