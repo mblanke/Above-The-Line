@@ -68,9 +68,8 @@ const root = path.join(__dirname, '../game'),
         rep: 5,
       };
       a.brief();
-      document.getElementById('fly').click();
-      document.getElementById('ofly')?.click();
     });
+    for (const id of ['fly', 'ofly']) await p.evaluate(id => window.atl.run.def || document.getElementById(id).click(), id);
     await p.waitForFunction(() => window.atl.run.def && window.atl.run.b.t > 0);
   } else await p.evaluate(() => document.getElementById('duel').click());
   await p.waitForFunction(() => window.atl.run.b.t > 0.1);

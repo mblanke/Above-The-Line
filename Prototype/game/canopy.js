@@ -1,7 +1,7 @@
 // Parachutes as you see them, and what the screen does while you hang under one: the key that is held, the cameras, the readouts, the way on to the landing.
 // How a man falls and what becomes of him is in jump.js. A canopy is worked out anew for every picture: it is only a few hundred corners.
 import * as THREE from 'three';
-import { FAILED, HOLD, able, bail, doomed, settled, since } from './jump.js';
+import { FAILED, HOLD, able, bail, choice, doomed, settled, since } from './jump.js';
 import { strike } from './crew.js';
 import { Figure, cloth, frozen, load } from './people.js';
 import { ground } from './country.js';
@@ -432,6 +432,7 @@ export class Canopies {
     this.held = 0;
     this.eyes = false;
     this.turn = [0, 0];
+    this.mends = () => false; // can this fire still be put out? For the game to say
     const mat = new THREE.MeshStandardMaterial({ map: silk(), roughness: 0.72, metalness: 0, side: THREE.DoubleSide });
     // thin cloth: the side in shadow glows with the sun behind it
     mat.onBeforeCompile = s => {
@@ -494,7 +495,9 @@ export class Canopies {
   hold(dt, down, b, me, touch) {
     if (me.man) return;
     const may = able(me),
-      lost = doomed(me),
+      mend = this.mends(me),
+      lost = doomed(me) && !mend,
+      either = mend || choice(me),
       has = me.chute?.on;
     this.held = down && may ? this.held + dt : 0;
     if (this.held && !has && !this.told) {
@@ -502,11 +505,16 @@ export class Canopies {
       this.say('You have no parachute. Nobody has given you one.', 4);
     }
     const need = lost ? HOLD.doomed : HOLD.sound,
-      show = has && may && (lost || this.held > 0.15);
+      show = has && may && (lost || either || this.held > 0.15),
+      key = touch ? 'hold here' : 'hold Backspace';
     this.box.hidden = !show;
     if (show) {
       const [word, bar] = this.box.children,
-        t = this.held ? 'Keep holding to jump' : touch ? 'Hold here to jump!' : 'Hold Backspace to jump!';
+        t = this.held
+          ? 'Keep holding to jump'
+          : lost
+            ? `${key[0].toUpperCase()}${key.slice(1)} to jump!`
+            : `${mend ? 'Put the fire out' : 'Fly her down'}, or ${key} to jump`;
       if (word.textContent !== t) word.textContent = t;
       bar.firstElementChild.style.width = `${Math.min(1, this.held / need) * 100}%`;
       this.box.classList.toggle('lost', lost);

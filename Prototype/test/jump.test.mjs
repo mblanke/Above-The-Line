@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Jump, able, bail, doomed, had, iso, landing, settled, since } from '../game/jump.js';
+import { Jump, able, bail, choice, doomed, had, iso, landing, settled, since } from '../game/jump.js';
 import { Battle } from '../game/battle.js';
 import { Mission, SIXTY } from '../game/campaign.js';
 import { JASTA } from '../game/jasta.js';
@@ -102,6 +102,12 @@ test('a sound aircraft is not called lost, a burning one is', () => {
   assert.ok(!doomed(a));
   a.fire = 1;
   assert.ok(doomed(a));
+  a.fire = 0;
+  a.broken = 1;
+  a.forgive = false;
+  assert.ok(doomed(a) && !choice(a));
+  a.forgive = true; // here a lost wing can be flown down: his choice
+  assert.ok(!doomed(a) && choice(a));
 });
 test('both men leave a two-seater, one after the other', () => {
   const b = new Battle(rng(1)),

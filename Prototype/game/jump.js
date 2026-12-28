@@ -124,7 +124,9 @@ export function landing(j, side, { real = false, luck = 0.5 } = {}) {
 }
 
 // The aircraft is lost, and the ground is not what will tell him so
-export const doomed = a => !a.man && !a.dead && !a.crashed && !a.rolling && (!!a.broken || a.fire > 0.8);
+export const doomed = a => !a.man && !a.dead && !a.crashed && !a.rolling && ((!!a.broken && !a.forgive) || a.fire > 0.8);
+// Badly hurt, but it can still be brought down: a wing gone where flying is forgiving
+export const choice = a => !a.man && !a.dead && !a.crashed && !a.rolling && !!a.broken && !!a.forgive;
 export const able = a => !a.man && !a.dead && !a.crashed && !a.rolling && !a.boot;
 
 // Everyone in this aircraft leaves it. Returns what a.man then holds.

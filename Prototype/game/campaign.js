@@ -747,8 +747,8 @@ export class Mission {
         : me.landed || (!me.dead && !me.broken && me.hp.engine < 0.5 && me.hp.pilot > 0 && me.speed < 50)
           ? own(me.pos, this.side)
             ? me.battered
-            ? 'wounded'
-            : 'landed'
+              ? 'wounded'
+              : 'landed'
             : 'prisoner'
           : 'killed';
     const ok =

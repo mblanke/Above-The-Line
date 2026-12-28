@@ -1,6 +1,6 @@
 # Parachutes
 
-Hold **Backspace** to jump: 0.6 s from a burning or broken aircraft, 1.4 s from a sound one, so that nobody leaves her by mistake. When fire or a broken wing means she is lost, the screen says so. Under the canopy: arrows look round, C changes between outside and your own eyes, Space goes on to the landing.
+Hold **Backspace** to jump: 0.6 s from a burning or broken aircraft, 1.4 s from a sound one, so that nobody leaves her by mistake. When fire or a broken wing means she is lost, the screen says so. A lost wing can be flown down on every level but Brutal, so there it asks: fly her down, or jump. Under the canopy: arrows look round, C changes between outside and your own eyes, Space goes on to the landing.
 Code: `Prototype/game/jump.js` (rules and fall, no graphics), `canopy.js` (pictures and keys). Who has one is a row on the Difficulty page.
 
 | | Easy to Hard | Brutal |
