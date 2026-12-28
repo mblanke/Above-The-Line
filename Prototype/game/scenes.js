@@ -391,7 +391,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
     f = FIELDS[base],
     part = typeof what === 'number' ? C.parts[what] : null,
     type = TYPES[ride] ? ride : C.type,
-    who = cast(theirs, french),
+    who = cast(theirs, french, C.id),
     month = SEASON[`${C.id}/${part?.start}`] || MONTHS.find(m => (part?.when || date).includes(m)) || 'April',
     light = lightOf(month),
     place = PLACE[C.id] || C.field || NAME[base];

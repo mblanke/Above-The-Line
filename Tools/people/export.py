@@ -61,7 +61,7 @@ BRITISH = {
     "sole": ("#17120d", 0.8, 0, 0),
     "red": ("#77664a", 0.9, 0, 1),
 }
-PAINT = {"german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}, **FRENCH}
+PAINT = {"british_early": {**BRITISH, "coat": ("#7a6a4c", 0.92, 0, 1)}, "german_bluse": {**GERMAN, "coat": ("#676b60", 0.94, 0, 1), "green": ("#4f5d4a", 0.93, 0, 0.9)}, "german_officer": GERMAN, "british_officer": BRITISH, "british_mechanic": {**BRITISH, "legs": ("#77664a", 0.95, 0, 1), "coat": ("#726246", 0.95, 0, 1)}, "german_mechanic": {**GERMAN, "coat": ("#5f6459", 0.95, 0, 1), "legs": ("#575a53", 0.95, 0, 1), "belt": ("#1d150e", 0.45, 0, 0)}, **FRENCH}
 WANT = {0: 90000, 1: 15000, 2: 3000}  # triangles, by distance
 
 

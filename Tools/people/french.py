@@ -44,6 +44,26 @@ def patches(w) -> None:
             return [s * (0.016 + 0.034 * k), 1.468 + 0.0125 * v + 0.012 * k, 0.4], [0, 0, -1]
 
         w.add(S.sheet(on, "patch", where, 0.0016, 12, 8, stiff=1))
+        lie = S.Cloth(w.parts[-1]["p"], w.parts[-1]["f"])
+        w.add(mark(lie, s, [(np.sin(k * np.pi / 5) * r - 10, np.cos(k * np.pi / 5) * r) for k, r in enumerate([4.8, 1.9] * 5)], (-10, 0), 0.0013))
+        for i in range(4):  # half a wing, pointing back
+            y, long = 4.2 - i * 2.4, 13.5 - i * 2.6
+            w.add(mark(lie, s, [(-3.5, y - 1), (2 + long * 0.4, y - 0.7), (long, y + 0.8), (2 + long * 0.4, y + 1.2), (-3.5, y + 1)], (0, y), 0.001))
+
+
+def mark(on: S.Cloth, s: int, rim: list, mid: tuple, lift: float) -> dict:
+    """A small flat shape of gold wire on the patch, given in thousandths of a metre from its middle: across and up."""
+    p = []
+    for high, ring in ((0.0001, rim), (lift, rim), (lift * 1.6, [mid])):
+        for x, y in ring:
+            k = (x + 17) / 34
+            h = on.hit(np.array([s * (0.016 + 0.034 * k), 1.468 + y / 1000 + 0.012 * k, 0.4]), np.array([0, 0, -1.0]))
+            p.append(h[0] + h[1] * high)
+    n = len(rim)
+    f = [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)] + [[n + i, n + (i + 1) % n, 2 * n] for i in range(n)]
+    p = np.array(p)
+    turn = np.cross(p[n + 1] - p[n], p[2 * n] - p[n])[2]
+    return S.piece("gold", p, f if turn > 0 else [q[::-1] for q in f])
 
 
 def officer(w) -> None:
@@ -108,14 +128,14 @@ def galon(w, name: str) -> None:
         e /= np.linalg.norm(e)
         g = np.cross(d, e)
         for i in range(count):
-            def where(u: float, v: float, i: int = i) -> tuple[np.ndarray, np.ndarray]:
+            def where(u: float, v: float, i: int = i, e: np.ndarray = e, g: np.ndarray = g, at: np.ndarray = at, d: np.ndarray = d, side: int = side) -> tuple[np.ndarray, np.ndarray]:
                 a = u * np.pi
                 r = np.sin(a) * e + np.cos(a) * g
                 return at + d * (0.034 + i * wide * 1.65 + v * wide / 2 + climb * r[0] * side * 0.5) + r * 0.085, -r
 
             w.add({**S.sheet(on, stuff, where, 0.0014, 64, 3, True, 0), "on": "arm"})
             if "adjudant" in name:  # a line of red silk along the middle: neither a sergeant's stripe nor an officer's
-                w.add({**S.sheet(on, "red", lambda u, v: where(u, v * 0.3), 0.0019, 64, 3, True, 0), "on": "arm"})
+                w.add({**S.sheet(on, "red", lambda u, v, where=where: where(u, v * 0.3), 0.0019, 64, 3, True, 0), "on": "arm"})
     if name.endswith(("officer", "captain")):
         a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
         for i in range(count):

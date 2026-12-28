@@ -81,7 +81,7 @@ def galon(w, name: str) -> None:
         g = np.cross(d, e)
         for wide, lift, stuff in ((WIDE + 0.0016, 0.0009, "tressedge"), (WIDE, 0.0014, "tresse")):
 
-            def ring(u: float, v: float, wide: float = wide) -> tuple[np.ndarray, np.ndarray]:
+            def ring(u: float, v: float, wide: float = wide, e: np.ndarray = e, g: np.ndarray = g, at: np.ndarray = at, d: np.ndarray = d) -> tuple[np.ndarray, np.ndarray]:
                 r = np.sin(u * np.pi) * e + np.cos(u * np.pi) * g
                 return at + d * (0.076 + v * wide / 2) + r * 0.085, -r
 

@@ -12,15 +12,17 @@ const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t);
 export const BADGE = { C: [.1, 1.158], A: [.125, 1.343] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
 const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
-export const cast = (theirs, french) => french ? FRENCH : ({ kit: theirs ? 'german_officer' : 'british_officer', crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'], extra: theirs ? TRESSE : [] });
+// What officers wore in a campaign, where it is not the coat of 1917: the wrapped-over jacket of 1916, the blouse with hidden buttons in 1918. docs/insignia.md
+export const COAT = { sq24: 'british_early', circus: 'german_bluse' };
+export const cast = (theirs, french, id) => french ? FRENCH : ({ kit: COAT[id] || (theirs ? 'german_officer' : 'british_officer'), crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'], extra: theirs ? TRESSE : [] });
 // nco: you are not yet an officer, and wear the plainer tunic of the men
-export const ready = (theirs, french = false, nco = false) => { const c = cast(theirs, french); return Promise.all([load(nco || !french ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
+export const ready = (theirs, french = false, nco = false, id = '') => { const c = cast(theirs, french, id); return Promise.all([load(nco || !french ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
 
 // Metal and enamel mirror the sky of the field; cloth only a little
 const shine = (g, env) => g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== env) { m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
 // Everything a ceremony of this side is made of, built once ahead of time and in pieces (pieces.js), for the graphics card to get its programs ready. Nobody sees it. Returns the group, and close() for when that is done
-export function* wardrobe(theirs, french, awards, env) {
-  light.env = env; const C = cast(theirs, french), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
+export function* wardrobe(theirs, french, awards, env, id = '') {
+  light.env = env; const C = cast(theirs, french, id), g = new THREE.Group(), men = [], man = (kit, o) => { const f = new Figure(kit, o); men.push(f); g.add(f.group); return f; };
   const me = man(C.kit, { face: C.me, ...(french ? { extra: ['galon_caporal'] } : {}) }); yield; man(C.kit, { face: C.co }); yield; for (const [i, face] of C.men.entries()) { man(i % 2 ? C.kit : C.crew, { face, lod: 1, seed: i }); yield; }
   yield* mapping(C.kit, 'front'); yield* mapping(C.kit, 'top'); yield; if (!french) { yield* mapping(C.crew, 'front'); yield; } french ? brevet(me) : wings(me, ...BADGE[theirs ? 'C' : 'A']); yield; if (theirs) { atThroat(me); wear(me, 'hauptmann'); } else if (!french) { wear(me, 'colonel'); yield; wear(man(C.kit, { face: C.men[0], lod: 1 }), 'captain', 'cuff'); yield; wear(man(C.crew, { face: C.men[1], lod: 1 }), 'flight'); } yield;
   for (const id of awards) { if (WORN[id]) pin(me, id, ...WORN[id]); else if (french) decorate(me, id, []); yield; }
@@ -51,10 +53,10 @@ export function bearing(f, i, pilot, n, t = 0) {
 
 export class Ceremony {
   // w: { scene, cam, sky, sun, sunDir, flash, ground, env, park(type, livery, at, psi) } from the game; at: [north, east]; award: see STEPS in campaign.js; side: A or C
-  constructor(w, { at, award, theirs, french = false, mine, lead, coats, rung = {}, before = [] }) {
+  constructor(w, { at, award, theirs, french = false, mine, lead, coats, rung = {}, before = [], id: war = '' }) {
     Object.assign(this, { w, award, theirs, t: 0 }); const g = this.group = new THREE.Group(), h = this.h = w.ground(...at); this.at = at; this.F = V(Math.sin(FACING), 0, Math.cos(FACING)); this.L = V(Math.cos(FACING), 0, -Math.sin(FACING)); this.O = V(at[1], h, -at[0]);
     const stand = (f, a, b, turn = 0) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b); p.y = w.ground(-p.z, p.x); f.group.position.copy(p); f.group.rotation.y = FACING + turn; g.add(f.group); return f; };
-    light.env = w.env; const C = cast(theirs, french), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: r ? ['galon_' + r] : [] } : { extra: extra(r) };
+    light.env = w.env; const C = cast(theirs, french, war), badge = f => french ? brevet(f) : wings(f, ...BADGE[theirs ? 'C' : 'A']), galon = r => french ? { extra: r ? ['galon_' + r] : [] } : { extra: extra(r) };
     // you
     const me = this.me = stand(new Figure(rung.nco ? C.crew : C.kit, { face: C.me, seed: 1, ...galon(french ? rung.stripes || 'caporal' : rung.badge) }), 0, 0); badge(me); const id = award.id, has = k => before.includes(k); this.thing = null;
     if (french) this.worn = { view: 'stripes' }; if (theirs) { this.worn = wear(me, rung.badge || 'leutnant'); if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { long: .02 }); if (id === 'merit') { this.thing = atThroat(me); this.spot = this.thing.cross; this.low = -.031; } }
