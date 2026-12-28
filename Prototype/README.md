@@ -40,7 +40,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |
 | `game/sound.js` | Mixes them: distance, side, passing pitch, wind and wires |
-| `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
+| `game/music.js`, `music/` | Which piece plays when. Each campaign has its own, and the fight has three layers that follow how close and how hot it is. All are original, written and rendered by `Tools/music/compose.py` |
 | `game/region.js`, `flanders/` | The second front, Flanders 1917: which front is loaded, its ground, water, flights and menu page. Loaded only when chosen. See `docs/flanders.md` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
