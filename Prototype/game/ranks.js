@@ -18,10 +18,10 @@ const GERMAN = {
   sergeant: r('role1', 0, 2, 1, 'Vizefeldwebel', '', 'You are promoted to Vizefeldwebel.', 'The senior sergeant\'s rank. Sebastian Festner held it in Jasta 11, and was one of its best pilots.', { nco: true }),
   deputy: r('role2', 0, 2, 1, 'Offizierstellvertreter', '', 'You are made Offizierstellvertreter: an officer\'s work, without the commission.', 'A deputy officer. He did an officer\'s duty, but was not one.', { nco: true }),
   leutnant: r('role3', 0, 2, 1, 'Leutnant', 'Leutnant der Reserve', 'You are commissioned: Leutnant der Reserve.', 'An officer now, of the reserve.', { was: 0 }),
-  ober: r('role6', 2, 3, 2, 'Oberleutnant', '', 'You are promoted to Oberleutnant.', 'The next real rank, and a slow one: many famous pilots died as Leutnant. Wilhelm Reinhard led Jasta 11 for a time as Oberleutnant.'),
+  ober: r('role6', 2, 3, 1, 'Oberleutnant', '', 'You are promoted to Oberleutnant.', 'The next real rank, and a slow one: many famous pilots died as Leutnant. Wilhelm Reinhard led Jasta 11 for a time as Oberleutnant.'),
 };
-const wing = (name, say, about) => r('role4', 1, 2, 1, name.rank, name.post, say, about, { was: 1 }), kette = r('role5', 2, 3, 2, 'Leutnant, leading a Kette', 'Leader of a Kette', 'You are to lead a Kette of your own. The others follow you now.', 'Not a new rank: you stay a Leutnant. But a Kette, a small flight of its own, now follows you.', { was: 2 });
-const staffel = about => r('command', 3, 3, 2, 'Oberleutnant, commanding Jasta 11', 'Leader of Jagdstaffel 11', 'The Staffel is yours.', about, { was: 3, post: true });
+const wing = (name, say, about) => r('role4', 1, 2, 1, name.rank, name.post, say, about, { was: 1 }), kette = r('role5', 2, 3, 1, 'Leutnant, leading a Kette', 'Leader of a Kette', 'You are to lead a Kette of your own. The others follow you now.', 'Not a new rank: you stay a Leutnant. But a Kette, a small flight of its own, now follows you.', { was: 2 });
+const staffel = about => r('command', 3, 3, 1, 'Oberleutnant, commanding Jasta 11', 'Leader of Jagdstaffel 11', 'The Staffel is yours.', about, { was: 3, post: true });
 const haupt = (flights, wins, rank, about) => r('role7', 3, flights, wins, rank, 'Hauptmann', 'You are promoted to Hauptmann.', about);
 const BOELCKE = 'A captain. Few fighter pilots got this far: Oswald Boelcke did on 21 May 1916, ten days after his 25th birthday, as the youngest in the army.';
 
