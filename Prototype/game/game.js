@@ -25,6 +25,7 @@ import { Bouts, CAMERAS, Paths, RATES, Rig, cutAt, direct, pace } from './replay
 import { Columns } from './columns.js';
 import { Warfront } from './warfront.js';
 import { Ceremony, ready } from './awards.js';
+import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
 import { board as choices } from './patrols.js';
@@ -456,11 +457,11 @@ function opened() {
   held = null;
 }
 // The faces of the men are large pictures. Each is handed to the graphics card ahead of time and on its own; otherwise the first men who come near stop the game for a fifth of a second
-const seen = new Set();
+const given = new Set();
 async function present() {
   for (const t of faces())
-    if (!seen.has(t)) {
-      seen.add(t);
+    if (!given.has(t)) {
+      given.add(t);
       sky.renderer.initTexture(t);
       await new Promise(r => setTimeout(r, 20));
     }
@@ -3206,6 +3207,7 @@ if (!still.poor) {
   // and the field you would start from, with its men
   fields.near(...home);
   waits.push(fields.manned(...home).then(present));
+  mix(sky.renderer);
 }
 opened();
 if (!still.poor) {
