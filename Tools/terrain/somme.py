@@ -1,7 +1,7 @@
 """The Somme front, Amiens to Bapaume and Péronne: cuts real map data down to the files in Prototype/game/somme.
 
     python Tools/terrain/somme.py fetch     download the sources (about 1 GB of requests, 0.4 GB kept)
-    python Tools/terrain/somme.py build     write places.js, lines.js, ground.js and houses.json
+    python Tools/terrain/somme.py build     write places.js, lines.js, ground.js, houses.json and marsh.js
 
 It is flanders.py with another map: same sources, same rules, same credits. Only what differs is written here.
 Data goes to ATL_SOMME (default: a folder "atl-somme" beside the repo), never into git.
@@ -50,7 +50,7 @@ Bapaume,Frémicourt,Beugny,Boursies|Bapaume,Ervillers,Boyelles|Bapaume,Bancourt,
 Bray,Fricourt,Contalmaison,Pozières,Thiepval|Combles,Guillemont,Longueval,Bazentin-le-Petit,Martinpuich|Combles,Maurepas,Curlu,Suzanne,Bray|Longueval,Flers,Ligny-Thilloy,Bapaume|Chaulnes,Lihons,Rosières,Caix,Moreuil
 Villers-Bretonneux,Marcelcave,Harbonnières,Vauvillers,Chaulnes,Marchélepot|Villers-Bretonneux,Domart-sur-la-Luce,Moreuil|Corbie,Villers-Bretonneux|Corbie,Hamel,Warfusée-Abancourt|Mailly-Maillet,Serre,Puisieux,Bucquoy
 Mailly-Maillet,Beaumont-Hamel,Beaucourt|Péronne,Villers-Carbonnel,Marchélepot,Nesle,Ham|Talmas,Rubempré,Contay,Warloy-Baillon,Bouzincourt|Amiens,Bertangles,Villers-Bocage"""  # fmt: skip
-F.RAILS = """Amiens,Daours,Corbie,Méricourt-l'Abbé,Dernancourt,Albert,Beaucourt,Miraumont,Achiet-le-Grand,Boyelles|Amiens,Longueau,Villers-Bretonneux,Marcelcave,Guillaucourt,Rosières,Chaulnes|Chaulnes,Marchélepot,Péronne
+F.RAILS = """Amiens,Daours,Corbie,Méricourt-l'Abbé,Dernancourt,Albert,Beaucourt,Miraumont,Achiet-le-Grand|Amiens,Longueau,Villers-Bretonneux,Marcelcave,Guillaucourt,Rosières,Chaulnes|Chaulnes,Marchélepot,Péronne
 Péronne,Moislains,Étricourt,Ytres,Bertincourt,Vélu|Achiet-le-Grand,Bapaume,Frémicourt,Vélu,Hermies|Chaulnes,Nesle,Ham|Longueau,Boves,Moreuil"""
 F.RIVERS = [
     ("Somme", 34, [(49.748, 3.07), (49.758, 2.99), (49.79, 2.955), (49.87, 2.935), (49.926, 2.93), (49.946, 2.887), (49.952, 2.80), (49.925, 2.762), (49.93, 2.70), (49.90, 2.647), (49.92, 2.55), (49.906, 2.50), (49.898, 2.44), (49.893, 2.35), (49.9005, 2.295), (49.92, 2.25)]),
@@ -63,5 +63,38 @@ F.RIVERS = [
     ("Authie", 8, [(50.10, 2.50), (50.125, 2.43), (50.16, 2.35)]),
 ]  # fmt: skip
 
+
+
+def marsh():
+    """The ponds and arms of the Somme, Avre and Ancre valleys, as they are today. Some are gravel pits dug since 1918; most are the old peat diggings."""
+    import json
+    import re
+
+    import duckdb
+    import numpy as np
+    import shapely
+
+    lines = (F.OUT / "lines.js").read_text(encoding="utf-8")
+    rivers = json.loads(re.search(r"RIVERS = (.*);", lines)[1])
+    valley = shapely.union_all([shapely.LineString([(e, n) for n, e in r["p"]]).buffer(w) for r in rivers for w in [{"Somme": 1100, "Avre": 700, "Ancre": 500}.get(r["name"], 0)] if w])
+    rows = duckdb.connect().execute(f"select geometry from '{F.DATA}/water.parquet' where subtype in ('water','pond','lake','river','canal','human_made') and class not in ('swimming_pool','wastewater')").fetchall()
+    g = shapely.from_wkb([bytes(r[0]) for r in rows])
+    g = g[np.isin(shapely.get_type_id(g), (3, 6))]
+    g = shapely.transform(g, lambda c: np.column_stack([(c[:, 0] - F.ORIGIN[1]) * F.KE, (c[:, 1] - F.ORIGIN[0]) * F.KN]))
+    g = shapely.union_all(g[shapely.intersects(g, valley)].tolist()).buffer(3).buffer(-3).intersection(shapely.box(-F.SIZE / 2, -F.SIZE / 2, F.SIZE / 2, F.SIZE / 2))
+    out = []
+    for p in shapely.get_parts(g):
+        if p.geom_type != "Polygon" or p.area < 1500:
+            continue
+        p = p.simplify(4)
+        for one in shapely.get_parts(p):
+            rings = [one.exterior, *[r for r in one.interiors if shapely.Polygon(r).area > 800]]
+            out.append([[round(v) for e, n in list(r.coords)[:-1] for v in (n, e)] for r in rings])
+    note = "// Written by Tools/terrain/somme.py from Overture Maps (OpenStreetMap contributors, ODbL 1.0). Don't edit by hand.\n// Ponds and river arms of today, in metres: [ring, islands...], each ring north, east, north, east...\n"
+    (F.OUT / "marsh.js").write_text(f"{note}export const PONDS = {json.dumps(out, separators=(',', ':'))};\n", encoding="utf-8")
+    print(f"  marsh.js: {len(out)} waters, {(F.OUT / 'marsh.js').stat().st_size / 1e6:.2f} MB, {g.area / 1e6:.1f} km2")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"fetch": F.fetch, "build": F.build}[sys.argv[1]]())
+    sys.exit({"fetch": F.fetch, "build": lambda: F.build() or marsh(), "marsh": marsh}[sys.argv[1]]())

@@ -186,6 +186,32 @@ export function* paint(g, px, cn, ce, size, fine, over = false) {
       yield;
     }
   for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
+  // the ponds of a river valley, with a belt of reeds and willows round them
+  const ponds = (FL?.PONDS || []).filter(q => q.n1 > n0 - 40 && q.n0 < n0 + size + 40 && q.e1 > e0 - 40 && q.e0 < e0 + size + 40);
+  for (const [w, c, a] of [
+    [44, '#55623a', 0.55],
+    [0, '#75858a', 1],
+  ])
+    for (const q of ponds) {
+      g.beginPath();
+      for (const p of q.rings) {
+        p.forEach(([n, e], i) => (i ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))));
+        g.closePath();
+      }
+      g.setLineDash([]);
+      g.globalAlpha = a;
+      if (w) {
+        g.strokeStyle = c;
+        g.lineWidth = w * k;
+        g.lineJoin = 'round';
+        g.stroke();
+      } else {
+        g.fillStyle = c;
+        g.fill('evenodd');
+      }
+      g.globalAlpha = 1;
+    }
+  yield;
   for (const p of ROADS) line(p, 6, '#c4bca2');
   if (FL && !FL.DRY) yield* paintWater(g, X, Y, k, n0, e0, size);
   turf(g, X, Y);

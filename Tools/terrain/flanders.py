@@ -292,12 +292,14 @@ def nets(db):
     import shapely
 
     road, rail, water, own = Net(), Net(), Net(), {}
+    iron = []  # points on real rails
     for kind, cls, name, g in db.execute(f"select subtype, class, names.primary, geometry from '{DATA}/segment.parquet' where subtype in ('road','rail')").fetchall():
         p = [place(y, x) for x, y in shapely.get_coordinates(shapely.from_wkb(bytes(g)))]
         if kind == "road" and MOTOR.get(cls):
             road.add(p, MOTOR[cls])
         if kind == "rail" and cls in ("standard_gauge", "unknown"):
             rail.add(p, 1)
+            iron += p
         elif kind == "road" and cls in ("cycleway", "path", "track"):  # closed railways are cycle paths now
             rail.add(p, 1.25 if name and re.search("frontzate|vrijbos|stroroute|groene 62|spoorweg|guldensporen", name, re.IGNORECASE) else 2.2)
         elif kind == "road" and MOTOR.get(cls):
@@ -314,7 +316,7 @@ def nets(db):
                             own.setdefault(n, Net()).add(p, 1)
     for n in own.values():
         n.bridge(160)
-    water.own = own
+    water.own, rail.iron = own, np.array(iron)
     return road, rail, water
 
 
@@ -514,7 +516,11 @@ def build():
                 miss = [t for t in way.split(",") if t not in at]
                 if miss:
                     print("  no such place:", miss)
-                out.append(thin(whole(net, [at[t] for t in way.split(",") if t in at])))
+                stops = [at[t] for t in way.split(",") if t in at]
+                if APART and hasattr(net, "iron"):  # a station lies on the rails, not in the middle of its village
+                    near = [net.iron[np.argmin(np.hypot(*(net.iron - p).T))] for p in stops]
+                    stops = [tuple(q) if math.dist(p, q) < 2200 else p for p, q in zip(stops, near)]
+                out.append(thin(whole(net, stops)))
             return out
 
         data = {
