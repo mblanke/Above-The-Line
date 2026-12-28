@@ -1096,7 +1096,8 @@ function tick(dt) {
   const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
   if (mode !== 'menu' && !film) steer(dt);
-  run.step(dt);
+  if (run.done) run.b.step(dt);
+  else run.step(dt);
   if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) {
     me.landed = me.crashed = true;
     me.cause ||= me.hp.engine < 0.5 ? 'Engine gone, landed in a field' : 'Landed in a field';
@@ -2050,6 +2051,8 @@ const takeOff = plan => {
     () => heart(new Mission(d, Math.random, war.lost, false, 1, camp())),
   );
 };
+// down in the sea: the report waits until the water has closed over her
+const sinking = () => mode !== 'menu' && mode !== 'film' && me.crashed && drowned(me.pos[0], me.pos[1]) && (me.soak || 0) < 7;
 function finish() {
   if (run.lesson) {
     music.card('end', '', run.result.passed);
@@ -3744,7 +3747,7 @@ function frame(now) {
     }
     tick(DT);
     acc -= DT;
-    if (run.done) break;
+    if (run.done && !sinking()) break;
   }
   const real = between(acc / DT);
   second.hide(second.manned && view === 0);
@@ -3824,7 +3827,8 @@ function frame(now) {
     a.pos = p;
     a.q = q;
   }
-  if (run.done) mode === 'menu' ? menu() : finish();
+  if (run.done && sinking()) me.soak = (me.soak || 0) + now3;
+  else if (run.done) mode === 'menu' ? menu() : finish();
   slow = dt > 0.0215 ? slow + dt : Math.max(0, slow - dt);
   if (slow > 2) dips = performance.now();
   if (slow > 2 && sky.scale > 0.5) {
