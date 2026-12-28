@@ -29,19 +29,16 @@ import {
 import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
-import { buildSoil, paintFields, turf } from './soil.js';
-import { forest, nursery } from './trees.js';
+import { buildSoil } from './soil.js';
+import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
+import { forest, grown, nursery } from './trees.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { facing, weathered } from './wet.js';
 import { yards } from './yards.js';
 import { walls, roof as roofShape, wire, wallMap, roofMap } from './buildings.js';
 import { house, ruin, churchRuin, ruinMaterial, ruinShadow, KINDS, Close } from './ruins.js';
-const NEAR = 15000,
-  seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647,
-  // each wood, road and town has dice of its own, so a tree stands where it stood whichever ground it is laid out with
-  dice = (a, b) => seeded(1 + Math.floor(hash(a, b) * 2e9)),
-  mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
 
 // Is this place clear of the railways, with their banks? Kept as squares of 8 m that a line passes through
 let tracks = null;
@@ -63,185 +60,31 @@ function offRails([n, e]) {
 // and out of the water: a bend or a jitter can put a willow in the stream
 const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
   free = q => offRails(q) && dry(q);
-// Fields come from soil.js, worked out from their place on the ground, so the sharp and coarse pictures agree. over: leave them out, and paint only what lies on top
-function* paint(g, px, cn, ce, size, fine, over = false) {
-  const k = px / size,
-    X = e => (e - ce + size / 2) * k,
-    Y = n => (cn + size / 2 - n) * k,
-    n0 = cn - size / 2,
-    e0 = ce - size / 2;
-  if (over) g.clearRect(0, 0, px, px);
-  else yield* paintFields(g, X, Y, n0, e0, size);
-  const line = (p, w, c, a = 1, dash) => {
-    g.strokeStyle = c;
-    g.globalAlpha = a;
-    g.lineWidth = Math.max(0.9, w * k);
-    g.setLineDash(dash || []);
-    g.beginPath();
-    p.forEach(([n, e], i) => (i ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))));
-    g.stroke();
-    g.globalAlpha = 1;
-    g.setLineDash([]);
-  };
-  const bend = p => {
-    const out = [p[0]];
-    for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1],
-        b = p[i],
-        L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        m = Math.max(2, Math.round(L / 180)),
-        x = -(b[1] - a[1]) / L,
-        y = (b[0] - a[0]) / L;
-      for (let s = 1; s <= m; s++) {
-        const t = s / m,
-          o = Math.sin(t * Math.PI) * 90 * (noise((a[0] + (b[0] - a[0]) * t) / 330, (a[1] + (b[1] - a[1]) * t) / 330) - 0.5) * 2;
-        out.push([a[0] + (b[0] - a[0]) * t + x * o, a[1] + (b[1] - a[1]) * t + y * o]);
-      }
+// Asks the painter in the background for the sharp pictures of a place. got: his answer, once it is there. Null where there is no painter
+let brush = null;
+const asked = new Map();
+function painter(n, e, px, small) {
+  if (brush === null)
+    try {
+      brush = new Worker(new URL('./land-worker.js', import.meta.url), { type: 'module' });
+      brush.onmessage = ({ data }) => {
+        const job = asked.get(data.id);
+        asked.delete(data.id);
+        if (job) job.got = data;
+      };
+      brush.onerror = () => {
+        brush = false;
+        for (const job of asked.values()) job.got = {};
+      };
+    } catch {
+      brush = false;
     }
-    return out;
-  };
-  g.lineJoin = g.lineCap = 'round';
-  for (const r of RIVERS) {
-    const p = (r.water = r.real || r.name.includes('canal') ? r.bank : r.water || bend(r.p));
-    line(p, r.w * 14, '#5f6d42', 0.4);
-    line(p, r.w * 6, '#56663f', 0.5);
-    line(p, Math.max(r.w, fine ? 9 : 16), '#75858a');
-    yield;
-  }
-  for (const t of TOWNS) {
-    const near = TOWNS.filter(q => q !== t)
-      .map(q => [Math.hypot(q.at[0] - t.at[0], q.at[1] - t.at[1]), q])
-      .sort((a, b) => a[0] - b[0])
-      .slice(0, 3);
-    for (const [, q] of near) line(bend([t.at, q.at]), 5, '#a89e80', 0.8);
-    yield;
-  }
-  for (const p of ROADS) {
-    line(p, 13, '#687048', 0.6);
-    line(p, 8, '#c4bca2');
-    yield;
-  }
-  for (const p of RAILS) {
-    line(p, 12, '#6a6157');
-    if (fine) line(p, 3, '#38322c', 1, [4 * k, 5 * k]);
-  }
-  for (const w of WOODS) {
-    const [n, e] = w.at,
-      r = dice(n, e);
-    if (Math.abs(n - cn) > size / 2 + w.l || Math.abs(e - ce) > size / 2 + w.l) continue;
-    yield;
-    g.save();
-    g.translate(X(e), Y(n));
-    g.rotate(-w.t);
-    g.fillStyle = w.smashed ? '#5f553b' : '#39492b';
-    for (let i = 0; i < 46; i++) {
-      const a = r() * 6.3,
-        q = Math.sqrt(r());
-      g.globalAlpha = 0.85;
-      g.beginPath();
-      g.ellipse(Math.cos(a) * q * w.l * 0.85 * k, Math.sin(a) * q * w.w * 0.85 * k, w.l * 0.24 * k, w.w * 0.26 * k, 0, 0, 7);
-      g.fill();
-    }
-    g.restore();
-  }
-  for (const t of TOWNS) {
-    const [n, e] = t.at,
-      R = reach(t) * 1.3;
-    if (Math.abs(n - cn) > size / 2 + R || Math.abs(e - ce) > size / 2 + R) continue;
-    yield;
-    const P = plan(t);
-    if (P.core) {
-      g.fillStyle = '#7b7163';
-      g.globalAlpha = 0.92;
-      g.beginPath();
-      g.arc(X(e), Y(n), P.core * 1.06 * k, 0, 7);
-      g.fill();
-    }
-    g.globalAlpha = 0.3;
-    g.fillStyle = P.hurt > 0.3 ? '#8f8776' : t.size > 2 ? '#7d7264' : '#5f6640';
-    if (P.real) {
-      g.globalAlpha = 0.2;
-      for (const h of P.homes) {
-        g.beginPath();
-        g.arc(X(h.e), Y(h.n), (t.size > 2 ? 34 : 27) * k, 0, 7);
-        g.fill();
-      }
-      g.globalAlpha = 0.3;
-    }
-    for (const h of P.homes) {
-      g.beginPath();
-      g.arc(X(h.e), Y(h.n), (t.size > 2 ? 13 : 21) * k, 0, 7);
-      g.fill();
-    }
-    if (fine) {
-      g.fillStyle = '#9b9182';
-      g.globalAlpha = 0.38;
-      for (const h of P.homes)
-        if (h.harm > 1)
-          for (const [w, o] of [
-            [0.95, 0],
-            [0.6, 5],
-          ]) {
-            g.beginPath();
-            g.arc(X(h.e + (hash(h.id, 41) - 0.5) * o), Y(h.n + (hash(h.id, 42) - 0.5) * o), h.long * w * k, 0, 7);
-            g.fill();
-          }
-    }
-    g.globalAlpha = 1;
-    for (const q of P.streets) line(q.p, q.w, P.hurt > 0.3 ? '#9d9482' : '#a89d85', 0.9);
-    if (fine)
-      for (const h of P.homes)
-        if (h.barn) {
-          g.fillStyle = 'rgba(120,104,78,.7)';
-          g.beginPath();
-          g.arc(X(h.e), Y(h.n), 9 * k, 0, 7);
-          g.fill();
-        }
-  }
-  if (fine)
-    for (const o of [-150, 60, -60, 150]) {
-      const p = [];
-      for (let q = Math.floor(n0 / 25); q <= (n0 + size) / 25; q++) p.push([q * 25, front(q * 25) + o + (noise(q / 9, o) - 0.5) * 26]);
-      line(p, 9, '#4d3a28', 0.4);
-    }
-  for (const f of Object.values(FIELDS)) {
-    g.fillStyle = '#6f7d48';
-    g.globalAlpha = 0.3;
-    for (let i = 0; i < 6; i++) {
-      const w = 860 - i * 14,
-        h = 620 - i * 14;
-      g.beginPath();
-      g.roundRect(X(f[1] - w / 2), Y(f[0] + h / 2), w * k, h * k, 60 * k);
-      g.fill();
-    }
-    g.globalAlpha = 1;
-  }
-  const Q0 = Math.floor((n0 - 60) / 25),
-    Q1 = Math.ceil((n0 + size + 60) / 25),
-    dig = (p, a = 1) => {
-      if (fine) line(p, 10, '#cdc6b2', 0.55 * a);
-      line(p, 3.4, '#2c2418', 0.95 * a);
-    };
-  for (const o of WORKS) {
-    if (!fine && Math.abs(o) !== 95 && Math.abs(o) !== 640) continue;
-    dig(works(o, Q0 * 25, Q1 * 25));
-    yield;
-  }
-  if (fine) for (let c = Math.floor((n0 - 700) / 230); c < (n0 + size + 700) / 230; c++, yield) dig(sap(c), 0.8);
-  for (const t of rear)
-    for (const q of t.lines) {
-      line(q, t.wide ? 40 : 14, '#6f6248', 0.3);
-      dig(q, fine ? 1 : 0.6);
-      yield;
-    }
-  for (const r of RIVERS) line(r.water, Math.max(r.w, fine ? 9 : 16), '#75858a');
-  for (const p of ROADS) line(p, 6, '#c4bca2');
-  turf(g, X, Y);
-  if (fine)
-    for (const p of RAILS) {
-      line(p, 9, '#6a6157');
-      line(p, 3, '#38322c', 1, [4 * k, 5 * k]);
-    } // water over the diggings, bridges over the water
+  if (!brush) return null;
+  const id = Math.random(),
+    job = { got: null };
+  asked.set(id, job);
+  brush.postMessage({ id, n, e, px, small });
+  return job;
 }
 
 // Work in pieces (pieces.js), like the laying out below
@@ -566,8 +409,20 @@ export function* buildLand(scene, low, stream) {
       });
     };
   // laying: the ground round a place, in pieces. The old ground stays as it is until all of the new is ready, and everything outside the towns' far blocks comes out alike in both, so the change does not show.
-  // load: hands a picture to the graphics card; given when this is done in flight, where the new pictures need a pair of their own
-  let half = null, // what is being built, to be cleared away if the work is dropped
+  // load: the renderer, given when this is done in flight. The pictures are then painted by land-worker.js and handed to the card in strips, into a pair of their own
+  const STRIP = 64,
+    // a picture on the card with nothing in it yet, like t
+    blank = t => {
+      const b = new THREE.Texture({ width: big, height: big });
+      b.source.dataReady = false;
+      b.colorSpace = t.colorSpace;
+      b.anisotropy = t.anisotropy;
+      b.flipY = false;
+      b.needsUpdate = true;
+      return b;
+    };
+  let refused = false,
+    half = null, // what is being built, to be cleared away if the work is dropped
     spare = null;
   function* laying(n0, e0, load) {
     const [n, e] = centre(n0, e0);
@@ -575,49 +430,58 @@ export function* buildLand(scene, low, stream) {
     if (!load) drop();
     // little memory: the old goes first
     if (low) for (const g of [streets, grove, yard]) if (g) empty(g);
+    // trees outside the ground that was laid out until now grow up over a few seconds, or whole rows would jump up in the distance
+    if (load) grown.value.set(now[1], now[0], NEAR * 0.56, 0);
+    else grown.value.w = 1;
     next = [];
     const homes = new THREE.Group(),
       trees = new THREE.Group();
     homes.userData.streets = trees.userData.grove = true;
     half = [homes, trees];
-    yield* paint(top.getContext('2d'), big, n, e, NEAR, true, true);
-    {
-      const g = sharp.getContext('2d'),
-        k = big / NEAR;
-      yield* paintFields(
-        g,
-        x => (x - e + NEAR / 2) * k,
-        y => (n + NEAR / 2 - y) * k,
-        n - NEAR / 2,
-        e - NEAR / 2,
-        NEAR,
-      );
-      g.drawImage(top, 0, 0);
-      yield;
-    }
-    let cover = null;
-    if (!low) {
-      const g = mask.getContext('2d', { willReadFrequently: true }),
-        rows = 64;
-      g.clearRect(0, 0, MASK, MASK);
-      g.drawImage(top, 0, 0, MASK, MASK);
-      yield;
-      cover = new Uint8Array(MASK * MASK);
-      for (let y = 0; y < MASK; y += rows) {
-        const d = g.getImageData(0, y, MASK, rows).data;
-        for (let i = 0, o = y * MASK; i < MASK * rows; i++) cover[o + i] = d[i * 4 + 3];
-        yield;
-      }
-    }
-    // the pictures the ground is drawn with: the same pair again, or in flight the other one
-    let pair = [near, over];
-    if (load) {
-      pair = spare ||= pair.map(t => t.clone());
-      for (const t of pair) {
-        t.needsUpdate = true;
-        load(t);
+    let pair = [near, over],
+      cover = null,
+      dug = null;
+    const job = load && painter(n, e, big, MASK);
+    if (job) while (!job.got) yield 'shown';
+    if (job?.got.near) {
+      ({ cover, dug } = job.got);
+      pair = spare ||= pair.map(blank);
+      for (const [t, rows] of [
+        [pair[0], job.got.near],
+        [pair[1], job.got.over],
+      ]) {
+        load.initTexture(t);
         yield 'shown';
+        for (let y = 0; y < big; y += STRIP) {
+          const strip = new THREE.DataTexture(rows.subarray(y * big * 4, (y + STRIP) * big * 4), big, STRIP);
+          t.generateMipmaps = y + STRIP >= big;
+          load.copyTextureToTexture(strip, t, null, new THREE.Vector2(0, y));
+          if ((y / STRIP) % 2) yield 'shown';
+        }
       }
+      job.got = {};
+    } else {
+      if (load) {
+        drop();
+        refused = true;
+        return;
+      } // no painter here: the land stays where it is, because painting it in the game would stop it
+      yield* painted(top.getContext('2d'), sharp.getContext('2d'), n, e);
+      yield;
+      if (!low) {
+        const g = mask.getContext('2d', { willReadFrequently: true }),
+          rows = 64;
+        g.clearRect(0, 0, MASK, MASK);
+        g.drawImage(top, 0, 0, MASK, MASK);
+        yield;
+        cover = new Uint8Array(MASK * MASK);
+        for (let y = 0; y < MASK; y += rows) {
+          const d = g.getImageData(0, y, MASK, rows).data;
+          for (let i = 0, o = y * MASK; i < MASK * rows; i++) cover[o + i] = d[i * 4 + 3];
+          yield;
+        }
+      }
+      dug = yield* soil.digging(n);
     }
     scene.add(homes);
     const [garden, ruins] = yield* settle(n, e, homes);
@@ -681,7 +545,7 @@ export function* buildLand(scene, low, stream) {
     for (const t of local) {
       if (Math.hypot(t.at[0] - n, t.at[1] - e) >= 5000) continue;
       yield;
-      for (const [i, q] of hedges([t], reach, low, dice(t.at[1], t.at[0])).entries()) {
+      for (const [i, q] of (yield* hedges([t], reach, low, dice(t.at[1], t.at[0]))).entries()) {
         if (inn(q[0], q[1]) && !taken(q[0], q[1], cover, [n, e])) live.push(q);
         if (i % 128 === 0) yield;
       }
@@ -712,7 +576,6 @@ export function* buildLand(scene, low, stream) {
         if (i % 64 === 0) yield;
       }
     yield* forest(trees, inst, height, ...stands, low);
-    const dug = yield* soil.digging(n);
     // All is ready: the new takes the place of the old between two pictures
     for (const g of [streets, grove, yard]) if (g && !low) load ? gone.push(g) && scene.remove(g) : empty(g);
     [streets, grove, yard, close, now, covered] = [homes, trees, garden, ruins, [n, e], cover];
@@ -722,10 +585,14 @@ export function* buildLand(scene, low, stream) {
     at = [0, 0, false];
     fine = -1;
     half = next = null;
-    if (load) {
-      spare = [U.near.value, U.over.value];
-      [U.near.value, U.over.value] = pair;
-    } else U.near.value.needsUpdate = U.over.value.needsUpdate = true;
+    const was = [U.near.value, U.over.value];
+    [U.near.value, U.over.value] = pair;
+    if (!load) for (const t of pair) t.needsUpdate = true;
+    // of the pictures no longer shown, the pair for flying is kept for the next time; the other is taken off the card, and comes back with needsUpdate
+    if (was[0] !== pair[0]) {
+      if (was[0] === near) for (const t of was) t.dispose();
+      spare = was[0] === near ? null : was;
+    }
     U.box.value.set(e, n, NEAR);
     soil.focus(dug);
     verge?.forget();
@@ -735,6 +602,7 @@ export function* buildLand(scene, low, stream) {
   // Stops work that was begun in flight and is no longer wanted
   function drop() {
     if (half) for (const g of half) empty(g);
+    grown.value.w = 1;
     half = next = work = null;
   }
   // While you fly, the ground is laid out again further on, a little for each picture, long before you come to the edge of it.
@@ -742,13 +610,15 @@ export function* buildLand(scene, low, stream) {
   let work = null,
     rest = 0;
   function follow(n, e, ahead, load, ms = 1.5) {
-    if (low || !now) return;
+    if (low || refused || !now) return;
     if (gone.length && ++rest > 20) {
       empty(gone.pop());
       rest = 0;
     }
     if (!work) {
-      if (gone.length || Math.max(Math.abs(n - now[0]), Math.abs(e - now[1])) < 3500) return;
+      const g = grown.value;
+      if (g.w < 1) g.w = Math.min(1, g.w + 1 / 300);
+      if (g.w < 1 || gone.length || Math.max(Math.abs(n - now[0]), Math.abs(e - now[1])) < 3500) return;
       const v = Math.hypot(...ahead) || 1,
         to = centre(n + (ahead[0] / v) * 2500, e + (ahead[1] / v) * 2500);
       if (known(...to)) return;
