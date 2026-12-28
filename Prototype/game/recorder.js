@@ -3,32 +3,42 @@
 import { pose as nightPose } from './raiders.js';
 import { Aircraft, G, TYPES, air, clamp } from './sim.js';
 
-const EVERY = 4, F = 27, Q = 4, LONGEST = 25 * 60;                            // a picture of the sky 30 times a second; floats for each aircraft and balloon
+export const HZ = 30, F = 27;
+const EVERY = 120 / HZ, Q = 4, BLOCK = 1 << 14, LONGEST = 25 * 60;                            // a picture of the sky 30 times a second; floats for each aircraft and balloon
 const FLAG = { dead: 1, crashed: 2, landed: 4, burns: 8, reload: 16, aim: 32, dry: 64 };
 
 export class Tape {
   constructor(run) {
     const b = this.battle = run.b; this.me = run.me; this.def = run.def; this.goals = run.goals; this.wind = [...air.wind]; this.planes = b.planes; this.balloons = [...b.balloons, ...b.kites, ...(b.ships || [])]; this.t0 = b.t;
-    this.frames = []; this.shots = []; this.events = []; this.moments = []; this.live = []; this.n = 0; this.length = 0; this.full = false;
+    this.frames = []; this.shots = []; this.events = []; this.moments = []; this.block = null; this.used = 0; this.live = []; this.n = 0; this.length = 0; this.full = false;
     const shoot = b.guns.shoot; b.guns.shoot = (...a) => { shoot.apply(b.guns, a); const q = b.guns.list.at(-1); if (q.tracer && !this.full) { const s = { t: this.now, p: [...q.p], v: [...q.v], life: q.life }; this.shots.push(s); this.live.push([q, s]); } }; this.sample();
   }
   get now() { return this.battle.t - this.t0; }
   // Everything that happened in this step. Aircraft and balloons are kept by number, because the replay has its own
   note(events) {
     if (this.full) return; const t = this.now, who = a => a && (a.balloon ? this.balloons.indexOf(a) - 1000 : this.planes.indexOf(a));
-    for (const e of events) { const k = { ...e, t }; for (const f of ['a', 'by', 'q']) if (e[f]) k[f] = who(e[f]); if (e.kind === 'crash') k.was = [...(e.was || e.a.was || e.a.v)]; this.events.push(k); if (e.kind === 'down') this.moments.push({ t, name: `${e.a.pilot ? e.a.pilot + ', ' : ''}${TYPES[e.a.type].name}`, mine: e.by === this.me && e.a !== this.me, me: e.a === this.me }); else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.taped) { e.q.taped = true; this.moments.push({ t, name: 'Balloon', mine: e.q.by === this.me }); } }
+    for (const e of events) { const k = { ...e, t }; for (const f of ['a', 'by', 'q']) if (e[f]) k[f] = who(e[f]); if (e.kind === 'crash') k.was = [...(e.was || e.a.was || e.a.v)]; this.events.push(k); if (e.kind === 'down') this.moments.push({ t, name: `${e.a.pilot ? e.a.pilot + ', ' : ''}${TYPES[e.a.type].name}`, mine: e.by === this.me && e.a !== this.me, me: e.a === this.me, a: k.a, by: k.by }); else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.taped) { e.q.taped = true; this.moments.push({ t, name: 'Balloon', mine: e.q.by === this.me, a: k.q, by: this.planes.indexOf(e.q.by) }); }
+      else if (e.kind === 'alight') { const q = this.balloons.find(q => q.airship && q.burning > 0 && !q.taped); if (q) { q.taped = true; this.moments.push({ t, name: q.name || 'Airship', mine: q.by === this.me, a: who(q), by: this.planes.indexOf(q.by) }); } } }
   }
   step() {
     if (this.full) return; this.length = this.now; if (this.length > LONGEST) { this.full = true; return; }
-    this.live = this.live.filter(([q, s]) => q.life > 0 || (s.life = this.now - s.t, false)); if (++this.n % EVERY === 0) this.sample();
+    const L = this.live; let n = 0; for (let i = 0; i < L.length; i++) { const [q, s] = L[i]; if (q.life > 0) L[n++] = L[i]; else s.life = this.now - s.t; } L.length = n;
+    if (++this.n % EVERY === 0) this.sample();
   }
+  // Runs while you fly, so it makes as little as it can for the browser to clear away: the numbers go straight into one long block, and a new block is made only every few seconds
   sample() {
-    const P = this.planes, B = this.balloons, d = new Float32Array(P.length * F + B.length * Q); let i = 0;
-    for (const a of P) {
-      const s = a.surf, h = a.hp, m = a.aim || [0, 0, 0], flag = (a.dead ? FLAG.dead : 0) | (a.crashed ? FLAG.crashed : 0) | (a.landed ? FLAG.landed : 0) | (a.burns ? FLAG.burns : 0) | (a.aim ? FLAG.aim : 0) | (a.dry ? FLAG.dry : 0);
-      d.set([...a.pos, ...a.q, ...a.v, a.rpm, a.throttle, s.a, s.e, s.r, h.engine, a.fire, a.broken, a.stress, a.rounds, a.drums, a.reload || a.top?.reload || 0, a.fell || 0, flag, ...m], i); i += F;
+    const P = this.planes, B = this.balloons, size = P.length * F + B.length * Q;
+    if (!this.block || this.used + size > this.block.length) { this.block = new Float32Array(Math.max(BLOCK, size)); this.used = 0; }
+    const d = this.block, start = this.used; let i = start;
+    for (let j = 0; j < P.length; j++) {
+      const a = P[j], s = a.surf, p = a.pos, q = a.q, v = a.v, m = a.aim;
+      d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = q[0]; d[i + 4] = q[1]; d[i + 5] = q[2]; d[i + 6] = q[3]; d[i + 7] = v[0]; d[i + 8] = v[1]; d[i + 9] = v[2];
+      d[i + 10] = a.rpm; d[i + 11] = a.throttle; d[i + 12] = s.a; d[i + 13] = s.e; d[i + 14] = s.r; d[i + 15] = a.hp.engine; d[i + 16] = a.fire; d[i + 17] = a.broken; d[i + 18] = a.stress; d[i + 19] = a.rounds; d[i + 20] = a.drums; d[i + 21] = a.reload || a.top?.reload || 0; d[i + 22] = a.fell || 0;
+      d[i + 23] = (a.dead ? FLAG.dead : 0) | (a.crashed ? FLAG.crashed : 0) | (a.landed ? FLAG.landed : 0) | (a.burns ? FLAG.burns : 0) | (m ? FLAG.aim : 0) | (a.dry ? FLAG.dry : 0);
+      if (m) { d[i + 24] = m[0]; d[i + 25] = m[1]; d[i + 26] = m[2]; } i += F;
     }
-    for (const q of B) { d.set([...q.pos, q.burning], i); i += Q; } this.frames.push({ t: this.now, n: P.length, d, x: this.battle.snap?.() });
+    for (let j = 0; j < B.length; j++) { const q = B[j]; d[i] = q.pos[0]; d[i + 1] = q.pos[1]; d[i + 2] = q.pos[2]; d[i + 3] = q.burning; i += Q; }
+    this.used = i; this.frames.push({ t: this.now, n: P.length, d: d.subarray(start, i), x: this.battle.snap?.() });
   }
 }
 

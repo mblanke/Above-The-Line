@@ -41,6 +41,9 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `game/signals.js`, `lights.js` | Orders to the men you lead: who sees a signal, how he answers, what he then does; and the coloured lights. See `docs/signals.md` |
 | `test/signals.test.mjs`, `signals.cjs` | Checks every order without graphics; plays them in a browser and photographs them |
+| `game/recorder.js` | Keeps a whole flight as numbers, 30 times a second, and plays it back as if it were the flight itself |
+| `game/replay.js` | Watching it again: the director who cuts between cameras, the enemy's and the free camera, slow motion, the paths in the air. All worked out after the flight |
+| `test/replay.test.mjs`, `replay.cjs` | Checks the director on real missions without graphics; photographs every camera in a browser |
 | `game/wounds.js` | Damage you can see: bullet holes, torn cloth over ribs and spars, burning, wings that break away, wrecks. Drawn from the fight's events, so the recorder can rebuild it |
 | `game/raiders.js` | Night raiders: airships with gas bags that leak and burn, their gunners, searchlights, bombs, the upward-firing B.E.2c |
 | `game/raids.js` | The five night raids: briefing, sources, set-up, what wins. See `docs/raids.md` |
