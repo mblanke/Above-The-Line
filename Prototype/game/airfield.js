@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hash, height, FIELDS } from './country.js';
 import { canvas } from './models.js';
 import { forest } from './trees.js';
+import { whole } from './pieces.js';
 import { drape, soft, speck } from './yards.js';
 import { Shop } from './maker.js';
 import * as B from './sheds.js';
@@ -39,7 +40,7 @@ const TREES = {
   roucourt: () => [...Array.from({ length: 150 }, (_, i) => [276 + hash(i, 82) * 70, -230 + hash(i, 83) * 330, 9 + hash(i, 84) * 9, hash(i, 85)]), ...row([264, 60], [180, 260], 12, 11, 91)],
 };
 function trees(list, ground, low) { // [north, east, height, seed] in the world's own metres
-  const G = new THREE.Group(), o = new THREE.Object3D(), c = new THREE.Color(); forest(G, (home, shape, material, L, put, tint) => { const I = new THREE.InstancedMesh(shape, material, L.length); I.userData.put = () => { L.forEach((t, i) => { o.rotation.set(0, 0, 0); put(o, t); o.position.y += ground(t[0], t[1]) - height(t[0], t[1]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.instanceMatrix.needsUpdate = true; I.computeBoundingSphere(); }; I.userData.put(); if (tint) L.forEach((t, i) => I.setColorAt(i, tint(c, t, i))); I.receiveShadow = true; home.add(I); return I; }, height, list, [], low); return G;
+  const G = new THREE.Group(), o = new THREE.Object3D(), c = new THREE.Color(); whole(forest(G, (home, shape, material, L, put, tint) => { const I = new THREE.InstancedMesh(shape, material, L.length); I.userData.put = () => { L.forEach((t, i) => { o.rotation.set(0, 0, 0); put(o, t); o.position.y += ground(t[0], t[1]) - height(t[0], t[1]); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.instanceMatrix.needsUpdate = true; I.computeBoundingSphere(); }; I.userData.put(); if (tint) L.forEach((t, i) => I.setColorAt(i, tint(c, t, i))); I.receiveShadow = true; home.add(I); return I; }, height, list, [], low)); return G;
 }
 
 // ---------- the ground they have worn ----------

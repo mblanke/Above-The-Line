@@ -4,6 +4,7 @@ import { weathered } from './wet.js';
 import * as THREE from 'three';
 import { canvas } from './models.js';
 import { hash, height } from './country.js';
+import { whole } from './pieces.js';
 
 export const soft = (g, w, h, m) => { g.globalCompositeOperation = 'destination-out'; for (const [x0, y0, x1, y1, x, y, a, b] of [[0, 0, m, 0, 0, 0, m, h], [w, 0, w - m, 0, w - m, 0, m, h], [0, 0, 0, m, 0, 0, w, m], [0, h, 0, h - m, 0, h - m, w, m]]) { const f = g.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(x, y, a, b); } g.globalCompositeOperation = 'source-over'; };
 export const speck = (g, w, h, n, cols, a, s) => { g.globalAlpha = a; for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const r = .6 + hash(i, 3) * s; g.fillRect(hash(i, 1) * w, hash(i, 2) * h, r, r); } g.globalAlpha = 1; };
@@ -35,31 +36,34 @@ export const near = m => { m.onBeforeCompile = s => { s.vertexShader = s.vertexS
 let made = null; const looks = () => made ||= Object.fromEntries(Object.entries(PICTURE).map(([k, f]) => { const map = f(); map.anisotropy = 8; return [k, weathered(near(new THREE.MeshStandardMaterial({ map, vertexColors: true, transparent: true, depthWrite: false, roughness: .97, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })))]; }));
 
 // Finds the free ground behind each house, once for each town. Kept on the plan
-function plots(P, size, wet) {
+function* plots(P, size, wet) {
   if (P.plots) return P.plots; const used = new Set(), G = 2, key = (n, e) => Math.round(n / G) * 65536 + Math.round(e / G), put = (n, e, turn, long, deep) => { const c = Math.cos(turn), s = Math.sin(turn); for (let x = -long / 2; x <= long / 2 + .1; x += Math.min(G, long / 2)) for (let z = -deep / 2; z <= deep / 2 + .1; z += Math.min(G, deep / 2)) used.add(key(n + x * s - z * c, e + x * c + z * s)); }, free = (n, e, turn, long, deep) => { const c = Math.cos(turn), s = Math.sin(turn); for (const x of [-.5, 0, .5]) for (const z of [-.5, -.25, 0, .25, .5]) if (used.has(key(n + x * long * s - z * deep * c, e + x * long * c + z * deep * s))) return false; return true; };
-  for (const h of P.homes) put(h.n, h.e, h.turn, h.long, h.deep); for (const s of P.streets) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let q = 0; q <= L; q += 3) used.add(key(a[0] + (b[0] - a[0]) * q / (L || 1), a[1] + (b[1] - a[1]) * q / (L || 1))); }
-  const out = []; for (const h of P.homes) { const u = hash(h.id, 12.7), v = hash(h.id, 3.9), long = Math.max(7, Math.min(16, h.long * (.9 + u * .3))), c = Math.cos(h.turn), s = Math.sin(h.turn); let got = false; for (const deep of [34 + v * 8, 22 + v * 6, 13 + v * 4, 7]) { if (got) break; for (const side of u < .5 ? [1, -1] : [-1, 1]) { const q = side * (h.deep / 2 + deep / 2 + .4), n = h.n - q * c, e = h.e + q * s; if (!free(n, e, h.turn, long * .72, deep * .8)) continue; got = true; put(n, e, h.turn, long, deep); out.push({ n, e, turn: h.turn, long, deep, kind: h.harm > 1 && u < .9 ? 'waste' : size > 2 && v > .55 ? 'yard' : u < .42 ? 'beds' : u < .75 ? 'grass' : 'yard', tree: v < (h.harm > 2 ? .06 : .4) ? 3.5 + u * 5 : 0, id: h.id }); break; } } }
-  return P.plots = out.filter(p => !wet(p.n, p.e, p.deep / 2 + 6));
+  let k = 0; for (const h of P.homes) { put(h.n, h.e, h.turn, h.long, h.deep); if (!(++k & 63)) yield; } for (const s of P.streets) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let q = 0; q <= L; q += 3) used.add(key(a[0] + (b[0] - a[0]) * q / (L || 1), a[1] + (b[1] - a[1]) * q / (L || 1))); }
+  const out = []; for (const h of P.homes) { if (!(++k & 31)) yield; const u = hash(h.id, 12.7), v = hash(h.id, 3.9), long = Math.max(7, Math.min(16, h.long * (.9 + u * .3))), c = Math.cos(h.turn), s = Math.sin(h.turn); let got = false; for (const deep of [34 + v * 8, 22 + v * 6, 13 + v * 4, 7]) { if (got) break; for (const side of u < .5 ? [1, -1] : [-1, 1]) { const q = side * (h.deep / 2 + deep / 2 + .4), n = h.n - q * c, e = h.e + q * s; if (!free(n, e, h.turn, long * .72, deep * .8)) continue; got = true; put(n, e, h.turn, long, deep); out.push({ n, e, turn: h.turn, long, deep, kind: h.harm > 1 && u < .9 ? 'waste' : size > 2 && v > .55 ? 'yard' : u < .42 ? 'beds' : u < .75 ? 'grass' : 'yard', tree: v < (h.harm > 2 ? .06 : .4) ? 3.5 + u * 5 : 0, id: h.id }); break; } } }
+  const dry = []; for (const p of out) { if (!(++k & 31)) yield; if (!wet(p.n, p.e, p.deep / 2 + 6)) dry.push(p); }
+  return P.plots = dry;
 }
 // Many pieces in one mesh, each cut into cells of about 5 m whose corners sit on the ground, so that nothing sinks into a rise or hangs over a dip.
 // A piece is [n, e, turn, long, deep, shade]: long along its turn, deep across it
-export function drape(list, look, lift, cell = 5) {
+export const drape = (...a) => whole(draping(...a));
+function* draping(list, look, lift, cell = 5) {
   let nv = 0, ni = 0; const cut = list.map(p => { const a = Math.max(1, Math.ceil(p[3] / cell)), b = Math.max(1, Math.ceil(p[4] / cell)); nv += (a + 1) * (b + 1); ni += a * b * 6; return [a, b]; });
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, q = 0;
-  list.forEach(([n, e, turn, long, deep, shade = 1], k) => {
+  for (const [k, [n, e, turn, long, deep, shade = 1]] of list.entries()) { if (!(k & 63)) yield;
     const [a, b] = cut[k], c = Math.cos(turn), s = Math.sin(turn), v0 = v, w = a + 1, dx = long / a, dz = deep / b;
     for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++, v++) { const x = i * dx - long / 2, z = j * dz - deep / 2, N = n + x * s - z * c, E = e + x * c + z * s; pos[v * 3] = E; pos[v * 3 + 1] = height(N, E) + lift; pos[v * 3 + 2] = -N; uv[v * 2] = i / a; uv[v * 2 + 1] = 1 - j / b; col.fill(shade, v * 3, v * 3 + 3); }
     const y = (i, j) => pos[(v0 + j * w + i) * 3 + 1];
     for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(a, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(b, j + 1), sx = (y(i1, j) - y(i0, j)) / ((i1 - i0) * dx), sz = (y(i, j1) - y(i, j0)) / ((j1 - j0) * dz), l = Math.hypot(sx, 1, sz), o = (v0 + j * w + i) * 3; nor[o] = -(sx * c + sz * s) / l; nor[o + 1] = 1 / l; nor[o + 2] = (sx * s - sz * c) / l; }
     for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const o = v0 + j * w + i; ix[q++] = o; ix[q++] = o + w; ix[q++] = o + 1; ix[q++] = o + 1; ix[q++] = o + w; ix[q++] = o + w + 1; }
-  });
+  }
   const g = new THREE.BufferGeometry(); for (const [k, x, d] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new THREE.BufferAttribute(x, d)); g.setIndex(new THREE.BufferAttribute(ix, 1)); const m = new THREE.Mesh(g, look); m.userData.lift = lift; return m;
 }
-export function yards(towns, plan, gardens, wet = () => false) {
+// Work in pieces (pieces.js)
+export function* yards(towns, plan, gardens, wet = () => false) {
   const look = looks(), lists = { beds: [], grass: [], yard: [], waste: [] }, runs = [], out = new THREE.Group(), trees = [];
-  for (const t of towns) { const P = plan(t); for (const s of P.streets) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 13)); if (L < 2) continue; for (let k = 0; k < n; k++) runs.push([a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n, Math.atan2(b[0] - a[0], b[1] - a[1]), L / n + 1.2, s.w * 1.45]); } if (gardens) for (const p of plots(P, t.size, wet)) { lists[p.kind].push(p); if (p.tree) trees.push([p.n + (hash(p.id, 6) - .5) * p.deep * .5, p.e + (hash(p.id, 8) - .5) * p.long * .5, p.tree, hash(p.id, 9)]); } }
+  for (const t of towns) { yield; const P = plan(t); for (const s of P.streets) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 13)); if (L < 2) continue; for (let k = 0; k < n; k++) runs.push([a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n, Math.atan2(b[0] - a[0], b[1] - a[1]), L / n + 1.2, s.w * 1.45]); } if (gardens) for (const p of yield* plots(P, t.size, wet)) { lists[p.kind].push(p); if (p.tree) trees.push([p.n + (hash(p.id, 6) - .5) * p.deep * .5, p.e + (hash(p.id, 8) - .5) * p.long * .5, p.tree, hash(p.id, 9)]); } }
   // the street picture runs along its height, so the piece is laid crosswise
-  const S = drape(runs.map(([n, e, turn, L, w]) => [n, e, turn + Math.PI / 2, w, L]), look.street, .1, 7); S.renderOrder = 1; out.add(S);
-  for (const [k, l] of Object.entries(lists)) if (l.length) out.add(drape(l.map(p => [p.n, p.e, p.turn, p.long, p.deep, .8 + hash(p.id, 15) * .35]), look[k], .07));
+  const S = yield* draping(runs.map(([n, e, turn, L, w]) => [n, e, turn + Math.PI / 2, w, L]), look.street, .1, 7); S.renderOrder = 1; out.add(S);
+  for (const [k, l] of Object.entries(lists)) if (l.length) out.add(yield* draping(l.map(p => [p.n, p.e, p.turn, p.long, p.deep, .8 + hash(p.id, 15) * .35]), look[k], .07));
   for (const o of out.children) { o.receiveShadow = true; o.frustumCulled = false; } out.trees = trees; return out;
 }
