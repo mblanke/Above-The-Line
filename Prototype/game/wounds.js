@@ -42,7 +42,7 @@ function hurtful(base, fray = .05, wood = false) {
   const m = base.clone(), U = m.userData.hurt = { holes: { value: Array.from({ length: HOLES }, () => V4()) }, holeN: { value: 0 }, cuts: { value: [0, 1, 2].map(() => V4(0, 0, 0, 1e3)) }, fray: { value: fray }, jag: { value: .2 }, stub: { value: 0 }, grain: { value: wood || V(23, 23, 23) }, burn: { value: V4() }, ember: { value: 0 }, oil: { value: V4() }, mud: { value: 0 }, creased: { value: 0 }, bend: { value: V4() }, crush: { value: V4(-99) }, kink: { value: V() }, slab: { value: V4() }, off: { value: V() } }, key = base.customProgramCacheKey();
   const vert = s => s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + NOISE + WARP).replace('#include <begin_vertex>', BEND);
   m.onBeforeCompile = (s, r) => {
-    base.onBeforeCompile(s, r); Object.assign(s.uniforms, U); vert(s);
+    base.onBeforeCompile(s, r); Object.assign(s.uniforms, U); if (s.vertexShader.includes('vHurt')) return; vert(s);      // a cockpit cut into a damaged body: the parts are in already, and only need these values
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       if (bend.w != 0. || crush.x > -90. || kink.z > 0.) { vec3 a = normalize(abs(objectNormal.y) < .9 ? cross(objectNormal, vec3(0., 1., 0.)) : cross(objectNormal, vec3(1., 0., 0.))), b = cross(objectNormal, a), o = warped(position); vec3 n = cross(warped(position + a * .04) - o, warped(position + b * .04) - o); if (dot(n, n) > 1e-12) objectNormal = normalize(n); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${NOISE}${GONE} uniform vec4 oil; uniform float mud, creased;`)
