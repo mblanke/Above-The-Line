@@ -462,20 +462,64 @@ export class Sky {
     }
     this.renderer.setRenderTarget(null);
   }
+  // three leaves out the programs that draw things into the shadow map. They depend on the side that is drawn, on a picture and on how the thing is put together, so one of each kind is asked for, set up the way three does it when it draws
+  shades(scene, cam) {
+    const R = this.renderer,
+      made = new Set(),
+      plain = (this.dark ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+    this.asked ||= new Set();
+    const cast = [],
+      fog = scene.fog;
+    scene.fog = null; // no haze lies over a shadow
+
+    const long = new Set(this.G.tall ? this.casters() : []),
+      find = (o, tall) => {
+        tall ||= long.has(o); // these only cast while the long shadows are drawn
+        if (o.isMesh && (o.castShadow || tall) && !Array.isArray(o.material)) cast.push(o);
+        for (const k of o.children) find(k, tall);
+      };
+    find(scene, false);
+    for (const o of cast) {
+      const m = o.material,
+        d = o.customDepthMaterial || plain,
+        side = m.shadowSide ?? [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side],
+        key = [
+          d.uuid,
+          side,
+          !!m.map,
+          !!m.alphaMap,
+          m.alphaTest > 0,
+          o.isInstancedMesh,
+          !!o.instanceColor,
+          o.isSkinnedMesh,
+          !!o.geometry.morphAttributes.position,
+        ].join();
+      if (this.asked.has(key)) continue;
+      this.asked.add(key);
+      const { alphaMap, alphaTest, map } = m;
+      Object.assign(d, { side, alphaMap, alphaTest, map });
+      o.material = d;
+      const kids = o.children;
+      o.children = [];
+      R.compile(o, cam, scene);
+      o.children = kids;
+      o.material = m;
+      const p = R.properties.get(d).currentProgram;
+      if (p) made.add(p);
+    }
+    scene.fog = fog;
+    return made;
+  }
   // Starts the programs of everything in a scene and tells when the graphics card has them. three.js has the same, but it stops for good when something is taken away in the meantime
   build(scene, cam) {
     const R = this.renderer,
       left = R.compile(scene, cam);
-    // three leaves out the programs that draw things into the shadow map
-    const cast = [];
-    scene.traverseVisible(o => o.castShadow && o.customDepthMaterial && cast.push([o, o.material]));
-    for (const [o] of cast) o.material = o.customDepthMaterial;
-    for (const m of R.compile(scene, cam)) left.add(m);
-    for (const [o, m] of cast) o.material = m;
+    const dark = this.shades(scene, cam);
     return new Promise(done => {
       const look = () => {
         for (const m of left) if (R.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m);
-        left.size ? setTimeout(look, 10) : done();
+        for (const p of dark) if (p.isReady()) dark.delete(p);
+        left.size + dark.size ? setTimeout(look, 10) : done();
       };
       setTimeout(look, 10);
     });

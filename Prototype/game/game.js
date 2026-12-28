@@ -2137,7 +2137,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
       S.step(0);
       // the coarse ground of the first moments lies up to 20 cm too high: the men would stand in it without feet
       const fine = stream.settle(-cam.position.z, cam.position.x, cam.position.y, 6000);
-      return Promise.all([fields.manned(...at).then(() => sky.warmLater()), fine]).then(() => {
+      return Promise.all([sky.warmLater(), fields.manned(...at).then(() => sky.warmLater()), fine]).then(() => {
         if (off() || shown) return S.close();
         shown = S;
         last = performance.now();
