@@ -776,7 +776,7 @@ export class Mission {
       others: b.planes.filter(p => p.side === this.foe && p.out && p.creditTo !== me).length,
       wards: def.wards ? [safe, wards.length] : null,
       time: b.t,
-      plan: this.log && { ...this.log, packs: this.log.packs.map(({ mine, ...q }) => q) },
+      plan: this.log && { ...this.log, ok, packs: this.log.packs.map(({ mine, ...q }) => q) },
       fired: me.t.rounds * (1 + (me.t.drums || 0)) - me.rounds - me.drums * me.t.rounds,
       hits: me.hitsMade,
       life: this.meetings.report(),

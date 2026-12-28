@@ -8,8 +8,8 @@ import { COMMAND, hq, partOf } from './command.js';
 import { SUN } from './tactics.js';
 import { clamp, rng } from './sim.js';
 
-export const WIDE = 13000, REACH = 3300;                    // metres across the planning map; how far off your way a patrol still finds you (our choice)
-const SPEED = 40, PETROL = 540, LIGHT = 1.9, HARD = 2.6;    // cruising, m/s; seconds of petrol for the flight on the map: ours, so that a long way round costs something; battery distance, km
+export const WIDE = 13000, REACH = 2500;                    // metres across the planning map; how far off your way a patrol still finds you (our choice)
+const SPEED = 40, PETROL = 660, LIGHT = 1.9, HARD = 2.6;    // cruising, m/s; seconds of petrol for the flight on the map: ours, so that a long way round costs something; battery distance, km
 export const HOURS = { early: ['Early', 'The sun is low in the east. Few are up, and pictures come out dark.'], '': ['Morning', 'The usual hour, and everybody else thinks so too.'], noon: ['Noon', 'The sun is high. Best light for pictures, and the most company.'], evening: ['Evening', 'The sun is low in the west. Pictures come out dark.'] };
 export const ROUTES = { straight: ['Straight in', 'The short way. You come from where they expect you.'], north: ['North about', 'Round to the north and in from behind.'], south: ['South about', 'Round to the south and in from behind.'], own: ['Drawn by you', 'Pull the crosses on the map to where you want to fly.'] };
 export const LEVELS = { low: ['Low, 800 m', 'They notice you late, but whoever is above you stays above you.'], as: ['1,250 m', 'The usual height.'], high: ['High, 1,700 m', 'You start above them. Their guns have longer to find you.'] };
@@ -39,15 +39,15 @@ export function situation(war, s) {
   const some = KINDS[war.side].filter(k => k !== 'balloon' || !['lafayette', 'sq24'].includes(war.id)), kinds = [...some.slice(0, 1), ...some.slice(1).sort(() => r() - .5), 'patrol', 'intercept'].slice(0, 5).sort(() => r() - .5);
   const targets = kinds.map((k, i) => { const want = mid + (i - 2) * 2100; let best = null, low = 1e9; for (let j = 0; j < 40 && low > 700; j++) { const d = patrol(war, s, k, seed * 7 + i * 101 + j * 13), ns = d.points.map(p => p[0]), q = Math.max(...ns.map(n => Math.abs(n - mid))) > 5000 ? 1e6 : Math.abs(ns[0] - want); if (q < low) { low = q; best = d; } } return best; }).filter(Boolean);
   const [a, b] = war.parts[partOf(war, day)].enemy, skill = Math.max(...targets.flatMap(d => d.foes.filter(f => f[3] !== 'recon').map(f => f[2]))) - .03, beats = [-3700, 0, 3700].map((n, i) => {
-    const at = [mid + n + (r() - .5) * 1500, west ? 900 + r() * 2900 : -1500 + r() * 3300], busy = ['', 'noon', r() < .5 ? 'early' : 'evening'].filter((h, j) => j !== i % 3 || r() < .35), miss = had(s, 'know') ? 0 : 500 + r() * 1000, turn = r() * 6.3;
-    return { id: i, at, hours: busy.length ? busy : [''], high: r() < .4 ? 300 : 0, foes: [[a, '', +skill.toFixed(2)], [b, '', +(skill - .04).toFixed(2)]], told: had(s, 'know') || i !== (seed % 3), seen: [at[0] + Math.cos(turn) * miss, at[1] + Math.sin(turn) * miss] };
+    const at = [mid + n + (r() - .5) * 1500, west ? 900 + r() * 2900 : -1500 + r() * 3300], busy = Object.keys(HOURS).sort(() => r() - .5).slice(0, 2), miss = had(s, 'know') ? 0 : 500 + r() * 1000, turn = r() * 6.3;
+    return { id: i, at, hours: busy, high: r() < .4 ? 300 : 0, foes: [[a, '', +skill.toFixed(2)], [b, '', +(skill - .04).toFixed(2)]], told: had(s, 'know') || i !== (seed % 3), seen: [at[0] + Math.cos(turn) * miss, at[1] + Math.sin(turn) * miss] };
   });
   return { seed, mid, dir, targets, wish: seed % targets.length, beats: had(s, 'fewer') ? beats.slice(0, 2) : beats, view: { n0: mid, e0: front(mid) + (west ? 900 : 700), S: WIDE } };
 }
 // Where the flight comes onto the map: behind your own lines on the west side, over your own ground on the east side
 const gate = (d, dir) => dir > 0 ? d.from ?? -1900 : d.points[0][1] + (d.run || 2900);
 export function way(d, route, dir) {
-  const [n, e] = d.points[0], g = gate(d, dir), s = route === 'south' ? -1 : 1; return route === 'straight' ? [[n - 400 * dir, g]] : [[n + s * 2800, g], [n + s * 2700, e + 500 * dir], [n + s * 1100, e + 1100 * dir]];
+  const [n, e] = d.points[0], g = gate(d, dir), s = route === 'south' ? -1 : 1; return route === 'straight' ? [[n - 400 * dir, g]] : [[n + s * 2200, g], [n + s * 2100, e + 300 * dir], [n + s * 900, e + 900 * dir]];
 }
 // The plan that is on the table when you sit down: fly it as it is and nothing is wrong with it
 export function usual(war, s, sit = situation(war, s)) { const own = !!s.sortie?.planned || !s.sortie && s.day >= war.missions.length; return { own, target: sit.wish, route: 'straight', way: null, hour: '', height: 'as' }; }
@@ -69,7 +69,7 @@ const min = t => { const m = Math.round(t / 30) / 2; return m <= .5 ? 'half a mi
 // The same in words, for the sheet beside the map. good: true, false, or undefined when it is neither
 export function expect(war, s, p, sit = situation(war, s), w = weigh(war, s, p, sit)) {
   const out = [], say = (t, good) => out.push({ t, good }), high = p.height === 'high';
-  say(`${(w.long / 1000).toFixed(1)} km to the target, about ${min(w.time)}.${w.time > 210 ? ' Little petrol is left for a fight.' : ''}`, w.time > 210 ? false : undefined);
+  const slow = w.time > 210; say(`${(w.long / 1000).toFixed(1)} km to the target, about ${min(w.time)}.${!slow ? '' : p.own ? ' Little petrol is left for a fight.' : ' Nobody waits for you there.'}`, slow ? false : undefined);
   if (w.behind) say('You come out of the sun. They will see you late.', true); else if (w.blind) say('You fly into the sun. They will see you first.', false);
   if (p.own) {
     const m = w.told.length; say(m ? `${m === 1 ? 'A reported patrol is' : `${m} reported patrols are`} close to your way at this hour.` : 'No reported patrol is near your way at this hour.', !m);
@@ -94,7 +94,7 @@ export function verdict(war, d, p, m) {
     if (sly.length) out.push('You met a patrol that no report had mentioned.'); else if (packs.length && !met.length) out.push(`${packs.length === 1 ? 'A patrol was' : 'Two patrols were'} up near your way and never found you.`); else if (!packs.length) out.push('Your way kept clear of all their patrols.');
   }
   if (m.first) out.push(m.first.up > 120 ? `When it came to a fight you were ${Math.round(m.first.up / 50) * 50} m above them.` : m.first.up < -120 ? `When it came to a fight they were ${Math.round(-m.first.up / 50) * 50} m above you.` : 'When it came to a fight you were at the same height.');
-  if (m.dry) out.push('Petrol sent you home.'); else if (m.there) out.push(`You were over the target after ${min(m.there)}.`); else out.push('You never reached the target.');
+  if (m.dry) out.push('Petrol sent you home.'); else if (m.there) out.push(`You were over the target after ${min(m.there)}.`); else if (!m.ok) out.push('You never reached the target.');
   return out.slice(0, 4);
 }
 // What it does to the squadron. Call it once, after settle()

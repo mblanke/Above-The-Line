@@ -14,7 +14,7 @@ export function frame(def, west) {
   const N = [...def.points, ...(def.balloons || [])].map(q => q[0]), n0 = (Math.min(...N) + Math.max(...N)) / 2, deep = Math.max(...def.points.map(q => q[1])), span = Math.max(...N) - Math.min(...N);
   const S = Math.max(7200, (deep + 2600) * 1.16, span * 1.7), mid = deep > 3500 ? S / 2 - 1700 : 300;
   const start = west ? [def.points[0][0] - 500, front(def.points[0][0]) + (def.from ?? -1900) - 400] : [def.points[0][0] + 400, front(def.points[0][0]) + def.points[0][1] + (def.run ? def.run - 300 : 2600)];
-  return { n0, e0: front(n0) + mid, S, route: [start, ...def.points.map(([n, e]) => [n, front(n) + e])] };
+  return { n0, e0: front(n0) + mid, S, route: [...(def.way ? def.way.map(([n, e]) => [n, front(n) + e]) : [start]), ...def.points.map(([n, e]) => [n, front(n) + e])] };
 }
 // Height lines by marching squares
 function contours(at, cols, rows, level, line) {
