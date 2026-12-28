@@ -1,4 +1,5 @@
 // The squadron book: the men you fly with, the enemies who know you, and what happened, day by day. The rules are in rivals.js.
+import { title } from './ranks.js';
 import { about, card, known, men, real } from './rivals.js';
 
 const HTML = `<section class="card wide" id="book" hidden><div class="typed"><p class="unit"><b id="kname"></b><span id="kwhen"></span></p><table id="kmen"><thead><tr><th scope="col">Pilot</th><th scope="col">Flights</th><th scope="col">Brought down</th><th scope="col"></th></tr></thead><tbody></tbody></table><div id="kgone"></div></div><div id="kright"><h3>Those who know you</h3><div id="kfoes"></div><h3>The diary</h3><div id="kdiary"></div><div class="row"><button class="go" id="kback">Back to the orders</button></div></div></section>`;
@@ -17,7 +18,7 @@ export function squadronBook(g) {
   function open() {
     const s = g.war(), W = g.camp(), l = men(s, W); $('kname').textContent = W.name; $('kwhen').textContent = `${s.flights} ${s.flights === 1 ? 'flight' : 'flights'}, ${s.victories} confirmed`;
     const row = (name, ...rest) => { const r = el('tr'); const h = el('th', name); h.scope = 'row'; r.append(h, ...rest.map(t => el('td', t))); return r; };
-    const me = row(s.name === 'You' ? 'You' : s.name, String(s.flights), String(s.victories), W.ranks[s.rank]); me.className = 'me';
+    const me = row(s.name === 'You' ? 'You' : s.name, String(s.flights), String(s.victories), title(s, W)); me.className = 'me';
     $('kmen').tBodies[0].replaceChildren(me, ...l.here.map(m => row(m.name[0].toUpperCase() + m.name.slice(1), String(m.flown), String(m.kills), m.saved ? `${m.state}. Saved you ${times(m.saved)}` : m.state)));
     $('kgone').replaceChildren(...(l.lost.length ? [el('h3', 'Empty chairs'), el('p', l.lost.map(m => `${m.name}${m.when ? `, ${m.when.replace(/, (morning|noon|evening)$/, '')}` : ''}`).join('. ') + '.')] : []));
     const all = Object.values(s.rivals || {}).sort((a, b) => !!a.out - !!b.out || b.beat + b.downed + b.met * .1 - a.beat - a.downed - a.met * .1);

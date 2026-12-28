@@ -4,7 +4,7 @@
 const QUARTERS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 export const windFrom = ([n, e]) => QUARTERS[Math.round((Math.atan2(-e, -n) / (Math.PI * 2)) * 8 + 8) % 8];
 export function sir(w) {
-  return w.theirs ? 'Herr Leutnant' : w.french ? 'mon ami' : 'sir';
+  return w.call || (w.theirs ? 'Herr Leutnant' : w.french ? 'mon ami' : 'sir');
 }
 export function lines(role, w) {
   const S = sir(w),

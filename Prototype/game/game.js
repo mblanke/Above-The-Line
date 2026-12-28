@@ -39,6 +39,7 @@ import { partOf } from './command.js';
 import { mix } from './paint.js';
 import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
 import { career } from './office.js';
+import { called, grade, step, title } from './ranks.js';
 import { board as choices } from './patrols.js';
 import { flight, dressed, men as roster } from './rivals.js';
 import { squadronBook, seen as about } from './mess.js';
@@ -525,7 +526,7 @@ async function handOver(t) {
   t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp()) => ready(C.side === 'C', C.id === 'lafayette').then(present),
+const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco).then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
 // A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
 // In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
@@ -1789,11 +1790,11 @@ function drawMenu() {
   $('newc').hidden = !war;
   $('whobox').hidden = !!war;
   $('mark').hidden = C.side !== 'C';
-  $('who').placeholder = C.ranks[0];
+  $('who').placeholder = C.ladder[0].rank;
   set(
     $('campsay'),
     on
-      ? `${war.name === 'You' ? '' : war.name + ', '}${C.ranks[war.rank]}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
+      ? `${war.name === 'You' ? '' : war.name + ', '}${title(war, C)}. ${war.victories} confirmed. Mission ${war.day + 1} of ${M.length}. ${office.ahead()}`
       : C.about,
   );
   office.stop();
@@ -2141,7 +2142,7 @@ function debrief(r) {
       : news.map(n => el('li', n))),
     ...told.slice(0, 3).map(n => el('li', n[0].toUpperCase() + n.slice(1))),
   );
-  if (office.ahead()) $('dn').append(el('li', office.ahead()));
+  if (!dead) $('dn').append(office.ladder(el('li', null, 'climb'), war.grade > was.grade ? war.grade : null));
   $('dn').hidden = !$('dn').children.length;
   set($('dfact'), d.fact);
   $('dsrc').replaceChildren(
@@ -2202,22 +2203,17 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
     theirs = C.side === 'C',
     field = theirs ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 150, field[1] - 105],
-    ids = [...C.steps, ...C.medals].map(q => q.id),
+    ids = C.medals.map(q => q.id),
     s = trial ? { medals: C.medals.slice(0, C.medals.indexOf(a) < 0 ? 0 : C.medals.indexOf(a)).map(m => m.name), rank: 0 } : war;
+  // the rung of the ladder he stands on in this scene: a medal seen from the menu is worn by a flight leader
+  const L = C.ladder,
+    up = L.findIndex(q => q.id === a.id),
+    on = up > 0 ? up : trial ? L.findIndex(q => q.level === 2) : grade(war, C);
   const before = trial
-    ? a.id === 'star3'
-      ? ['star2']
-      : C.medals.includes(a)
-        ? [...(C.medals.indexOf(a) ? ['star2'] : []), ...C.medals.slice(0, C.medals.indexOf(a)).map(m => m.id)]
-        : []
+    ? C.medals.slice(0, Math.max(0, C.medals.indexOf(a))).map(m => m.id)
     : ids.filter(k => {
         const m = C.medals.find(q => q.id === k);
-        return (
-          k !== a.id &&
-          (m
-            ? s.medals.includes(m.name) && !list.slice(i).includes(m)
-            : C.steps.findIndex(q => q.id === k) < s.rank && !list.slice(i + 1).some(q => q.id === k))
-        );
+        return m && k !== a.id && s.medals.includes(m.name) && !list.slice(i).includes(m);
       });
   party = { list, then, trial, i };
   paused = false;
@@ -2254,7 +2250,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('amenu').hidden = !trial;
   set($('ago'), trial ? (i < list.length - 1 ? 'Next' : 'Done') : 'Continue');
   // the ground is laid out while the files come and the faces are unpacked
-  const men = muster(C),
+  const men = muster(C, L[on]),
     off = () => !party || party.list !== list || party.i !== i;
   men.catch(() => {});
   new Promise(r => setTimeout(r, 60))
@@ -2280,6 +2276,7 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           theirs,
           french: C.id === 'lafayette',
           before,
+          rung: L[on],
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
           lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
           coats: C.coats,
@@ -2537,6 +2534,7 @@ function stepOut(o) {
         spins: !!me.t.spins,
         theirs,
         french,
+        call: war_ && called(war_, C),
         wind: air.wind,
         hour,
         title: d?.title,
@@ -2900,7 +2898,7 @@ function ending() {
       ...war.past,
       ...(war.log.at(-1)?.fate === 'killed' || war.log.at(-1)?.fate === 'prisoner'
         ? []
-        : [{ rank: war.rank, victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }]),
+        : [{ title: title(war, camp()), victories: war.victories, flights: war.flights, fate: 'survived', medals: war.medals }]),
     ],
     wins = all.reduce((s, p) => s + p.victories, 0),
     real = camp().real;
@@ -2914,7 +2912,7 @@ function ending() {
     ...all.map((p, i) =>
       el(
         'li',
-        `${i + 1}. ${camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
+        `${i + 1}. ${p.title || camp().ranks[p.rank]}, ${p.flights} ${p.flights === 1 ? 'mission' : 'missions'}, ${p.victories} confirmed. ${p.fate === 'survived' ? 'Survived' : p.fate === 'prisoner' ? `Taken prisoner, ${p.on}` : `Killed, ${p.on}`}.${p.medals.length ? ' ' + p.medals.join(', ') + '.' : ''}`,
       ),
     ),
   );
@@ -3085,8 +3083,7 @@ pages = setupMenu({
   touch,
   save: () => store.set(opt),
   say: set,
-  name: () =>
-    war ? (war.name === 'You' ? camp().ranks[war.rank].split(',')[0] : war.name) : $('who').value.trim() || camp().ranks[0].split(',')[0],
+  name: () => (war ? (war.name === 'You' ? title(war, camp()).split(',')[0] : war.name) : $('who').value.trim() || camp().ladder[0].rank),
 });
 window.early?.menu();
 const desk = setupDesk({

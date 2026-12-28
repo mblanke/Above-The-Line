@@ -1,6 +1,7 @@
 // The Escadrille Lafayette: Americans in French uniform, May 1916 to December 1917. Same tags and fields as campaign.js.
 // None of it happened over Arras. Every mission says where it really was (`moved`) and is flown over our ground instead.
 // Unless a fact names them, who flew beside you, how many enemies there were and which machine you had that day are our choice.
+import { LADDER } from './ranks.js';
 import { by } from './later60.js';
 
 // [north, metres east of the lines] on the latitude of a village of ours: only a way to spread the flights along the front
@@ -121,8 +122,8 @@ export const LAFAYETTE = { id: 'lafayette', side: 'A', type: N11, ward: ['strutt
   livery: Object.fromEntries(men.map(m => [m, OWN[m] || 'lafayette'])), ranks: ['Caporal', 'Sergent', 'Adjudant', 'Sous-lieutenant, leading the escadrille in the air'],
   about: `${MISSIONS.length} missions, from May 1916 to December 1917: Americans who flew for France. They really flew at Verdun, on the Somme and on the Aisne. Here you fly their days over Arras.`,
   real: ['Rockwell', 'Chapman', 'Prince', 'McConnell', 'Genet', 'Hoskier', 'de Laage', 'Willis', 'MacMonagle', 'Campbell'],
-  promoted: ['You are promoted to Sergent.', 'You are promoted to Adjudant. A patrol of your own follows you now.', 'You are made Sous-lieutenant. In the air, the escadrille is yours.'], vacancy: 'hall', end: 'You came through',
-  steps: [{ id: 'galon1', name: 'Sergent', goal: 'three missions flown', about: 'One gold stripe on the cuff. The Americans joined through the Foreign Legion, so everybody starts near the bottom.' }, { id: 'galon2', name: 'Adjudant', goal: 'six missions flown and three confirmed victories', about: 'The highest rank below an officer. From now on a patrol follows you.' }, { id: 'galon3', name: 'Sous-lieutenant, leading in the air', goal: 'ten missions and five confirmed victories, after de Laage\'s death', about: 'An officer\'s single gold stripe. Captain Thenault keeps the command, as he really did until January 1918. But in the air they follow you.' }],
+  vacancy: 'hall', end: 'You came through',
+  ladder: LADDER.lafayette, steps: LADDER.lafayette.slice(1),
   medals: [{ id: 'croix', name: 'Croix de guerre with palm', goal: 'your first confirmed victory', about: 'A bronze cross with crossed swords, on a green ribbon with thin red stripes. France created it in April 1915. The bronze palm stands for a citation by an army, the highest kind.', when: s => s.victories >= 1 },
     { id: 'militaire', name: 'Médaille militaire', goal: 'four confirmed victories', about: 'Silver and gold, on a yellow ribbon edged with green. It is for soldiers and sergeants, and for generals who have commanded armies, but not for the officers in between. Lufbery was given his in September 1916, after four victories.', when: s => s.victories >= 4 },
     { id: 'legion', name: 'Knight of the Légion d\'honneur', goal: 'seven confirmed victories', about: 'Five white arms on a red ribbon, with a wreath above. Lufbery was given his in March 1917, after seven victories.', when: s => s.victories >= 7 }] };

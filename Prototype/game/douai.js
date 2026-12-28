@@ -2,6 +2,7 @@
 // The field is La Brayelle, the one Jasta 11 had later, and most of these fights really were on this map. Where one was not, `moved` says so.
 // The front drawn is that of 8 April 1917. In 1915 and 1916 it ran much the same near Lens and Vimy, but further west south of Arras.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
+import { LADDER } from './ranks.js';
 import { by } from './later60.js';
 import { TYPES } from './sim.js';
 import './pioneers.js';
@@ -104,6 +105,6 @@ export const DOUAI = { id: 'fa62', side: 'C', type: 'fokker_e1', ward: ['albatro
   skill: { [IMM]: .76, [BOE]: .8, Kastner: .5, Hess: .54, Mulzer: .66 },       // our estimates
   livery: { ...Object.fromEntries(men.map(m => [m, 'linen'])), [IMM]: 'immelmann' }, ranks: ['Leutnant', 'Leutnant, with a Fokker of your own', 'Leutnant, leading the Fokkers', 'Leutnant, in charge of the Fokkers'],
   about: `${MISSIONS.length} missions, from August 1915 to June 1916. The first aeroplanes with a gun that fires through the propeller, with Immelmann and Boelcke, before anybody knew how air fighting was done.`,
-  real: [IMM], promoted: ['The captain gives you a Fokker of your own.', 'You lead when the Fokkers go up together. The others follow you now.', 'The Fokkers at Douai are yours to send where you like.'], vacancy: 'izel', end: 'You came through',
-  steps: [{ id: 'role1', name: 'A Fokker of your own', goal: 'three missions flown', about: 'Not a new rank: you stay a Leutnant. But you no longer have to ask whose turn it is.' }, { id: 'role2', name: 'Leader of the Fokkers in the air', goal: 'six missions flown and three confirmed victories', about: 'Not a new rank: you stay a Leutnant. When two or three Fokkers go up together, you go first.' }, { id: 'command', name: 'In charge of the Fokkers at Douai', goal: 'ten missions and five confirmed victories, from May 1916', about: 'There was no such post that we could find: it is our addition. Fighters were still lent to the reconnaissance sections. The first real Jagdstaffeln came in August 1916.' }],
+  real: [IMM], vacancy: 'izel', end: 'You came through',
+  ladder: LADDER.fa62, steps: LADDER.fa62.slice(1),
   medals: [{ id: 'iron2', name: 'Iron Cross, Second Class', goal: 'your first confirmed victory', about: 'Blackened iron in a silver frame. It hangs from a buttonhole on its ribbon.', when: s => s.victories >= 1 }, { id: 'iron1', name: 'Iron Cross, First Class', goal: 'two confirmed victories', about: 'The same cross without a ribbon, pinned to the left side of the tunic. In 1915 a single victory could earn it: Immelmann was given his after his first.', when: s => s.victories >= 2 }, { id: 'house', name: 'Knight\'s Cross of the Hohenzollern House Order', goal: 'six confirmed victories', about: 'With swords, for bravery in combat. Boelcke was given his at the beginning of November 1915, and Immelmann his after the sixth victory. A year later it took about ten.', when: s => s.victories >= 6 }, { id: 'merit', name: 'Pour le Mérite', goal: 'eight confirmed victories', about: 'Prussia\'s highest award for officers in war, worn at the throat. Immelmann and Boelcke got theirs on 12 January 1916, after eight victories each. By the next winter it took sixteen.', when: s => s.victories >= 8 }] };
