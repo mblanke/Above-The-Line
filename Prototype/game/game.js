@@ -1726,7 +1726,9 @@ function hud(dt) {
     5,
   );
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1]));
-  once('edge', far > SIZE * (run.def?.run ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
+  // Roucourt lies close to the edge of the map: nobody is told to turn back over their own field
+  const athome = run.home && Math.hypot(me.pos[0] - run.home[0], me.pos[1] - run.home[1]) < 4000;
+  once('edge', far > SIZE * (run.def?.run || athome ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {

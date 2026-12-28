@@ -23,7 +23,7 @@ const need = (ok, what) => {
   p.on('pageerror', e => errs.push(e.stack));
   await p.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js')) }));
   await p.route('**/fonts.g*/**', r => r.abort());
-  await p.addInitScript(() => localStorage.getItem('atl') || localStorage.setItem('atl', JSON.stringify({ side: 'jasta', detail: '4', keysFirst: 1, control: 'keys', films: 'no' })));
+  await p.addInitScript(() => location.origin !== 'null' && (localStorage.getItem('atl') || localStorage.setItem('atl', JSON.stringify({ side: 'jasta', detail: '4', keysFirst: 1, control: 'keys', films: 'no' }))));
   const url = `http://localhost:${srv.address().port}/?ground=4`, ready = () => p.waitForSelector('body.ready'), tap = s => p.evaluate(s => document.querySelector(s).click(), s);
   const at = () => p.evaluate(async () => ({ line: (await import('/region.js')).LINE, hash: location.hash, card: document.querySelector('.card:not([hidden])')?.id, date: document.querySelector('#bdate')?.textContent }));
   const settled = async () => {
