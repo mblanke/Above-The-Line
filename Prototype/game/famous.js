@@ -16,8 +16,8 @@ export const FAMOUS = {
     title: 'Voss, alone', date: '23 September 1917', where: 'over Poelkapelle in Flanders', mine: 'Fokker triplane', hour: 'evening', cloud: .6, wind: 5, foes: [['se5a']],
     brief: 'You are Werner Voss, twenty years old, with forty-eight victories. Your two wingmen could not keep up. Below you is a pair of S.E.5as, and above you, coming down in pairs, is the best flight the British have: McCudden, Rhys-Davids, Hoidge, Maybery, Bowman. Nothing they fly can turn with your triplane, and they are all faster than you. A man on the ground is timing the fight. Last eight minutes.',
     fact: 'Voss had chances to leave and did not take them. He put bullets into nearly every S.E.5a that came at him, and two had to go down. After about eight minutes Hoidge and then Rhys-Davids hit him, and he fell north of Frezenberg. McCudden called him the bravest German airman he had ever fought. Rhys-Davids said, "If I only could have brought him down alive."', src: ['Werner Voss', WIKI + 'Werner_Voss'],
-    set(r) {
-      const n = -2500, e = front(n) + 600, at = (dn, de, h) => [n + dn, e + de, h], se = (pilot, skill, p, lead) => r.b.add({ type: 'se5a', side: 'A', pilot, skill, at: p, heading: 1.4, lead, slot: [-40, 45, -8], sees: 9e3, kmh: 180 });
+    set(r, n = -2500, over = 600) {
+      const e = front(n) + over, at = (dn, de, h) => [n + dn, e + de, h], se = (pilot, skill, p, lead) => r.b.add({ type: 'se5a', side: 'A', pilot, skill, at: p, heading: 1.4, lead, slot: [-40, 45, -8], sees: 9e3, kmh: 180 });
       r.me = r.b.add({ type: 'dr1', side: 'C', player: true, pilot: 'You', at: at(0, 0, 1300), heading: -1.3, kmh: 165 }); se('Hamersley', .3, at(150, -500, 1120)); se('Chidlaw-Roberts', .28, at(60, -640, 1130)); r.order = '';
       r.wave = [[24, [['McCudden', .62], ['Muspratt', .42]], 500], [42, [['Rhys-Davids', .58], ['Cronyn', .38]], -600], [95, [['Hoidge', .56], ['Maybery', .52], ['Bowman', .52]], 300]]; r.come = se;
     },
@@ -50,7 +50,7 @@ export const FAMOUS = {
     },
   },
 };
-const count = r => { const n = r.b.planes.filter(p => p.side !== r.me.side && p.creditTo === r.me).length; return n ? `You brought down ${n}.` : ''; };
+export const count = r => { const n = r.b.planes.filter(p => p.side !== r.me.side && p.creditTo === r.me).length; return n ? `You brought down ${n}.` : ''; };
 
 export class Famous {
   constructor(id, rand = Math.random) { const s = this.story = FAMOUS[id]; this.id = id; this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, foes: s.foes, prey: 'S.E.5as' }; this.late = 1; this.b = new Battle(rand); this.b.flak = () => {}; this.b.sun = SUN[s.hour]; air.wind = [0, s.wind]; s.set(this); }

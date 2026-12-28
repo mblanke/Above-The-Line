@@ -2,7 +2,8 @@
 // look like from a cockpit and from the ground. Fields and shell holes are worked out again at every pixel, so their edges
 // stay sharp however low you fly; the painted pictures in land.js only take over where a field is a few pixels wide.
 import * as THREE from 'three';
-import { SIZE, front, torn, PIT, FIELDS } from './country.js';
+import { SIZE, front, torn, PIT, FIELDS, FL } from './country.js';
+import * as water from './flanders/water.js';
 import { ACROSS, F, G, ROWS, TURF, WIDE, block, holes, pack, rgb, vec } from './crops.js';
 import { LAND } from './wet.js';
 
@@ -23,7 +24,7 @@ const HEAD = /* glsl */`
   float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
   vec3 lin(vec3 c) { return pow(c, vec3(2.2)); } vec3 open(float v) { return lin(vec3(floor(v / 65536.), mod(floor(v / 256.), 256.), mod(v, 256.)) / 255.); }
   float cr(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
-  float wet = 0.; vec2 lean = vec2(0.);         // lean: how the small surface tips, east and north
+  float wet = 0.; vec2 lean = vec2(0.); ${FL ? water.HEAD : ''}         // lean: how the small surface tips, east and north
   vec2 knot(ivec2 c) { return texelFetch(fields, ivec2(c.x * ${WIDE}, c.y), 0).xy; }
   // Close-up of one kind of ground. way: the direction its rows run. Gives colour against the average (1) and leaf; tips the surface
   vec4 close(vec2 p, float layer, vec2 way, vec2 dx, vec2 dy, float much) {
@@ -38,12 +39,13 @@ const HEAD = /* glsl */`
     if (much < .01) return vec3(1.); float lod = log2(max(px, .01) * 30.1); mat2 M = mat2(.8, .6, -.6, .8) / 34., T = mat2(.35, -.94, .94, .35) / 79.; vec3 a = textureLod(grain, vec3(M * p, layer), lod).rgb, b = textureLod(grain, vec3(T * p, layer), lod - 1.2).rgb;
     if (px < 3.) { vec2 n = textureLod(skin, vec3(M * p, layer), lod).rg * 2. - 1.; n.y = -n.y; lean += vec2(.8 * n.x + .6 * n.y, -.6 * n.x + .8 * n.y) * much * .7; } return max(1. + (a * 2. - 1.) * much + (b * 2. - 1.) * much * .7, .2);
   }`;
+const ARTOIS = FL ? '0.' : '1.';          // chalk and coal lie under Arras, not under Flanders
 const COLOUR = /* glsl */`
   vec2 at = (vMapUv - .5) * ${SIZE.toFixed(1)}, dx = dFdx(at), dy = dFdy(at), q = (at - box.xy) / box.z + .5, lim = min(q, 1. - q); float px = sqrt(length(dx) * length(dy)), inbox = smoothstep(0., .04, min(lim.x, lim.y)), sharp = (1. - smoothstep(2.6, 6.5, px)) * step(max(abs(at.x), abs(at.y)), ${(SIZE / 2).toFixed(1)});          // beyond the map of the fields there is nothing to look up, and nothing divided by nothing is black
   vec3 ground = mix(texture2D(map, vMapUv).rgb, texture2D(near, q).rgb, inbox); wet = smoothstep(mix(-.03, .02, inbox), mix(.07, .05, inbox), ground.b - ground.r);         // only the painted rivers are bluer than red
   float m1 = ns(at / 143.), m2 = ns(at / 41.), m3 = ns(at / 13.), m4 = px < 4. ? ns(at / 3.7) : .5, mott = m1 * .3 + m2 * .32 + m3 * .24 + m4 * .14 - .5;
   // the shelled ground, wide on Vimy and narrow where the line is only weeks old
-  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet);
+  float lx = (at.y / ${SIZE.toFixed(1)} + .5) * 1023.; vec2 fl = mix(texelFetch(lineMap, ivec2(clamp(int(lx), 0, 1023), 0), 0).xy, texelFetch(lineMap, ivec2(clamp(int(lx) + 1, 0, 1023), 0), 0).xy, fract(lx)); float reach = abs(at.x - fl.x) / (1050. * (.25 + .75 * fl.y)) + (ns(at / 310.) - .5) * .5 + (m2 - .5) * .22, mud = (1. - smoothstep(.25, 1.1, reach)) * (.45 + .55 * fl.y) * (1. - wet)${FL ? ' * ' + water.CHURNED : ''};
   float far = smoothstep(-.012, .012, ground.g - ground.r) * .75 * (1. - wet), leafy = far, bare = 1., sunk = 0.;          // far: how leafy the painted fields are, by their green
            // bare: 0 on roads, streets and water, where no field shows
   if (sharp > 0.) {
@@ -72,9 +74,9 @@ const COLOUR = /* glsl */`
     if (px < .9 && show > .01) { lean *= 1. - show; float grass = smoothstep(-.004, .012, tint.g - tint.r); vec4 g = close(at - box.xy, grass > .5 ? 0. : 3., vec2(.8, .6), dx, dy, show * smoothstep(.9, .12, px)); tint *= mix(vec3(1.), g.rgb, .85) * (1. + mott * .35); } if (show > .01) tint *= above(at + 31., tint.g > tint.r ? 6. : 8., px, .5 * crisp); ground = mix(ground, tint, show);
   }
   { // churned earth, with weeds holding on between the holes
-    float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y), slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(.5, .6, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
+    float torn1 = smoothstep(.38, .62, mud * 1.05 + mott * .9); float white = smoothstep(.5, .72, ns(at / 190. + 3.) * .55 + m2 * .3 + m3 * .15) * smoothstep(10400., 8200., at.y) * ${ARTOIS}, slick = smoothstep(.52, .68, ns(at / 96. + 11.) * .6 + m3 * .4); vec3 turned = mix(vec3(.135, .1, .065), vec3(.25, .205, .145), smoothstep(.35, .7, m1 * .5 + m3 * .5)), weed = vec3(.12, .13, .055); turned = mix(turned, vec3(.4, .375, .31), white * .75) * (1. - slick * .5); vec3 dirt = mix(turned, weed, smoothstep(${FL ? water.WEEDS : '.5, .6'}, ns(at / 128. + 5.) * .5 + m2 * .25 + m3 * .15 + m4 * .1) * (1. - white) * .85);
     if (torn1 * bare > .01) { float n = torn1 * mix(1., bare, sharp); if (px < .9) { lean *= 1. - n; dirt *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, n * smoothstep(.9, .12, px)).rgb; } if (px < 6.5) dirt *= above(at, 8., px, n * .75 * smoothstep(6.5, 3., px)); ground = mix(ground, dirt * (1. + mott * .6), n * .92); float belt = abs(at.x - fl.x); belt = smoothstep(16., 4., min(abs(belt - 60.), abs(belt - 150.)) + (m3 - .5) * 18.) * smoothstep(.3, .6, m4 * .5 + m2 * .5); ground = mix(ground, vec3(.085, .055, .036), belt * n * .6);        // rust and trodden grass under the wire
-      vec2 pw = at + (vec2(ns(at / 1.9), ns(at.yx / 1.9 + 7.)) - .5) * 3.; wet = max(wet, smoothstep(.735, .76, ns(pw / 6.1) * .42 + ns(pw / 19. + 4.) * .3 + m2 * .28 + slick * .07 - white * .1) * n * smoothstep(.98, .995, vUp) * smoothstep(4., 1.5, px) * .95); }
+      vec2 pw = at + (vec2(ns(at / 1.9), ns(at.yx / 1.9 + 7.)) - .5) * 3.; wet = max(wet, smoothstep(${FL ? '.67, .7' : '.735, .76'}, ns(pw / 6.1) * .42 + ns(pw / 19. + 4.) * .3 + m2 * .28 + slick * .07 - white * .1) * n * smoothstep(.98, .995, vUp) * smoothstep(4., 1.5, px) * .95); }
     // every shell hole: a bowl with a broken rim, earth thrown out in rays, damp or water at the bottom, weeds in the old ones
     if (px < 5. && reach < 3.) { vec2 w = at + (vec2(m4, ns(at.yx / 2.3 + 3.)) - .5) * 1.5; ivec2 c0 = ivec2(floor(at / ${PIT}.)); float fade = smoothstep(5., 1.6, px);
       for (int y = -1; y < 2; y++) { int row = c0.y + y - int(pitRow); if (row < 0 || row >= ${ROWS}) continue; vec2 z = texelFetch(pits, ivec2(0, row), 0).xy * 255.; int j0 = int(z.x * 256. + z.y + .5) - 32768;
@@ -83,16 +85,18 @@ const COLOUR = /* glsl */`
           vec3 spoil = mix(vec3(.2, .155, .1), vec3(.36, .32, .25), smoothstep(.45, .8, m1 * .6 + id * .4)); ground = mix(ground, mix(spoil, weed, old * .6) * (.8 + m4 * .4), flung * show * (.62 - old * .34)); ground = mix(ground, mix(mix(vec3(.085, .064, .043), spoil * .8, smoothstep(.2, 1., d)), weed * .8, old * .55), bowl * show * .85); sunk = max(sunk, (1. - smoothstep(.25, 1.02, d)) * fade * smoothstep(.35, 1.1, r / px));
           if (k.a > .8 && r > 2.) wet = max(wet, (1. - smoothstep(.5, .6, d)) * fade * smoothstep(1.6, 3.6, r / px)); vec2 dir = v / max(length(v), .01); lean -= dir * show * (1. - here) * (d < 1. ? .95 * smoothstep(0., .5, d) * (1. - smoothstep(.86, 1., d)) : -.42 * smoothstep(1., 1.12, d) * (1. - smoothstep(1.2, 1.9, d))); } } }
   }
-  { float pool = smoothstep(.86, .97, -vMark), trod = smoothstep(.12, .5, -vMark), up = smoothstep(.06, .62, vMark), lime = smoothstep(.42, .78, ns(at / 27.) * .45 + ns(at / 240. + 7.) * .55) * smoothstep(9800., 7600., at.y);          // what the digging left: chalk or brown earth thrown up, mud trodden down, water
+  { float pool = smoothstep(.86, .97, -vMark), trod = smoothstep(.12, .5, -vMark), up = smoothstep(.06, .62, vMark), lime = smoothstep(.42, .78, ns(at / 27.) * .45 + ns(at / 240. + 7.) * .55) * smoothstep(9800., 7600., at.y) * ${ARTOIS};          // what the digging left: chalk or brown earth thrown up, mud trodden down, water
     vec3 g = vec3(1.); if (px < .9 && up + trod > .02) g = close(at - box.xy, lime > .4 ? 5. : 4., vec2(.28, .96), dx, dy, max(up, trod) * .6 * smoothstep(.9, .12, px)).rgb; ground = mix(ground, mix(vec3(.19, .135, .085), vec3(.44, .4, .32), lime) * (.8 + m4 * .4) * g, up * .62); ground = mix(ground, mix(vec3(.075, .055, .036), vec3(.2, .185, .15), lime * .6) * g, trod * .8 * (1. - pool)); wet = max(wet, pool); }
-  float cut = smoothstep(.93, .72, vUp); if (cut > .01) { float chalk = ns(at / 5.) * .5 + ns(at / 31.) * .5, coal = smoothstep(9200., 10600., at.y); ground = mix(ground, mix(mix(vec3(.17, .125, .08), vec3(.5, .47, .4), smoothstep(.3, .75, chalk)), vec3(.07, .063, .058) * (.7 + chalk * .7), coal), cut * .8); }        // turned earth and chalk on steep cuts
+  float cut = smoothstep(.93, .72, vUp); if (cut > .01) { float chalk = ns(at / 5.) * .5 + ns(at / 31.) * .5, coal = smoothstep(9200., 10600., at.y) * ${ARTOIS}; ground = mix(ground, mix(mix(vec3(.17, .125, .08), vec3(.5, .47, .4), smoothstep(.3, .75, chalk) * ${ARTOIS}), vec3(.07, .063, .058) * (.7 + chalk * .7), coal), cut * .8); }        // turned earth and chalk on steep cuts
   ground *= 1. - sunk * .6 * (1. - wet);          // little sky reaches the bottom of a hole, whichever side the sun is on
   if (soaked > 0.) { float trodden = max(mud, 1. - bare), low = smoothstep(.71 - .13 * trodden, .77 - .13 * trodden, m3 * .2 + m4 * .42 + ns(at / 1.4 + 3.) * .38) * smoothstep(.985, .998, vUp) * smoothstep(4., 1., px); ground *= 1. - .25 * soaked; wet = max(wet, soaked * mix(.02 + .05 * trodden, .85, low)); }          // rain: darker earth with a dull shine; puddles a few metres across, most of them where the ground is trodden
+  ${FL ? water.SHORE : ''}
   ground *= lift;
   if (snowy > 0.) { float s = smoothstep(.12, .5, snowy * .72 + mott * .75 + (m4 - .5) * .22 - leafy * .08 - mud * .24 - length(lean) * .34 - smoothstep(.95, .75, vUp) * .5 - (1. - bare) * .1); ground = mix(ground, vec3(.7, .745, .82) * (.93 + mott * .18), s * .95); lean *= 1. - s * .7; }          // snow: blown thin on ridges of plough, trodden and torn away at the front
-  ground = mix(vec3(dot(ground, vec3(.3, .59, .11))) * vec3(1.05, 1., .88), ground, .66); ground = mix(ground, ground * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(ground, vec3(.045, .058, .055), wet);`;
+  ground = mix(vec3(dot(ground, vec3(.3, .59, .11))) * vec3(1.05, 1., .88), ground, .66); ground = mix(ground, ground * vec3(1.06, .98, .86), ns(at / 900.)); diffuseColor.rgb = mix(ground, vec3(.045, .058, .055), wet);
+  ${FL ? water.SEA : ''}`;
 const TILT = /* glsl */`#include <normal_fragment_maps>
-  if (wet > 0.) { float a = ns(at / 2.3) + ns(at.yx / 5.1) * .6, b = ns(at.yx / 2.1 + 9.) + ns(at / 4.7) * .6; normal = normalize(mix(normal, (viewMatrix * vec4((a - .8) * .035, 1., (b - .8) * .035, 0.)).xyz, wet)); }          // ripples
+  ${FL ? water.WAVES : ''} if (wet > 0.${FL ? ' && sea < .5' : ''}) { float a = ns(at / 2.3) + ns(at.yx / 5.1) * .6, b = ns(at.yx / 2.1 + 9.) + ns(at / 4.7) * .6; normal = normalize(mix(normal, (viewMatrix * vec4((a - .8) * .035, 1., (b - .8) * .035, 0.)).xyz, wet)); }          // ripples
   { vec2 l = lean * (1. - wet); normal = normalize(normal * sqrt(max(.12, 1. - min(dot(l, l), .88))) + (viewMatrix * vec4(l.x, 0., -l.y, 0.)).xyz); }
 #if NUM_DIR_LIGHTS > 0
   { vec3 s = directionalLights[0].direction; float high = dot(s, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize(normal + s * leafy * (1. - wet) * .5 * smoothstep(.5, .12, high)); }          // blades stand up: a low sun shines on their sides, though it only grazes the ground
@@ -108,7 +112,7 @@ export function buildSoil() {
   const LN = 1024, line = new Float32Array(LN * 4); for (let i = 0; i < LN; i++) { const q = (i / (LN - 1) - .5) * SIZE; line[i * 4] = front(q); line[i * 4 + 1] = torn(q); } const lineMap = new THREE.DataTexture(line, LN, 1, THREE.RGBAFormat, THREE.FloatType); lineMap.needsUpdate = true;
   const pits = new THREE.DataTexture(new Uint8Array((ACROSS + 1) * ROWS * 4), ACROSS + 1, ROWS), pitRow = { value: 0 };
   return {
-    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT },
+    uniforms: { skin: { value: skin }, grain: { value: grain }, lineMap: { value: lineMap }, fields: { value: fieldMap() }, pits: { value: pits }, pitRow, lift: LIFT, ...(FL ? water.uniforms() : {}) },
     ready: Promise.all([skins(skin, 'relief'), skins(grain, 'tone')]).catch(e => console.warn('ground close-ups missing: ' + e.message)),
     // digging works out the holes round a place, focus shows them
     digging: holes, focus([d, row]) { pits.image.data.set(d); pits.needsUpdate = true; pitRow.value = row; },
@@ -116,7 +120,7 @@ export function buildSoil() {
     dress(m, shared, own) {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own, LAND);
         s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${SIZE.toFixed(1)} + .5;`);
-        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * 1.5; }'); };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', HEAD + '\nvoid main() {').replace('#include <map_fragment>', COLOUR).replace('#include <normal_fragment_maps>', TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * ' + (FL ? '(1.5 - .75 * sea)' : '1.5') + '; }'); };
       m.customProgramCacheKey = () => 'ground'; return m;
     },
   };

@@ -25,7 +25,11 @@ import {
   sap,
   works,
   rear,
+  FL,
+  dryland,
+  seaward,
 } from './country.js';
+import { HASH } from './region.js';
 import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
@@ -58,15 +62,16 @@ function offRails([n, e]) {
   return true;
 }
 // and out of the water: a bend or a jitter can put a willow in the stream
+const planted = (n, e) => dryland(n, e, 12) && !(FL && seaward(n, e) > -150); // nothing grows on the beach
 const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
-  free = q => offRails(q) && dry(q);
+  free = q => offRails(q) && dry(q) && planted(q[0], q[1]);
 // Asks the painter in the background for the sharp pictures of a place. got: his answer, once it is there. Null where there is no painter
 let brush = null;
 const asked = new Map();
 function painter(n, e, px, small) {
   if (brush === null)
     try {
-      brush = new Worker(new URL('./land-worker.js', import.meta.url), { type: 'module' });
+      brush = new Worker(new URL('./land-worker.js' + HASH, import.meta.url), { type: 'module' });
       brush.onmessage = ({ data }) => {
         const job = asked.get(data.id);
         asked.delete(data.id);
@@ -497,7 +502,8 @@ export function* buildLand(scene, low, stream) {
     let r = seeded(77);
     const put = (a, b, h, s, v = r(), kind = 0) => {
       const die = r() < 0.45;
-      if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))) return;
+      if (!inn(a, b) || !planted(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62)))
+        return;
       const d = Math.abs(b - front(a));
       (s || d < 1100 * torn(a) + 150 ? (die ? dead : []) : live).push([a, b, h, v, kind]);
     };
@@ -562,7 +568,7 @@ export function* buildLand(scene, low, stream) {
             a = q * 9,
             x = f(a),
             y = f(a + 9);
-          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a)) continue;
+          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a) || !dryland(a, x, 5)) continue;
           bays.push([a + 4.5, (x + y) / 2, Math.atan2(9, y - x), 9.4]);
         }
       yield* inst(trees, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {

@@ -1,19 +1,20 @@
 // Where the streets, houses and churches of each town stand. Town positions are real (places.js); street plans are invented in the
 // manner of the country: villages strung along their lanes with yards behind, towns packed round a square. No graphics here.
-import { TOWNS, hash, noise, front, torn, place } from './country.js';
+import { TOWNS, hash, noise, front, torn, place, FL } from './country.js';
 // Landmarks drawn one by one in landmarks.js. church: it stands in place of the town's church; clear: half length and half width kept free of houses.
 // Places and directions are measured: the abbey towers and Arras belfry from IGN laser heights, the rest from IGN BD TOPO
-export const SIGHTS = [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3206, -1636], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.34972, 2.69282), turn: -.826, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.367717, 3.080497), turn: -.264, clear: [42, 14], color: 0xcfc3aa }];
+export const SIGHTS = FL ? FL.SIGHTS.map(s => ({ ...s, at: place(...s.at) })) : [{ build: 'cathedral', town: 'Arras', church: true, at: [-3007, -1785], turn: -.621, clear: [62, 32], color: 0xd9ceb6 }, { build: 'townhall', town: 'Arras', at: [-3206, -1636], turn: -.621 + Math.PI / 2, clear: [28, 22], color: 0xc9bda6 }, { build: 'abbey', town: 'Mont-Saint-Éloi', at: place(50.34972, 2.69282), turn: -.826, clear: [16, 24], color: 0xe3dac4 }, { build: 'belfry', town: 'Douai', at: place(50.367717, 3.080497), turn: -.264, clear: [42, 14], color: 0xcfc3aa }];
 const covered = h => SIGHTS.some(q => { const n = h.n - q.at[0], e = h.e - q.at[1], c = Math.cos(q.turn), s = Math.sin(q.turn); return Math.abs(e * c + n * s) < q.clear[0] + 4 && Math.abs(n * c - e * s) < q.clear[1] + 4; });
-export const reach = t => 130 + t.size * 170, ruined = t => { if (t.name === 'Arras' || t.name === 'Lens') return .18; if (blown(t)) return .85; const x = Math.abs(t.at[1] - front(t.at[0])) / (900 + 2400 * torn(t.at[0])); return x < 1 ? 1 - .5 * x : 0; };
+export const reach = t => 130 + t.size * 170, ruined = t => { if (FL?.HIT[t.name]) return FL.HIT[t.name]; if (t.name === 'Arras' || t.name === 'Lens') return .18; if (blown(t)) return .85; const x = Math.abs(t.at[1] - front(t.at[0])) / (900 + 2400 * torn(t.at[0])); return x < 1 ? 1 - .5 * x : 0; };
 /* How badly a house is hit: 0 whole, 1 roof broken open, 2 burnt out with its walls standing, 3 walls broken down, 4 a heap of brick.
    The rule is a guess that follows what is known: worst beside the line; in Arras worst round the squares, which were shelled in
    October 1914, round the station and on the side towards the line; and villages between the old and the new German line blown up
    by the Germans themselves when they went back in March 1917. See docs/ground-life.md */
 const OLD = [[50.262, 2.79], [50.245, 2.76], [50.207, 2.683], [50.178, 2.648], [50.139, 2.638], [50.1, 2.65], [50.07, 2.66]].map(p => place(...p)), oldLine = n => { for (let i = 1; i < OLD.length; i++) if (n >= OLD[i][0]) return OLD[i - 1][1] + (OLD[i][1] - OLD[i - 1][1]) * Math.max(0, (OLD[i - 1][0] - n) / (OLD[i - 1][0] - OLD[i][0])); return OLD.at(-1)[1]; };
-export const blown = t => t.at[0] < OLD[0][0] && t.at[1] > oldLine(t.at[0]) && t.at[1] < front(t.at[0]) - 300 && t.name !== 'Bapaume';
+export const blown = t => !FL && t.at[0] < OLD[0][0] && t.at[1] > oldLine(t.at[0]) && t.at[1] < front(t.at[0]) - 300 && t.name !== 'Bapaume';
 const SQUARE = place(50.2912, 2.777), STATION = place(50.2868, 2.7817), bell = (n, e, q, r) => Math.exp(-((n - q[0]) ** 2 + (e - q[1]) ** 2) / (r * r));
 function hitAt(t, n, e) {
+  if (FL?.HIT[t.name]) return FL.HIT[t.name];
   if (t.name === 'Arras') return .1 + .5 * bell(n, e, SQUARE, 330) + .42 * bell(n, e, STATION, 380) + .3 * Math.max(0, Math.min(1, (e + 1700) / 1500)); if (t.name === 'Lens') return .12 + .3 * Math.max(0, Math.min(1, (2600 - e) / 1500)); if (blown(t)) return .8;
   const x = Math.abs(e - front(n)) / (900 + 2400 * torn(n)); return x < 1 ? 1.02 - .62 * x : 0;
 }

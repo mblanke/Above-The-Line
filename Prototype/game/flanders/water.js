@@ -1,0 +1,56 @@
+// The sea, the beach, the dunes and the floods of the Yser: what soil.js adds to the ground on this front.
+// The water is part of the ground: it is painted, and lit as water, where the land lies level at 0. So nothing flickers between two surfaces however far off it is.
+import * as THREE from 'three';
+import { FL } from '../country.js';
+
+
+// After six weeks of battle and rain there is hardly a weed left between the holes
+export const CHURNED = FL?.POUNDED > 2 ? '1.35' : '1.05',
+  WEEDS = FL?.POUNDED > 2 ? '.62, .74' : '.52, .62';
+
+const FROM = -72000,
+  WIDE = 144000,
+  POINTS = 1152;
+export function uniforms() {
+  const d = new Float32Array(POINTS * 4);
+  for (let i = 0; i < POINTS; i++) d[i * 4] = FL.shore(FROM + (i / (POINTS - 1)) * WIDE);
+  const t = new THREE.DataTexture(d, POINTS, 1, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  // the clock of the waves: asked anew for every picture
+  return {
+    shoreMap: { value: t },
+    tide: {
+      get value() {
+        return (performance.now() / 1000) % 3600;
+      },
+    },
+  };
+}
+export const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5;`;
+
+// Runs before the light: beach and dunes over the painted ground, then the sea over everything
+export const SHORE = /* glsl */ `{
+    float sx = clamp((at.x - ${FROM.toFixed(1)}) / ${WIDE.toFixed(1)}, 0., .99999) * ${(POINTS - 1).toFixed(1)}; int si = int(sx);
+    out0 = at.y - mix(texelFetch(shoreMap, ivec2(si, 0), 0).x, texelFetch(shoreMap, ivec2(si + 1, 0), 0).x, fract(sx)); float d = -out0;
+    if (max(abs(at.x), abs(at.y)) > ${(FL ? FL.SIZE / 2 : 0).toFixed(1)}) { wet = 0.; if (ground.b > ground.r) ground = vec3(.13, .14, .062); }          // past the edge of the map the picture is a mirror, and its water means nothing
+    if (d < 1500. && d > -60.) {
+      float dry = d + (m2 - .5) * 46. + (m3 - .5) * 16., belt = smoothstep(1500., 700., d) * (1. - wet), tuft = m2 * .34 + m3 * .34 + m4 * .32;
+      vec3 sand = mix(vec3(.47, .4, .285), vec3(.56, .49, .36), m2 * .5 + m3 * .5), marram = mix(vec3(.15, .165, .085), vec3(.235, .235, .13), m3);
+      ground = mix(ground, mix(sand, marram, smoothstep(.4, .58, tuft + (1. - smoothstep(.75, .97, vUp)) * -.3 + smoothstep(100., 700., d) * .16)), belt * (.92 - .45 * smoothstep(300., 1300., d)) * mix(1., bare, sharp));
+      float beach = smoothstep(105., 82., dry); ground = mix(ground, sand * (1. + (m4 - .5) * .12), beach);
+      ground = mix(ground, vec3(.27, .225, .155), smoothstep(46., 22., d + (m2 - .5) * 20.) * .85); lean *= 1. - beach * .9;        // where the tide has been
+    }
+    float swash = sin(tide * .42 + ns(at / 90.) * 9.) * 3.5; sea = smoothstep(-1.5, 1.5, out0 + swash * smoothstep(40., 0., abs(out0)) + (m3 - .5) * 5.); wet = max(wet * step(sea, .5), sea);
+    if (sea > 0. && px < 26.) {
+      // three or four lines of breakers over the sandbanks, then white horses farther out
+      float near0 = smoothstep(330., 200., out0), bend = ns(at / 140.) * 34. + ns(at / 37.) * 9., line = fract((out0 + bend) / 74. + tide * .035), crest = smoothstep(.0, .05, line) * smoothstep(.24, .04, line), broken = smoothstep(.36, .62, ns(vec2(at.x / 31. + floor((out0 + bend) / 74. + tide * .035) * 17., out0 / 60.)) * .7 + m4 * .3);
+      foam = near0 * crest * broken * .7 + smoothstep(9., 1., out0) * .6 * (.5 + m4 * .5);
+      vec2 w = at / vec2(9., 5.) + vec2(tide * .16, -tide * .05); foam = max(foam, smoothstep(.87, .95, ns(w) * .62 + ns(at / 61. + tide * .02) * .38) * .5 * smoothstep(5., 1.5, px) * smoothstep(120., 400., out0));
+      foam *= smoothstep(26., 9., px);
+    }
+  }`;
+// After the ground's own colour: the North Sea is green-brown inshore and grey-green outside
+export const SEA = /* glsl */ `if (sea > 0.) { float shoal = smoothstep(1700., 60., out0 + (m1 - .5) * 500.); vec3 deep = mix(vec3(.036, .058, .056), vec3(.05, .068, .056), ns(at / 2300.)); deep = mix(deep, vec3(.125, .125, .085), shoal * .75); deep *= .88 + .24 * ns(at / vec2(700., 240.)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(deep, vec3(.72, .74, .72), foam), sea); }`;
+// Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
+export const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
+

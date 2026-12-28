@@ -1,6 +1,6 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
-import { grid, CELL, SIZE, noise, front, torn, WORKS, works, sap, rear, PIT, pit, RIVERS, FIELDS } from './country.js';
+import { grid, CELL, SIZE, noise, front, torn, WORKS, works, sap, rear, place, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded } from './country.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
@@ -13,10 +13,24 @@ export function rich(k, i, j) { const S = sizeOf(k), n = (j + .5) * S, e = (i + 
 
 export async function makeTile(k, i, j, base, measured) {
   let mark = null; const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
-  if (measured) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); if (b.byteLength !== FULL * FULL * 2) return null; const h = new Uint16Array(b); const F = mown(S, c, north, west); for (const [o, t, y] of F) h[o] = Math.round(h[o] + (Math.max(0, (y + 100) * 100) - h[o]) * t); if (k > 3) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
-  else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } }
+  if (measured) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); if (b.byteLength !== FULL * FULL * 2) return null; const h = new Uint16Array(b); const F = FL ? [] : mown(S, c, north, west); for (const [o, t, y] of F) h[o] = Math.round(h[o] + (Math.max(0, (y + 100) * 100) - h[o]) * t); if (k > 3 && !FL) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
+  else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } if (FL) dunes(z, S, c, north, west); }
   if (k < 4) { const wet = banks(S, c, north, west), was = wet.length ? z.slice() : null; mark = new Int8Array(FULL * FULL); dig(z, k, S, c, north, west, mark); for (const [o, t] of wet) { z[o] += (was[o] - z[o]) * t; mark[o] *= 1 - t; } }
+  if (FL) drown(z, mark, S, c, north, west);
   const h = new Uint16Array(FULL * FULL); for (let o = 0; o < h.length; o++) h[o] = Math.max(0, Math.min(65535, Math.round((z[o] + 100) * 100))); if (mark) h.mark = mark; return h;
+}
+// Flanders: the belt of dunes, on modelled ground only
+function dunes(z, S, c, north, west) {
+  if (Math.min(seaward(north - S, west), seaward(north - S, west + S)) > 0 || Math.max(seaward(north, west), seaward(north, west + S)) < -1600) return;
+  for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) z[o] += FL.dune(noise, -seaward(north - y * c, west + x * c), north - y * c, west + x * c);
+}
+// The sea and the floods lie level, whatever was dug or measured there, and the beach runs down to the one
+function drown(z, mark, S, c, north, west) {
+  const sea = Math.max(seaward(north, west), seaward(north, west + S), seaward(north, west + S / 2)) > -90, ring = FL.flooding(place).some(({ box: [a, b, u, v] }) => north > a && north - S < b && west < v && west + S > u); if (!sea && !ring) return;
+  for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) {
+    const n = north - y * c, e = west + x * c, d = sea ? -seaward(n, e) : 1e9; if (d < 80) { const t = Math.max(0, d / 80); z[o] = FL.SEA + (Math.max(z[o], .9) - FL.SEA) * t * t * (3 - 2 * t); if (mark) mark[o] *= t; continue; }
+    if (ring) { const w = flooded(n, e); if (w > -14) { const t = Math.min(1, (w + 14) / 14); z[o] += (FL.POLDER - z[o]) * t; if (mark) mark[o] *= 1 - t; } }
+  }
 }
 // The flying field at La Brayelle was open grass. The heights measured there today hold ditches up to 2.7 m deep and banks of 2 m made after the war, one of them 15 m from where you start.
 // So the field lies on an even surface fitted to the measured heights (powers of the distance from its middle, in units of 500 m), and runs into them over 130 m round its edge.
@@ -25,7 +39,7 @@ const EVEN = { brayelle: [31.0193, -3.3313, .693, .4351, .0044, -.0883, 1.5379, 
 export function even(name, n, e) { const u = (n - FIELDS[name][0]) / 500, v = (e - FIELDS[name][1]) / 500; let y = 0, q = 0; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4 - i; j++) y += EVEN[name][q++] * u ** i * v ** j; return y; }
 // Points of a tile that lie on such a field: [point, share, height]
 function mown(S, c, north, west) {
-  const out = [], H = [330, 450], EDGE = 130; for (const name in EVEN) { const [N, E] = FIELDS[name], y0 = Math.max(0, Math.ceil((north - N - H[0] - EDGE) / c)), y1 = Math.min(256, Math.floor((north - N + H[0] + EDGE) / c)), x0 = Math.max(0, Math.ceil((E - H[1] - EDGE - west) / c)), x1 = Math.min(256, Math.floor((E + H[1] + EDGE - west) / c));
+  const out = [], H = [330, 450], EDGE = 130; if (!FL) for (const name in EVEN) { const [N, E] = FIELDS[name], y0 = Math.max(0, Math.ceil((north - N - H[0] - EDGE) / c)), y1 = Math.min(256, Math.floor((north - N + H[0] + EDGE) / c)), x0 = Math.max(0, Math.ceil((E - H[1] - EDGE - west) / c)), x1 = Math.min(256, Math.floor((E + H[1] + EDGE - west) / c));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const n = north - y * c, e = west + x * c, d = Math.hypot(Math.max(0, Math.abs(n - N) - H[0]), Math.max(0, Math.abs(e - E) - H[1])) / EDGE; if (d < 1) out.push([y * FULL + x, 1 - d * d * (3 - 2 * d), even(name, n, e)]); } } return out;
 }
 // Points on a river and its banks, where nothing is dug: [point, share]
