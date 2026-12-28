@@ -65,6 +65,10 @@ import { NOBODY, ask, clean, full, listed, named, rename, surname, twin } from '
 import { OnFoot, BOX } from './onfoot.js';
 import { heart } from './heart.js';
 import { Smooth } from './smooth.js';
+import { PLATES, caption, enter, highest, moments } from './logbook.js';
+import { album } from './album.js';
+import { logbook } from './logbook-page.js';
+import { Darkroom, bottle, print, stand as standing } from './darkroom.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -586,6 +590,7 @@ async function prepare(line, begin, where) {
   run.b.t = 0;
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+    await dark.work(); // photographs of the last flight that are still waiting
     if (where) await unhurried(land.laying(...where()), 12);
     begin();
     await foot?.ready;
@@ -612,6 +617,7 @@ function start(kind, make) {
   footLeave();
   if (kind !== 'mission' || camp().id !== 'lafayette') for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
   if (kind === 'menu' && !behind) curtain();
+  if (kind !== 'film') developing = null;
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view > 2)) view = seatView;
   paths.hide();
@@ -691,6 +697,8 @@ function start(kind, make) {
     scene.add(g);
     gas.push(g);
   }
+  if (developing) return; // behind a page that is being read: nothing on the screen or in the ears changes
+  if (kind !== 'film') shots = [];
   document.body.dataset.mode = kind === 'menu' || kind === 'film' ? kind : 'fly';
   for (const c of document.querySelectorAll('.card')) c.hidden = true;
   camPos.copy(P3(me.pos)).add(new THREE.Vector3(6, 3, 12));
@@ -819,7 +827,7 @@ addEventListener('keydown', e => {
   }
   keys[e.code] = true;
   if (FLYKEY.test(e.code)) hand = 'keys';
-  if (/Arrow|Space|Tab|Quote|Slash/.test(e.code)) e.preventDefault();
+  if (/Arrow|Space|Tab|Quote|Slash|Enter/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
@@ -828,6 +836,7 @@ addEventListener('keydown', e => {
     if (t) say(t, 2.6);
   }
   if (e.code === 'KeyJ') clearJam();
+  if (e.code === 'Enter') expose();
   if (e.code === 'KeyM') swapSeat();
   if (e.code === 'KeyN') second.work();
   if (e.code === 'KeyY') lookDown();
@@ -960,6 +969,7 @@ V.addEventListener(
   $('tseat').onclick = swapSeat;
   $('tdown').onclick = lookDown;
   $('twork').onclick = () => second.work();
+  $('tphoto').onclick = () => expose();
   $('tpause').onclick = () => pause();
 }
 // Flight stick or gamepad: which control does what is in stick.js
@@ -1994,6 +2004,184 @@ const book = squadronBook({
   },
 });
 $('tobook').onclick = () => book.open();
+// ---------- the logbook and its photographs (logbook.js, darkroom.js, album.js) ----------
+const log = logbook({
+  $,
+  el,
+  show,
+  camp,
+  war: () => war,
+  name: t => (TYPES[t] || { name: t }).name,
+  back: () => menu(),
+  waiting: () => dark.waiting,
+});
+$('logbook').onclick = () => {
+  log.open();
+  music.card('brief', camp().id);
+};
+$('klog').onclick = () => log.open(null, () => (foot ? footBack() : book.open()));
+// In the air a photograph is only a note: when, and where the camera was, measured from your own aircraft
+let shots = [],
+  exposing = false,
+  developing = null;
+const noteQ = new THREE.Quaternion();
+function expose() {
+  if (mode === 'menu' || run.lesson || !tape || exposing) return;
+  if (mode !== 'film' && (tape.full || shots.length >= PLATES)) return say('No plates left for this flight', 2);
+  exposing = true;
+  sound.play('cock', 0.35, { rate: 1.9 });
+  const s = $('shot');
+  s.classList.remove('on');
+  requestAnimationFrame(() => s.classList.add('on'));
+}
+// Called once in each picture, after the camera has been placed
+function noted() {
+  exposing = false;
+  const g = me.look3d.group;
+  noteQ.copy(g.quaternion).invert();
+  shots.push({
+    kind: 'mine',
+    t: Math.max(0, tape.now - lag),
+    who: tape.planes.indexOf(me),
+    view: seated() ? 0 : 1,
+    fov: cam.fov,
+    at: cam.position.clone().sub(g.position).applyQuaternion(noteQ),
+    q: noteQ.clone().multiply(cam.quaternion),
+  });
+  say(`Photograph ${shots.length} of ${PLATES}, for the logbook`, 1.6);
+}
+// From a film the picture is there already, and nobody is flying
+function printed() {
+  exposing = false;
+  const flight = back === 'debrief' ? war?.logbook?.at(-1)?.id || '' : '',
+    t = run.b.t,
+    c = print(renderer.domElement, null),
+    words = caption({ kind: 'mine', t, view: 1 }, tape);
+  bottle(c)
+    .then(p => album.put({ ...p, book: flight ? camp().id : '', flight, t, words, own: true, kind: 'mine' }))
+    .then(p => {
+      say('In the logbook', 1.6);
+      if (flight) log.strip($('dpics'), p, () => log.open(flight, toReport));
+    })
+    .catch(e => console.warn('No photograph:', e));
+}
+const toReport = () => {
+  show('debrief');
+  $('next').focus({ preventScroll: true });
+};
+// flight: the entry in the logbook, or '' for a flight outside a campaign: then only the pictures you took yourself are kept
+function keepShots(flight, claims) {
+  const l = [...(flight && !still.poor ? moments(tape) : []), ...shots].sort((a, b) => a.t - b.t);
+  shots = [];
+  dark.add(tape, l, { flight, book: flight ? camp().id : '', claims });
+}
+const dark = new Darkroom({
+  alive: film => behind === 1 || (document.body.dataset.mode === 'card' && !behind && mode !== 'award' && (!film || developing === film)),
+  // the ground under the moment, in pieces
+  async lay(from, shot, film) {
+    const f = from.frames[Math.min(from.frames.length - 1, Math.round(shot.t * 30))],
+      j = from.planes.indexOf(from.me) * 27;
+    await unhurried(land.laying(f.d[j], f.d[j + 1]), 8);
+    return dark.g.alive(film);
+  },
+  begin(from) {
+    const film = new Replay(from),
+      kept = [view, seatView, air.rough];
+    developing = film;
+    film.playing = false;
+    film.kept = kept;
+    const wind = [...air.wind];
+    film.wind = [...from.wind];
+    start('film', () => film);
+    air.wind = wind;
+    for (const id of ['order', 'flight']) $(id).hidden = true;
+    return film;
+  },
+  back: (film, t) => still1(film, () => seek(t, false)),
+  run: (film, dt) =>
+    still1(film, () => {
+      tick(dt);
+      for (const a of run.b.planes) place(a, dt, false);
+      effects(dt);
+    }),
+  aim(film, shot) {
+    const me3 = film.who(shot.who) || film.me;
+    me = shot.kind === 'mine' ? me3 : film.me;
+    view = shot.view === 0 ? 0 : 1;
+    if (view === 0) seat(me);
+    for (const p of film.b.planes) place(p, 0.001, p === me && view === 0);
+    second.hide(second.manned && view === 0);
+    if (shot.kind === 'mine') {
+      const g = me.look3d.group;
+      cam.position.copy(shot.at).applyQuaternion(g.quaternion).add(g.position);
+      cam.quaternion.copy(g.quaternion).multiply(shot.q);
+      cam.fov = shot.fov;
+    } else {
+      const own = film.me.look3d.group.position,
+        a = P3(me3.pos),
+        near = shot.kind === 'near' || shot.kind === 'fall',
+        c = standing(shot.kind, {
+          a,
+          b: near && me3 !== film.me ? own : null,
+          others: (shot.mates || []).map(j => P3(film.who(j).pos)),
+          sun: sunDir,
+          psi: me3.psi || 0,
+          wind: P3([...film.wind, 0]),
+        });
+      c.from.y = Math.max(c.from.y, ground(-c.from.z, c.from.x) + (shot.kind === 'wreck' ? 4 : 1.7));
+      cam.position.copy(c.from);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(c.to);
+      cam.fov = c.fov;
+    }
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  },
+  async ground() {
+    const at = [-cam.position.z, cam.position.x, cam.position.y];
+    await stream.settle(...at, 4000);
+    for (let i = 0; i < 300 && !land.refit(stream.stats.made, 7); i++) await breath();
+    land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 40);
+    await sky.warmLater(); // no program is built while the page is being read
+  },
+  draw(first) {
+    const w = renderer.domElement;
+    if (view === 1 && me === run.me && cam.position.distanceTo(me.look3d.group.position) < 4) me.look3d.group.visible = false;
+    const at = P3(me.pos);
+    sun.target.position.copy(at);
+    sun.position.copy(at).addScaledVector(sunDir, 60);
+    wet.step(first ? 1 / 60 : 0, cam, run.wind, w.height, view === 0, me.speed, null, run.b.t);
+    sky.drift.set(-6 * run.b.t, 0);
+    if (first) sky.fresh = 1;
+    sky.render();
+    return w;
+  },
+  end(film) {
+    if (developing !== film) return;
+    developing = null;
+    [view, seatView, air.rough] = film.kept;
+  },
+  async done(job, shot, picture) {
+    const words = caption(shot, job.tape, t => TYPES[t].name, job.claims),
+      p = await album.put({ ...picture, book: job.book, flight: job.flight, t: shot.t, words, own: shot.kind === 'mine', kind: shot.kind });
+    if (job.flight && job.flight === war?.logbook?.at(-1)?.id) log.strip($('dpics'), p, () => log.open(job.flight, toReport));
+    log.came();
+  },
+});
+// The film's own wind and silence, for as long as f runs: a second flight may be under way in the background (office.js)
+const still1 = (film, f) => {
+  const wind = air.wind;
+  air.wind = film.wind;
+  mute = true;
+  try {
+    f();
+  } finally {
+    mute = false;
+    film.wind = air.wind;
+    air.wind = wind;
+  }
+};
+setInterval(() => dark.waiting && !dark.busy && window.atl && dark.g.alive() && !behind && dark.work(), 400);
 // ---------- your pilot's name ----------
 // Asked when a campaign begins, when another pilot takes over, and once in a career that never had a name. draft: typed on the menu before the campaign began
 let draft = '';
@@ -2114,12 +2302,16 @@ function brief(started = false) {
   // while you read, the ground of this flight is laid out
   setTimeout(() => {
     if ($('brief').hidden || behind || still.poor) return;
+    if (dark.busy) return void dark.work().then(() => setTimeout(() => $('brief').hidden || behind || ground0(), 50));
+    ground0();
+  }, 120);
+  const ground0 = () => {
     const wind = air.wind,
       at = heart(new Mission(d, Math.random, war.lost, false, 1, camp()));
     air.wind = wind;
     // in pieces, so that a button pressed meanwhile answers at once; then the medal that may wait at the end of it
     unhurried(land.laying(...at), 12).then(() => setTimeout(early, 400));
-  }, 120);
+  };
 }
 const leave = () =>
   office.table.may(flight(camp(), war)) ? office.table.open() : war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
@@ -2163,6 +2355,7 @@ function finish() {
     return room.report(run);
   }
   if (mode === 'mission') return debrief(run.done);
+  keepShots('', []);
   const tale = run.story,
     told = run.result;
   $('endfact').hidden = !tale;
@@ -2240,10 +2433,15 @@ function debrief(r) {
     }
   const d = flight(camp(), war),
     was = office.mark(),
+    career0 = { past: war.past.length, flights: war.flights },
     news = settle(war, r, camp()),
     wards = d.wardName || camp().wards;
   const told = office.after(r, was);
   const dead = news[0] === 'another';
+  // the logbook: written now, the photographs follow while the report is read
+  const entry = enter(war, camp(), d, r, career0, news, r.absent || !tape ? {} : { top: highest(tape), type: tape.me.type });
+  if (entry && !r.absent) keepShots(entry.id, r.claims);
+  $('dpics').replaceChildren();
   save();
   set(
     $('dt'),
@@ -3474,6 +3672,7 @@ const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2
 function watch(card) {
   if (!tape || tape.length < 1) return;
   back = card;
+  developing = null;
   start('film', () => new Replay(tape));
   run.you = me;
   run.playing = true;
@@ -3720,6 +3919,7 @@ $('filmonly').onclick = only;
 $('filmtags').onclick = tags;
 $('filmwho').onclick = nextMan;
 $('filmnext').onclick = nextFall;
+$('filmshot').onclick = expose;
 $('filmclose').onclick = close;
 $('rewatch').onclick = () => watch('debrief');
 $('rewatch2').onclick = () => watch('end');
@@ -3739,6 +3939,7 @@ addEventListener('keydown', e => {
     KeyF: nextFall,
     KeyH: () => ($('film').hidden = !$('film').hidden),
     KeyT: () => (lookFoe = true),
+    Enter: expose,
     Escape: close,
     ArrowLeft: () => seek(run.b.t - 5),
     ArrowRight: () => seek(run.b.t + 5),
@@ -3911,6 +4112,7 @@ function picture(now) {
   for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed);
   effects(now3);
   camera(dt);
+  if (exposing && !film) noted();
   hud(dt);
   const c = me.look3d.group.position;
   sun.target.position.copy(c);
@@ -3980,6 +4182,7 @@ function picture(now) {
   }
   if (second.wanted.length) second.develop();
   sky.render();
+  if (exposing && film) printed();
   for (const [a, p, q] of real) {
     a.pos = p;
     a.q = q;
@@ -4491,6 +4694,14 @@ window.atl = {
     return war;
   },
   office,
+  log,
+  dark,
+  album,
+  expose,
+  noted,
+  get shots() {
+    return shots;
+  },
   set war(v) {
     war = v;
     save();
