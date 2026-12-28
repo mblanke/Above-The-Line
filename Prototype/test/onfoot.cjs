@@ -8,7 +8,9 @@ const root = path.join(__dirname, '../game'),
   out = process.argv[2] || '.',
   side = process.argv[3] || 'sixty',
   day = +process.argv[4] || 0,
-  three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p)),
+  three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p =>
+    fs.existsSync(p),
+  ),
   [W, H] = (process.env.SIZE || '1280x720').split('x').map(Number),
   KIND = { '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' };
 (async () => {
@@ -17,7 +19,7 @@ const root = path.join(__dirname, '../game'),
     .createServer((q, r) => {
       const u = q.url.split('?')[0],
         f = path.join(root, u === '/' ? 'index.html' : u);
-      if (!fs.existsSync(f)) return r.writeHead(404), r.end();
+      if (!fs.existsSync(f)) return (r.writeHead(404), r.end());
       r.writeHead(200, { 'content-type': KIND[path.extname(f)] || 'text/html' });
       r.end(fs.readFileSync(f));
     })
@@ -29,14 +31,24 @@ const root = path.join(__dirname, '../game'),
   const errs = [],
     p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +process.env.SCALE || 1 })).newPage();
   p.setDefaultTimeout(+process.env.PATIENCE || 60000);
-  p.on('console', m => m.type() === 'error' && !/404|ERR_FAILED/.test(m.text()) && (errs.push(m.text().slice(0, 1500)), console.log('page:', m.text().slice(0, 600))));
+  p.on(
+    'console',
+    m =>
+      m.type() === 'error' &&
+      !/404|ERR_FAILED/.test(m.text()) &&
+      (errs.push(m.text().slice(0, 1500)), console.log('page:', m.text().slice(0, 600))),
+  );
   p.on('pageerror', e => (errs.push(e.stack), console.log('page:', e.stack)));
   await p.route('**/cdn.jsdelivr.net/**', r => {
     const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js');
     r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) });
   });
   await p.route('**/fonts.g*/**', r => r.abort());
-  await p.addInitScript(([side, d]) => localStorage.getItem('atl') || localStorage.setItem('atl', JSON.stringify({ side, detail: d, keysFirst: 1, control: 'keys' })), [side, process.env.DETAIL || '2']);
+  await p.addInitScript(
+    ([side, d]) =>
+      localStorage.getItem('atl') || localStorage.setItem('atl', JSON.stringify({ side, detail: d, keysFirst: 1, control: 'keys' })),
+    [side, process.env.DETAIL || '2'],
+  );
   await p.goto(`http://localhost:${srv.address().port}/?ground=${process.env.DETAIL || 2}`);
   await p.waitForSelector('body.ready');
 
@@ -55,7 +67,8 @@ const root = path.join(__dirname, '../game'),
     tap = s => p.evaluate(s => document.querySelector(s).click(), s),
     mode = () => p.evaluate(() => document.body.dataset.mode),
     until = async m => {
-      for (const t = Date.now(); (await mode()) !== m; await p.waitForTimeout(200)) if (errs.length || Date.now() - t > 90000) throw Error(`never got to "${m}": ${errs[0] || 'too slow'}`);
+      for (const t = Date.now(); (await mode()) !== m; await p.waitForTimeout(200))
+        if (errs.length || Date.now() - t > 90000) throw Error(`never got to "${m}": ${errs[0] || 'too slow'}`);
     },
     lit = () => p.waitForFunction(() => !document.querySelector('#curtain').classList.contains('on'), null, { polling: 200 }),
     // time goes by without a picture for every step of it: drawn in software one picture takes a second
@@ -115,7 +128,10 @@ const root = path.join(__dirname, '../game'),
     await tap('#camp');
   }
   await shot('orders');
-  need(await p.evaluate(() => !document.querySelector('#walk').hidden && document.querySelector('#fly').getBoundingClientRect().height > 20), 'you can walk out, and you can still take off at once');
+  need(
+    await p.evaluate(() => !document.querySelector('#walk').hidden && document.querySelector('#fly').getBoundingClientRect().height > 20),
+    'you can walk out, and you can still take off at once',
+  );
   const t0 = Date.now();
   await p.click('#walk');
   await until('foot');
@@ -127,7 +143,7 @@ const root = path.join(__dirname, '../game'),
     p.evaluate(() => {
       const was = (window.known ||= new Set()),
         all = atl.sky.renderer.info.programs,
-        late = all.filter(q => !was.has(q)).map(q => q.name);
+        late = all.filter(q => !was.has(q)).map(q => q.name || q.cacheKey.replace(/\s+/g, ' ').slice(-160));
       for (const q of all) was.add(q);
       return late;
     });
@@ -162,7 +178,7 @@ const root = path.join(__dirname, '../game'),
   let late = await built();
   need(!late.length, 'nothing built late in the mess ' + late);
   await tap('#fback');
-  need((await p.evaluate(() => !document.querySelector('#brief').hidden && !atl.foot)), 'back to the orders');
+  need(await p.evaluate(() => !document.querySelector('#brief').hidden && !atl.foot), 'back to the orders');
   await shot('orders-again');
   await p.click('#walk');
   await until('foot');
@@ -194,7 +210,14 @@ const root = path.join(__dirname, '../game'),
   await p.waitForFunction(() => atl.run?.b?.planes.length > 1, null, { polling: 300 });
   await p.waitForTimeout(4000);
   await shot('mission');
-  const s = await p.evaluate(() => ({ mode: document.body.dataset.mode, planes: atl.run.b.planes.length, close: atl.sky.close, roof: atl.sky.roof, foot: !!atl.foot, says: document.querySelector('#say')?.textContent }));
+  const s = await p.evaluate(() => ({
+    mode: document.body.dataset.mode,
+    planes: atl.run.b.planes.length,
+    close: atl.sky.close,
+    roof: atl.sky.roof,
+    foot: !!atl.foot,
+    says: document.querySelector('#say')?.textContent,
+  }));
   need(s.mode === 'fly' && s.planes > 1 && !s.foot, 'the mission begins');
   need(!s.close && s.roof === 1, 'the light of the walk is put away');
   need(!errs.length, 'no errors ' + errs.slice(0, 3).join('\n'));

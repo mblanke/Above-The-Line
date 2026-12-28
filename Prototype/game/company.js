@@ -48,12 +48,17 @@ function sample(name, mix, gone) {
     rag: !!A.rag,
   };
 }
-const TOOLS = {};
+const TOOLS = {},
+  KEPT = {};
 const tool = name =>
   (TOOLS[name] ||= (() => {
     const T = TOOL[name](),
       n = T.g.attributes.position.count,
-      fill = (v, k) => new THREE.BufferAttribute(Float32Array.from({ length: n * k }, (_, i) => v[i % k] ?? 1), k);
+      fill = (v, k) =>
+        new THREE.BufferAttribute(
+          Float32Array.from({ length: n * k }, (_, i) => v[i % k] ?? 1),
+          k,
+        );
     T.g.setAttribute('color', fill(T.color, 3));
     T.g.setAttribute('look', fill(T.look, 4));
     return T.g;
@@ -159,7 +164,9 @@ class Man {
       breath: sin(this.t * (m.clip === 'walk' ? 2.2 : 1.35)),
       arms: s.arms.map(q => (q.at && q.on > 0.02 ? [...q.at, { ...q.hand, k: min(1, q.on * 1.02) }] : null)),
     });
-    const words = talking ? max(0, sin(this.t * 13.7) * 0.5 + sin(this.t * 8.3) * 0.4 + 0.12) * min(1, (this.said + (this.long || 3) - this.t) * 3) : 0;
+    const words = talking
+      ? max(0, sin(this.t * 13.7) * 0.5 + sin(this.t * 8.3) * 0.4 + 0.12) * min(1, (this.said + (this.long || 3) - this.t) * 3)
+      : 0;
     f.live(this.t, {
       yaw: h > 0.3 ? max(-20, min(20, rel - yaw)) : 0,
       up: h > 0.3 ? max(-10, min(10, up + s.lean * DEG - nod)) : 0,
@@ -202,8 +209,11 @@ class Man {
   end() {
     this.drop();
     this.group.removeFromParent();
-    this.f.coat.material.dispose();
-    this.f.face.material.dispose();
+    // the first of each stays: when its last user goes, the graphics card forgets a program and has to build it again for the next man
+    for (const k of ['coat', 'face']) {
+      const m = this.f[k].material;
+      KEPT[k] ? m.dispose() : (KEPT[k] = m);
+    }
     this.f.skeleton.dispose();
   }
 }

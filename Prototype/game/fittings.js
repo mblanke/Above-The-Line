@@ -14,7 +14,12 @@ const WOOD = '#a5875c',
   SPRUCE = '#cfae78',
   RUBBER = '#4a4744';
 // Half the width, the mouth, the back wall and the height of the side walls of each kind of shed (sheds.js)
-const SHED = { ironShed: [10.2, 12.5, -12.5, 4.4], bessonneau: [10, 12, -12, 4], woodShed: [9.6, 10.5, -10.5, 4.3], tent: [7.3, 8, -8, 3.3] };
+const SHED = {
+  ironShed: [10.2, 12.5, -12.5, 4.4],
+  bessonneau: [10, 12, -12, 4],
+  woodShed: [9.6, 10.5, -10.5, 4.3],
+  tent: [7.3, 8, -8, 3.3],
+};
 const gloom =
   (z0, z1) =>
   ([, y, z]) => {
@@ -26,7 +31,13 @@ const turned = (s, x, y, z, ry, f, rx = 0, rz = 0) => {
     dim = s.dim,
     m = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1));
   s.m.multiply(m);
-  if (dim) s.dim = p => dim(V(...p).applyMatrix4(m).toArray());
+  if (dim)
+    s.dim = p =>
+      dim(
+        V(...p)
+          .applyMatrix4(m)
+          .toArray(),
+      );
   f();
   s.m.copy(was);
   s.dim = dim;
@@ -96,16 +107,25 @@ export function bench(s, L = 3.2, seed = 1) {
   }
   // under it: a box, tins
   s.box('plank', 0.5, 0.28, 0.4, -L / 4, 0.27, 0, [WOOD, 0.7]);
-  for (let i = 0; i < 4; i++) can(s, L / 8 + i * 0.17, 0.27, (hash(i, seed + 9) - 0.5) * 0.2, 0.07, 0.2, ['#6b7a5a', '#8d8f8a', '#8a4a34', '#5a5f58'][i]);
+  for (let i = 0; i < 4; i++)
+    can(s, L / 8 + i * 0.17, 0.27, (hash(i, seed + 9) - 0.5) * 0.2, 0.07, 0.2, ['#6b7a5a', '#8d8f8a', '#8a4a34', '#5a5f58'][i]);
 }
 export function tools(s, L = 2) {
   s.box('plank', L, 0.95, 0.03, 0, 1.3, 0, [WOOD, 0.75], { turn: true });
   for (let i = 0; i < 9; i++) spanner(s, -L / 2 + 0.12 + i * 0.1, 1.95 - i * 0.012 - (0.14 + i * 0.017), 0.028, 0.14 + i * 0.017);
   for (let i = 0; i < 3; i++) hammer(s, L * 0.12 + i * 0.16, 1.72, 0.035);
   // a saw, a brace, coils of wire
-  s.quad('metal', [-L / 2 + 0.12, 1.42, 0.03], [-L / 2 + 0.68, 1.47, 0.03], [-L / 2 + 0.68, 1.51, 0.03], [-L / 2 + 0.12, 1.57, 0.03], [STEEL, 1.1]);
+  s.quad(
+    'metal',
+    [-L / 2 + 0.12, 1.42, 0.03],
+    [-L / 2 + 0.68, 1.47, 0.03],
+    [-L / 2 + 0.68, 1.51, 0.03],
+    [-L / 2 + 0.12, 1.57, 0.03],
+    [STEEL, 1.1],
+  );
   ring(s, 'plank', -L / 2 + 0.08, 1.49, 0.035, 0.05, 0.014, [DARK, 1.6], 10);
-  for (let i = 0; i < 3; i++) for (const q of [0, 0.012]) ring(s, 'metal', L * 0.1 + i * 0.24, 1.5, 0.03 + q, 0.085 + q, 0.005, [i === 1 ? BRASS : STEEL, 0.9], 20);
+  for (let i = 0; i < 3; i++)
+    for (const q of [0, 0.012]) ring(s, 'metal', L * 0.1 + i * 0.24, 1.5, 0.03 + q, 0.085 + q, 0.005, [i === 1 ? BRASS : STEEL, 0.9], 20);
   for (let i = 0; i < 6; i++) {
     const x = L / 2 - 0.36 + i * 0.05;
     s.tube('metal', [x, 1.78, 0.03], [x, 1.92, 0.03], 0.004, [STEEL, 1], { n: 6 });
@@ -122,9 +142,29 @@ export function shelves(s, L = 2.4, seed = 2) {
         k = hash(i + r * 13, seed),
         z = (hash(i, r + seed) - 0.5) * 0.1;
       if (abs(x) < 0.09 || k < 0.12) continue;
-      if (k < 0.5) can(s, x, y + 0.035, z, 0.06 + k * 0.06, 0.13 + hash(i, r) * 0.18, ['#6b7a5a', '#8a4a34', '#b7a77a', '#8d8f8a', '#4d5a66'][(i + r) % 5]);
-      else if (k < 0.8) s.box('plank', 0.22, 0.12 + hash(i, r + 4) * 0.16, 0.3, x, y + 0.035, z, [[WOOD, '#8f7a58', '#b39a6e'][i % 3], 0.9]);
-      else for (let q = 0; q < 3; q++) turned(s, x, y + 0.05 + q * 0.025, z, 0, () => ring(s, 'metal', 0, 0, 0, 0.1, 0.012, [q % 2 ? '#a08a5a' : STEEL, 0.8], 16), PI / 2);
+      if (k < 0.5)
+        can(
+          s,
+          x,
+          y + 0.035,
+          z,
+          0.06 + k * 0.06,
+          0.13 + hash(i, r) * 0.18,
+          ['#6b7a5a', '#8a4a34', '#b7a77a', '#8d8f8a', '#4d5a66'][(i + r) % 5],
+        );
+      else if (k < 0.8)
+        s.box('plank', 0.22, 0.12 + hash(i, r + 4) * 0.16, 0.3, x, y + 0.035, z, [[WOOD, '#8f7a58', '#b39a6e'][i % 3], 0.9]);
+      else
+        for (let q = 0; q < 3; q++)
+          turned(
+            s,
+            x,
+            y + 0.05 + q * 0.025,
+            z,
+            0,
+            () => ring(s, 'metal', 0, 0, 0, 0.1, 0.012, [q % 2 ? '#a08a5a' : STEEL, 0.8], 16),
+            PI / 2,
+          );
     }
   }
 }
@@ -148,7 +188,10 @@ export function rotary(s) {
       side = [-sin(a), cos(a)],
       p = (r, b, c) => [cos(a) * r + side[0] * b, y + sin(a) * r + side[1] * b, 0.01 + c];
     s.tube('metal', d(0.18), d(0.45), 0.052, ['#7d8080', 0.9], { n: 14 });
-    for (let q = 0; q < 13; q++) s.tube('metal', d(0.215 + q * 0.0165), d(0.2195 + q * 0.0165), 0.069 - abs(q - 8) * 0.0008, ['#8b8f8e', q % 2 ? 0.95 : 0.8], { n: 16 });
+    for (let q = 0; q < 13; q++)
+      s.tube('metal', d(0.215 + q * 0.0165), d(0.2195 + q * 0.0165), 0.069 - abs(q - 8) * 0.0008, ['#8b8f8e', q % 2 ? 0.95 : 0.8], {
+        n: 16,
+      });
     s.tube('metal', d(0.445), d(0.475), 0.046, ['#6a6c6a', 0.9], { n: 12 });
     // the valve, its rocker and the rod that works it; the pipe of copper that brings the mixture
     s.tube('metal', p(0.475, 0, 0), p(0.51, 0, 0), 0.016, [STEEL, 0.9], { n: 8 });
@@ -191,8 +234,10 @@ export function inline6(s) {
 }
 const trestle = (s, x, z, w, h) => {
   s.beam('plank', [x, h, z - w / 2], [x, h, z + w / 2], 0.09, [WOOD, 0.9]);
-  for (const o of [-1, 1]) for (const q of [-1, 1]) s.beam('plank', [x + q * 0.26, 0, z + o * (w / 2 - 0.02)], [x, h, z + o * (w / 2 - 0.14)], 0.06, [WOOD, 0.85]);
-  for (const o of [-1, 1]) s.beam('plank', [x - 0.17, h * 0.35, z + o * (w / 2 - 0.05)], [x + 0.17, h * 0.35, z + o * (w / 2 - 0.05)], 0.045, [WOOD, 0.8]);
+  for (const o of [-1, 1])
+    for (const q of [-1, 1]) s.beam('plank', [x + q * 0.26, 0, z + o * (w / 2 - 0.02)], [x, h, z + o * (w / 2 - 0.14)], 0.06, [WOOD, 0.85]);
+  for (const o of [-1, 1])
+    s.beam('plank', [x - 0.17, h * 0.35, z + o * (w / 2 - 0.05)], [x + 0.17, h * 0.35, z + o * (w / 2 - 0.05)], 0.045, [WOOD, 0.8]);
 };
 // A fuselage stripped to its longerons, along x on two trestles
 export function skeleton(s) {
@@ -234,7 +279,11 @@ export function skeleton(s) {
   }
   // the seat, still in it
   s.box('plank', 0.34, 0.03, 0.36, -0.75, 1.12, 0, ['#8a6a44', 0.9]);
-  s.sheet('plank', 8, 4, (u, v) => [-0.6 + 0.02 * v, 1.15 + v * 0.32, (u - 0.5) * 0.4], ['#8a6a44', 1], { size: [0.4, 0.3], back: 0.8, flip: true });
+  s.sheet('plank', 8, 4, (u, v) => [-0.6 + 0.02 * v, 1.15 + v * 0.32, (u - 0.5) * 0.4], ['#8a6a44', 1], {
+    size: [0.4, 0.3],
+    back: 0.8,
+    flip: true,
+  });
 }
 // A wing without its linen, leaning with its trailing edge down; along x
 export function ribs(s, L = 4.2) {
@@ -265,17 +314,35 @@ export function ribs(s, L = 4.2) {
       [0.14, 0.62],
       [0.62, 0.14],
     ])
-      s.tube('metal', p(-L / 2 + (L * i) / 4, a, 0.03), p(-L / 2 + (L * (i + 1)) / 4, b, 0.03), 0.0022, ['#c9ccc8', 1.1], { n: 4, caps: false });
+      s.tube('metal', p(-L / 2 + (L * i) / 4, a, 0.03), p(-L / 2 + (L * (i + 1)) / 4, b, 0.03), 0.0022, ['#c9ccc8', 1.1], {
+        n: 4,
+        caps: false,
+      });
 }
 export function wheels(s, n = 4) {
   for (let i = 0; i < n; i++) {
     const y = 0.05 + i * 0.105;
-    turned(s, (hash(i, 3) - 0.5) * 0.06, y, (hash(i, 4) - 0.5) * 0.06, 0, () => {
-      ring(s, 'metal', 0, 0, 0, 0.32, 0.045, [RUBBER, 0.9], 26);
-      for (const f of [1, -1])
-        s.sheet('cloth', 24, 2, (u, v) => [cos(u * 2 * PI) * 0.29 * v, sin(u * 2 * PI) * 0.29 * v, f * (0.05 - 0.03 * v)], ['#c4b890', 0.95], { size: [1.8, 0.3], flip: f < 0 });
-      s.tube('metal', [0, 0, -0.09], [0, 0, 0.09], 0.035, [BLACK, 1.6], { n: 12 });
-    }, PI / 2);
+    turned(
+      s,
+      (hash(i, 3) - 0.5) * 0.06,
+      y,
+      (hash(i, 4) - 0.5) * 0.06,
+      0,
+      () => {
+        ring(s, 'metal', 0, 0, 0, 0.32, 0.045, [RUBBER, 0.9], 26);
+        for (const f of [1, -1])
+          s.sheet(
+            'cloth',
+            24,
+            2,
+            (u, v) => [cos(u * 2 * PI) * 0.29 * v, sin(u * 2 * PI) * 0.29 * v, f * (0.05 - 0.03 * v)],
+            ['#c4b890', 0.95],
+            { size: [1.8, 0.3], flip: f < 0 },
+          );
+        s.tube('metal', [0, 0, -0.09], [0, 0, 0.09], 0.035, [BLACK, 1.6], { n: 12 });
+      },
+      PI / 2,
+    );
   }
 }
 export function propeller(s, L = 2.5) {
@@ -296,7 +363,15 @@ export function propeller(s, L = 2.5) {
         { size: [L / 2, 0.2], turn: true, flip: face < 0 },
       );
   s.tube('plank', [0, L / 2, -0.055], [0, L / 2, 0.055], 0.1, ['#8a5c34', 1.05], { n: 18 });
-  for (let i = 0; i < 8; i++) s.tube('metal', [cos((i * PI) / 4) * 0.062, L / 2 + sin((i * PI) / 4) * 0.062, 0.05], [cos((i * PI) / 4) * 0.062, L / 2 + sin((i * PI) / 4) * 0.062, 0.06], 0.012, [BLACK, 1.3], { n: 6 });
+  for (let i = 0; i < 8; i++)
+    s.tube(
+      'metal',
+      [cos((i * PI) / 4) * 0.062, L / 2 + sin((i * PI) / 4) * 0.062, 0.05],
+      [cos((i * PI) / 4) * 0.062, L / 2 + sin((i * PI) / 4) * 0.062, 0.06],
+      0.012,
+      [BLACK, 1.3],
+      { n: 6 },
+    );
 }
 const lamp = (s, y0, y) => {
   s.tube('metal', [0, y + 0.18, 0], [0, y0, 0], 0.008, [BLACK, 1.4], { n: 5 });
@@ -325,7 +400,12 @@ export class Fittings {
       const i = k++,
         back = z1 + 0.62;
       // daylight in the windows, as it is seen from inside
-      const lights = kind === 'ironShed' ? [0, 1, 2, 3, 4].map(q => [z0 - 3.2 - q * 4.7, 2.1, 1.9, 1.1]) : kind === 'woodShed' ? [1, 3, 5].map(q => [z0 - q * 3 - 1.5, 2, 1.7, 1]) : [];
+      const lights =
+        kind === 'ironShed'
+          ? [0, 1, 2, 3, 4].map(q => [z0 - 3.2 - q * 4.7, 2.1, 1.9, 1.1])
+          : kind === 'woodShed'
+            ? [1, 3, 5].map(q => [z0 - q * 3 - 1.5, 2, 1.7, 1])
+            : [];
       for (const o of [-1, 1])
         for (const [z, y, w, h] of lights) {
           const g = new THREE.PlaneGeometry(w - 0.06, h - 0.06).rotateY((-o * PI) / 2).translate(o * (W - 0.066), y + h / 2, z);
@@ -351,7 +431,13 @@ export class Fittings {
         put(-W + 0.85, z1 + 11.4, PI / 2, () => ribs(s, 4.2), -0.36);
         if (i % 2 === 0) put(W - 1.5, z1 + 10.6, PI / 2 + 0.06, () => skeleton(s));
       }
-      for (const [x, z] of small ? [[0, z1 + 3]] : [[-W * 0.45, z1 + 2.4], [W * 0.45, z1 + 2.4]]) turned(s, x, 0, z, 0, () => lamp(s, H - 0.1, H - 1.35));
+      for (const [x, z] of small
+        ? [[0, z1 + 3]]
+        : [
+            [-W * 0.45, z1 + 2.4],
+            [W * 0.45, z1 + 2.4],
+          ])
+        turned(s, x, 0, z, 0, () => lamp(s, H - 0.1, H - 1.35));
       s.dim = null;
     }
     for (const m of s.meshes(env)) this.group.add(m);

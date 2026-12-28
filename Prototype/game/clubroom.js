@@ -62,7 +62,16 @@ learn('leather', [
   0.5,
   1.5,
 ]);
-learn('china', [1, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, S, S); }, null, 0.22, 0]);
+learn('china', [
+  1,
+  g => {
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, S, S);
+  },
+  null,
+  0.22,
+  0,
+]);
 learn('linen', [
   1.6,
   g => {
@@ -86,7 +95,12 @@ learn('linen', [
 ]);
 
 // ---------- light worked out beforehand ----------
-export const LIGHT = { day: { value: new THREE.Color(1, 1, 1) }, lamp: { value: new THREE.Color(1, 0.62, 0.3) }, fire: { value: new THREE.Color(1, 0.52, 0.22) }, shine: { value: 0.3 } };
+export const LIGHT = {
+  day: { value: new THREE.Color(1, 1, 1) },
+  lamp: { value: new THREE.Color(1, 0.62, 0.3) },
+  fire: { value: new THREE.Color(1, 0.52, 0.22) },
+  shine: { value: 0.3 },
+};
 const lit = {};
 export function indoors(k, env, base = material(k, env)) {
   return (lit[k] ||= (() => {
@@ -154,7 +168,8 @@ function shine(geometry, { panes, lamps, fires, things, base }) {
         u = up.cross(w).normalize(),
         v = w.clone().cross(u);
       let open = 0;
-      for (const [a, b, c] of RAYS) if (!blocked([0, 1, 2].map(j => (u.getComponent(j) * a + v.getComponent(j) * b + m[j] * c) * 0.9))) open++;
+      for (const [a, b, c] of RAYS)
+        if (!blocked([0, 1, 2].map(j => (u.getComponent(j) * a + v.getComponent(j) * b + m[j] * c) * 0.9))) open++;
       open /= RAYS.length;
       let day = base * open * open * (0.8 + 0.2 * m[1] * (m[1] > 0 ? 1 : -0.4)),
         lamp = 0.05 * open,
@@ -330,7 +345,7 @@ function sheetOf({ map, men, name, won, theirs, paper }) {
       g.fillStyle = 'rgba(40,32,24,.8)';
       g.fillRect(i * q - 1, 0, 2, h);
     }
-    for (let i = 0; i < n; i++) if (![2, 6].includes(i % 7)) (g.fillStyle = '#17120f'), g.fillRect((i + 0.68) * q, 0, q * 0.62, h * 0.62);
+    for (let i = 0; i < n; i++) if (![2, 6].includes(i % 7)) ((g.fillStyle = '#17120f'), g.fillRect((i + 0.68) * q, 0, q * 0.62, h * 0.62));
   });
   box('clock', w => {
     g.translate(w / 2, w / 2);
@@ -340,7 +355,9 @@ function sheetOf({ map, men, name, won, theirs, paper }) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = 'bold 30px Georgia, serif';
-    ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => g.fillText(t, sin((i * PI) / 6) * 96, -cos((i * PI) / 6) * 96));
+    ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) =>
+      g.fillText(t, sin((i * PI) / 6) * 96, -cos((i * PI) / 6) * 96),
+    );
   });
   box('darts', w => {
     g.translate(w / 2, w / 2);
@@ -371,7 +388,9 @@ function sheetOf({ map, men, name, won, theirs, paper }) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = 'bold 22px Barlow, sans-serif';
-    [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5].forEach((n, i) => g.fillText(n, sin((i * PI) / 10) * 173, -cos((i * PI) / 10) * 173));
+    [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5].forEach((n, i) =>
+      g.fillText(n, sin((i * PI) / 10) * 173, -cos((i * PI) / 10) * 173),
+    );
     grime(w, w, 101, 16, 0.2);
   });
   // a piece of linen cut from a wing: the mark of the other side
@@ -491,7 +510,8 @@ function sheetOf({ map, men, name, won, theirs, paper }) {
       for (let r = 0; r < 14; r++) {
         if (hash(r, o) < 0.12) continue;
         g.beginPath();
-        for (let x = 0; x < (w / 2 - 40) * (0.6 + hash(r, o + 1) * 0.4); x += 3) g.lineTo(o + x, 30 + r * 20 + sin(x * 0.9 + r) * 3 * hash(x, r));
+        for (let x = 0; x < (w / 2 - 40) * (0.6 + hash(r, o + 1) * 0.4); x += 3)
+          g.lineTo(o + x, 30 + r * 20 + sin(x * 0.9 + r) * 3 * hash(x, r));
         g.stroke();
       }
   });
@@ -673,11 +693,28 @@ const PLATEWARE = [
 const bottle = (s, x, y, z, col = '#24341f', size = 1) => {
   lathe(s, 'china', x, y, z, BOTTLE, [col, 1], { n: 12, scale: size });
   const r = 0.0388 * size;
-  s.sheet('china', 6, 1, (u, v) => [x + r * cos(1 - u * 2), y + (0.07 + v * 0.08) * size, z + r * sin(1 - u * 2)], ['#cdbf96', 1], { size: [0.1, 0.1] });
+  s.sheet('china', 6, 1, (u, v) => [x + r * cos(1 - u * 2), y + (0.07 + v * 0.08) * size, z + r * sin(1 - u * 2)], ['#cdbf96', 1], {
+    size: [0.1, 0.1],
+  });
 };
 const chair = (s, x, z, ry, col = '#6b4a2c') =>
   turned(s, x, FLOOR, z, ry, () => {
-    lathe(s, 'plank', 0, 0.43, 0, [[0, 0], [0.2, 0], [0.212, 0.012], [0.205, 0.03], [0, 0.034]], [col, 1.1], { n: 18 });
+    lathe(
+      s,
+      'plank',
+      0,
+      0.43,
+      0,
+      [
+        [0, 0],
+        [0.2, 0],
+        [0.212, 0.012],
+        [0.205, 0.03],
+        [0, 0.034],
+      ],
+      [col, 1.1],
+      { n: 18 },
+    );
     for (const [a, b] of [
       [-0.14, 0.14],
       [0.14, 0.14],
@@ -700,7 +737,23 @@ const chair = (s, x, z, ry, col = '#6b4a2c') =>
   });
 const armchair = (s, x, z, ry, col) =>
   turned(s, x, FLOOR, z, ry, () => {
-    for (const a of [-0.3, 0.3]) for (const b of [-0.3, 0.32]) lathe(s, 'plank', a, 0, b, [[0.016, 0], [0.02, 0.02], [0.03, 0.09], [0.024, 0.11]], [DARK, 1], { n: 8 });
+    for (const a of [-0.3, 0.3])
+      for (const b of [-0.3, 0.32])
+        lathe(
+          s,
+          'plank',
+          a,
+          0,
+          b,
+          [
+            [0.016, 0],
+            [0.02, 0.02],
+            [0.03, 0.09],
+            [0.024, 0.11],
+          ],
+          [DARK, 1],
+          { n: 8 },
+        );
     pad(s, 'leather', 0.76, 0.24, 0.78, 0, 0.09, 0, [col, 0.8][0], { e: 0.16 });
     pad(s, 'leather', 0.54, 0.17, 0.62, 0, 0.3, 0.09, col, { e: 0.3, nu: 28, nv: 12 });
     for (const o of [-1, 1]) {
@@ -708,11 +761,20 @@ const armchair = (s, x, z, ry, col) =>
       pad(s, 'leather', 0.2, 0.15, 0.8, o * 0.35, 0.49, 0.02, col, { e: 0.55, nu: 24, nv: 12 });
       pad(s, 'leather', 0.14, 0.42, 0.26, o * 0.31, 0.55, -0.24, col, { e: 0.45, nu: 20, nv: 12 });
     }
-    turned(s, 0, 0.3, -0.27, 0, () => {
-      pad(s, 'leather', 0.74, 0.72, 0.2, 0, 0, 0, col, { e: 0.3, nu: 28, nv: 14 });
-      pad(s, 'leather', 0.52, 0.52, 0.12, 0, 0.12, 0.1, col, { e: 0.36, nu: 28, nv: 14 });
-      for (const a of [-0.13, 0, 0.13]) for (const b of [0.3, 0.46]) pad(s, 'leather', 0.022, 0.022, 0.012, a, b, 0.163, DARK, { e: 1, nu: 8, nv: 6 });
-    }, -0.17);
+    turned(
+      s,
+      0,
+      0.3,
+      -0.27,
+      0,
+      () => {
+        pad(s, 'leather', 0.74, 0.72, 0.2, 0, 0, 0, col, { e: 0.3, nu: 28, nv: 14 });
+        pad(s, 'leather', 0.52, 0.52, 0.12, 0, 0.12, 0.1, col, { e: 0.36, nu: 28, nv: 14 });
+        for (const a of [-0.13, 0, 0.13])
+          for (const b of [0.3, 0.46]) pad(s, 'leather', 0.022, 0.022, 0.012, a, b, 0.163, DARK, { e: 1, nu: 8, nv: 6 });
+      },
+      -0.17,
+    );
   });
 const frame = (s, x, y, z, w, h, face, k, col = DARK) =>
   turned(s, x, y, z, face, () => {
@@ -755,7 +817,9 @@ export class Clubroom {
     const holes_ = {};
     // ---- walls with real openings, planks outside and in
     for (const f of [1, -1]) {
-      const holes = holes_[f] = Array.from({ length: n }, (_, i) => (f > 0 && i === d ? [win(i) - 0.5, win(i) + 0.5, FLOOR, 2.25] : [win(i) - 0.525, win(i) + 0.525, 1.15, 2.15])),
+      const holes = (holes_[f] = Array.from({ length: n }, (_, i) =>
+          f > 0 && i === d ? [win(i) - 0.5, win(i) + 0.5, FLOOR, 2.25] : [win(i) - 0.525, win(i) + 0.525, 1.15, 2.15],
+        )),
         zo = f * Z,
         zi = f * (Z - T),
         face = (S_, k, z, way, lo, hi, c, cell) => {
@@ -769,7 +833,20 @@ export class Clubroom {
                   x1 = a + ((b - a) * (i + 1)) / nu,
                   v0 = y0 + ((y1 - y0) * j) / nv,
                   v1 = y0 + ((y1 - y0) * (j + 1)) / nv,
-                  q = way > 0 ? [[x0, v0, z], [x1, v0, z], [x1, v1, z], [x0, v1, z]] : [[x1, v0, z], [x0, v0, z], [x0, v1, z], [x1, v1, z]];
+                  q =
+                    way > 0
+                      ? [
+                          [x0, v0, z],
+                          [x1, v0, z],
+                          [x1, v1, z],
+                          [x0, v1, z],
+                        ]
+                      : [
+                          [x1, v0, z],
+                          [x0, v0, z],
+                          [x0, v1, z],
+                          [x1, v1, z],
+                        ];
                 S_.quad(k, ...q, c(v0, v1), { off: [way > 0 ? x0 : -x1, v0] });
               }
           };
@@ -815,7 +892,11 @@ export class Clubroom {
             'cloth',
             22,
             7,
-            (u, v) => [x0 - q * u * 0.3 * (0.75 + 0.25 * v), 0.98 + v * 1.36, f * (Z - T - 0.07) + sin(u * 26 + i) * 0.022 * (1.15 - v * 0.6)],
+            (u, v) => [
+              x0 - q * u * 0.3 * (0.75 + 0.25 * v),
+              0.98 + v * 1.36,
+              f * (Z - T - 0.07) + sin(u * 26 + i) * 0.022 * (1.15 - v * 0.6),
+            ],
             (u, v) => [cloth, 0.8 + 0.2 * v + 0.12 * cos(u * 26 + i + 0.8)],
             { size: [0.5, 1.3], flip: q * f < 0 },
           );
@@ -859,8 +940,22 @@ export class Clubroom {
         s.quad('plank', [x0, FLOOR, z1], [x1, FLOOR, z1], [x1, FLOOR, z0], [x0, FLOOR, z0], ['#a98660', 1], { turn: true, off: [x0, z0] });
       }
     for (const f of [-1, 1]) {
-      out.sheet('felt', 4, 6, (u, v) => [(v - 0.5) * (L + 0.7), E - 0.22 + (R - E + 0.22) * u, f * (Z + 0.45) * (1 - u)], (u, v) => ['#8a8881', 0.85 + hash(floor(v * 6), 5 + f) * 0.2], { size: [3.4, L], turn: true, flip: f > 0 });
-      s.sheet('plank', 8, round(L / 0.5), (u, v) => [(v - 0.5) * (L - 0.1), E + 0.02 + (R - E - 0.14) * u, f * (Z - 0.02) * (1 - u)], ['#d2bc94', 1], { size: [3.6, L], flip: f < 0 });
+      out.sheet(
+        'felt',
+        4,
+        6,
+        (u, v) => [(v - 0.5) * (L + 0.7), E - 0.22 + (R - E + 0.22) * u, f * (Z + 0.45) * (1 - u)],
+        (u, v) => ['#8a8881', 0.85 + hash(floor(v * 6), 5 + f) * 0.2],
+        { size: [3.4, L], turn: true, flip: f > 0 },
+      );
+      s.sheet(
+        'plank',
+        8,
+        round(L / 0.5),
+        (u, v) => [(v - 0.5) * (L - 0.1), E + 0.02 + (R - E - 0.14) * u, f * (Z - 0.02) * (1 - u)],
+        ['#d2bc94', 1],
+        { size: [3.6, L], flip: f < 0 },
+      );
     }
     // roof trusses with tie beams, and what hangs from them
     for (let i = 0; i <= n; i++) {
@@ -877,16 +972,39 @@ export class Clubroom {
     const brick = ['#c9a48e', 1];
     for (const o_ of [-1, 1]) s.box('brick', 0.52, 1.24, 0.55, fx - 0.26, FLOOR, o_ * 0.725, brick, { shade: [0.85, 1] });
     s.box('brick', 0.52, 0.36, 0.9, fx - 0.26, FLOOR + 0.88, 0, brick, { shade: [0.8, 1] });
-    for (let i = 0; i < 4; i++) s.box('brick', 0.44, 0.5, 1.5 - i * 0.1, fx - 0.22, FLOOR + 1.24 + i * 0.5, 0, ['#d2b09a', 1], { shade: [1, 1], top: true });
+    for (let i = 0; i < 4; i++)
+      s.box('brick', 0.44, 0.5, 1.5 - i * 0.1, fx - 0.22, FLOOR + 1.24 + i * 0.5, 0, ['#d2b09a', 1], { shade: [1, 1], top: true });
     s.box('stone', 1.0, 0.07, 2.1, fx - 0.5, FLOOR - 0.03, 0, ['#9a9186', 1]);
     s.box('plank', 0.68, 0.07, 2.16, fx - 0.33, FLOOR + 1.24, 0, [DARK, 1.5], { turn: false });
     s.box('brick', 0.04, 0.9, 0.92, fx - 0.03, FLOOR, 0, ['#2a1f1a', 1], { shade: [1, 0.5] });
-    things.push([fx - 0.52, FLOOR, -1, fx, 3.6, -0.46], [fx - 0.52, FLOOR, 0.46, fx, 3.6, 1], [fx - 0.52, FLOOR + 0.88, -0.46, fx, 3.6, 0.46]);
+    things.push(
+      [fx - 0.52, FLOOR, -1, fx, 3.6, -0.46],
+      [fx - 0.52, FLOOR, 0.46, fx, 3.6, 1],
+      [fx - 0.52, FLOOR + 0.88, -0.46, fx, 3.6, 0.46],
+    );
     // grate, logs, fire irons
-    for (let i = 0; i < 6; i++) s.tube('metal', [fx - 0.5, FLOOR + 0.13, -0.28 + i * 0.112], [fx - 0.14, FLOOR + 0.13, -0.28 + i * 0.112], 0.011, [BLACK, 1.4], { n: 6 });
+    for (let i = 0; i < 6; i++)
+      s.tube('metal', [fx - 0.5, FLOOR + 0.13, -0.28 + i * 0.112], [fx - 0.14, FLOOR + 0.13, -0.28 + i * 0.112], 0.011, [BLACK, 1.4], {
+        n: 6,
+      });
     for (const o_ of [-1, 1]) {
       s.tube('metal', [fx - 0.5, FLOOR, o_ * 0.3], [fx - 0.5, FLOOR + 0.36, o_ * 0.3], 0.016, [BLACK, 1.5], { n: 8 });
-      lathe(s, 'metal', fx - 0.5, FLOOR + 0.36, o_ * 0.3, [[0.012, 0], [0.028, 0.02], [0.03, 0.035], [0.02, 0.055], [0, 0.06]], [BRASS, 1], { n: 10 });
+      lathe(
+        s,
+        'metal',
+        fx - 0.5,
+        FLOOR + 0.36,
+        o_ * 0.3,
+        [
+          [0.012, 0],
+          [0.028, 0.02],
+          [0.03, 0.035],
+          [0.02, 0.055],
+          [0, 0.06],
+        ],
+        [BRASS, 1],
+        { n: 10 },
+      );
     }
     for (const [a, b, r] of [
       [[fx - 0.38, FLOOR + 0.2, -0.27], [fx - 0.3, FLOOR + 0.2, 0.28], 0.06],
@@ -894,9 +1012,18 @@ export class Clubroom {
       [[fx - 0.36, FLOOR + 0.3, -0.2], [fx - 0.22, FLOOR + 0.31, 0.22], 0.05],
     ])
       s.tube('hay', a, b, r, ['#1d1511', 1], { r2: r * 0.85, n: 9 });
-    for (let i = 0; i < 3; i++) s.tube('metal', [fx - 0.6, FLOOR + 0.04, 0.86 + i * 0.05], [fx - 0.54, FLOOR + 0.72, 0.84 + i * 0.05], 0.007, [BLACK, 1.8], { n: 6 });
+    for (let i = 0; i < 3; i++)
+      s.tube('metal', [fx - 0.6, FLOOR + 0.04, 0.86 + i * 0.05], [fx - 0.54, FLOOR + 0.72, 0.84 + i * 0.05], 0.007, [BLACK, 1.8], { n: 6 });
     // a stack of logs in a basket
-    for (let i = 0; i < 9; i++) s.tube('hay', [fx - 0.72, FLOOR + 0.07 + floor(i / 3) * 0.115, -1.5 + (i % 3) * 0.12 + floor(i / 3) * 0.05], [fx - 0.3, FLOOR + 0.07 + floor(i / 3) * 0.115, -1.49 + (i % 3) * 0.12 + floor(i / 3) * 0.05], 0.056, ['#8a6c4a', 0.8 + hash(i, 3) * 0.4], { n: 9 });
+    for (let i = 0; i < 9; i++)
+      s.tube(
+        'hay',
+        [fx - 0.72, FLOOR + 0.07 + floor(i / 3) * 0.115, -1.5 + (i % 3) * 0.12 + floor(i / 3) * 0.05],
+        [fx - 0.3, FLOOR + 0.07 + floor(i / 3) * 0.115, -1.49 + (i % 3) * 0.12 + floor(i / 3) * 0.05],
+        0.056,
+        ['#8a6c4a', 0.8 + hash(i, 3) * 0.4],
+        { n: 9 },
+      );
     // on the mantelpiece: a clock and two shell cases
     const my = FLOOR + 1.31;
     s.box('plank', 0.13, 0.24, 0.24, fx - 0.3, my, 0, [DARK, 1.5]);
@@ -906,7 +1033,14 @@ export class Clubroom {
         [u0, v0, w0, h0] = PLATE.clock;
       for (let i = 0; i < 24; i++) {
         const at = q => [cos((q * PI) / 12), sin((q * PI) / 12)],
-          p = ([a, b], k) => s.put('print', [a * r * k, b * r * k, 0.002], [(u0 + w0 * (0.5 + a * 0.47 * k)) / A, 1 - (v0 + h0 * (0.5 - b * 0.47 * k)) / A], ['#fff', 1], [0, 0, 1]);
+          p = ([a, b], k) =>
+            s.put(
+              'print',
+              [a * r * k, b * r * k, 0.002],
+              [(u0 + w0 * (0.5 + a * 0.47 * k)) / A, 1 - (v0 + h0 * (0.5 - b * 0.47 * k)) / A],
+              ['#fff', 1],
+              [0, 0, 1],
+            );
         p([0, 0], 0);
         p(at(i), 1);
         p(at(i + 1), 1);
@@ -920,11 +1054,51 @@ export class Clubroom {
       for (let i = 0; i < 24; i++) {
         const a = (i * PI) / 12,
           b = ((i + 1) * PI) / 12;
-        s.tube('metal', [cos(a) * 0.088, sin(a) * 0.088, 0.004], [cos(b) * 0.088, sin(b) * 0.088, 0.004], 0.006, [BRASS, 1], { n: 6, caps: false });
+        s.tube('metal', [cos(a) * 0.088, sin(a) * 0.088, 0.004], [cos(b) * 0.088, sin(b) * 0.088, 0.004], 0.006, [BRASS, 1], {
+          n: 6,
+          caps: false,
+        });
       }
     });
-    for (const o_ of [-1, 1]) lathe(s, 'metal', fx - 0.3, my, o_ * 0.62, [[0, 0], [0.047, 0], [0.047, 0.008], [0.041, 0.012], [0.041, 0.27], [0.039, 0.27], [0.038, 0.02]], [BRASS, 1.1], { n: 18 });
-    lathe(s, 'metal', fx - 0.3, my, 0.9, [[0, 0], [0.05, 0], [0.05, 0.01], [0.012, 0.02], [0.01, 0.13], [0.02, 0.14], [0.011, 0.15], [0.011, 0.26], [0, 0.262]], [BRASS, 1], { n: 12 });
+    for (const o_ of [-1, 1])
+      lathe(
+        s,
+        'metal',
+        fx - 0.3,
+        my,
+        o_ * 0.62,
+        [
+          [0, 0],
+          [0.047, 0],
+          [0.047, 0.008],
+          [0.041, 0.012],
+          [0.041, 0.27],
+          [0.039, 0.27],
+          [0.038, 0.02],
+        ],
+        [BRASS, 1.1],
+        { n: 18 },
+      );
+    lathe(
+      s,
+      'metal',
+      fx - 0.3,
+      my,
+      0.9,
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.05, 0.01],
+        [0.012, 0.02],
+        [0.01, 0.13],
+        [0.02, 0.14],
+        [0.011, 0.15],
+        [0.011, 0.26],
+        [0, 0.262],
+      ],
+      [BRASS, 1],
+      { n: 12 },
+    );
     // the propeller above it, two blades of layered wood
     turned(s, fx - 0.47, my + 0.82, 0, -PI / 2, () => {
       for (const f of [-1, 1])
@@ -946,11 +1120,26 @@ export class Clubroom {
           );
       s.tube('plank', [0, 0, -0.055], [0, 0, 0.06], 0.1, ['#8a5a30', 1.1], { n: 20 });
       s.tube('metal', [0, 0, 0.055], [0, 0, 0.068], 0.075, ['#8d9092', 1.1], { n: 20 });
-      for (let i = 0; i < 8; i++) s.tube('metal', [cos((i * PI) / 4) * 0.054, sin((i * PI) / 4) * 0.054, 0.06], [cos((i * PI) / 4) * 0.054, sin((i * PI) / 4) * 0.054, 0.08], 0.009, ['#5a5c5e', 1], { n: 6 });
+      for (let i = 0; i < 8; i++)
+        s.tube(
+          'metal',
+          [cos((i * PI) / 4) * 0.054, sin((i * PI) / 4) * 0.054, 0.06],
+          [cos((i * PI) / 4) * 0.054, sin((i * PI) / 4) * 0.054, 0.08],
+          0.009,
+          ['#5a5c5e', 1],
+          { n: 6 },
+        );
     });
     // ---- by the fire: a rug, armchairs, a small table
     const rx = fx - 2.25;
-    print(s, 'rug', [rx - 1.05, FLOOR + 0.012, 0.95], [rx + 1.05, FLOOR + 0.012, 0.95], [rx + 1.05, FLOOR + 0.012, -0.95], [rx - 1.05, FLOOR + 0.012, -0.95]);
+    print(
+      s,
+      'rug',
+      [rx - 1.05, FLOOR + 0.012, 0.95],
+      [rx + 1.05, FLOOR + 0.012, 0.95],
+      [rx + 1.05, FLOOR + 0.012, -0.95],
+      [rx - 1.05, FLOOR + 0.012, -0.95],
+    );
     this.seats = [
       [rx + 0.35, -1.42, 0.62],
       [rx + 0.35, 1.42, PI - 0.62],
@@ -962,7 +1151,25 @@ export class Clubroom {
       things.push([x - 0.38, FLOOR + 0.08, z - 0.38, x + 0.38, FLOOR + 0.5, z + 0.38]);
     });
     const tx = rx - 1.12;
-    lathe(s, 'plank', tx, FLOOR, -0.03, [[0.16, 0], [0.15, 0.03], [0.03, 0.06], [0.022, 0.42], [0.05, 0.5], [0.24, 0.51], [0.24, 0.53], [0, 0.531]], [OAK, 0.9], { n: 20 });
+    lathe(
+      s,
+      'plank',
+      tx,
+      FLOOR,
+      -0.03,
+      [
+        [0.16, 0],
+        [0.15, 0.03],
+        [0.03, 0.06],
+        [0.022, 0.42],
+        [0.05, 0.5],
+        [0.24, 0.51],
+        [0.24, 0.53],
+        [0, 0.531],
+      ],
+      [OAK, 0.9],
+      { n: 20 },
+    );
     bottle(s, tx + 0.06, FLOOR + 0.53, -0.1, '#3a2a14');
     lathe(s, 'china', tx - 0.08, FLOOR + 0.53, 0.04, GLASS, ['#b9c4bf', 1]);
     lathe(s, 'china', tx + 0.09, FLOOR + 0.53, 0.09, GLASS, ['#b9c4bf', 1]);
@@ -984,12 +1191,26 @@ export class Clubroom {
     const nt = max(6, round(tl / 0.22));
     s.sheet('linen', nt, 5, (u, v) => [t0 - 0.03 + u * (tl + 0.06), ty + 0.004, tz + 0.5 - v * 1.0], ['#e9e4d6', 1], { size: [tl, 1] });
     for (const f of [-1, 1])
-      s.sheet('linen', nt * 3, 3, (u, v) => {
-        const x = t0 - 0.03 + u * (tl + 0.06);
-        return [x, ty + 0.004 - v * drop(x, f), tz + f * (0.5 + v * 0.03 * (1 + sin(x * 9 + f)))];
-      }, (u, v) => ['#e9e4d6', 0.92 + 0.08 * cos((t0 + u * tl) * 9 + f + 0.9)], { size: [tl, 0.2], flip: f > 0, back: 0.7 });
+      s.sheet(
+        'linen',
+        nt * 3,
+        3,
+        (u, v) => {
+          const x = t0 - 0.03 + u * (tl + 0.06);
+          return [x, ty + 0.004 - v * drop(x, f), tz + f * (0.5 + v * 0.03 * (1 + sin(x * 9 + f)))];
+        },
+        (u, v) => ['#e9e4d6', 0.92 + 0.08 * cos((t0 + u * tl) * 9 + f + 0.9)],
+        { size: [tl, 0.2], flip: f > 0, back: 0.7 },
+      );
     for (const f of [-1, 1])
-      s.sheet('linen', 12, 3, (u, v) => [(f > 0 ? t1 + 0.03 : t0 - 0.03) + f * v * 0.035, ty + 0.004 - v * (0.21 + 0.02 * sin(u * 9)), tz + 0.5 - u], ['#e9e4d6', 0.95], { size: [1, 0.2], flip: f < 0, back: 0.7 });
+      s.sheet(
+        'linen',
+        12,
+        3,
+        (u, v) => [(f > 0 ? t1 + 0.03 : t0 - 0.03) + f * v * 0.035, ty + 0.004 - v * (0.21 + 0.02 * sin(u * 9)), tz + 0.5 - u],
+        ['#e9e4d6', 0.95],
+        { size: [1, 0.2], flip: f < 0, back: 0.7 },
+      );
     things.push([t0, ty - 0.06, tz - 0.48, t1, ty, tz + 0.48]);
     const places = max(2, floor(tl / 0.72));
     this.chairs = [];
@@ -1015,7 +1236,14 @@ export class Clubroom {
           for (let q = 0; q < 6; q++) {
             const a0 = -PI / 2 + (q * PI) / 6,
               a1 = a0 + PI / 6;
-            s.tube('china', [c[0] + cos(a0) * 0.026, c[1] + sin(a0) * 0.028, c[2]], [c[0] + cos(a1) * 0.026, c[1] + sin(a1) * 0.028, c[2]], 0.004, ['#d9dcd6', 1], { n: 5, caps: false });
+            s.tube(
+              'china',
+              [c[0] + cos(a0) * 0.026, c[1] + sin(a0) * 0.028, c[2]],
+              [c[0] + cos(a1) * 0.026, c[1] + sin(a1) * 0.028, c[2]],
+              0.004,
+              ['#d9dcd6', 1],
+              { n: 5, caps: false },
+            );
           }
         }
       }
@@ -1026,9 +1254,44 @@ export class Clubroom {
       [0.71, '#24341f'],
     ])
       bottle(s, t0 + tl * u, ty + 0.005, tz + (hash(u * 90, 3) - 0.5) * 0.12, c);
-    lathe(s, 'china', tm, ty + 0.005, tz, [[0, 0], [0.05, 0], [0.09, 0.05], [0.1, 0.12], [0.07, 0.19], [0.055, 0.22], [0.06, 0.235], [0.05, 0.23], [0, 0.2]], ['#d9d5c4', 1], { n: 18 });
+    lathe(
+      s,
+      'china',
+      tm,
+      ty + 0.005,
+      tz,
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.09, 0.05],
+        [0.1, 0.12],
+        [0.07, 0.19],
+        [0.055, 0.22],
+        [0.06, 0.235],
+        [0.05, 0.23],
+        [0, 0.2],
+      ],
+      ['#d9d5c4', 1],
+      { n: 18 },
+    );
     s.tube('metal', [t0 + tl * 0.62, ty, tz], [t0 + tl * 0.62, ty + 0.17, tz], 0.018, ['#d9d2b8', 1.4], { n: 10 });
-    lathe(s, 'metal', t0 + tl * 0.62, ty + 0.002, tz, [[0, 0], [0.06, 0], [0.062, 0.012], [0.02, 0.016], [0.021, 0.05], [0.026, 0.06]], [BRASS, 1], { n: 14 });
+    lathe(
+      s,
+      'metal',
+      t0 + tl * 0.62,
+      ty + 0.002,
+      tz,
+      [
+        [0, 0],
+        [0.06, 0],
+        [0.062, 0.012],
+        [0.02, 0.016],
+        [0.021, 0.05],
+        [0.026, 0.06],
+      ],
+      [BRASS, 1],
+      { n: 14 },
+    );
     // ---- the bar, at the west end
     const bx = -X + T + 1.35,
       b0 = -Z + T + 0.75,
@@ -1036,11 +1299,13 @@ export class Clubroom {
       bm = (b0 + b1) / 2;
     this.bar = [bx, bm];
     s.box('plank', 0.05, 1.0, b1 - b0, bx, FLOOR, bm, ['#6a4a30', 1], { shade: [0.8, 1] });
-    for (let i = 0; i <= 4; i++) s.box('plank', 0.03, 0.96, 0.09, bx + 0.035, FLOOR + 0.02, b0 + 0.05 + ((b1 - b0 - 0.1) * i) / 4, ['#7d5a3a', 1]);
+    for (let i = 0; i <= 4; i++)
+      s.box('plank', 0.03, 0.96, 0.09, bx + 0.035, FLOOR + 0.02, b0 + 0.05 + ((b1 - b0 - 0.1) * i) / 4, ['#7d5a3a', 1]);
     for (const y of [0.03, 0.86]) s.box('plank', 0.03, 0.1, b1 - b0, bx + 0.035, FLOOR + y, bm, ['#7d5a3a', 1]);
     s.box('plank', 0.55, 0.045, b1 - b0 + 0.1, bx - 0.1, FLOOR + 1.0, bm, [DARK, 1.9]);
     s.tube('metal', [bx + 0.14, FLOOR + 0.17, b0], [bx + 0.14, FLOOR + 0.17, b1], 0.018, [BRASS, 1], { n: 10 });
-    for (const z of [b0 + 0.2, bm, b1 - 0.2]) s.tube('metal', [bx + 0.03, FLOOR + 0.17, z], [bx + 0.14, FLOOR + 0.17, z], 0.011, [BRASS, 0.9], { n: 8 });
+    for (const z of [b0 + 0.2, bm, b1 - 0.2])
+      s.tube('metal', [bx + 0.03, FLOOR + 0.17, z], [bx + 0.14, FLOOR + 0.17, z], 0.011, [BRASS, 0.9], { n: 8 });
     things.push([bx - 0.36, FLOOR, b0, bx + 0.17, FLOOR + 1.04, b1]);
     const wx = -X + T;
     for (const y of [1.0, 1.42, 1.84, 2.26]) s.box('plank', 0.26, 0.03, b1 - b0, wx + 0.13, FLOOR + y - 0.1, bm, [OAK, 0.9]);
@@ -1053,7 +1318,15 @@ export class Clubroom {
           q = hash(i + r * 31, 7);
         if (q < 0.14) continue;
         if (r === 1 && i > 12) lathe(s, 'china', wx + 0.12 + (i % 2) * 0.05, y, z, GLASS, ['#b4c0ba', 1]);
-        else bottle(s, wx + 0.1 + hash(i, r) * 0.05, y, z, ['#24341f', '#3a2412', '#1e2a22', '#6a4a22', '#4a5a40', '#2c1a12'][floor(q * 5.99)], 0.86 + hash(i, r + 3) * 0.2);
+        else
+          bottle(
+            s,
+            wx + 0.1 + hash(i, r) * 0.05,
+            y,
+            z,
+            ['#24341f', '#3a2412', '#1e2a22', '#6a4a22', '#4a5a40', '#2c1a12'][floor(q * 5.99)],
+            0.86 + hash(i, r + 3) * 0.2,
+          );
       }
     for (const z of [b0 + 0.35, b0 + 0.5, bm + 0.3]) lathe(s, 'china', bx - 0.1, FLOOR + 1.045, z, GLASS, ['#b4c0ba', 1]);
     bottle(s, bx - 0.16, FLOOR + 1.045, bm + 0.45, '#3a2412');
@@ -1067,28 +1340,102 @@ export class Clubroom {
     s.box('plank', 1.46, 0.1, 0.3, px, FLOOR + 0.62, pz + 0.56, walnut, { turn: true });
     for (const o_ of [-1, 1]) {
       s.box('plank', 0.06, 0.2, 0.32, px + o_ * 0.7, FLOOR + 0.62, pz + 0.57, walnut);
-      lathe(s, 'plank', px + o_ * 0.68, FLOOR, pz + 0.66, [[0.03, 0], [0.035, 0.03], [0.022, 0.08], [0.04, 0.3], [0.045, 0.5], [0.025, 0.58], [0.04, 0.62]], walnut, { n: 10 });
+      lathe(
+        s,
+        'plank',
+        px + o_ * 0.68,
+        FLOOR,
+        pz + 0.66,
+        [
+          [0.03, 0],
+          [0.035, 0.03],
+          [0.022, 0.08],
+          [0.04, 0.3],
+          [0.045, 0.5],
+          [0.025, 0.58],
+          [0.04, 0.62],
+        ],
+        walnut,
+        { n: 10 },
+      );
       s.tube('metal', [px + o_ * 0.5, FLOOR + 0.98, pz + 0.42], [px + o_ * 0.5, FLOOR + 0.98, pz + 0.54], 0.008, [BRASS, 1], { n: 6 });
-      lathe(s, 'metal', px + o_ * 0.5, FLOOR + 0.98, pz + 0.54, [[0.034, 0], [0.036, 0.008], [0.012, 0.01], [0.012, 0.03]], [BRASS, 1], { n: 10 });
+      lathe(
+        s,
+        'metal',
+        px + o_ * 0.5,
+        FLOOR + 0.98,
+        pz + 0.54,
+        [
+          [0.034, 0],
+          [0.036, 0.008],
+          [0.012, 0.01],
+          [0.012, 0.03],
+        ],
+        [BRASS, 1],
+        { n: 10 },
+      );
       s.tube('metal', [px + o_ * 0.5, FLOOR + 1.0, pz + 0.54], [px + o_ * 0.5, FLOOR + 1.1, pz + 0.54], 0.011, ['#e3dcc0', 1.4], { n: 8 });
     }
-    print(s, 'keys', [px - 0.66, FLOOR + 0.727, pz + 0.7], [px + 0.66, FLOOR + 0.727, pz + 0.7], [px + 0.66, FLOOR + 0.727, pz + 0.55], [px - 0.66, FLOOR + 0.727, pz + 0.55]);
+    print(
+      s,
+      'keys',
+      [px - 0.66, FLOOR + 0.727, pz + 0.7],
+      [px + 0.66, FLOOR + 0.727, pz + 0.7],
+      [px + 0.66, FLOOR + 0.727, pz + 0.55],
+      [px - 0.66, FLOOR + 0.727, pz + 0.55],
+    );
     s.box('plank', 1.34, 0.1, 0.03, px, FLOOR + 0.73, pz + 0.44, ['#3a2014', 1], { turn: true });
-    print(s, 'score', [px - 0.14, FLOOR + 0.87, pz + 0.47], [px + 0.14, FLOOR + 0.87, pz + 0.47], [px + 0.14, FLOOR + 1.18, pz + 0.43], [px - 0.14, FLOOR + 1.18, pz + 0.43]);
-    lathe(s, 'plank', px, FLOOR, pz + 0.98, [[0.15, 0], [0.14, 0.03], [0.03, 0.06], [0.026, 0.36], [0.06, 0.4], [0.17, 0.41], [0.175, 0.44], [0.16, 0.465], [0, 0.47]], walnut, { n: 18 });
-    things.push([px - 0.74, FLOOR, pz, px + 0.74, FLOOR + 1.26, pz + 0.44], [px - 0.72, FLOOR + 0.6, pz + 0.44, px + 0.72, FLOOR + 0.72, pz + 0.72], [px - 0.17, FLOOR + 0.4, pz + 0.82, px + 0.17, FLOOR + 0.46, pz + 1.14]);
+    print(
+      s,
+      'score',
+      [px - 0.14, FLOOR + 0.87, pz + 0.47],
+      [px + 0.14, FLOOR + 0.87, pz + 0.47],
+      [px + 0.14, FLOOR + 1.18, pz + 0.43],
+      [px - 0.14, FLOOR + 1.18, pz + 0.43],
+    );
+    lathe(
+      s,
+      'plank',
+      px,
+      FLOOR,
+      pz + 0.98,
+      [
+        [0.15, 0],
+        [0.14, 0.03],
+        [0.03, 0.06],
+        [0.026, 0.36],
+        [0.06, 0.4],
+        [0.17, 0.41],
+        [0.175, 0.44],
+        [0.16, 0.465],
+        [0, 0.47],
+      ],
+      walnut,
+      { n: 18 },
+    );
+    things.push(
+      [px - 0.74, FLOOR, pz, px + 0.74, FLOOR + 1.26, pz + 0.44],
+      [px - 0.72, FLOOR + 0.6, pz + 0.44, px + 0.72, FLOOR + 0.72, pz + 0.72],
+      [px - 0.17, FLOOR + 0.4, pz + 0.82, px + 0.17, FLOOR + 0.46, pz + 1.14],
+    );
     // ---- the gramophone, on a small table by the south wall
     const gx = near(this.door + 1.9),
       gz = Z - T - 0.36;
     this.gramophone = V(gx, FLOOR + 1.02, gz);
     s.box('plank', 0.7, 0.035, 0.5, gx, FLOOR + 0.68, gz, [OAK, 1], { turn: true });
-    for (const a of [-0.3, 0.3]) for (const b of [-0.2, 0.2]) s.beam('plank', [gx + a, FLOOR, gz + b], [gx + a, FLOOR + 0.68, gz + b], 0.045, [OAK, 0.85]);
+    for (const a of [-0.3, 0.3])
+      for (const b of [-0.2, 0.2]) s.beam('plank', [gx + a, FLOOR, gz + b], [gx + a, FLOOR + 0.68, gz + b], 0.045, [OAK, 0.85]);
     s.box('plank', 0.36, 0.16, 0.36, gx, FLOOR + 0.715, gz, ['#5a3318', 1.2], { turn: true });
     s.box('plank', 0.39, 0.025, 0.39, gx, FLOOR + 0.715, gz, ['#4a2a14', 1.2], { turn: true });
     s.tube('metal', [gx + 0.18, FLOOR + 0.79, gz], [gx + 0.26, FLOOR + 0.79, gz], 0.006, ['#9a9c98', 1], { n: 6 });
     s.tube('metal', [gx + 0.26, FLOOR + 0.79, gz], [gx + 0.26, FLOOR + 0.72, gz - 0.02], 0.006, ['#9a9c98', 1], { n: 6 });
     // arm and horn: it opens like a flower, its edge in eight petals
-    const neck = [[0.13, 0.9, 0.13], [0.13, 1.03, 0.14], [0.09, 1.1, 0.12], [0.02, 1.12, 0.07]].map(([a, b, c]) => [gx + a, FLOOR + b, gz + c]);
+    const neck = [
+      [0.13, 0.9, 0.13],
+      [0.13, 1.03, 0.14],
+      [0.09, 1.1, 0.12],
+      [0.02, 1.12, 0.07],
+    ].map(([a, b, c]) => [gx + a, FLOOR + b, gz + c]);
     for (let i = 0; i < 3; i++) s.tube('metal', neck[i], neck[i + 1], 0.012 + i * 0.003, ['#a8aaa4', 1.1], { n: 10 });
     const axis = V(-0.42, 0.42, -0.62).normalize(),
       u1 = V(0, 1, 0).cross(axis).normalize(),
@@ -1101,7 +1448,10 @@ export class Clubroom {
         (u, v) => {
           const a = u * 2 * PI,
             r = 0.018 + 0.25 * v ** 2.6 * (1 + 0.07 * abs(cos(a * 4)) * v) - (face < 0 ? 0.002 : 0),
-            q = V(...neck[3]).addScaledVector(axis, v * 0.52).addScaledVector(u1, cos(a) * r).addScaledVector(u2, sin(a) * r);
+            q = V(...neck[3])
+              .addScaledVector(axis, v * 0.52)
+              .addScaledVector(u1, cos(a) * r)
+              .addScaledVector(u2, sin(a) * r);
           return q.toArray();
         },
         (u, v) => [face > 0 ? '#5d6e4a' : '#c49a50', 0.9 + 0.25 * abs(cos(u * 8 * PI))],
@@ -1121,7 +1471,12 @@ export class Clubroom {
     frame(s, px, 1.72, north, 0.42, 0.32, 0, 'picture1', BRASS);
     turned(s, near(tm), 1.3, north, 0, () => {
       print(s, 'cloth', [-0.42, 0, 0.01], [0.42, 0, 0.012], [0.44, 0.86, 0.012], [-0.4, 0.84, 0.01]);
-      for (const [a, b] of [[-0.39, 0.82], [0, 0.835], [0.42, 0.84]]) s.tube('metal', [a, b, 0], [a, b, 0.025], 0.008, ['#777', 1], { n: 6 });
+      for (const [a, b] of [
+        [-0.39, 0.82],
+        [0, 0.835],
+        [0.42, 0.84],
+      ])
+        s.tube('metal', [a, b, 0], [a, b, 0.025], 0.008, ['#777', 1], { n: 6 });
     });
     this.trophy = V(near(tm), 1.72, north);
     const board = near(this.door - 2);
@@ -1132,13 +1487,24 @@ export class Clubroom {
           [u0, v0, w0, h0] = PLATE.darts;
         for (let i = 0; i < 28; i++) {
           const at = q => [cos((q * PI) / 14), sin((q * PI) / 14)],
-            p = ([a, b], k) => s.put('print', [a * r * k, b * r * k, 0.04], [(u0 + w0 * (0.5 + a * 0.49 * k)) / A, 1 - (v0 + h0 * (0.5 - b * 0.49 * k)) / A], ['#fff', 1], [0, 0, 1]);
+            p = ([a, b], k) =>
+              s.put(
+                'print',
+                [a * r * k, b * r * k, 0.04],
+                [(u0 + w0 * (0.5 + a * 0.49 * k)) / A, 1 - (v0 + h0 * (0.5 - b * 0.49 * k)) / A],
+                ['#fff', 1],
+                [0, 0, 1],
+              );
           p([0, 0], 0);
           p(at(i), 1);
           p(at(i + 1), 1);
         }
         s.tube('plank', [0, 0, 0], [0, 0, 0.038], r, [DARK, 1], { n: 28 });
-        for (const [a, b] of [[0.05, 0.02], [-0.09, 0.08], [0.02, -0.13]]) {
+        for (const [a, b] of [
+          [0.05, 0.02],
+          [-0.09, 0.08],
+          [0.02, -0.13],
+        ]) {
           s.tube('metal', [a, b, 0.04], [a + 0.004, b - 0.006, 0.12], 0.0045, [BRASS, 1], { n: 6 });
           s.box('cloth', 0.03, 0.03, 0.003, a + 0.005, b - 0.022, 0.13, ['#a33', 1]);
           s.box('cloth', 0.003, 0.03, 0.03, a + 0.005, b - 0.022, 0.13, ['#a33', 1]);
@@ -1156,19 +1522,36 @@ export class Clubroom {
     });
     // the one the man in the first chair holds up in front of him, open: he sees the inside, everybody else the front and the back page
     const [rx0, rz0, ra] = this.seats[0];
-    turned(s, rx0 + sin(ra) * 0.47, FLOOR + 0.75, rz0 + cos(ra) * 0.47, ra, () => {
-      const w = 0.235, h = 0.165, z = 0.055;
-      print(s, 'paper', [-w, -h, 0], [0, -h, z], [0, h, z], [-w, h, 0], 0.85, [0, 0.18, 1, 1]);
-      print(s, 'paper', [0, -h, z], [w, -h, 0], [w, h, 0], [0, h, z], 0.9);
-      print(s, 'paper', [w, -h, -0.002], [0, -h, z - 0.002], [0, h, z - 0.002], [w, h, -0.002], 0.8, [0, 0.18, 1, 1]);
-      print(s, 'paper', [0, -h, z - 0.002], [-w, -h, -0.002], [-w, h, -0.002], [0, h, z - 0.002], 0.8, [0, 0.18, 1, 1]);
-    }, 0.3);
+    turned(
+      s,
+      rx0 + sin(ra) * 0.47,
+      FLOOR + 0.75,
+      rz0 + cos(ra) * 0.47,
+      ra,
+      () => {
+        const w = 0.235,
+          h = 0.165,
+          z = 0.055;
+        print(s, 'paper', [-w, -h, 0], [0, -h, z], [0, h, z], [-w, h, 0], 0.85, [0, 0.18, 1, 1]);
+        print(s, 'paper', [0, -h, z], [w, -h, 0], [w, h, 0], [0, h, z], 0.9);
+        print(s, 'paper', [w, -h, -0.002], [0, -h, z - 0.002], [0, h, z - 0.002], [w, h, -0.002], 0.8, [0, 0.18, 1, 1]);
+        print(s, 'paper', [0, -h, z - 0.002], [-w, -h, -0.002], [-w, h, -0.002], [0, h, z - 0.002], 0.8, [0, 0.18, 1, 1]);
+      },
+      0.3,
+    );
     const kz = b1 - 0.35;
     this.book = V(bx - 0.08, FLOOR + 1.06, kz);
     turned(s, bx - 0.08, FLOOR + 1.047, kz, PI / 2 - 0.12, () => {
       s.box('leather', 0.5, 0.012, 0.36, 0, 0, 0, ['#5a2a1c', 1]);
       for (const f of [-1, 1])
-        s.sheet('china', 8, 1, (u, v) => [f * (0.005 + u * 0.225), 0.012 + 0.018 * sin(min(1, u * 1.5 + 0.12) * PI * 0.6) * (1 - u * 0.5), (0.5 - v) * 0.33], ['#ddd4ba', 1], { size: [0.2, 0.3], flip: f < 0 });
+        s.sheet(
+          'china',
+          8,
+          1,
+          (u, v) => [f * (0.005 + u * 0.225), 0.012 + 0.018 * sin(min(1, u * 1.5 + 0.12) * PI * 0.6) * (1 - u * 0.5), (0.5 - v) * 0.33],
+          ['#ddd4ba', 1],
+          { size: [0.2, 0.3], flip: f < 0 },
+        );
       print(s, 'book', [-0.225, 0.031, 0.16], [0.225, 0.031, 0.16], [0.225, 0.031, -0.16], [-0.225, 0.031, -0.16]);
     });
     // ---- lamps
@@ -1181,8 +1564,36 @@ export class Clubroom {
     ]) {
       const y = FLOOR + 1.98;
       s.tube('metal', [x, y + 0.2, z], [x, E + 0.02, z], 0.007, [BLACK, 1.5], { n: 5 });
-      lathe(s, 'metal', x, y, z, [[0.2, 0], [0.13, 0.07], [0.045, 0.12], [0.03, 0.2], [0, 0.21]], ['#3f5a44', 1.1], { n: 24 });
-      lathe(s, 'china', x, y + 0.004, z, [[0.03, 0.12], [0.12, 0.065], [0.195, 0]].map(q => q), ['#f3ead0', 1.3], { n: 24 });
+      lathe(
+        s,
+        'metal',
+        x,
+        y,
+        z,
+        [
+          [0.2, 0],
+          [0.13, 0.07],
+          [0.045, 0.12],
+          [0.03, 0.2],
+          [0, 0.21],
+        ],
+        ['#3f5a44', 1.1],
+        { n: 24 },
+      );
+      lathe(
+        s,
+        'china',
+        x,
+        y + 0.004,
+        z,
+        [
+          [0.03, 0.12],
+          [0.12, 0.065],
+          [0.195, 0],
+        ].map(q => q),
+        ['#f3ead0', 1.3],
+        { n: 24 },
+      );
       lamps.push([[x, y - 0.06, z], o.night ? 1.5 : 0.5]);
       this.bulbs.push([x, y + 0.03, z]);
     }
@@ -1223,7 +1634,9 @@ export class Clubroom {
   shade(holes) {
     const { X, Z } = this,
       parts = [],
-      box = (x0, x1, y0, y1, z0, z1) => x1 - x0 > 0.01 && parts.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+      box = (x0, x1, y0, y1, z0, z1) =>
+        x1 - x0 > 0.01 &&
+        parts.push(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
     for (const f of [1, -1]) {
       const z0 = f > 0 ? Z - T : -Z,
         z1 = z0 + T;
@@ -1243,14 +1656,20 @@ export class Clubroom {
     const P = parts.flatMap(q => [...q.toNonIndexed().attributes.position.array]),
       g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+    const m = new THREE.Mesh(
+      g,
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }),
+    );
     m.name = 'print'; // no wall for the feet: the boards are that already
     m.castShadow = true;
     return m;
   }
   // What shines by itself: the fire, the lamps and the candles. Unlit, so the light of the room does not touch it
   glowing() {
-    const bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.72, 0.38).multiplyScalar(this.o.night ? 2.6 : 1.7), fog: false });
+    const bulb = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(1, 0.72, 0.38).multiplyScalar(this.o.night ? 2.6 : 1.7),
+      fog: false,
+    });
     for (const [x, y, z] of this.bulbs) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), bulb);
       m.position.set(x, y, z);
@@ -1266,7 +1685,15 @@ export class Clubroom {
     this.ember = ember;
     const bed = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.036, 1), ember, 60),
       M = new THREE.Matrix4();
-    for (let i = 0; i < 60; i++) bed.setMatrixAt(i, M.makeScale(0.7 + hash(i, 1) * 0.7, 0.6 + hash(i, 2) * 0.4, 0.7 + hash(i, 3) * 0.7).setPosition(this.hearth.x + (hash(i, 4) - 0.5) * 0.3, FLOOR + 0.15 + hash(i, 5) * 0.03, (hash(i, 6) - 0.5) * 0.52));
+    for (let i = 0; i < 60; i++)
+      bed.setMatrixAt(
+        i,
+        M.makeScale(0.7 + hash(i, 1) * 0.7, 0.6 + hash(i, 2) * 0.4, 0.7 + hash(i, 3) * 0.7).setPosition(
+          this.hearth.x + (hash(i, 4) - 0.5) * 0.3,
+          FLOOR + 0.15 + hash(i, 5) * 0.03,
+          (hash(i, 6) - 0.5) * 0.52,
+        ),
+      );
     this.group.add(bed);
     // flames: a few sheets, each always turned to the eye
     const shape = new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0),
@@ -1285,7 +1712,12 @@ export class Clubroom {
     G.index = shape.index;
     G.setAttribute('position', shape.attributes.position);
     G.setAttribute('uv', shape.attributes.uv);
-    const L = Array.from({ length: 9 }, (_, i) => [this.hearth.x + (hash(i, 11) - 0.5) * 0.2, FLOOR + 0.17 + hash(i, 12) * 0.08, ((i - 4) / 9) * 0.56, hash(i, 13) * 9]),
+    const L = Array.from({ length: 9 }, (_, i) => [
+        this.hearth.x + (hash(i, 11) - 0.5) * 0.2,
+        FLOOR + 0.17 + hash(i, 12) * 0.08,
+        ((i - 4) / 9) * 0.56,
+        hash(i, 13) * 9,
+      ]),
       B = Array.from({ length: 9 }, (_, i) => [0.17 + hash(i, 14) * 0.1, 0.26 + hash(i, 15) * 0.26 * (1 - abs(i - 4) / 6)]);
     for (const [x, y, z] of this.bulbs.slice(0, 0)) L.push([x, y, z, 1]);
     G.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(L.flat()), 4));
@@ -1300,7 +1732,8 @@ export class Clubroom {
       g = new THREE.CircleGeometry(r, 40),
       [u, v, w, h] = PLATE.record,
       a = g.attributes.uv;
-    for (let i = 0; i < a.count; i++) a.setXY(i, (u + w * (0.5 + (a.getX(i) - 0.5) * 0.96)) / A, 1 - (v + h * (0.5 - (a.getY(i) - 0.5) * 0.96)) / A);
+    for (let i = 0; i < a.count; i++)
+      a.setXY(i, (u + w * (0.5 + (a.getX(i) - 0.5) * 0.96)) / A, 1 - (v + h * (0.5 - (a.getY(i) - 0.5) * 0.96)) / A);
     g.rotateX(-PI / 2);
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(a.count * 3).fill(1), 3));
     g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(a.count * 3).fill(0.28), 3));

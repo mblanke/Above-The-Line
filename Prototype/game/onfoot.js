@@ -196,7 +196,12 @@ export class OnFoot {
     const L = this.o.me.look3d,
       g = L.group;
     g.updateMatrixWorld(true);
-    return { eye: g.localToWorld(L.eye.clone()), left: g.localToWorld(L.eye.clone().add(V(-1.15, 0, 0.35))), right: g.localToWorld(L.eye.clone().add(V(1.15, 0, 0.35))), q: g.getWorldQuaternion(new THREE.Quaternion()) };
+    return {
+      eye: g.localToWorld(L.eye.clone()),
+      left: g.localToWorld(L.eye.clone().add(V(-1.15, 0, 0.35))),
+      right: g.localToWorld(L.eye.clone().add(V(1.15, 0, 0.35))),
+      q: g.getWorldQuaternion(new THREE.Quaternion()),
+    };
   }
   place(where) {
     const m = this.mess;
@@ -375,18 +380,41 @@ export class OnFoot {
       l = [],
       s = this.seat(),
       gap = p => hypot(p.x - this.eye.x, p.z - this.eye.z);
-    if (!this.boarding) l.push({ at: s.eye, d: min(gap(s.left), gap(s.right)) + 0.6, reach: 2.7, wide: 0.9, word: `Climb in`, more: o.shop && 'paint her', act: () => this.board(), other: o.shop && (() => this.leaveFor(o.shop)), first: 1 });
+    if (!this.boarding)
+      l.push({
+        at: s.eye,
+        d: min(gap(s.left), gap(s.right)) + 0.6,
+        reach: 2.7,
+        wide: 0.9,
+        word: `Climb in`,
+        more: o.shop && 'paint her',
+        act: () => this.board(),
+        other: o.shop && (() => this.leaveFor(o.shop)),
+        first: 1,
+      });
     for (const m of this.men?.men || [])
       if (m.m.clip !== 'walk' && m.m.clip !== 'swing') {
         const at = m.group.position.clone();
         at.y = this.eye.y - 0.1;
-        l.push({ at, d: gap(at), reach: 2.6, wide: 0.42, word: `Talk to the ${m.kit.endsWith('mechanic') ? 'mechanic' : 'pilot'}`, act: () => this.talk(m) });
+        l.push({
+          at,
+          d: gap(at),
+          reach: 2.6,
+          wide: 0.42,
+          word: `Talk to the ${m.kit.endsWith('mechanic') ? 'mechanic' : 'pilot'}`,
+          act: () => this.talk(m),
+        });
       }
     if (mess && this.dark > 0) {
       const p = q => mess.world(q.x, q.y, q.z);
       if (o.read?.book) l.push({ at: p(mess.book), reach: 1.7, word: 'Read the squadron book', act: () => this.leaveFor(o.read.book) });
       if (o.read?.paper) l.push({ at: p(mess.paper), reach: 1.9, word: 'Read the newspaper', act: () => this.leaveFor(o.read.paper) });
-      l.push({ at: p(mess.gramophone), reach: 1.8, word: this.playing ? 'Stop the gramophone' : 'Put the record on', act: () => this.record() });
+      l.push({
+        at: p(mess.gramophone),
+        reach: 1.8,
+        word: this.playing ? 'Stop the gramophone' : 'Put the record on',
+        act: () => this.record(),
+      });
     }
     return l;
   }
@@ -449,7 +477,17 @@ export class OnFoot {
       foot = side < 0 ? s.left : s.right,
       low = V(foot.x, this.floor(foot.x, foot.z) + EYE, foot.z);
     const way = [from, low, at(0.86, max(0.24, low.y + 0.34 - s.eye.y), 0.32), at(0.36, 0.46, 0.2), at(0.02, 0.3, 0.1), s.eye];
-    this.boarding = { t: 0, long: 4.3, path: new THREE.CatmullRomCurve3(way, false, 'centripetal'), q0: this.w.cam.quaternion.clone(), side, low: hypot(from.x - low.x, from.z - low.z), done: false, steps: 0, away: !this.mess?.inside(this.x, this.z) };
+    this.boarding = {
+      t: 0,
+      long: 4.3,
+      path: new THREE.CatmullRomCurve3(way, false, 'centripetal'),
+      q0: this.w.cam.quaternion.clone(),
+      side,
+      low: hypot(from.x - low.x, from.z - low.z),
+      done: false,
+      steps: 0,
+      away: !this.mess?.inside(this.x, this.z),
+    };
     this.$('fdo').classList.remove('on');
     this.$('fdot').hidden = true;
     this.$('fkeys').classList.remove('on');
@@ -513,7 +551,11 @@ export class OnFoot {
       p = (this.gone / 0.74) * PI,
       go = min(1, hypot(...this.v) / WALK),
       k = still ? 0 : go * (hypot(...this.v) > 2.6 ? 1.5 : 1);
-    this.eye.set(this.x + cos(this.look[0]) * sin(p) * 0.012 * k, this.h + EYE + (abs(sin(p)) - 0.6) * 0.03 * k + sin(this.t * 1.3) * 0.0025, this.z - sin(this.look[0]) * sin(p) * 0.012 * k);
+    this.eye.set(
+      this.x + cos(this.look[0]) * sin(p) * 0.012 * k,
+      this.h + EYE + (abs(sin(p)) - 0.6) * 0.03 * k + sin(this.t * 1.3) * 0.0025,
+      this.z - sin(this.look[0]) * sin(p) * 0.012 * k,
+    );
     cam.position.copy(this.eye);
     cam.up.set(0, 1, 0);
     cam.quaternion.setFromEuler(new THREE.Euler(this.look[1], this.look[0], sin(p) * 0.0022 * k, 'YXZ'));
@@ -561,7 +603,10 @@ export class OnFoot {
     this.gone += d;
     if (Math.floor(this.gone / 0.74) !== step && d) {
       const wood = this.mess?.floor(x, z) != null;
-      this.w.sound.play(wood ? 'boards' : 'step', (wood ? 0.2 : 0.13) * (fast ? 1.5 : 1), { side: step % 2 ? 0.12 : -0.12, rate: 0.92 + Math.random() * 0.16 });
+      this.w.sound.play(wood ? 'boards' : 'step', (wood ? 0.2 : 0.13) * (fast ? 1.5 : 1), {
+        side: step % 2 ? 0.12 : -0.12,
+        rate: 0.92 + Math.random() * 0.16,
+      });
     }
     this.h += (this.floor(x, z) - this.h) * soft(dt, 13);
   }
@@ -576,7 +621,12 @@ export class OnFoot {
       B = POSE['walk' + ((Math.floor(f) + 1) % 8)],
       m = f % 1,
       two = k => [0, 1].map(i => (A[k][i] * (1 - m) + B[k][i] * m) * go);
-    strike(this.self, { hip: two('hip'), knee: two('knee'), lean: 0.05 * go, arms: A.arms.map((a, i) => [...a.slice(0, 6).map((v, j) => v * (1 - m) + B.arms[i][j] * m), { k: go }]) });
+    strike(this.self, {
+      hip: two('hip'),
+      knee: two('knee'),
+      lean: 0.05 * go,
+      arms: A.arms.map((a, i) => [...a.slice(0, 6).map((v, j) => v * (1 - m) + B.arms[i][j] * m), { k: go }]),
+    });
     g.position.set(this.x + sin(this.look[0]) * 0.1, this.h, this.z + cos(this.look[0]) * 0.1);
     g.rotation.y = PI + this.look[0];
   }
@@ -618,7 +668,14 @@ export class OnFoot {
     }
     if (dt) this.shadow();
     const ahead = V(-sin(this.look[0]), 0, -cos(this.look[0]));
-    this.men?.step(dt, this.o.field.crew.men, this.eye, ahead, (x, z) => this.floor(x, z), q => (q.room ? 0.42 : 1));
+    this.men?.step(
+      dt,
+      this.o.field.crew.men,
+      this.eye,
+      ahead,
+      (x, z) => this.floor(x, z),
+      q => (q.room ? 0.42 : 1),
+    );
     // the sharp shadows fall a little ahead of you, where you are looking
     const focus = V(this.x, this.h + 1, this.z).addScaledVector(ahead, k > 0.5 ? 3 : 8.5 * max(0.25, cos(this.look[1])));
     const px = (BOX * 2) / 2048; // moved by whole points of the shadow picture, so that its edges do not crawl
