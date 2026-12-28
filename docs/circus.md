@@ -4,8 +4,9 @@ The fourth campaign: Jagdgeschwader I, 22 missions, 13 March to 10 August 1918, 
 the D.VII for the last five. The code is in `Prototype/game/circus.js`. No new aircraft were needed.
 
 ## Moved
-**None of it happened over Arras.** The Geschwader flew over the Somme, then on the Aisne and the Marne. The game has only the Arras ground,
-so every day is flown there, and each briefing names the real place. Distances from the lines are ours. The front line is that of April 1917.
+**None of it happened over Arras.** The Geschwader flew over the Somme, then on the Aisne and the Marne. Since 28 December 2026 the 15 missions
+that belong to the Somme are flown there, over the line of spring or of August 1918: see `docs/somme.md`. The other seven lie off both maps and are
+still flown over the Arras ground, with the front line of April 1917; their briefings name the real place. Distances from the lines are ours.
 
 ## 21 April 1918
 You fly beside Richthofen. About 40 seconds after the fight begins a Camel runs for home and he follows it, over the lines and down to about

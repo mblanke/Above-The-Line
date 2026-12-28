@@ -10,9 +10,9 @@ All eight can also be flown in the fight builder. The published figures and ours
 
 ## Moved
 - Fa. 62's field was La Brayelle at Douai, which is on our map, and so are most of its fights. Three missions happened just off the edge.
-- 24 Squadron lived at Bertangles and fought mostly over the Somme, south of our map. Here it flies from Filescamp and over the Arras ground.
+- 24 Squadron lived at Bertangles and fought mostly over the Somme. Since 28 December 2026 all 17 missions are flown there: see `docs/somme.md`.
 - Each briefing names the real place, and says so when it is off the map (`where`, `moved`).
-- The front line and trenches you see from the air are those of April 1917. In 1915 and 1916 they ran further west south of Arras. The
+- On the Arras ground the front line and trenches you see from the air are those of April 1917. In 1915 and 1916 they ran further west south of Arras. The
   briefing maps leave out the Hindenburg Line and the other rear lines before 1917.
 
 ## Sourced
