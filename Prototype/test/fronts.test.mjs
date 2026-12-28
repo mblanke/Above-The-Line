@@ -26,7 +26,13 @@ for (let n = -24900; n < 24900; n += 50) { const e = c.front(n); assert.ok(Math.
 for (const f of ['filescamp', 'brayelle', 'roucourt']) assert.ok(Math.abs(c.FIELDS[f][1] - c.front(c.FIELDS[f][0])) > 8000, f + ' is too near the line');
 for (const g of b.BATTERIES) assert.equal(g.e < c.front(g.n) ? 'A' : 'C', g.side);
 assert.ok(b.BATTERIES.length > 60 && b.KITES.length > 8 && t.trains.length > 5 && t.columns.length > 50);
-console.log(JSON.stringify({ guns: b.BATTERIES.length, kites: b.KITES.length, trains: t.trains.length, columns: t.columns.length, blown: c.TOWNS.filter(w.blown).length, ruined: c.TOWNS.filter(q => w.ruined(q) > .5).length, old: c.TRENCHES.filter(q => q.old).length, vimy: +w.ruined(c.TOWNS.find(q => q.name === 'Vimy')).toFixed(2) }));
+// every mission of this time starts in reach of its goal, on the map, and the detailed land holds its whole way
+const { Mission } = await import('${new URL(G, import.meta.url)}campaign.js'), { heart } = await import('${new URL(G, import.meta.url)}heart.js'), { lineOf } = await import('${new URL(G, import.meta.url)}when.js');
+let flights = 0; for (const [file, name] of [['campaign', 'SIXTY'], ['jasta', 'JASTA'], ['lafayette', 'LAFAYETTE'], ['douai', 'DOUAI'], ['hawker', 'HAWKER'], ['circus', 'CIRCUS']]) { const war = (await import('${new URL(G, import.meta.url)}' + file + '.js'))[name]; for (const d of war.missions.filter(d => lineOf(d.date) === process.env.ATL_FRONT.slice(6))) {
+  flights++; const m = new Mission(d, () => .5, {}, false, 1, war), h = heart(m), P = d.points.map(p => [p[0], c.front(p[0]) + p[1]]); for (const p of [m.me.pos, ...P]) { assert.ok(Math.max(Math.abs(p[0]), Math.abs(p[1])) < 24500, d.id + ' is on the map'); assert.ok(Math.abs(p[0] - h[0]) < 5500 && Math.abs(p[1] - h[1]) < 5500, d.id + ' lies in the detailed land'); }
+  assert.ok(Math.hypot(P[0][0] - m.me.pos[0], P[0][1] - m.me.pos[1]) < 8500, d.id + ' starts ' + Math.hypot(P[0][0] - m.me.pos[0], P[0][1] - m.me.pos[1]).toFixed(0) + ' m from its goal'); if (war.side === 'A') assert.ok(d.points[0][1] < 9000, d.id + ' is too deep to come home from');
+} }
+console.log(JSON.stringify({ flights, guns: b.BATTERIES.length, kites: b.KITES.length, trains: t.trains.length, columns: t.columns.length, blown: c.TOWNS.filter(w.blown).length, ruined: c.TOWNS.filter(q => w.ruined(q) > .5).length, old: c.TRENCHES.filter(q => q.old).length, vimy: +w.ruined(c.TOWNS.find(q => q.name === 'Vimy')).toFixed(2) }));
 `;
 test('dates find their line', () => {
   assert.equal(stamp('Before 5 January 1916, afternoon'), 19160105);
