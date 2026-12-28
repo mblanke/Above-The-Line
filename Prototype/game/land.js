@@ -581,7 +581,7 @@ export function* buildLand(scene, low, stream) {
         if (free(list[i])) stands[k].push(list[i]);
         if (i % 64 === 0) yield;
       }
-    yield* forest(trees, inst, height, ...stands, low);
+    yield* forest(trees, inst, height, ...stands, low, grown);
     // All is ready: the new takes the place of the old between two pictures
     for (const g of [streets, grove, yard]) if (g && !low) load ? gone.push(g) && scene.remove(g) : empty(g);
     [streets, grove, yard, close, now, covered] = [homes, trees, garden, ruins, [n, e], cover];
