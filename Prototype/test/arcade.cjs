@@ -110,6 +110,7 @@ const root = path.join(__dirname, '../game'),
       await p.waitForTimeout(200);
       need((await S(() => window.atl.run.b.t)) < t, 'Backspace starts it over at once');
     }
+    await S(() => window.atl.play(3)); // something to watch again
     // a finished run, scored as a good one
     await S(id => {
       const { run } = window.atl;
