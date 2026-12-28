@@ -22,7 +22,7 @@ Object.assign(TYPES, {
   },
   // Nineteen metres of wing and one engine
   short_184: {
-    name: 'Short 184', S: 63.9, b: 19.36, c: 1.98, m: 2433, I: [9500, 6500, 15000], big: 1.8, cd0: 0.045, ki: 0.6, cma: -0.5, cmq: -13, cmde: -0.95, cnb: 0.05, clda: 0.08, clp: -0.46, D: 3.2, rotor: 16, spins: false, hpPerRpm: 0.2, idle: 0.25, gUlt: 4, gNeg: -1.8, vne: 190,
+    name: 'Short 184', S: 63.9, b: 19.36, c: 1.98, m: 2433, I: [9500, 6500, 15000], big: 1.8, cd0: 0.0342, ki: 0.6896, cma: -0.5, cmq: -13, cmde: -0.95, cnb: 0.05, clda: 0.08, clp: -0.46, D: 3.2, rotor: 16, spins: false, hpPerRpm: 0.2, idle: 0.25, gUlt: 4, gNeg: -1.8, vne: 190,
     floats: true, rounds: 0, qMax: 0.4, pMax: 0.5, gunner: { x: -2.6, z: -0.9, arc: -0.05, spread: 0.06 },
   },
 });

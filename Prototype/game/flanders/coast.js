@@ -97,7 +97,7 @@ export const COAST = {
     cloud: 0.15,
     wind: 4,
     sea: true,
-    foes: many('albatros_d3', 5),
+    foes: many('albatros_d3', 7),
     brief:
       'The monitors Erebus and Terror have crept in from Dover in the dark, behind the smoke of twelve motor launches. Their fifteen-inch shells take half a minute to reach the dockyard at Ostend, and only two aeroplanes above the town can tell the gunners where they fall. You are in a new Camel, and those two are yours to guard. While one of them is up, the shells creep closer. Without them the ships are blind.',
     fact: 'The two ships opened fire at 3.20 in the morning and stopped twenty minutes later, after 115 rounds, when smoke hid the town. A photograph taken the next day showed about twenty hits on the dockyard. The German batteries answered at once and shot well. Two D.H.4s did the spotting, each with another to guard it; we have no D.H.4, so two Strutters stand in, and that Camels flew above them is ours. So are the German scouts. The first victory in a Camel, by Alexander Shook of Naval Four, was claimed near Ostend that same day. The ships lay about twice as far out as here, or you could not have seen them.',
@@ -148,7 +148,7 @@ export const COAST = {
         r.next[i] = t + 13 + b.rand() * 3;
         r.shots++;
         r.near = Math.min(1, r.near + (up ? 0.09 : -0.2));
-        const good = b.rand() < 0.15 + 0.5 * r.near * (up ? 1 : 0),
+        const good = b.rand() < 0.15 + [0, 0.32, 0.5][up] * r.near,
           off = good ? 150 : 420 + 700 * (1 - r.near),
           a = b.rand() * 6.3,
           k = good ? b.rand() : 0.7 + b.rand() * 0.5,
@@ -162,12 +162,12 @@ export const COAST = {
         const s = r.big[b.rand() < 0.5 ? 0 : 1];
         f.heavy([25400, 3200, -ground(25400, 3200) - 4], [s.at[0] + (b.rand() - 0.5) * 520, s.at[1] + (b.rand() - 0.5) * 520], 20, 1);
       }
-      if (!r.w1 && t > 55) { r.w1 = 1; r.come([0.42, 0.34, 0.3], [-1900, 1700, 450]); }
-      if (!r.w2 && (t > 190 || (t > 90 && !busy(r, 'C').length))) { r.w2 = 1; r.come([0.44, 0.36], [-1300, -2100, 550]); }
+      if (!r.w1 && t > 55) { r.w1 = 1; r.come([0.5, 0.42, 0.36, 0.3], [-1900, 1700, 450]); }
+      if (!r.w2 && (t > 190 || (t > 90 && !busy(r, 'C').length))) { r.w2 = 1; r.come([0.5, 0.42, 0.34], [-1300, -2100, 550]); }
       r.order = up ? `Hits on the dockyard: ${r.hits} of 20` : `The ships are blind. Hits: ${r.hits} of 20`;
       if (r.hits >= 20 && !r.over) { r.over = true; return r.end('won', 'About twenty hits', `Terror and Erebus turn for home behind their smoke, with ${r.shots} rounds gone. ${up === 2 ? 'Both spotters are' : up ? 'One spotter is' : 'Neither spotter is'} still up. ${count(r)}`); }
       if (!up && !f.shells.length && t > 60) { r.over = true; r.end(r.hits >= 12 ? 'won' : 'lost', r.hits >= 12 ? 'Enough for one morning' : 'Shooting in the dark', `Both spotters are gone, and the ships cease fire after ${r.hits} hits. ${count(r)}`); }
-      if (t > 780) { r.over = true; r.end(r.hits >= 12 ? 'won' : 'lost', 'Smoke over the town', `Nobody can see where they fall any more. ${r.hits} hits. ${count(r)}`); }
+      if (t > 480) { r.over = true; r.end(r.hits >= 12 ? 'won' : 'lost', 'Smoke over the town', `Nobody can see where they fall any more. ${r.hits} hits. ${count(r)}`); }
     },
   },
   babys: {
