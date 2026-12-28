@@ -1,5 +1,5 @@
 // Which crop stands in which field, and where the shell holes are: pure numbers and flat colours, so that the painter in land-worker.js can use them too
-import { hash, noise, SIZE, front, gap, torn, PIT, pit, FIELDS, FL, OLD, waste } from './country.js';
+import { hash, noise, SIZE, front, scar, belt, torn, PIT, pit, FIELDS, FL, OLD, waste } from './country.js';
 import { CROPS as SUMMER } from './flanders/shore.js';
 export const F = 470, blocks = size => Math.ceil(size / 2 / F) + 2, G = blocks(SIZE), WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
@@ -20,7 +20,7 @@ const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 4
 export const block = (() => { const kept = new Map(); return (i, j) => {
   const key = i * 4096 + j; let k = kept.get(key); if (k) return k; const A = corner(i, j), B = corner(i + 1, j), C = corner(i + 1, j + 1), D = corner(i, j + 1), turn = noise(i / 3.3 + 20, j / 3.3) > .5, m = 3 + Math.floor(hash(i + 7, j) * hash(j, i + 3) * 13), strips = []; let t = 0;
   // near the lines nobody has sown for two years: the fields run together under weeds
-  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(waste(n, e) * 1.3, 0, Math.min(1, 1.25 - Math.abs(gap(n, e)) / (1500 + 3200 * torn(n))));
+  const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(waste(n, e) * 1.3, 0, Math.min(1, 1.25 - belt(n, e) / (1500 + 3200 * torn(n))));
   for (let q = 0; q < m; q++) {
     const u = q === m - 1 ? 1 : t + (1 - t) / (m - q) * (.55 + hash(i * 17 + q, j) * .9), s = hash(i * 13 + q, j * 7 + 5), v = hash(j * 11 + q, i * 3 + 2); let o = hash(i * 5 + q, j * 9 + 1), c = 0; while (c < CROPS.length - 1 && (o -= CROPS[c].odds) > 0) c++; if (hash(q + i, j * 3) < wild * 1.1) c = 4;
     const K = CROPS[c], tone = .9 + v * .2, earth = blend(LOAM[Math.floor(s * LOAM.length)], LOAM[0], wild * .5).map(x => x * tone), leaf = blend(K.leaf[Math.floor(v * K.leaf.length)], WEEDS, wild * .75).map(x => x * (.92 + s * .16)); strips.push({ from: t, to: u, layer: K.layer, seed: s * .98, earth, leaf, mean: blend(earth, leaf, K.cover) }); t = u;
@@ -47,6 +47,7 @@ export function* paintFields(g, X, Y, n0, e0, size) {
 // Shell holes for the part of the front being fought over: place in their square, size, and whether they hold water
 export const ROWS = 1024, ACROSS = 320;
 // Work in pieces (pieces.js): the numbers for the holes round a place, and the row they begin with
-export function* holes(n, e = 0) {
-  const d = new Uint8Array((ACROSS + 1) * ROWS * 4), i0 = Math.floor(n / PIT) - ROWS / 2; for (let i = 0; i < ROWS; i++) { if (!(i & 7)) yield; const m = (i + i0) * PIT, f = front(m), j0 = Math.floor((OLD ? Math.max(Math.min(e, Math.max(f, OLD.to(m)) - 1200), Math.min(f, OLD.from(m) + 1200)) : f) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } return [d, i0];
+export function* holes(n, e = front(n)) {
+  const line = Math.abs(e - scar(n)) < Math.abs(e - front(n)) ? scar : front;          // the belt you are nearer to
+  const d = new Uint8Array((ACROSS + 1) * ROWS * 4), i0 = Math.floor(n / PIT) - ROWS / 2; for (let i = 0; i < ROWS; i++) { if (!(i & 7)) yield; const m = (i + i0) * PIT, f = line(m), j0 = Math.floor((OLD ? Math.max(Math.min(e, Math.max(f, OLD.to(m)) - 1200), Math.min(f, OLD.from(m) + 1200)) : f) / PIT) - ACROSS / 2, r = i * (ACROSS + 1) * 4; d[r] = (j0 + 32768) >> 8; d[r + 1] = (j0 + 32768) & 255; for (let j = 0; j < ACROSS; j++) { const p = pit(i + i0, j + j0); if (!p) continue; const o = r + (j + 1) * 4; d[o] = (p.e / PIT - j - j0) * 255; d[o + 1] = (p.n / PIT - i - i0) * 255; d[o + 2] = Math.min(255, p.r * 28); d[o + 3] = p.wet ? 255 : 128; } } return [d, i0];
 }

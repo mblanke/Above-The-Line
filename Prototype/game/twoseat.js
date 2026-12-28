@@ -4,7 +4,8 @@ import { Battle, ground, front } from './battle.js';
 import { NightBattle } from './raiders.js';
 import { air, clamp, dist, ending } from './sim.js';
 import { SUN } from './tactics.js';
-import { FIELDS, RAILS, TRENCHES, town } from './country.js';
+import { FIELDS, RAILS, place, town } from './country.js';
+import { DROCOURT } from './artois.js';
 import { Weather } from './weather.js';
 import { Rack, Camera, impact, miss } from './stores.js';
 
@@ -41,7 +42,7 @@ export const JOBS = {
     brief: 'Six R.E.8s of 59 Squadron are over the line from Drocourt to Quéant, fourteen kilometres behind the front. One machine carries the camera, and today it is yours. The other five are there to protect it. Your escort has not turned up. Get the line on your plates, then go home in one piece, and keep close to the others: Douai is just over there.',
     fact: 'The escort never found them. Jasta 11, led by Richthofen, shot down all six in about five minutes, and most of the twelve men were killed. Here you have the camera; which of the six carried it, and how they flew, is ours. So is the height, and the Albatroses come in two groups to give you a chance.', src: ['Bloody April Revisited, British Journal for Military History', BLOODY],
     set(r) {
-      const T = TRENCHES.find(t => /Drocourt/.test(t.name)).p, on = n => { let i = 1; while (i < T.length - 1 && T[i][0] > n) i++; const [a, b] = [T[i - 1], T[i]], k = (n - a[0]) / (b[0] - a[0]); return [n, a[1] + (b[1] - a[1]) * k]; }, a = 1800, z = -1100, h = 2100; r.film([0, 1, 2, 3].map(i => on(a + (z - a) * i / 3)), [-330, 0, 330], h);
+      const T = DROCOURT.p.map(p => place(...p)), on = n => { let i = 1; while (i < T.length - 1 && T[i][0] > n) i++; const [a, b] = [T[i - 1], T[i]], k = (n - a[0]) / (b[0] - a[0]); return [n, a[1] + (b[1] - a[1]) * k]; }, a = 1800, z = -1100, h = 2100; r.film([0, 1, 2, 3].map(i => on(a + (z - a) * i / 3)), [-330, 0, 330], h);
       r.me = r.b.add({ type: 're8', side: 'A', player: true, pilot: 'You', at: [a + 2300, on(a)[1] - 1100, h], heading: 2.75, kmh: 135 });
       [[-45, 45], [-45, -45], [-90, 95], [-90, -95], [-120, 0]].forEach(([x, y], i) => r.b.add({ type: 're8', side: 'A', pilot: '', job: 'work', skill: .4, at: [a + 2300 - x * -.9, on(a)[1] - 1100 + y, h + 10 + i * 6], heading: 2.75, kmh: 135, lead: r.me, slot: [x, y, -10 - i * 5] }));
       r.hunters('albatros_d3', [.62, .5, .4], [-1300, 1000, 450], .13); r.hunters('albatros_d3', [.5, .4], [-300, -1500, 550], 1);

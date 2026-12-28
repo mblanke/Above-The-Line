@@ -1,5 +1,5 @@
 // The page of the menu with the other fronts, Flanders and the Somme, and what the rest of the menu does while one of them is loaded: everything that belongs to Arras goes back there first
-import { FLANDERS, SOMME, FRONT, LINE, FLIGHT, GO, arrived, here, travel } from '../region.js';
+import { FLANDERS, SOMME, ABROAD, LINE, FLIGHT, GO, arrived, here, travel } from '../region.js';
 import { FLIGHTS, ORDER } from './flights.js';
 import { WHEN } from './when.js';
 import { SOMME as ON_SOMME, ORDER as SOMMES } from '../somme/flights.js';
@@ -28,7 +28,7 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
       id,
       FLIGHTS[id],
       () => {
-        if (!FRONT) ahead(WHEN[id]);
+        if (!ABROAD) ahead(WHEN[id]);
         tell(id, () => fly(id));
       },
       'flights',
@@ -41,8 +41,8 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   ])
     $(id).onclick = () => (SOMME && LINE === line ? free() : away('somme-' + line, 'free', true));
   $('toarras').onclick = () => away('arras');
-  $('toarras').hidden = !FRONT;
-  if (FRONT) {
+  $('toarras').hidden = !ABROAD;
+  if (ABROAD) {
     document.querySelector('#cover .place').textContent = SOMME ? `Over the Somme, ${{ july16: 'before July 1916', aug16: 'August 1916', sept16: 'September 1916', nov16: 'autumn 1916', 1918: 'spring 1918' }[LINE] || 'August 1918'}` : 'Over Flanders, summer 1917';
     document.querySelector('#contents').addEventListener(
       'click',
@@ -64,7 +64,7 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
       if (!FLIGHT) return arrived();
       arrived();
       if (FLIGHT === 'camp') return $('camp').click();
-      if (!FRONT) return ARRAS.includes(FLIGHT) && open(FLIGHT);
+      if (!ABROAD) return ARRAS.includes(FLIGHT) && open(FLIGHT);
       if (GO && FLIGHT === 'free') return free();
       if ((SOMME ? ON_SOMME : FLIGHTS)[FLIGHT] && GO) return go(FLIGHT);
       open('flanders');

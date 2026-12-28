@@ -1,6 +1,7 @@
 // The air: a sky that belongs to the sun's position, haze that thickens near the ground, solid clouds you can fly into,
 // the shadows they and the houses throw, and the last steps from light to picture (glow, film curve, colour).
 import * as THREE from 'three';
+import { picture } from './kit.js';
 import { breath } from './pieces.js';
 import { conditions, overhead } from './weather.js';
 import { NightSky, aloft } from './night.js';
@@ -130,8 +131,8 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
   // How much of the open sky a spot can see: dark under wings, in cockpits, where walls, trunks and trench sides meet the ground
   float open(vec3 r, float L, vec3 up) {
     if (up == vec3(0.)) return 1.; vec2 px = 1. / vec2(textureSize(depth, 0));
-    float reach = clamp(L * .035, .22, 9.), per = .01 / length(normalize(rayAt(u + vec2(0., .01), .5)) - normalize(rayAt(u, .5))), a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, hid = 0.; vec2 go = vec2(px.x / px.y, 1.) * reach / L * per;
-    for (int i = 0; i < 12; i++) { float q = sqrt((float(i) + .5) / 12.), b = a + float(i) * 2.39996; vec2 v = u + vec2(cos(b), sin(b)) * q * go; float z = texture2D(depth, v).r; if (z >= 1.) continue; vec3 p = rayAt(v, z) - r; float m = length(p); hid += max(dot(p, up) / max(m, 1e-4) - .1, 0.) * smoothstep(reach * 2., reach * .7, m); }
+    float reach = clamp(L * .035, .22, 9.), per = .01 / length(normalize(rayAt(u + vec2(0., .01), .5)) - normalize(rayAt(u, .5))), hid = 0.; ivec2 one = ivec2(gl_FragCoord.xy) & 1; float turn = float((one.x ^ one.y) + one.y * 2); vec2 go = vec2(px.x / px.y, 1.) * reach / L * per;
+    for (int i = 0; i < 12; i++) { float n = float(i) + (turn + .5) * .25, q = sqrt(n / 12.), b = (float(i * 4) + turn) * 2.39996; vec2 v = u + vec2(cos(b), sin(b)) * q * go; float z = texture2D(depth, v).r; if (z >= 1.) continue; vec3 p = rayAt(v, z) - r; float m = length(p); hid += max(dot(p, up) / max(m, 1e-4) - .1, 0.) * smoothstep(reach * 2., reach * .7, m); }
     return 1. - min(hid / 12. * 1.9, .75) * smoothstep(1100., 500., L);
   }
   void main() {
@@ -139,10 +140,13 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     if (z >= 1.) { vec2 q = 1. / vec2(textureSize(depth, 0)); vec4 k = vec4(texture2D(depth, u + vec2(q.x, 0.)).r, texture2D(depth, u - vec2(q.x, 0.)).r, texture2D(depth, u + vec2(0., q.y)).r, texture2D(depth, u - vec2(0., q.y)).r); float lone = max(max(k.x, k.y), max(k.z, k.w)); if (lone < 1.) z = lone; }        // sky through a hairline in the ground
     if (z < 1.) { vec3 m = vec3(0.); float top = 0., g = dot(c, vec3(.3, .6, .1)); for (int i = 0; i < 4; i++) { vec3 k = texture2D(light, u + (i < 2 ? vec2(float(i) * 2. - 1., 0.) : vec2(0., float(i) * 2. - 5.)) / vec2(textureSize(light, 0))).rgb; m += k; top = max(top, k.r + k.g + k.b > -1. ? dot(k, vec3(.3, .6, .1)) : 1e5); } if (g > top * 1.2 && g < 1.5 && top < 1e4) c = m / 4.; }        // a lone pale dot; tracers are far brighter and stay
     vec3 s = sunAt(wx); bool sky = z >= 1.; float smoke = clamp(1. - texture2D(light, u).a, 0., 1.); vec3 r = rayAt(u, sky ? .5 : z); float L = sky ? 1e6 : length(r);
+    // Each pixel looks in twelve directions, its three neighbours in others, and the four share what they saw: forty-eight without a pattern of dots
+    vec3 up = L < 1100. && nooks > .5 ? faces(r) : vec3(0.); float seen = nooks > .5 && L < 1100. ? open(r, L, up) : 1.;
+    { vec2 at = 1. - 2. * vec2(ivec2(gl_FragCoord.xy) & 1), step1 = vec2(dFdx(L), dFdy(L)); float same = L * .012 + .02; float mean = seen + at.x * dFdx(seen) * .5; if (abs(step1.x) < same) seen = mean; mean = seen + at.y * dFdy(seen) * .5; if (abs(step1.y) < same) seen = mean; }
     // left: what remains in shade is the light of the sky. A wall that faces away from the sun has no more than that to begin with, and loses nothing
     if (!sky) { vec3 p = eye + r; float lit = mix(shade(p, s), 1., wx.r * .8);
       if (tallOn > .5 && L > 13. && L < 1500.) { vec4 q = tallAt * vec4(p, 1.); vec3 k = q.xyz / q.w; vec2 rim = min(k.xy, 1. - k.xy); float in1 = smoothstep(0., .06, min(rim.x, rim.y)); if (in1 > 0. && k.z < 1.) { float a = 0., T = float(textureSize(tall, 0).x); for (int i = 0; i < 5; i++) { vec2 o = i < 1 ? vec2(0.) : vec2(i & 1, (i >> 1) & 1) * 2. - 1.; vec2 g = k.xy * T + o * .9 - .5, f = fract(g); g = (floor(g) + .5) / T; float e = 1. / T, b = k.z - .0001; vec4 w = vec4(step(b, unpackRGBAToDepth(texture2D(tall, g))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(e, 0.)))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(0., e)))), step(b, unpackRGBAToDepth(texture2D(tall, g + e)))); a += mix(mix(w.x, w.y, f.x), mix(w.z, w.w, f.x), f.y); } lit *= mix(1., mix(.08, 1., a / 5.), in1 * smoothstep(13., 22., L)); } }
-      vec3 up = L < 1100. && (nooks > .5 || lit < .999) ? faces(r) : vec3(0.); float seen = nooks > .5 && L < 1100. ? open(r, L, up) : 1.; if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k) * (1. - smoke), body = max(c - h, 0.); float level = max(s.y, 0.), sunny = level; if (lit < .999) { vec4 b = broad(r, L, up); sunny = mix(level, max(dot(b.xyz, s), 0.), b.w * smoothstep(1100., 300., L)); } float left = clamp(1.5 / (1.5 + 4.6 * sunny), .27, .85); c = mix(h + body * mix(mix(vec3(1.), vec3(.75, 1., 1.5), min(1., (1. - left) * 1.7)) * left, vec3(1.), lit) * seen, c, smoke); } }
+      if (nooks < .5 && L < 1100. && lit < .999) up = faces(r); if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k) * (1. - smoke), body = max(c - h, 0.); float level = max(s.y, 0.), sunny = level; if (lit < .999) { vec4 b = broad(r, L, up); sunny = mix(level, max(dot(b.xyz, s), 0.), b.w * smoothstep(1100., 300., L)); } float left = clamp(1.5 / (1.5 + 4.6 * sunny), .27, .85); c = mix(h + body * mix(mix(vec3(1.), vec3(.75, 1., 1.5), min(1., (1. - left) * 1.7)) * left, vec3(1.), lit) * seen, c, smoke); } }
     if (L >= 400.) { vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; c = mix(c * k.a + k.rgb, c, smoke); if (sky && thick >= 1.) { vec3 d = normalize(r); c = mix(c, hazeAt(vec3(d.x, d.y * .4, d.z), wx), (1. - exp(-min(mistAt(d * 30000., eye.y, thick), 60.))) * (1. - smoke)); } }        // smoke leaves no depth, only its cover in alpha: keep the clouds behind it
     else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w * mix(.45, 1., smoothstep(20., 130., L))); vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; vec3 grey = mix((mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)), k.rgb / max(1. - k.a, .05), smoothstep(.95, .5, k.a)); c = c * T + grey * (1. - T); }
     if (thick >= 1.) c = max(vec3(0.), fogTop(c, sky ? normalize(r) * 60000. : r, sky ? 60000. : L, s));
@@ -410,6 +414,7 @@ export class Sky {
     if (s.x === this.w && s.y === this.h && q === this.q) return;
     this.w = s.x;
     this.h = s.y;
+    picture.tall.value = s.y;
     this.q = q;
     for (const t of [this.A, this.B, this.K, ...(this.old || []), ...(this.chain || [])]) {
       t?.depthTexture?.dispose();

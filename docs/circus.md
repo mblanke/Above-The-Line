@@ -6,7 +6,7 @@ the D.VII for the last five. The code is in `Prototype/game/circus.js`. No new a
 ## Moved
 **None of it happened over Arras.** The Geschwader flew over the Somme, then on the Aisne and the Marne. Since 28 December 2026 the 15 missions
 that belong to the Somme are flown there, over the line of spring or of August 1918: see `docs/somme.md`. The other seven lie off both maps and are
-still flown over the Arras ground, with the front line of April 1917; their briefings name the real place. Distances from the lines are ours.
+still flown over the Arras ground, with the front line of Arras on the date of the flight (`docs/front.md`); their briefings name the real place. Distances from the lines are ours.
 
 ## 21 April 1918
 You fly beside Richthofen. About 40 seconds after the fight begins a Camel runs for home and he follows it, over the lines and down to about
@@ -35,7 +35,7 @@ are `reconstructed`.
 - The British pilots named in the 21 April fight besides May and Brown: general knowledge, `source_ref: UNSOURCED`.
 - Briefings are written by us in the voice of the Staffel. Small touches such as the English jam at Léchelle are invented.
 - Your promotions, and the command of the Staffel after Weiß's death.
-- Stand-ins: R.E.8 for the Armstrong Whitworth F.K.8, Sopwith Strutter for the Breguet, the older Nieuport for the Nieuport 28.
+- The F.K.8, Breguet 14, SPAD XIII and Nieuport 28 are real types in the game (`game/later-types.js`, figures in `fm-types.md`). Nothing stands in for another aircraft here any more.
 - The 1918 newspapers are missing: the German paper has only 1917 news, so none appears in this campaign.
 
 ## Tests

@@ -2,11 +2,14 @@
 // All of it happened over the Somme and is flown there: somme/when.js holds the places and somme/moves.js puts the missions there. The places and `moved` below hold only over Arras, where nobody flies them any more except the tests.
 // Unless a fact names them, who flew beside you, how many enemies there were and the weather are our choice. Sources and disputes: docs/early-war.md
 import { LADDER } from './ranks.js';
-import { by } from './later60.js';
+import { APRIL, town } from './country.js';
 import { SIXTY } from './campaign.js';
 import './pioneers.js';
 import { settle } from './somme/moves.js';
 
+// These flights stand in for the Somme, where the enemy was close behind his trenches. The places are only borrowed, so each keeps the distance from the line
+// that it has on the line of April 1917: measured from the true line of 1916, Bapaume would be half an hour's flying each way
+const by = (name, dn = 0, de = 0) => { const [n, e] = town(name); return [n + dn, e + de - APRIL(n + dn)]; };
 const E3 = 'fokker_e3', E4 = 'fokker_e4', ALB = 'albatros_c1', LVG = 'lvg', ROL = 'roland', HAL = 'halberstadt', D2 = 'albatros_d2';
 const WIKI = 'https://en.wikipedia.org/wiki/', AERO = 'https://www.theaerodrome.com/aces/', off = place => `It happened ${place}, off the southern edge of our map.`;
 export const SOURCES = {
@@ -44,7 +47,7 @@ export const MISSIONS = [
   { id: 'allaines', where: 'Allaines and Combles', moved: off('north of Péronne'), date: '21 July 1916', title: 'The day after', tag: 'reconstructed', job: 'patrol', wind: 5, cloud: .3, flight: ['Andrews', 'Evans', 'Cowan'], lead: 'Andrews', points: [by('Chérisy', 0, 700)], foes: [[E4, '', .62], [E3, '', .5], [E3, '', .44], [E3, '', .4]], foeAt: by('Chérisy', 200, 2300),
     brief: 'A better class of Fokker. These have two guns and somebody good in the first one. Stay together, go round with them, and do not lose height, for that is the one thing you cannot buy back in this machine.',
     fact: 'Andrews was given a Fokker at Allaines and Evans one at Combles. One suggestion is that Andrews\'s opponent was Otto Parschau, one of the first Fokker pilots, who died of wounds that day. We could not confirm it.', src: ['andrews', 'evans'] },
-  { id: 'nurse', where: 'over the Somme', moved: off('over the Somme'), date: '9 August 1916', title: 'The bombers\' nurse', tag: 'generated', job: 'escort', call: 'Bring the bombers home', wind: 7, cloud: .45, flight: ['Cowan', 'McKay'], lead: 'Cowan', points: [by('Chérisy', 200, 1000), by('Chérisy', 1200, 700)], wards: 3, foes: [[E3, '', .52], [HAL, '', .46], [E3, '', .44]], foeAt: by('Chérisy', 300, 3000),
+  { id: 'nurse', where: 'over the Somme', moved: off('over the Somme'), date: '9 August 1916', title: 'The bombers\' nurse', tag: 'generated', job: 'escort', call: 'Bring the bombers home', wind: 7, cloud: .45, flight: ['Cowan', 'McKay'], lead: 'Cowan', points: [by('Chérisy', 200, 400), by('Chérisy', 1200, -1200)], wards: 3, foes: [[E3, '', .52], [HAL, '', .46], [E3, '', .44]], foeAt: by('Chérisy', 300, 3000),
     brief: 'B.E.s again, this time with bombs and nobody in the front seat. They have a railway station to visit. Somebody has reported a new German biplane that goes up like a lift, so do not count on being the highest.',
     fact: 'Escorts of this kind were part of the squadron\'s work, but this flight is ours. On the real 9 August Cowan had a fight near Le Sars at half past seven. In our B.E.s there is an observer.', src: ['cowan', 'hawker'] },
   // ---------- autumn 1916 ----------

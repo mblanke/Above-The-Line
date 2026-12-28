@@ -1,6 +1,6 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
-import { grid, CELL, SIZE, noise, front, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded } from './country.js';
+import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded } from './country.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
@@ -9,7 +9,7 @@ function smooth(g, n, e) { // the 125 m country, rounded so that it has no creas
 }
 // Is there anything finer than 4 m to see here? The front, or a rear trench line
 const B = rear.flatMap(t => t.lines.map(l => l.filter((_, i) => i % 12 === 0)));
-export function rich(k, i, j) { const S = sizeOf(k), n = (j + .5) * S, e = (i + .5) * S, R = S * .75; for (let q = -1; q <= 1; q++) if (Math.abs(gap(n + q * S / 2, e)) < 1300 + R) return true; if (k < 1) return false; for (const l of B) for (const [a, b] of l) if (Math.abs(a - n) < R + 420 && Math.abs(b - e) < R + 420) return true; return false; }
+export function rich(k, i, j) { const S = sizeOf(k), n = (j + .5) * S, e = (i + .5) * S, R = S * .75; for (let q = -1; q <= 1; q++) if (belt(n + q * S / 2, e) < 1300 + R) return true; if (k < 1) return false; for (const l of B) for (const [a, b] of l) if (Math.abs(a - n) < R + 420 && Math.abs(b - e) < R + 420) return true; return false; }
 
 export async function makeTile(k, i, j, base, measured) {
   let mark = null; const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
@@ -59,8 +59,8 @@ function banks(S, c, north, west) {
 function dig(z, k, S, c, north, west, mark) {
   const box = (n0, n1, e0, e1, f) => { const y0 = Math.max(0, Math.ceil((north - n1) / c)), y1 = Math.min(256, Math.floor((north - n0) / c)), x0 = Math.max(0, Math.ceil((e0 - west) / c)), x1 = Math.min(256, Math.floor((e1 - west) / c)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) f(y * FULL + x, north - y * c, west + x * c); };
   // shell holes: a bowl with a low lip of thrown earth
-  const s0 = Math.floor((north - S) / PIT) - 1, s1 = Math.floor(north / PIT) + 1, t0 = Math.floor(west / PIT) - 1, t1 = Math.floor((west + S) / PIT) + 1; let near = false; for (let q = 0; q <= 4; q++) { const m = north - S * q / 4, f = front(m), w = 2600 * lean(m); if (f > west - w && f < west + S + w) near = true; }
-  if (near) for (let a = s0; a <= s1; a++) for (let b = t0; b <= t1; b++) { const p = pit(a, b); if (!p || p.r < c * .9) continue; const R = p.r * 2.05, deep = Math.min(2.6, p.r * .5); box(p.n - R, p.n + R, p.e - R, p.e + R, (o, n, e) => { const turn = Math.atan2(n - p.n, e - p.e) + p.r * 9, d = Math.hypot(n - p.n, e - p.e) / p.r / (1 + .13 * Math.sin(turn * 2) + .08 * Math.sin(turn * 3 + 2)); if (d < 1) { const pool = p.wet && p.r > 2 && d < .62; z[o] -= deep * (1 - (pool ? .384 : d * d)) - deep * .18 * d; mark[o] = pool ? -127 : 84 * d - 60; } else if (d < 1.7) { z[o] += deep * .18 * (1.7 - d) / .7; mark[o] = Math.max(mark[o], 100 * (1.7 - d) / .7); } }); }
+  const s0 = Math.floor((north - S) / PIT) - 1, s1 = Math.floor(north / PIT) + 1, t0 = Math.floor(west / PIT) - 1, t1 = Math.floor((west + S) / PIT) + 1; let near = false, holed = false; for (let q = 0; q <= 4; q++) for (const line of [front, scar]) { const m = north - S * q / 4, f = line(m), w = 2600 * lean(m); if (f > west - w && f < west + S + w) { holed = true; if (line === front) near = true; } }
+  if (holed) for (let a = s0; a <= s1; a++) for (let b = t0; b <= t1; b++) { const p = pit(a, b); if (!p || p.r < c * .9) continue; const R = p.r * 2.05, deep = Math.min(2.6, p.r * .5); box(p.n - R, p.n + R, p.e - R, p.e + R, (o, n, e) => { const turn = Math.atan2(n - p.n, e - p.e) + p.r * 9, d = Math.hypot(n - p.n, e - p.e) / p.r / (1 + .13 * Math.sin(turn * 2) + .08 * Math.sin(turn * 3 + 2)); if (d < 1) { const pool = p.wet && p.r > 2 && d < .62; z[o] -= deep * (1 - (pool ? .384 : d * d)) - deep * .18 * d; mark[o] = pool ? -127 : 84 * d - 60; } else if (d < 1.7) { z[o] += deep * .18 * (1.7 - d) / .7; mark[o] = Math.max(mark[o], 100 * (1.7 - d) / .7); } }); }
   if (c > 2) return; const W = Math.max(1.15, c * .75), lip = W + 2.6, depth = c > 1 ? 1.2 : 2;
   const cut = new Float32Array(FULL * FULL).fill(99), run = p => { for (let q = 1; q < p.length; q++) { const [a, b] = [p[q - 1], p[q]], n0 = Math.min(a[0], b[0]) - lip, n1 = Math.max(a[0], b[0]) + lip, e0 = Math.min(a[1], b[1]) - lip, e1 = Math.max(a[1], b[1]) + lip; if (n1 < north - S || n0 > north || e1 < west || e0 > west + S) continue; const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y || 1; box(n0, n1, e0, e1, (o, n, e) => { const t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / L)), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < cut[o]) cut[o] = d; }); } };
   if (near) { for (const o of WORKS) run(works(o, north - S, north)); const [q0, q1] = saps(north - S, north); for (let q = q0; q <= q1; q++) run(sap(q)); }

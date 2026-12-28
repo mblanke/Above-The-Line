@@ -15,17 +15,23 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/douai.js`, `hawker.js`, `pioneers.js` | The early war: Immelmann and Boelcke at Douai (21 missions), 24 Squadron (17 missions), and the eight aircraft they needed. See `docs/early-war.md` |
+| `game/lafayette-types.js` | Farman F.40, Caudron R.4 and Aviatik C.I, for the Lafayette campaign |
+| `game/later-types.js` | Six aircraft of 1917 and 1918: D.H.5, Nieuport 28, SPAD XIII, F.K.8, D.H.9, Breguet 14. Sources in `docs/fm-types.md` |
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
+| `game/longwar.js`, `game/warpage.js` | The long war, a career without a last mission: the rules, and the page with the map. See `docs/long-war.md` |
 | `game/patrols.js` | Ordinary patrols made up by the game between the missions. No graphics |
+| `game/jump.js`, `canopy.js` | Parachutes: who has one, the fall and what becomes of you; how they look, and the key. See `docs/parachutes.md` |
+| `test/jump.test.mjs`, `jump.cjs` | Checks them without graphics; jumps with the real key in a browser and photographs it |
 | `game/rivals.js` | Enemies who come back, duels, what the men of the squadron have done. No graphics. See `docs/rivals.md` |
 | `game/mess.js` | The squadron book, on the screen |
 | `game/office.js` | Command, on the screen: the desk, the pages between the parts of the war |
-| `game/country.js` | The shape of the land and the front line |
+| `game/country.js` | The shape of the land |
+| `game/artois.js`, `game/when.js` | The front line near Arras at seven dates, and which day belongs to which |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
@@ -40,7 +46,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/synth.js` | Every sound effect, worked out from how it is made: ten engines, four machine guns, shells, wind. No recordings |
 | `game/sound-worker.js` | Makes them in the background while the menu shows |
 | `game/sound.js` | Mixes them: distance, side, passing pitch, wind and wires |
-| `game/music.js`, `music/` | Which piece plays when. The seven pieces are original, written and rendered by `Tools/music/compose.py` |
+| `game/music.js`, `music/` | Which piece plays when. Each campaign has its own, and the fight has three layers that follow how close and how hot it is. All are original, written and rendered by `Tools/music/compose.py` |
 | `game/region.js`, `flanders/` | The second front, Flanders 1917: which front is loaded, its ground, water, flights and menu page. Loaded only when chosen. See `docs/flanders.md` |
 | `game/somme/` | The third front, the Somme in 1916 and 1918: ground, six front lines (`front.js`), ponds, flights, and where the missions of 24 Squadron and the Flying Circus go (`when.js`, `moves.js`). See `docs/somme.md` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
@@ -93,6 +99,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
 | `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
 | `game/fight.js`, `fightdesk.js`, `fight.css` | Build a fight: any aircraft on either side, how many, how good, where, how high, hour, weather. The rules, the page, its look. A new hour or weather is one row in `HOURS` or `WEATHERS`; a new aircraft is one row in `MACHINES` (then run `test/ceiling.mjs` and `test/silhouettes.cjs`) |
+| `game/challenges.js`, `arcade.js`, `fairground.js`, `arcade.css` | Challenges: waves of enemies, six balloons, the race down the Scarpe, toy balloons. The rules and what each medal takes (`CHALLENGES`), the page with the best scores and the board in flight, the gates and toy balloons as drawn. Invented games, not history, and the same at every difficulty. `node test/challenges.mjs <which> <tries>` shows what a stand-in scores, `test/arcade.cjs` photographs them |
 | `game/silhouettes.png` | The recognition chart, drawn from the models by `test/silhouettes.cjs` |
 | `test/fight.test.mjs`, `fight-flown.test.mjs`, `fight.cjs` | The fight builder's rules, whole fights flown by a stand-in, and the page used and photographed in a browser |
 | `game/map.js` | The briefing map, drawn from the game's own ground |
@@ -101,6 +108,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/pupil.mjs`, `school.test.mjs`, `school.cjs` | A stand-in pupil on the keys flies every lesson on both sides, and makes the usual mistakes; the same in the running game, with pictures (`node test/school.cjs out 1500 900 spin,landing`) |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |
 | `test/paintshop.cjs`, `paint.test.mjs` | Paints, undoes, saves and flies like a player, with pictures; checks that every real scheme has a source |
+| `test/fronts.test.mjs`, `test/lines-flow.cjs` | Who holds which village on each of the seven lines; the change of line played in the browser |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
@@ -108,11 +116,13 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/early-war.test.mjs` | The 1915 and 1916 aircraft against published figures; both early campaigns complete and sourced |
+| `test/later-types.test.mjs` | The six types of `later-types.js` against published figures, their guns and cockpits, and the missions they fly in |
 | `test/circus.test.mjs`, `circus.cjs` | The Flying Circus complete and sourced, and 21 April as it happened; pictures of it |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
 | `test/planning.test.mjs`, `test/planning-flow.cjs` | The rules of planning, and the planning map played through in a browser |
 | `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
+| `test/longwar.test.mjs`, `test/longwar-flow.cjs` | The long war: 200 flights without an end, and whether choices matter; and played through the real pages, with pictures |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
 | `test/rivals.test.mjs`, `rivals-flow.cjs` | The rules of rivals and duels, old saved careers; and the book, the orders, a duel and the report played through the real screens, with pictures |
 | `test/command.test.mjs`, `command-flow.cjs` | The rules of command; and a career in command played through the real screens, with pictures |

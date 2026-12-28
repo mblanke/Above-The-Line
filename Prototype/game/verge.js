@@ -3,7 +3,7 @@
 // Also says where the hedges and pollard willows go; trees.js draws those. Which plant stands where is invented.
 import * as THREE from 'three';
 import { block, wobble, F } from './crops.js';
-import { RIVERS, gap, waste, torn, hash, noise, dryland } from './country.js';
+import { RIVERS, belt, waste, torn, hash, noise, dryland } from './country.js';
 import { weathered } from './wet.js';
 
 const CELL = 40;            // metres; one cell is planted at a time
@@ -32,7 +32,7 @@ export function* hedges(towns, reach, low, r) {
     for (let j = Math.floor((n - far) / F) - 1; j <= (n + far) / F + 1; j++) for (let i = Math.floor((e - far) / F) - 1; i <= (e + far) / F + 1; i++) for (const [k, { p, q }] of edges(i, j).entries()) {
       if (hash(i * 31 + k, j * 17 + 3) > .55) continue; yield;
       for (const [a, b, s] of along(p, q, low ? 6 : 3)) {
-        const D = Math.hypot(a - n, b - e) + (noise(a / 160, b / 160) - .5) * 240; if (D < R * .8 || D > far || Math.abs(gap(a, b)) < 1300 * torn(a) || waste(a, b) > .3 || !dryland(a, b, 100) || noise(s / 6 + k * 7, i + j * 3) < .24) continue;
+        const D = Math.hypot(a - n, b - e) + (noise(a / 160, b / 160) - .5) * 240; if (D < R * .8 || D > far || belt(a, b) < 1300 * torn(a) || waste(a, b) > .3 || !dryland(a, b, 100) || noise(s / 6 + k * 7, i + j * 3) < .24) continue;
         const [x, y] = wobble(a, b), v = r(); out.push(v < .025 ? [a - x, b - y, 7 + r() * 5, r()] : [a - x, b - y, 1.5 + r() * 1.3, r(), 5]);
       }
     }

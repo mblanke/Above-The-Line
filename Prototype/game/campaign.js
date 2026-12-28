@@ -290,14 +290,14 @@ export const MISSIONS = [
     sky: 'clear',
     flight: ['Clark', 'Young'],
     lead: 'Clark',
-    points: [[-500, 1600]],
-    balloons: [[-500, 1600, 900]],
+    points: [[-500, 2200]],
+    balloons: [[-500, 2200, 900]],
     foes: [
       [D3, '', 0.8],
       [D3, '', 0.7],
       [D3, '', 0.6],
     ],
-    foeAt: [-300, 3000],
+    foeAt: [-300, 3600],
     late: true,
     brief:
       'One more balloon. Clark goes with you. It is what comes afterwards that kills people: you will be low, alone and out of breath, and they will have seen the smoke.',
@@ -569,6 +569,22 @@ export class Mission {
   get wards() {
     return this.b.planes.filter(p => p.job === 'ward');
   }
+  // The day's work is done and nobody is near: the player may leave out the long way back. A fight drifts, and home can be 7 km off
+  get clear() {
+    const { me, b } = this;
+    return (
+      this.home &&
+      !this.done &&
+      !me.out &&
+      !me.crashed &&
+      !me.broken &&
+      !me.fire &&
+      !me.spin &&
+      me.alt - ground(me.pos[0], me.pos[1]) > 40 &&
+      !this.foesLeft.some(f => dist(f.pos, me.pos) < 1800) &&
+      !b.guns.list.some(q => q.by.side === this.foe && dist(q.p, me.pos) < 400)
+    );
+  }
   // What the player should do now, in a few words
   get order() {
     if (this.home)
@@ -660,7 +676,9 @@ export class Mission {
         this.home = b.balloons.some(q => q.burning) && (b.balloons.every(q => q.burning) || T > 260);
       } else if (j === 'intercept')
         this.home =
-          this.prey.every(f => f.out || ((f.pos[1] - E(f.pos[0], 2600 * dir)) * dir > 0 && T > 60)) || T > (this.def.until || 560) + more;
+          this.prey.every(
+            f => f.out || ((f.pos[1] - E(f.pos[0], dir > 0 ? Math.max(2600, def.points[0][1] + 2600) : -2600)) * dir > 0 && T > 60),
+          ) || T > (this.def.until || 560) + more;
       else if (j === 'escort') this.home = (!fighters.length && T > 60 + more) || T > 270 + more;
       else this.home = (b.met && !fighters.length && !this.way.length) || this.timer > 170 + more || T > 330 + more;
       if (!this.home && def.petrol && T > def.petrol) {
@@ -740,15 +758,17 @@ export class Mission {
       safe = wards.filter(w => !w.out).length,
       mine = b.planes.filter(p => p.side === this.foe && p.out && p.creditTo === me),
       fire = [...b.balloons, ...b.kites].filter(q => q.by === me);
-    const fate = !me.crashed
-      ? 'home'
-      : me.landed || (!me.dead && !me.broken && me.hp.engine < 0.5 && me.hp.pilot > 0 && me.speed < 50)
-        ? own(me.pos, this.side)
-          ? me.battered
-            ? 'wounded'
-            : 'landed'
-          : 'prisoner'
-        : 'killed';
+    const fate = me.man
+      ? me.man.fate
+      : !me.crashed
+        ? 'home'
+        : me.landed || (!me.dead && !me.broken && me.hp.engine < 0.5 && me.hp.pilot > 0 && me.speed < 50)
+          ? own(me.pos, this.side)
+            ? me.battered
+              ? 'wounded'
+              : 'landed'
+            : 'prisoner'
+          : 'killed';
     const ok =
       def.job === 'look' || def.job === 'strafe'
         ? this.goals.every(g => g.seen)
@@ -763,8 +783,10 @@ export class Mission {
                 : this.home;
     const fell = this.men.filter(
         m =>
-          b.planes.some(p => p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side))) ||
-          this.war.fated?.[m] === def.id, // and on his day he is lost even if you went home before you saw it
+          b.planes.some(
+            p =>
+              p.pilot === m && p.side === this.side && p.out && !(p.landed && own(p.pos, this.side)) && !/landed|wounded/.test(p.man?.fate),
+          ) || this.war.fated?.[m] === def.id, // and on his day he is lost even if you went home before you saw it
       ),
       // a man the whole campaign turns on cannot be lost before the day he was really lost
       early = m => this.war.fated?.[m] && this.war.fated[m] !== def.id;
@@ -772,7 +794,8 @@ export class Mission {
       id: def.id,
       fate,
       ok: ok && fate !== 'killed' && fate !== 'prisoner',
-      cause: me.cause,
+      cause: me.man?.cause || me.cause,
+      jumped: !!me.man,
       claims: [...mine.map(p => ({ what: p.t.name, who: p.pilot, ok: !!p.witness })), ...fire.map(() => ({ what: 'balloon', ok: true }))],
       lost: fell.filter(m => !early(m)),
       walked: fell.filter(early),
@@ -910,7 +933,7 @@ export function settle(s, r, war = SIXTY) {
   for (const m of r.lost) made ? hurt(s, m) : (s.lost[m] = day.id);
   if (made) s.sorties = (s.sorties || 0) + 1;
   else s.log.push({ id: day.id, fate: r.fate, ok: r.ok, claims: r.claims, lost: r.lost, wards: r.wards });
-  if (!made) s.day++;
+  if (!made || war.endless) s.day++; // in the long war every flight counts, also one you planned
   s.sortie = null;
   s.rode = day.ride || war.type;
   if (!gone && (r.fate === 'killed' || r.fate === 'prisoner')) {

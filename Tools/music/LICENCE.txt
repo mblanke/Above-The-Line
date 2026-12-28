@@ -1,4 +1,4 @@
-The seven tunes in Prototype/game/music were written for this game and belong to it.
+The tunes in Prototype/game/music were written for this game and belong to it.
 
 They are played by the MuseScore General SoundFont, which may be used, changed and passed on under the MIT licence
 (parts of it are public domain or CC0):
