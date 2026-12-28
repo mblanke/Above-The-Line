@@ -3021,7 +3021,10 @@ function frame(now) {
   if (behind === 1) return;
   if (behind) {
     dt = 0;
-    if (++behind > 6) {
+    // after five pictures nothing more is drawn until the graphics card has finished them; else the flight begins with a stop
+    if (++behind === 7) sky.mark();
+    if (behind > 6) {
+      if (!sky.through()) return;
       behind = 0;
       curtain();
     }

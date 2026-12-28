@@ -462,6 +462,21 @@ export class Sky {
     }
     this.renderer.setRenderTarget(null);
   }
+  // mark: remembers what the graphics card has been given so far. through: whether it has finished that, or two seconds have gone by
+  mark() {
+    const gl = this.renderer.getContext();
+    this.fence = { f: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t: performance.now() };
+    gl.flush();
+  }
+  through() {
+    const gl = this.renderer.getContext(),
+      q = this.fence;
+    if (!q) return true;
+    if (q.f && gl.clientWaitSync(q.f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - q.t < 2000) return false;
+    gl.deleteSync(q.f);
+    this.fence = null;
+    return true;
+  }
   // three leaves out the programs that draw things into the shadow map. They depend on the side that is drawn, on a picture and on how the thing is put together, so one of each kind is asked for, set up the way three does it when it draws
   shades(scene, cam) {
     const R = this.renderer,
