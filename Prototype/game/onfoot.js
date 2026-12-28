@@ -30,7 +30,7 @@ const HTML = `<section id="foot" aria-label="On foot" hidden>
 
 export class OnFoot {
   // w: { scene, cam, sky, sun, sunDir, ground, fields, sound, music, flash, env, stage (the canvas), touch, most }
-  // o: { field, me, name (of the field), theirs, french, facts (talk.js), room (clubroom.js), from: 'mess' | 'plane', aboard(), leave(), leaveWord, read: {book, paper}, shop }
+  // o: { field, me, name (of the field), theirs, french, coat (awards.js), facts (talk.js), room (clubroom.js), from: 'mess' | 'plane', aboard(), leave(), leaveWord, read: {book, paper}, shop }
   constructor(w, o) {
     Object.assign(this, { w, o });
     if (!document.getElementById('foot')) document.body.insertAdjacentHTML('beforeend', HTML);
@@ -90,6 +90,7 @@ export class OnFoot {
     this.solids = new Solids();
     await ease(this.walls());
     if (o.french) await f.crew.redress({ british_mechanic: 'french_mechanic', british_officer: 'french_officer' });
+    else if (o.coat) await f.crew.redress({ [f.P.chief]: o.coat });
     this.crowd();
     const kits = [...new Set(f.crew.men.map(m => m.kit))];
     this.men = new Company(w.scene, w.most);
@@ -160,7 +161,7 @@ export class OnFoot {
       c = f.crew;
     this.extra = [];
     if (!mess || c.men.length === 0) return;
-    const kit = o.french ? 'french_officer' : f.P.chief,
+    const kit = o.french ? 'french_officer' : o.coat || f.P.chief,
       turn = o.field.mess.turn,
       put = (x, z, face, clip, q = {}) => {
         const p = mess.world(x, 0, z),
@@ -725,7 +726,14 @@ export class OnFoot {
   everything() {
     const { o } = this,
       cut = [];
-    for (const g of [this.mess?.group, this.fittings?.group, this.self?.group, o.me.look3d.group, ...o.field.shops.map(s => s.group), ...(this.men?.idle || []).map(m => m.group)])
+    for (const g of [
+      this.mess?.group,
+      this.fittings?.group,
+      this.self?.group,
+      o.me.look3d.group,
+      ...o.field.shops.map(s => s.group),
+      ...(this.men?.idle || []).map(m => m.group),
+    ])
       g?.traverse(q => {
         if (!q.frustumCulled) return;
         q.frustumCulled = false;

@@ -34,6 +34,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **Difficulty levels** (28 December): Easy, Gentle, Normal, Hard, Brutal, or your own mix. `Prototype/game/level.js`, `docs/difficulty.md`, tested by `test/level.test.mjs`, `test/level-flow.cjs` and `test/levels.mjs`. Nobody has flown them by hand.
 - [x] **Parachutes** (28 December): hold Backspace to jump; German computer pilots do it from April 1918. `Prototype/game/jump.js`, `canopy.js`, `docs/parachutes.md`, tested by `test/jump.test.mjs` and `test/jump.cjs`. Nobody has tried it by hand, and not on a graphics card.
 - [x] **Paint shop** (27 December): `Prototype/game/paintshop.js`, tested by `test/paint.test.mjs` and `test/paintshop.cjs`. Your paint is worn in the campaign, Quick fight and free flight, not in the Famous fights. No sourced scheme was found for the Nieuport 17 or the S.E.5a, so theirs are invented. Not yet measured on the RTX 4090.
+- [x] **Logbook and photographs** (28 December): every flight, claim, promotion and medal in a pilot's logbook, up to three photographs a flight taken by the game, the full stop key for your own, each can be saved as a file. `docs/logbook.md`, tested by `test/logbook.test.mjs` and `test/logbook.cjs`. Seen in software drawing only: how long developing takes on the 4090 is not measured.
 
 
 ## Only Marc-Andre can answer

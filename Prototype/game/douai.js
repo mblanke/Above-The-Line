@@ -5,7 +5,7 @@
 import { LADDER } from './ranks.js';
 import { by } from './later60.js';
 import { TYPES } from './sim.js';
-import './pioneers.js';
+import './pioneers.js'; import './early-types.js';
 // A B.E.2c whose observer stayed at home so that she could lift bombs. Only for these missions, so not in the fight builder, like the night fighter in raids.js
 TYPES.be2c_bomb = { ...TYPES.be2c, gunner: undefined, rounds: 0 };
 
@@ -56,9 +56,9 @@ export const MISSIONS = [
     brief: 'Immelmann has seven and so has Boelcke, and everybody pretends not to be counting. Boelcke went off towards Lille before it was properly light. There is a Vickers near Bapaume. Keep behind it. Keep out of the front half of the sky.',
     fact: 'Both men scored their eighth that morning, and both were given the Pour le Mérite the same day, the first airmen to get it. Immelmann\'s was a Vickers of 11 Squadron. Kemp was captured and Hathaway was killed. One modern account puts the fight near Tourcoing. The second Vickers is ours.', src: ['imm', 'boe', 'wiki'] },
   // ---------- spring 1916 ----------
-  { id: 'somain', ride: E3, where: 'Somain, east of Douai', moved: 'It happened at Somain, off the eastern edge of our map.', date: '2 March 1916', title: 'Nine', tag: 'reconstructed', job: 'intercept', call: 'Stop the Morane', prey: 'Moranes', form: true, wind: 8, cloud: .55, flight: [IMM], lead: IMM, points: [by('Brebières', 0, -500)], foes: [[MOR, '', .44, 'recon'], [SCOUT, '', .36]], foeAt: by('Brebières', 100, -2900),
+  { id: 'somain', ride: E3, where: 'Somain, east of Douai', moved: 'It happened at Somain, off the eastern edge of our map.', date: '2 March 1916', title: 'Nine', tag: 'reconstructed', job: 'intercept', call: 'Stop the Morane', prey: 'Moranes', form: true, wind: 8, cloud: .55, flight: [IMM], lead: IMM, points: [by('Brebières', 0, -500)], foes: [['morane_bb', 'Palmer and Birdwood', .44, 'recon'], ['morane_n', 'Bayetto', .36]], foeAt: by('Brebières', 100, -2900),
     brief: 'Boelcke has gone for good, to the big battle at Verdun. The field is quiet without him. This morning there is a Morane behind our lines with a single-seater to protect him. Take the protector\'s attention or take the Morane, but do not try for both.',
-    fact: 'Immelmann\'s ninth was a Morane of 3 Squadron, flown by Palmer with Birdwood. Sergeant Bayetto was escorting them in a single-seat Morane. The older Parasol and the Bristol Scout stand in for those two machines here.', src: ['imm', 'arm'] },
+    fact: 'Immelmann\'s ninth was a Morane of 3 Squadron, flown by Palmer with Birdwood. Sergeant Bayetto was escorting them in a single-seat Morane.', src: ['imm', 'arm'] },
   { id: 'pelves', ride: E3, hour: 'evening', where: 'Pelves, on the Scarpe', date: '13 March 1916', title: 'Twice in one day', tag: 'reconstructed', job: 'intercept', call: 'Stop the B.E.s', prey: 'B.E.s', form: true, wind: 6, cloud: .3, flight: [IMM, 'Mulzer'], lead: IMM, points: [by('Pelves', 0, -300)], foes: [[BE, '', .44, 'recon'], [BE, '', .4, 'recon'], [SCOUT, '', .42]], foeAt: by('Pelves', 0, -2700),
     brief: 'Immelmann got one of their quick little scouts at lunchtime, near Serre. The new man, Mulzer, was with him. He is a Bavarian from the cavalry and in a great hurry. There is an hour of light left and there are B.E.s over the Scarpe.',
     fact: 'At five to one Major Victor Barrington-Kennett of 4 Squadron was killed in a Bristol Scout near Serre. At twenty to six a B.E.2c of 8 Squadron fell near Pelves, and Grune and Glover were killed. Both were given to Immelmann, but the second may have been hit by the guns on the ground.', src: ['imm', 'arm', 'mulzer'] },

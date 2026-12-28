@@ -1,8 +1,8 @@
 // A fight you put together yourself: which aircraft, how many, how good, where, how high, at what hour and in what weather.
 // Rules only; no graphics here, so Node can fly them. The page that fills one in is fightdesk.js.
-import { PILOTS_GUN } from './gunseat.js';
+import { broke } from './leave.js'; import { PILOTS_GUN } from './gunseat.js';
 import { Battle, front, ground } from './battle.js';
-import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js'; import './later-types.js'; import './lafayette-types.js';
+import { TYPES, air, clamp, dist } from './sim.js'; import './pioneers.js'; import './later-types.js'; import './lafayette-types.js'; import './early-types.js';
 import { town } from './country.js';
 import { Weather, conditions } from './weather.js';
 
@@ -13,6 +13,7 @@ export const MACHINES = {
   bristol: { side: 'A', ceil: 6000 }, strutter: { side: 'A', ceil: 5800 }, fe2b: { side: 'A', ceil: 3100 }, be2c: { side: 'A', ceil: 2300 }, re8: { side: 'A', ceil: 2600 }, dfw: { side: 'C', ceil: 3500 }, morane: { side: 'A', ceil: 5300 }, lvg: { side: 'C', ceil: 2500 },
   fokker_e1: { side: 'C', ceil: 2600 }, fokker_e4: { side: 'C', ceil: 3300 }, halberstadt: { side: 'C', ceil: 6300 }, bristol_scout: { side: 'A', ceil: 4600 }, fb5: { side: 'A', ceil: 2100 }, morane_l: { side: 'A', ceil: 2400 }, albatros_c1: { side: 'C', ceil: 2700 }, roland: { side: 'C', ceil: 4200 },
   dh5: { side: 'A', ceil: 6800 }, nieuport28: { side: 'A', ceil: 5700 }, spad13: { side: 'A', ceil: 6400 }, fk8: { side: 'A', ceil: 3800 }, dh9: { side: 'A', ceil: 5400 }, breguet: { side: 'A', ceil: 5100 }, farman: { side: 'A', ceil: 4500 }, caudron_r4: { side: 'A', ceil: 3800 }, aviatik: { side: 'C', ceil: 2400 },
+  fokker_d2: { side: 'C', ceil: 4700 }, fokker_d3: { side: 'C', ceil: 5300 }, morane_n: { side: 'A', ceil: 3800 }, morane_bb: { side: 'A', ceil: 5600 },
 };
 export const SKILLS = [['.25', 'Green'], ['.6', 'Veteran'], ['.97', 'Ace']];
 export const HEIGHTS = [['500', '500 m'], ['1300', '1,300 m'], ['2500', '2,500 m'], ['4000', '4,000 m'], ['5000', '5,000 m']];
@@ -85,7 +86,7 @@ export function surprise(rand = Math.random) {
 const APART = 1900;
 export class Fight {
   constructor(plan, rand = Math.random) {
-    const p = this.plan = tidy(plan), b = this.b = new Battle(rand), us = MACHINES[p.mine].side; air.wind = [0, 0]; b.flak = () => {}; b.open = true; b.met = true;
+    const p = this.plan = tidy(plan), b = this.b = new Battle(rand), us = MACHINES[p.mine].side; air.wind = [0, 0]; b.flak = () => {}; b.open = true; b.met = true; this.loose = true;
     this.def = { ...skyOf(p), foes: p.theirs.flatMap(f => Array.from({ length: f.n }, () => [f.type])) }; this.rand = rand; this.us = us; this.them = us === 'A' ? 'C' : 'A'; this.wave = 0; this.waves = +p.waves; this.late = this.waves > 1; this.gone = 0;
     b.weather = new Weather(this.def); const near = this.near = clamp(b.weather.now.sees * .8 / APART, .19, 1);       // at night, start within sight of each other
     const all = b.foes; b.foes = function (a) { return all.call(this, a).filter(q => !q.left); };              // a man who got away is let go
@@ -133,7 +134,7 @@ export class Fight {
   report() {
     const m = this.me, foes = this.enemies, down = foes.filter(p => p.out).length, left = foes.length - down, mates = this.b.planes.filter(p => p.side === this.us && p !== m), won = !m.crashed, was = n => n === 1 ? 'is' : 'are', all = foes.length;
     const rows = [['They lost', `${down} of ${all}`], ...(mates.length ? [['Your side lost', `${mates.filter(p => p.out).length + (m.out ? 1 : 0)} of ${mates.length + 1}`]] : [])]; if (this.waves > 1) rows.push(['Flights met', `${this.wave} of ${this.waves}`]);
-    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: `${this.why}, with ${NUM[this.foesLeft.length]} of them still flying.`, rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : all === 2 ? 'Both are down.' : `All ${NUM[all] || all} are down.`, rows };
+    if (!won) return { rows }; if (this.broke) return { head: 'You broke away', text: broke(this), rows }; return { head: down ? 'The sky is yours' : 'They would not stay', text: left ? down ? `${cap(NUM[down] || String(down))} ${was(down)} down. ${cap(NUM[left] || String(left))} got away.` : 'Every one of them got away.' : all === 1 ? 'Your enemy is down.' : all === 2 ? 'Both are down.' : `All ${NUM[all] || all} are down.`, rows };
   }
 }
 const pace = type => clamp(TYPES[type].vne * .58, 115, 165);

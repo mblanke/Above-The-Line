@@ -36,6 +36,11 @@ USED = {
     "halberstadt": "halberstadt_d2",
     "roland": "roland_c2",
     "albatros_c1": "albatros_c1",
+    "sopwith_baby": "sopwith_baby",
+    "albatros_w4": "albatros_w4",
+    "brandenburg_w12": "brandenburg_w12",
+    "short_184": "short_184",
+    "coastal": "coastal_class_blimp",
     "dh5": "airco_dh5",
     "nieuport28": "nieuport_28",
     "spad13": "spad_xiii",
@@ -45,6 +50,10 @@ USED = {
     "farman": "farman_f40",
     "caudron_r4": "caudron_r4",
     "aviatik": "aviatik_c1",
+    "fokker_d2": "fokker_d2",
+    "fokker_d3": "fokker_d3",
+    "morane_n": "morane_n",
+    "morane_bb": "morane_bb",
     "gotha": "gotha_g5",
     "staaken": "staaken_r6",
     "sl11": "schutte_lanz_e_class",
@@ -72,6 +81,7 @@ specs["be2c_night"] |= {"crew": 1, "cockpits": specs["be2c_night"]["cockpits"][1
 # The observer of the Aviatik fired backwards past his pilot, from a rail at his side
 for gun in specs["aviatik"]["guns"]:
     gun["aft"] = True
+specs["aviatik"]["cockpits"].reverse()  # the man in front comes first, so that the last one is the pilot
 # The rear gun of the Caudron comes first, because that is where you start
 specs["caudron_r4"]["guns"].reverse()
 # The British flew Caquots too

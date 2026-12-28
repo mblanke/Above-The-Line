@@ -16,11 +16,15 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/douai.js`, `hawker.js`, `pioneers.js` | The early war: Immelmann and Boelcke at Douai (21 missions), 24 Squadron (17 missions), and the eight aircraft they needed. See `docs/early-war.md` |
 | `game/lafayette-types.js` | Farman F.40, Caudron R.4 and Aviatik C.I, for the Lafayette campaign |
+| `game/early-types.js` | Fokker D.II and D.III, Morane-Saulnier N and BB, for the early war campaigns |
 | `game/later-types.js` | Six aircraft of 1917 and 1918: D.H.5, Nieuport 28, SPAD XIII, F.K.8, D.H.9, Breguet 14. Sources in `docs/fm-types.md` |
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
+| `game/logbook.js`, `logbook-page.js`, `logbook.css` | The pilot's logbook: what is entered after a flight, which moments are worth a photograph and what is written under them; the open book on screen. See `docs/logbook.md` |
+| `game/darkroom.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; keeps them on the player's computer (IndexedDB) and saves one as a file |
+| `test/logbook.test.mjs`, `logbook.cjs` | Checks the entries, moments and captions; flies, presses the key, reads the book and saves a picture in a browser (`DAY=4 node test/logbook.cjs out jasta`) |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
 | `game/longwar.js`, `game/warpage.js` | The long war, a career without a last mission: the rules, and the page with the map. See `docs/long-war.md` |
@@ -49,6 +53,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/music.js`, `music/` | Which piece plays when. Each campaign has its own, and the fight has three layers that follow how close and how hot it is. All are original, written and rendered by `Tools/music/compose.py` |
 | `game/region.js`, `flanders/` | The second front, Flanders 1917: which front is loaded, its ground, water, flights and menu page. Loaded only when chosen. See `docs/flanders.md` |
 | `game/somme/` | The third front, the Somme in 1916 and 1918: ground, six front lines (`front.js`), ponds, flights, and where the missions of 24 Squadron and the Flying Circus go (`when.js`, `moves.js`). See `docs/somme.md` |
+| `game/seaplanes.js`, `flanders/coast.js`, `ships.js`, `navy.js` | Life off the Flemish coast: four aircraft on floats, ships and an airship, four flights, and how the ships are drawn. See `docs/coast.md` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |

@@ -79,6 +79,8 @@ export class Warfront {
     const silk = new THREE.SphereGeometry(3.6, 14, 6, 0, 6.3, 0, 1.35); silk.scale(1, .8, 1); this.silk = forge([[silk, 0xd9d3bf, [0, 6.6, 0]], ...Array.from({ length: 8 }, (_, i) => [rod(.015, 7.4, 3), 0x8f8973, [Math.cos(i * .785) * 1.75, 3.95, Math.sin(i * .785) * 1.75], [Math.sin(i * .785) * .47, 0, -Math.cos(i * .785) * .47]])]);
     // The guns and banks are put up while the first pictures are drawn. This stands for them before that, with nothing to show, so that their program is built in time
     const first = new THREE.InstancedMesh(this.silk, this.mat, 1); first.count = 0; first.frustumCulled = false; scene.add(first);
+    // and this one for the men who jump from a burning balloon: they are drawn one by one, which takes a program of its own
+    const jump = new THREE.Mesh(this.silk.clone(), this.mat); jump.geometry.setDrawRange(0, 0); jump.frustumCulled = false; scene.add(jump);
   }
   mesh(kind, color, list, place, home) { const I = new THREE.InstancedMesh(this.shape[kind + color] ||= SHAPES[kind](color), this.mat, Math.max(1, list.length)); I.count = list.length; I.frustumCulled = false; const j = { I, list, place }; home.group.add(I); home.jobs.push(j); home.fresh.push(j); return I; }
   // Puts everything new in its place, stopping for breath so that no picture has to wait
@@ -133,7 +135,7 @@ export class Warfront {
   event(e) {
     if (e.kind === 'aagun') { const [n, x] = e.at; this.muzzle(x, ground(n, x) + 3.5, -n, [R(2), 9, R(2)], .8); } else if (e.kind === 'mg') { const [n, x, d] = e.at; this.smoke.add(x, -d + .4, -n, 0xffb861, { size: 1.6, life: .08, flash: 1, alpha: 1, bright: 4 }); }
     else if (e.kind === 'onions') { const v = e.v, p = e.at; this.smoke.add(p[1], -p[2], -p[0], 0xffa23c, { size: 3.2, life: 4.8, vel: [v[1], -v[2], -v[0]], drag: .012, lift: -9.8, flash: 2, alpha: 1, bright: 2.6 }); this.smoke.add(p[1], -p[2], -p[0], 0xfff0c0, { size: .9, life: 4.8, vel: [v[1], -v[2], -v[0]], drag: .012, lift: -9.8, flash: 1, alpha: 1, bright: 7 }); }
-    else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.jumped) { e.q.jumped = true; const p = e.q.pos; for (let i = 0; i < 2; i++) { const m = new THREE.Group(); m.add(new THREE.Mesh(this.silk, this.mat), new THREE.Mesh(this.shape['man' + COAT[e.q.side]] ||= SHAPES.man(COAT[e.q.side]), this.mat)); m.position.set(p[1] + R(5), -p[2] - 22 - i * 16, -p[0] + R(5)); m.scale.set(.15, 1, .15); this.scene.add(m); this.chutes.push({ m, t: -i * .7, sway: Math.random() * 6 }); } }
+    else if (e.kind === 'balloon' && e.q.burning > 0 && !e.q.jumped && !e.q.free) { e.q.jumped = true; const p = e.q.pos; for (let i = 0; i < 2; i++) { const m = new THREE.Group(); m.add(new THREE.Mesh(this.silk, this.mat), new THREE.Mesh(this.shape['man' + COAT[e.q.side]] ||= SHAPES.man(COAT[e.q.side]), this.mat)); m.position.set(p[1] + R(5), -p[2] - 22 - i * 16, -p[0] + R(5)); m.scale.set(.15, 1, .15); this.scene.add(m); this.chutes.push({ m, t: -i * .7, sway: Math.random() * 6 }); } }
   }
   update(dt, cam, wind, made = this.made, ms = .5) {
     if (!this.barrage) return; this.eye = cam.position; const n = -cam.position.z, e = cam.position.x; if (!this.at || Math.hypot(this.at[0] - n, this.at[1] - e) > 3500) this.focus(n, e); if (!this.low && (!this.camp || Math.hypot(this.camp[0] - n, this.camp[1] - e) > 700) && cam.position.y - ground(n, e) < 900) this.muster(n, e); this.work(this.hot ? ms : 1e4); if (this.crowd) this.crowd.group.visible = cam.position.y - ground(n, e) < 900; this.refit(made, ms);

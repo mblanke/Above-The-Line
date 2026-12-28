@@ -47,7 +47,7 @@ Parschau's fall on 21 July 1916 near Allaines is not confirmed. "Neuville" in th
 - The newspaper is made from real papers of 1915 and 1916, listed with links in `Prototype/game/earlynews.js`. We read the libraries’ machine reading, or a summary of it, not the pages. Days without a source have no paper: most of autumn 1915 for Immelmann, and September and November 1916 for 24 Squadron.
 
 ## Stand-ins
-- Fokker E.III for the E.II. Halberstadt D.II for the Fokker D.II and D.III. Morane L for the BB, Bristol Scout for the Morane N.
+- Fokker E.III for the E.II, the same aircraft with a different wing. The Fokker D.II and D.III and the Morane N and BB fly themselves (`game/early-types.js`).
 - The Bristol Scout's gun pointed off to one side, past the propeller. The game knows no such mounting, so ours fires forward over the wing.
 
 ## Computer pilots in the Eindecker

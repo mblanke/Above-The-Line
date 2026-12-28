@@ -28,14 +28,15 @@ const BOOKS = {
 const bank = r => r.me.phi * DEG, kmh = r => r.me.speed * 3.6;
 const strained = r => r.me.stress > .8 ? 'She is creaking. Ease off before something breaks.' : '';
 const level = r => Math.abs(bank(r)) > 12 ? (bank(r) > 0 ? 'Right wing low. A touch of left.' : 'Left wing low. A touch of right.') : r.me.v[2] > 3 ? 'You are sinking. Nose up a little.' : r.me.v[2] < -3 ? 'You are climbing. Nose down a little.' : '';
-const flat = r => Math.abs(bank(r)) < 9 && Math.abs(r.me.v[2]) < 3;
+// The instructor asks for less the longer somebody is stuck (`slack`, 1 to 3)
+const flat = r => Math.abs(bank(r)) < 9 * r.slack && Math.abs(r.me.v[2]) < 3 * r.slack, hits = (r, n) => { const k = r.hits / Math.ceil(n / r.slack); return k >= 1 || k; };
 const throttled = (r, most) => r.me.throttle > most ? 'Throttle further back.' : '';
 
 // ---------- one circle, either way ----------
 const circle = side => {
   const to = side > 0 ? 'right' : 'left', from = side > 0 ? 'left' : 'right';
   return [
-    { say: `Bank ${to} to about 45 degrees, then let go. She holds the bank by herself.`, keys: [to, 'centre'], hold: .8, test: r => bank(r) * side > 36 && bank(r) * side < 58, enter: r => { r.turned = 0; r.me.throttle = 1; },
+    { say: `Bank ${to} to about 45 degrees, then let go. She holds the bank by herself.`, keys: [to, 'centre'], hold: .8, test: r => bank(r) * side > 40 - 4 * r.slack && bank(r) * side < 50 + 8 * r.slack, enter: r => { r.turned = 0; r.me.throttle = 1; },
       coach: r => bank(r) * side < -8 ? `That is ${from}. The other way.` : bank(r) * side > 58 ? `Too steep. A touch of ${from}.` : r.stepT > 5 && bank(r) * side < 36 ? 'More bank. Look at the horizon against the top wing.' : '' },
     { say: `Now pull, and go all the way round to the ${to}. Keep your height: ${to === 'right' ? 'the nose wants to drop' : 'ease off if she climbs'}.`, keys: ['down'], enter: r => { r.turned = 0; r.h0 = r.me.alt; r.t0 = r.b.t; r.off = 0; },
       test: r => { r.off = Math.max(r.off, Math.abs(r.me.alt - r.h0)); if (r.turned * side < 6.2) return Math.max(0, r.turned * side / 6.2); r.wander = Math.max(r.wander || 0, r.off); r.quick = Math.min(r.quick || 1e9, r.b.t - r.t0); return true; },
@@ -49,9 +50,9 @@ export const LESSONS = [
     id: 'controls', title: 'The controls', about: 'One key at a time, high up, with nothing to hit.', from: 900,
     steps: [
       { say: 'Bank right until the wings lean over, then let go.', keys: ['right'], test: r => bank(r) > 28, bar: r => bank(r) / 28, coach: r => bank(r) < -8 ? 'That is left. Try the other one.' : r.stepT > 7 && bank(r) < 10 ? 'Hold it down until she leans.' : '' },
-      { say: 'She stays where you put her. Bring the wings level again.', keys: ['left'], hold: .8, test: r => Math.abs(bank(r)) < 9, coach: r => bank(r) < -12 ? 'Too far. A touch of right.' : bank(r) > 45 ? 'The other way: left.' : '' },
+      { say: 'She stays where you put her. Bring the wings level again.', keys: ['left'], hold: .8, test: r => Math.abs(bank(r)) < 9 * r.slack, coach: r => bank(r) < -12 ? 'Too far. A touch of right.' : bank(r) > 45 ? 'The other way: left.' : '' },
       { say: 'Now bank left the same way.', keys: ['left'], test: r => bank(r) < -28, bar: r => -bank(r) / 28, coach: r => bank(r) > 8 ? 'That is right. Left is the other one.' : '' },
-      { say: 'And level again.', keys: ['right'], hold: .8, test: r => Math.abs(bank(r)) < 9, coach: r => bank(r) > 12 ? 'Too far. A touch of left.' : bank(r) < -45 ? 'The other way: right.' : '' },
+      { say: 'And level again.', keys: ['right'], hold: .8, test: r => Math.abs(bank(r)) < 9 * r.slack, coach: r => bank(r) > 12 ? 'Too far. A touch of left.' : bank(r) < -45 ? 'The other way: right.' : '' },
       { say: 'Pull the nose up. It works like a real stick: down is back, and back is up.', keys: ['down'], test: r => r.me.th * DEG > 13, bar: r => r.me.th * DEG / 13, coach: r => r.me.th * DEG < -7 ? 'That pushes the nose down. Pull back instead.' : '' },
       { say: 'Push the nose down.', keys: ['up'], test: r => r.me.th * DEG < -9, bar: r => (13 - r.me.th * DEG) / 22, coach: r => r.me.th * DEG > 20 ? 'Push. The nose is still high.' : '' },
       { say: 'Fly level. Small taps are enough.', keys: ['up', 'down'], hold: 2, test: flat, coach: r => strained(r) || level(r) },
@@ -124,9 +125,9 @@ export const LESSONS = [
     steps: [
       { say: 'There is your target, flying straight. Keep your eyes on him for a moment, then let go to look ahead.', keys: ['look'], hold: .5, test: r => r.eyes.look },
       { say: 'Get in behind him, closer than 150 metres.', keys: ['left', 'right', 'up', 'down'], hold: .6, test: r => r.R < 150 && r.angle < 40 && r.off < 50, bar: r => 1 - (r.R - 150) / 350, coach: r => r.where() || (r.closing > 25 && r.R < 260 ? 'You are closing fast. Throttle back.' : '') },
-      { say: 'Put the sight on him and fire short bursts. Six hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 160; }, test: r => r.hits / 6 >= 1 || r.hits / 6, coach: r => r.gunnery() },
+      { say: 'Put the sight on him and fire short bursts. Six hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 160; }, test: r => hits(r, 6), coach: r => r.gunnery() },
       { say: 'Your gun has jammed. They do. Work the handle.', keys: ['jam'], enter: r => { r.me.jam = 1; r.b.jammed = true; }, test: r => !r.me.jam },
-      { say: 'Now closer still: inside 100 metres, where you cannot miss. Ten hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 105; }, test: r => r.hits / 10 >= 1 || r.hits / 10, coach: r => r.gunnery() },
+      { say: 'Now closer still: inside 100 metres, where you cannot miss. Ten hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 105; }, test: r => hits(r, 10), coach: r => r.gunnery() },
     ],
     report: r => ({ good: r.rate > .2, rows: r.score(), line: r.rate > .2 ? 'That would have been the end of him.' : 'Get closer and fire less. One round in five should hit.' }),
     then: { sixty: ['Bishop practised on a square target on the ground at his airfield: “to the accuracy I acquired in this way I feel I owe most of my successes.”', 'bishop'], jasta: ['Richthofen asked Boelcke how he did it. “Well it is quite simple. I fly close to my man, aim well and then of course he falls down.”', 'richthofen'] },
@@ -134,9 +135,9 @@ export const LESSONS = [
   {
     id: 'deflection', title: 'Leading the target', about: 'He is turning. Aim at where he will be, not where he is.', from: 1100, target: { ahead: 330, right: 190, up: 25, heading: -.9, bank: -22 },
     steps: [
-      { say: 'He is turning in a wide circle. The marker shows where he will be when your bullets arrive. Put the sight on the marker, not on him. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 230; r.slant = 12; r.lead = true; }, test: r => r.hits / 5 >= 1 || r.hits / 5, coach: r => r.gunnery() },
-      { say: 'Again, without the marker. The more you see of his side, the further ahead you aim. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 200; r.slant = 12; r.lead = false; }, test: r => r.hits / 5 >= 1 || r.hits / 5, coach: r => r.gunnery() },
-      { say: 'He turns the other way, and tighter. Follow him round and lead him. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 200; r.slant = 12; r.lead = false; r.foe.want = 30; }, test: r => r.hits / 5 >= 1 || r.hits / 5, coach: r => r.gunnery() },
+      { say: 'He is turning in a wide circle. The marker shows where he will be when your bullets arrive. Put the sight on the marker, not on him. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 230; r.slant = 12; r.lead = true; }, test: r => hits(r, 5), coach: r => r.gunnery() },
+      { say: 'Again, without the marker. The more you see of his side, the further ahead you aim. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 200; r.slant = 12; r.lead = false; }, test: r => hits(r, 5), coach: r => r.gunnery() },
+      { say: 'He turns the other way, and tighter. Follow him round and lead him. Five hits.', keys: ['fire'], enter: r => { r.hits = 0; r.near = 200; r.slant = 12; r.lead = false; r.foe.want = 30; }, test: r => hits(r, 5), coach: r => r.gunnery() },
     ],
     report: r => ({ good: r.rate > .12, rows: r.score(), line: r.rate > .12 ? 'That is the hard one, and you have it.' : 'Shorter bursts, from closer. One round in eight is good shooting at a turning target.' }),
   },
@@ -161,12 +162,14 @@ export class School {
     this.me = b.add({ type: this.type, side: S, player: true, pilot: 'You', at: [f[0], f[1], ground(...f) + 900], heading: this.way, kmh: 150 }); this.me.lesson = L.id === 'stall' || L.id === 'spin'; this.aloft();
     if (L.target) this.add(british ? 'be2c' : 'dfw', british ? 'C' : 'A');
     if (L.fight) { const m = this.me, c = Math.cos(m.psi), s = Math.sin(m.psi); this.foe = b.add({ type: british ? 'albatros_d3' : 'nieuport', side: british ? 'C' : 'A', skill: .08, at: [m.pos[0] + c * 900 - s * 250, m.pos[1] + s * 900 + c * 250, m.alt - 60], heading: m.psi + 1.9, sees: 9e3, kmh: 145 }); this.foe.gLimit = 1.75; b.choose = () => this.me.out || b.t % 28 > 13 ? null : this.me; const c1 = this.me.pos; this.foe.brain.route = [0, 1, 2, 3].map(k => [c1[0] + 1500 * Math.cos(k * 1.57), c1[1] + 1500 * Math.sin(k * 1.57), m.alt]); }       // he pulls gently, and every so often he loses sight of you and flies on
-    this.eyes = {}; this.i = -1; this.stepT = 0; this.held = 0; this.tries = 0; this.turned = 0; this.hits = 0; this.fired0 = this.me.hitsMade; this.shots = 0; this.landed = 0; this.ranges = []; this.misses = []; this.lastHit = -9; this.near = 200; this.slant = 0; this.R = 1e4; this.angle = 0; this.off = 180; this.closing = 0; this.far = 0; this.burst = 0; this.bounces = 0; this.sink = 0; this.fast = 0; this.liftoff = 0; this.tip = ''; this.tipT = 0; this.praise = 0; this.measure(0); this.steps = L.steps.filter(s => !s.when || s.when(this)); this.next();
+    this.eyes = {}; this.i = -1; this.spent = []; this.stepT = 0; this.held = 0; this.tries = 0; this.turned = 0; this.hits = 0; this.fired0 = this.me.hitsMade; this.shots = 0; this.landed = 0; this.ranges = []; this.misses = []; this.lastHit = -9; this.near = 200; this.slant = 0; this.R = 1e4; this.angle = 0; this.off = 180; this.closing = 0; this.far = 0; this.burst = 0; this.bounces = 0; this.sink = 0; this.fast = 0; this.liftoff = 0; this.tip = ''; this.tipT = 0; this.praise = 0; this.measure(0); this.steps = L.steps.filter(s => !s.when || s.when(this)); this.next();
   }
   get step1() { return this.steps[this.i]; }
   get text() { const s = this.step1; return s ? typeof s.say === 'function' ? s.say(this) : s.say : ''; }
   get keys() { const s = this.step1; return s ? typeof s.keys === 'function' ? s.keys(this) : s.keys || [] : []; }
-  get progress() { const s = this.step1; if (!s) return 1; if (this.praise) return 1; if (s.hold && this.held) return clamp(this.held / s.hold, 0, 1); const v = s.bar ? s.bar(this) : +s.test(this); return v === null ? null : clamp(v || 0, 0, .99); }
+  // 1 for the first 20 seconds of a step, tries included, and 3 after a minute
+  get slack() { return 1 + clamp(((this.spent?.[this.i] || 0) - 20) / 20, 0, 2); }
+  get progress() { const s = this.step1; if (!s) return 1; if (this.praise) return 1; if (s.hold && this.held) return clamp(this.held * this.slack / s.hold, 0, 1); const v = s.bar ? s.bar(this) : +s.test(this); return v === null ? null : clamp(v || 0, 0, .99); }
   get target() { return this.home && [this.home[0] + 100, this.home[1], -ground(...this.home) - 12]; }
   get order() { return this.lesson.field === 'approach' && !this.me.rolling ? 'Your airfield' : ''; }
   get foesLeft() { return []; }
@@ -205,7 +208,7 @@ export class School {
       if (q.by !== m || q.gone) continue; if (!q.from) { this.shots++; this.burst = t - (this.shotAt ?? -9) < .4 ? this.burst + t - this.shotAt : 0; this.shotAt = t; q.from = true; }
       const d = q.p.map((k, i) => k - f.pos[i]), R = Math.hypot(...d); if (q.R !== undefined && R > q.R) { q.gone = true; const e = d.map((k, i) => k - q.d[i]), w = -(q.d[0] * e[0] + q.d[1] * e[1] + q.d[2] * e[2]) / (e[0] ** 2 + e[1] ** 2 + e[2] ** 2 || 1), o = q.d.map((k, i) => k + e[i] * clamp(w, 0, 1)); if (Math.hypot(...o) < 70) { const v = Math.hypot(...f.v) || 1, b = m.local(o.map((k, i) => k + m.pos[i])); this.misses.push({ t, ahead: o.reduce((s, k, i) => s + k * f.v[i] / v, 0), right: b[1], up: -b[2] }); if (this.misses.length > 40) this.misses.shift(); } } q.R = R; q.d = d;
     }
-    const n = m.hitsMade - this.landed; if (n > 0) { this.landed = m.hitsMade; this.lastHit = t; this.ranges.push(...Array(n).fill(this.R)); if (this.R <= this.near + 5 && this.angle >= this.slant) this.hits += n; else this.why = this.R > this.near + 5 ? `Hit, but from ${Math.round(this.R / 10) * 10} metres. Closer than ${this.near} counts.` : 'Hit, but from dead behind. Drop back until you see more of his side.'; this.whyT = t; }
+    const n = m.hitsMade - this.landed; if (n > 0) { this.landed = m.hitsMade; this.lastHit = t; this.ranges.push(...Array(n).fill(this.R)); if (this.R <= this.near * (.75 + .25 * this.slack) + 5 && this.angle >= this.slant / this.slack) this.hits += n; else this.why = this.R > this.near + 5 ? `Hit, but from ${Math.round(this.R / 10) * 10} metres. Closer than ${this.near} counts.` : 'Hit, but from dead behind. Drop back until you see more of his side.'; this.whyT = t; }
   }
   // ---------- what the instructor sees ----------
   astray() { const m = this.me, a = -this.along; if (m.rolling || a < 150) return Math.abs(bank(this)) > 20 && !m.rolling ? level(this) : ''; const d = wrap(Math.atan2(-this.aside, a) - wrap(m.psi - this.way)); return Math.abs(bank(this)) > 30 ? level(this) : d > .16 ? 'The field is to your right.' : d < -.16 ? 'The field is to your left.' : ''; }
@@ -227,7 +230,7 @@ export class School {
   }
 
   step(dt) {
-    const m = this.me, was = m.rolling, sink = m.v[2], fast = m.speed; if (this.foe?.tame) this.lead1(); this.b.step(dt); this.age = true; this.measure(dt); this.watch(); this.stepT += dt;
+    const m = this.me, was = m.rolling, sink = m.v[2], fast = m.speed; if (this.foe?.tame) this.lead1(); this.b.step(dt); this.age = true; this.measure(dt); this.watch(); this.stepT += dt; if (this.i >= 0) this.spent[this.i] = (this.spent[this.i] || 0) + dt; m.wide = this.slack; m.reach = this.slack > 1.4 ? [600, .6] : null; if (this.lesson.fight) m.punch = this.slack;
     if (was && !m.rolling) this.liftoff ||= m.speed; if (this.lesson.field === 'approach' && !this.down && (m.rolling || m.v[2] < sink - .8 && this.up < 1)) { this.down = true; this.sink = Math.max(0, sink); this.fast = fast; } if (this.lesson.field && this.b.events.some(e => e.kind === 'bounce' && !e.counted && (e.counted = true))) this.bounces++;
     if (!m.rounds && !m.drums && !this.lesson.fight) { m.rounds = m.t.rounds; m.drums = m.t.drums || 0; }
     if (m.out && !this.result) this.fail(m.broken ? `${m.cause}. ${m.cause.startsWith('Collided') ? 'Keep 40 metres between you.' : 'Pull and dive more gently when she creaks.'}` : `${m.cause}.`);
@@ -237,7 +240,7 @@ export class School {
     if (L.field === 'approach' && !m.rolling && this.along > 700) return this.rescue('Too long. Round we go, and in again.'); if (L.field === 'approach' && !m.rolling && Math.abs(this.aside) > 1400) return this.rescue('That is not the way to the field. In again.');
     if (this.foe?.tame) { this.far = this.R > 900 || this.R > 420 && this.off > 80 ? this.far + dt : 0; if (this.far > 9) { this.send(); this.tip = 'You lost him. Here he comes again, ahead of you.'; this.tipT = -3; } }
     const s = this.step1; s.tick?.(this); if (this.praise) { if ((this.praise -= dt) <= 0) this.next(); return; }
-    const ok = s.test(this) === true; this.held = ok ? this.held + dt : Math.max(0, this.held - dt * 2); if (ok && this.held >= (s.hold || 0)) { this.praise = this.i < this.steps.length - 1 && !s.quick ? .7 : .01; this.tip = ''; return; }
+    const ok = s.test(this) === true; this.held = ok ? this.held + dt : Math.max(0, this.held - dt * 2); if (ok && this.held >= (s.hold || 0) / this.slack) { this.praise = this.i < this.steps.length - 1 && !s.quick ? .7 : .01; this.tip = ''; return; }
     // advice stays long enough to read, and does not flicker
     this.tipT += dt; if (this.tipT > (this.tip ? 1.6 : .35)) { const say = s.coach?.(this) || ''; if (say !== this.tip) { this.tip = say; this.tipT = 0; } }
   }

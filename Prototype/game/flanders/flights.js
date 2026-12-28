@@ -7,6 +7,7 @@ import { Sortie, bombard } from '../twoseat.js';
 import { air } from '../sim.js';
 import { SUN } from '../tactics.js';
 import { FIELDS, place, seaward } from '../country.js';
+import { COAST, SEA } from './coast.js';
 
 const E = Math.PI / 2,
   W = -Math.PI / 2,
@@ -261,15 +262,16 @@ export const FLIGHTS = {
     },
   },
 };
+Object.assign(FLIGHTS, COAST);
 for (const [id, f] of Object.entries(FLIGHTS)) f.id = id;
-export const ORDER = ['baron', 'black', 'gothas', 'bisseghem', 'guynemer', 'voss17'];
+export const ORDER = ['baron', 'black', 'gothas', 'bisseghem', 'guynemer', 'voss17', ...SEA];
 
 // One of the fights above, from start to end. The bombing flight is a Sortie like the others of its kind
 export class Flown {
   constructor(id, rand = Math.random, story = FLIGHTS[id]) {
     const s = (this.story = story);
     this.id = id;
-    this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, wind: s.wind, foes: s.foes, prey: 'enemy aircraft' };
+    this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, wind: s.wind, foes: s.foes, prey: 'enemy aircraft', sea: s.sea };
     this.late = s.foes.length ? 1 : 0;
     this.b = new (s.battle || Battle)(rand);
     if (!s.battle) this.b.flak = () => {};
@@ -279,7 +281,7 @@ export class Flown {
     s.set(this);
   }
   get foesLeft() {
-    return this.b.planes.filter(p => p.side !== this.me.side && !p.out);
+    return [...this.b.planes.filter(p => p.side !== this.me.side && !p.out), ...this.b.balloons.filter(q => q.free && !q.out && q.side !== this.me.side)];
   }
   end(how, head, text) {
     this.result ||= { how, head, text };

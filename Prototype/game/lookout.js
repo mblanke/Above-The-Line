@@ -22,8 +22,13 @@ export class Lookout {
     this.busy = Math.max(0, this.busy - dt); if (!watched(a)) { this.warn = this.low = false; this.busy = 0; return [x, y]; }
     if ((this.next -= dt) < 0) { this.next = .1; this.up = room(a); } else this.up -= a.v[2] * dt;
     const need = needs(a), sinking = a.v[2] > 2.5 || Math.abs(a.phi) > 1.4 || (this.up < 25 && a.v[2] > 0), calm = landing(a); this.warn = !calm && sinking && this.up < need * 1.6 + 45 + a.v[2] * 3; this.low = !calm && this.up < 220;
+    if (calm && this.up < 16 && a.v[2] > 0) return this.flare(a, x, y);
     if (!calm && sinking && this.up < need * 1.15 + (Math.abs(a.phi) > 1.6 ? 90 : 25)) this.busy = .4;
     if (!this.busy) return [x, y];
     const up = Math.abs(a.phi) < 1.25; return [clamp(-a.phi * 1.8), up ? Math.max(y, clamp(.35 + a.v[2] * .06)) : 0];
+  }
+  // Coming in to land, somebody late on the stick flies straight on into the grass. She is eased back a little, so that she sinks more slowly the lower she is; whatever he pulls himself comes first
+  flare(a, x, y) {
+    const most = .7 + Math.max(0, this.up - 1.6) * .2, slow = a.alpha > .2 ? 0 : 1; return [x || clamp(-a.phi * 1.5, -.5, .5), Math.max(y, clamp((a.v[2] - most) * .35, 0, .75) * slow * clamp((17 - this.up) / 9, 0, 1) || y)];
   }
 }

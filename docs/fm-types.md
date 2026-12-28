@@ -91,3 +91,18 @@ Measured in the game (`node --test test/later.test.mjs`): S.E.5a 222 km/h at sea
 - The Caudron flies on one propeller in the flight model, with the power of both engines. Losing one engine is not modelled.
 - Observers' guns, handling and cockpits are estimates (`source_ref: UNSOURCED`).
 - Checked by `node --test test/lafayette-types.test.mjs`.
+
+## Fokker D.II and D.III, Morane-Saulnier N and BB, December 2026
+
+| Type | Loaded weight | Published | In the game | Source |
+|---|---|---|---|---|
+| Fokker D.II, 100 hp | 576 kg | 150 km/h; 1,000 m in 4 min, 2,000 m in 8 min, 3,000 m in 15 min | 150 km/h; 240 s, 547 s, 959 s | Herris and Leckscheid, via https://flyingmachines.ru/Site2/Crafts/Craft29997.htm |
+| Fokker D.III, 160 hp | 710 kg | 160 km/h; 1,000 m in 3 min, 2,000 m in 7 min, 3,000 m in 12 min | 160 km/h; 180 s, 409 s, 713 s | Keimel, Herris and Leckscheid, same page |
+| Morane-Saulnier N, 80 hp | 444 kg | 144 km/h; 2,000 m in 10 min | 144 km/h; 600 s | Bruce, via https://en.wikipedia.org/wiki/Morane-Saulnier_N |
+| Morane-Saulnier BB, 110 hp | 750 kg | 147 km/h; no climb figure | 147 km/h; 2,000 m in 572 s (**estimate**) | Parmentier, via https://en.wikipedia.org/wiki/Morane-Saulnier_BB |
+
+- The Fokker D.II takes 14 % longer to 2,000 m and 7 % longer to 3,000 m than published; the test holds it to its speed and to 1,000 m.
+- The climb of the Morane BB was set near that of the Morane P, with the same engine.
+- Where the Fokker biplanes appear in the 24 Squadron campaign is our choice: the sources there do not say what the enemies flew.
+- Handling, ammunition and cockpits are estimates (`source_ref: UNSOURCED`).
+- Checked by `node --test test/early-types.test.mjs`.

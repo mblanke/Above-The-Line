@@ -5,6 +5,7 @@ import { ground } from './country.js';
 
 // last: the speed at which it stops gaining, m/s (ESTIMATE). near: metres within which it wrecks a shed (ESTIMATE). k: how large its burst is drawn
 export const BOMBS = {
+  65: { kg: 29.5, name: '65 lb bomb', last: 215, near: 17, k: 1.15 },
   20: { kg: 9, name: '20 lb bomb', last: 190, near: 14, k: .75 }, 112: { kg: 51, name: '112 lb bomb', last: 240, near: 26, k: 1.5 }, 12.5: { kg: 12.5, name: '12.5 kg bomb', last: 195, near: 15, k: .8 },
 };
 // One step of a fall. The same sum is used for the fall itself, for the sight and for the picture

@@ -2,6 +2,7 @@
 // he breathes and blinks, moves from one thing to the next without a jump, looks round when you come close, and answers when you speak to him.
 import * as THREE from 'three';
 import { Figure, load } from './people.js';
+import { wear } from './insignia.js';
 import { POSE, CLIP, FACE, STRIDE, TOOL, strike, held, lowest } from './crew.js';
 
 const V = (...q) => new THREE.Vector3(...q),
@@ -67,9 +68,12 @@ const tool = name =>
 // ---------- one man ----------
 class Man {
   constructor(m, seed) {
-    const face = FACE[m.kit][m.who ?? 0];
+    const who = m.who ?? 0,
+      face = FACE[m.kit][who];
     this.f = new Figure(m.kit, { face, lod: 0, tall: m.tall || 1, seed });
     this.kit = m.kit;
+    // his rank: an officer has it on his shoulders. The copies farther off go without
+    if (/^(british|german)_(officer|early|bluse)$/.test(m.kit)) wear(this.f, this.f.theirs ? 'leutnant' : who ? 'captain' : 'first');
     this.id = m.kit + face;
     // his own dye and his own light: the same program as every other man's, with other numbers in it
     for (const o of [this.f.coat, this.f.face]) {

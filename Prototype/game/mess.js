@@ -3,7 +3,7 @@ import { title } from './ranks.js';
 import { listed } from './named.js';
 import { about, card, known, men, real } from './rivals.js';
 
-const HTML = `<section class="card wide" id="book" hidden><div class="typed"><p class="unit"><b id="kname"></b><span id="kwhen"></span></p><table id="kmen"><thead><tr><th scope="col">Pilot</th><th scope="col">Flights</th><th scope="col">Brought down</th><th scope="col"></th></tr></thead><tbody></tbody></table><div id="kgone"></div></div><div id="kright"><h3>Those who know you</h3><div id="kfoes"></div><h3>The diary</h3><div id="kdiary"></div><div class="row"><button class="go" id="kback">Back to the orders</button></div></div></section>`;
+const HTML = `<section class="card wide" id="book" hidden><div class="typed"><p class="unit"><b id="kname"></b><span id="kwhen"></span></p><table id="kmen"><thead><tr><th scope="col">Pilot</th><th scope="col">Flights</th><th scope="col">Brought down</th><th scope="col"></th></tr></thead><tbody></tbody></table><div id="kgone"></div></div><div id="kright"><h3>Those who know you</h3><div id="kfoes"></div><h3>The diary</h3><div id="kdiary"></div><div class="row"><button class="go" id="kback">Back to the orders</button><button id="klog">Your logbook</button></div></div></section>`;
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
 const OUT = { dead: 'Dead', prisoner: 'Prisoner', hospital: 'Out of the war' };
 // Between you and him, in a line
