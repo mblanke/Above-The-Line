@@ -2577,11 +2577,18 @@ async function rate(frames = 90, only = null) {
     rows = [],
     wait = ms => new Promise(r => setTimeout(r, ms)),
     lines = [];
-  const SCENES = [
-    ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
-    ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
-    ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
-  ];
+  const SCENES = FLANDERS
+    ? [
+        ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
+        ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
+        ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
+        ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+      ]
+    : [
+        ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
+        ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
+        ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
+      ];
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   size();
   start('free', SCENES[0][3]);
@@ -2646,7 +2653,7 @@ async function rate(frames = 90, only = null) {
       pairs($('benchr'), rows);
     }
   }
-  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground`;
+  const head = `Above the Lines, ${new Date().toISOString().slice(0, 10)} | ${card} | ${renderer.domElement.width} x ${renderer.domElement.height} | ${stream.measured ? 'measured' : 'modelled'} ground${FLANDERS ? ', Flanders' : ''}`;
   Object.assign(opt, { detail: was.detail });
   await reground();
   stream.reach = was.reach;

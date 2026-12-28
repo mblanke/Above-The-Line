@@ -43,6 +43,8 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 
 A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
 
+Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`. Late graphics programs: `test/shaders.cjs` with the same setting.
+
 ## The finer ground (Kronos only)
 
 `Tools/terrain/flanders_fine.py fetch`, then `build`, makes `ground-flanders/` beside Arras's `ground/`: a height every metre over 61 by 61 km, about 6 GB to keep from the download and 10 GB for the game. The game uses it by itself when it is there. Needs `pip install numpy scipy pillow pyproj`; set `ATL_FLANDERS` and `ATL_TERRAIN` to folders with room.
