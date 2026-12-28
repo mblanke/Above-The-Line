@@ -1,11 +1,11 @@
 // The page where you put a fight together. What the choices mean is in fight.js; this only draws them and hands the finished fight over.
-import { FLIGHTS, HEIGHTS, HOURS, MACHINES, MOST, PLACES, SKILLS, STARTS, WAVES, WEATHERS, describe, surprise, tidy, title, total, under, warnings } from './fight.js';
+import { CELL, FLIGHTS, HEIGHTS, HOURS, MACHINES, MOST, PLACES, SKILLS, STARTS, WAVES, WEATHERS, describe, surprise, tidy, title, total, under, warnings } from './fight.js';
 import { TYPES } from './sim.js';
 
 const KEPT = 6, ORDER = Object.keys(MACHINES), GROUPS = [['British and French fighters', t => MACHINES[t].side === 'A' && !TYPES[t].gunner], ['German fighters', t => MACHINES[t].side === 'C' && !TYPES[t].gunner], ['Two-seaters', t => !!TYPES[t].gunner]];
 const TERMS = [['height', 'Height', HEIGHTS], ['start', 'How it begins', STARTS], ['place', 'Over', PLACES], ['hour', 'Hour', HOURS], ['weather', 'Weather', WEATHERS], ['waves', 'They come', WAVES]];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const shape = type => { const e = el('i', 'sil'); e.style.setProperty('--at', ORDER.indexOf(type) / (ORDER.length - 1) * 100 + '%'); e.setAttribute('aria-hidden', 'true'); return e; };
+const shape = type => { const e = el('i', 'sil'), i = ORDER.indexOf(type), rows = Math.ceil(ORDER.length / CELL.n), set = (k, v) => e.style.setProperty('--' + k, v + '%'); set('at', i % CELL.n / (CELL.n - 1) * 100); set('row', rows > 1 ? (i / CELL.n | 0) / (rows - 1) * 100 : 0); set('wide', CELL.n * 100); set('tall', rows * 100); e.setAttribute('aria-hidden', 'true'); return e; };
 
 // opt.fight is the fight on the table, opt.fights the ones kept. fly: takes a finished fight. specs: the aircraft sheets, for the years each was in service
 export function setupDesk({ box, tally, opt, save, fly, specs }) {

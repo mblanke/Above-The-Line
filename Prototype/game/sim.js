@@ -766,7 +766,7 @@ export class Aircraft {
     return this.frail * (this.forgive ? SOAK : 1);
   }
   get out() {
-    return this.dead || this.crashed || this.broken !== 0;
+    return this.dead || this.crashed || this.broken !== 0 || !!this.man; // man: whoever flew it has jumped (jump.js)
   }
   attitude() {
     const [w, x, y, z] = this.q;
@@ -779,7 +779,7 @@ export class Aircraft {
     const t = this.t,
       s = this.stick,
       f = this.surf;
-    if (this.dead) {
+    if (this.dead || this.man) {
       f.e = 0.15;
       f.a = 0.12;
       f.r = 0.1;
@@ -1167,7 +1167,7 @@ export class Guns {
       ac.jam = 1;
       return false;
     }
-    const s = ac.rounds % 2 ? g.y : -g.y,
+    const s = g.side ? g.side[ac.rounds % g.side.length] : ac.rounds % 2 ? g.y : -g.y, // side: guns that do not sit evenly about the middle
       j = () => (this.rand() - 0.5) * 0.007,
       E = g.elev || 0; // elev: how far above the nose the gun points
     const m = toWorld(ac.q, [g.x, s, g.z]),

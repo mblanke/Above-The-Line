@@ -24,5 +24,5 @@ export function lineOf(date) {
   const t = stamp(date);
   return t == null ? FIRST : LINES.findLast(l => l[1] <= t)[0];
 }
-// The first part of the address (region.js) for one flight of a campaign
-export const frontFor = (C, d) => 'arras-' + lineOf(d.date);
+// The first part of the address (region.js) for one flight of a campaign. The long war is made up and moves its own front, so it stays on the line it was written for
+export const frontFor = (C, d) => 'arras-' + (C.endless ? FIRST : lineOf(d.date));

@@ -68,6 +68,7 @@ export const felt = a => a.forgive && !a.lesson ? lim((a.buffet - .7) / .3, 0, 1
 // so it goes red when the wings are shot to pieces. Without `forgive` (Brutal) both are the real figures
 const G0 = 9.80665, TOUGH = 2, FAST = 1.6;
 // What breaks the wings: the load up, the load down (both in g) and the speed (as a share of vne)
+export const brittle = a => !a.forgive || a.hp.spar <= .45;           // can flying alone break her? Sound wings under forgiving handling never fail, so nothing should creak or warn of it
 export const limits = a => { const k = a.forgive ? TOUGH : 1, h = .45 + .55 * a.hp.spar; return [a.t.gUlt * h * k, a.t.gNeg * k, a.forgive ? FAST : 1]; };
 // The most load the key asks her to carry: about three quarters of what the real aircraft could, whatever its wings have been through, unless they are nearly gone.
 // With the ground coming up (`room`, metres of air underneath, from Battle) it pulls harder, if that is what the pull-out takes

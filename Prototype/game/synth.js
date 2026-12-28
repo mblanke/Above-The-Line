@@ -16,9 +16,10 @@ export const ENGINES = {
   hispano: { n: 8, pipe: 1.7, open: .5, clatter: .3, blades: 2, body: 125, banks: [0, 1, 0, 0, 1, 0, 1, 1] },
   raf8:    { n: 8, pipe: 2.1, open: .7, clatter: .9, blades: 4, body: 120, banks: [0, 1, 0, 0, 1, 0, 1, 1] },
   raf12:   { n: 12, pipe: 1.9, open: .65, clatter: .9, blades: 4, body: 130, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
+  renault: { n: 12, pipe: 2.0, open: .7, clatter: .7, blades: 2, body: 115, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
   falcon:  { n: 12, pipe: 1.0, open: .5, clatter: .4, blades: 2, body: 140, banks: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1] },
 };
-const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon' };
+const POWERED = { nieuport: 'rhone', nieuport11: 'rhone', nieuport_fr: 'rhone', morane: 'rhone', fokker_e3: 'gnome', fokker_e1: 'gnome', fokker_e4: 'gnome', bristol_scout: 'rhone', morane_l: 'rhone', fb5: 'gnome', halberstadt: 'mercedes', albatros_c1: 'benz', roland: 'mercedes', dr1: 'rhone', camel: 'clerget', strutter: 'clerget', triplane: 'clerget', dh2: 'gnome', dfw: 'benz', fe2b: 'beardmore', spad: 'hispano', se5a: 'hispano', be2c: 'raf8', be2c_bomb: 'raf8', re8: 'raf12', bristol: 'falcon', dh5: 'rhone', nieuport28: 'gnome', spad13: 'hispano', fk8: 'beardmore', dh9: 'beardmore', breguet: 'renault', farman: 'raf8', caudron_r4: 'renault', aviatik: 'mercedes' };
 // An aircraft added later still gets an engine of the right sort
 export const engineOf = (type, spins) => POWERED[type] || (spins ? 'clerget' : 'mercedes');
 export const BANDS = [380, 600, 900, 1250, 1650];                              // each loop is made at one of these speeds, so the pipes keep their own note while the engine changes speed
@@ -54,13 +55,36 @@ export function engine(rate, kind, rpm, seconds = 2.4) {
 // ---------- things that go on and on ----------
 // Noise that swells and dies in gusts, joined end to start
 function gusts(rate, secs, per, r, shape) { const N = Math.round(rate * secs), d = new Float32Array(N), n = Math.round(secs * per), a = Array.from({ length: n }, () => shape(r())); for (let i = 0; i < N; i++) { const x = i / N * n, k = Math.floor(x), f = (1 - Math.cos((x - k) * Math.PI)) / 2; d[i] = (r() * 2 - 1) * (a[k] * (1 - f) + a[(k + 1) % n] * f); } return d; }
-export const wind = (rate, seed = 3) => { const d = gusts(rate, 5, 3, dice(seed), v => .65 + .5 * v); return level(mix(filter(d, rate, 'low', 700, .6, true), d, .18), .2); };
+export const wind = (rate, seed = 3) => { const d = gusts(rate, 5, 3, dice(seed), v => .65 + .5 * v); return level(mix(filter(d, rate, 'low', 700, .6, true), d, .5), .2); };
 export const buffet = rate => level(filter(gusts(rate, 3, 22, dice(5), v => v * v * 1.6), rate, 'low', 130, .9, true), .28);            // the wing shaking as it stalls
 export const flap = rate => level(mix(filter(gusts(rate, 2.5, 34, dice(9), v => v > .5 ? 1.5 : .05), rate, 'band', 520, .8, true), filter(gusts(rate, 2.5, 34, dice(10), v => v > .62 ? 1.4 : 0), rate, 'band', 1900, 1, true), .7), .2);   // loose linen
 export const roll = rate => level(mix(filter(gusts(rate, 3, 13, dice(12), v => v ** 3 * 2 + .2), rate, 'low', 170, .8, true), filter(gusts(rate, 3, 27, dice(13), v => v ** 4), rate, 'band', 900, 1.2, true), .5), .22);              // wheels on grass
 export function flames(rate) { const r = dice(15), d = filter(gusts(rate, 4, 8, r, v => .5 + v), rate, 'low', 360, .6, true), N = d.length, c = new Float32Array(N); for (let i = 0; i < 90; i++) { const at = r() * N | 0, v = r() ** 2 * 2, L = rate * (.002 + r() * .006); for (let k = 0; k < L * 4; k++) c[(at + k) % N] += (r() * 2 - 1) * v * Math.exp(-k / L); } return level(mix(d, filter(c, rate, 'band', 2100, .8, true), .8), .22); }
 // The guns of the front from far off: hundreds a minute, only the lowest part of each reaching you
 export function barrage(rate) { const r = dice(21), N = rate * 12, d = new Float32Array(N); for (let i = 0; i < 95; i++) { const at = r() * N | 0, f = 38 + r() * 42, v = .15 + r() ** 3, L = rate * (.12 + r() * .3); let lp = 0; for (let k = 0; k < L * 5; k++) { lp += ((r() * 2 - 1) - lp) * .03; d[(at + k) % N] += v * Math.min(1, k / 240) * Math.exp(-k / L) * (Math.sin(TAU * f * k / rate * (1 - .12 * k / (L * 5))) * .6 + lp * 3); } } return level(filter(d, rate, 'low', 190, .7, true), .16); }
+
+// Waves breaking on a flat beach: each one swells, falls over with a rush, and runs out hissing. Four of them, none alike
+export function surf(rate) {
+  const r = dice(31), secs = 27, N = rate * secs, d = new Float32Array(N); let at = 0, lp = 0;
+  for (const [long, v] of [[6.2, .8], [7.4, 1], [5.8, .65], [7.6, .9]]) { const L = Math.round(long * rate * 1.35), s = Math.round(at * rate); for (let k = 0; k < L; k++) { const t = k / rate, up = Math.min(1, t / 1.9) ** 2.5, e = up * (t < 1.9 ? 1 : Math.exp(-(t - 1.9) / 1.7)), w = r() * 2 - 1; lp += (w - lp) * (.05 + .3 * e); d[(s + k) % N] += v * (lp * 2.2 * e + w * .22 * (t > 1.7 ? Math.min(1, (t - 1.7) / .5) * Math.exp(-(t - 1.7) / 2.2) : 0)); } at += long; }
+  return level(mix(d, filter(gusts(rate, secs, 1, dice(33), v => .4 + v), rate, 'low', 420, .6, true), .35), .16);
+}
+// A skylark, high over the grass: it sings without a pause, short phrases repeated a few times and then dropped for another. The phrases are INVENTED, the pitch (2 to 6 kHz) is the bird's
+export function lark(rate) {
+  const r = dice(37), N = rate * 11, d = new Float32Array(N); let at = .02;
+  while (at < 10.6) { const f = 2600 + r() * 2600, to = f + (r() - .5) * 2200, long = .028 + r() * .055, gap = .012 + r() * .03, times = 2 + (r() * 6 | 0), shake = r() < .4 ? 260 : 0, v = .5 + r() * .5; for (let n = 0; n < times && at < 10.8; n++, at += long + gap) { let ph = 0; put(d, rate, at, long, t => { const k = t / long; ph += TAU * (f + (to - f) * k + shake * Math.sin(TAU * 62 * t)) / rate; return v * Math.sin(Math.PI * k) ** 2 * (Math.sin(ph) + .12 * Math.sin(2 * ph)); }); } at += r() * .07; }
+  return level(d, .12);
+}
+// Men talking in a room, too many at once to make out a word: a buzz for the voice, shaped by the mouth, a syllable at a time
+export function murmur(rate) {
+  const r = dice(41), N = rate * 13, d = new Float32Array(N);
+  for (let m = 0; m < 6; m++) {
+    const f0 = 92 + m * 9 + r() * 8, v = .5 + r() * .5, buzz = new Float32Array(N); let at = r() * 2;
+    while (at < 12.4) { const words = 5 + (r() * 12 | 0); let lift = 1.12; for (let k = 0; k < words && at < 12.6; k++) { const long = .09 + r() * .13, f = f0 * lift * (.95 + r() * .12), s = .4 + r() * .6; lift -= .02; let ph = 0; put(buzz, rate, at, long, t => { ph = (ph + f / rate) % 1; return s * Math.sin(Math.PI * t / long) * ((1 - ph) ** 3 - .25 + (r() - .5) * .12); }); at += long * (.95 + r() * .3); } at += .5 + r() * 2.6; }
+    for (const [a, b, k] of [[430 + r() * 160, 5, 1], [1050 + r() * 500, 6, .5], [2400, 5, .16]]) mix(d, filter(buzz, rate, 'band', a, b), v * k);
+  }
+  return level(filter(d, rate, 'low', 1900, .6), .13);
+}
 
 // ---------- single sounds ----------
 // The guns. thud: weight of the report; crack: its edge; works: the noise of the action, ms after the shot. Which is louder than which is an ESTIMATE
@@ -92,6 +116,8 @@ export function smash(rate, size = 1) { const r = dice(601 + size * 7), d = new 
 // A boot on turf, and on the boards of a hut: a heel, then the sole; the boards give a knock of their own
 export function step(rate, n = 0) { const r = dice(1009 + n * 31), d = new Float32Array(rate * .34 | 0); for (const [at, v, q] of [[.004, .8, .035], [.075 + n * .006, .5, .05]]) mix(d, filter(put(new Float32Array(d.length), rate, at, .2, t => (r() * 2 - 1) * Math.exp(-t / q) * v), rate, 'low', 340 + n * 40, .7), 1); mix(d, filter(put(new Float32Array(d.length), rate, .03, .28, t => (r() * 2 - 1) * (r() < .16 ? 1 : .12) * Math.exp(-t / .07)), rate, 'band', 2300, .7), .35); return level(d, .5); }
 export function boards(rate, n = 0) { const r = dice(1103 + n * 37), d = new Float32Array(rate * .4 | 0), f = 96 + n * 13; for (const [at, v] of [[.004, 1], [.085 + n * .005, .55]]) { put(d, rate, at, .16, t => (Math.sin(6.283 * f * t) * .8 + Math.sin(6.283 * f * 2.63 * t) * .35) * Math.exp(-t / .032) * v); mix(d, filter(put(new Float32Array(d.length), rate, at, .1, t => (r() * 2 - 1) * Math.exp(-t / .012) * v), rate, 'low', 1500, .7), .7); } return level(d, .5); }
+// Two glasses, or a glass set down on wood
+export function glass(rate, n = 0) { const r = dice(1201 + n * 41), d = new Float32Array(rate * .5 | 0), f = 2300 + n * 420; for (const [m, a, die] of [[1, 1, .09], [2.32, .5, .05], [4.25, .25, .025]]) { const ph = r() * TAU; put(d, rate, .002, .45, t => a * Math.exp(-t / die) * Math.sin(TAU * f * m * t + ph)); } put(d, rate, .001, .05, t => .7 * Math.exp(-t / .009) * Math.sin(TAU * (190 + n * 30) * t)); return peak(d, .7); }
 export function backfire(rate) { const r = dice(701), d = new Float32Array(rate * .3 | 0), h = put(new Float32Array(d.length), rate, 0, .28, t => (r() * 2 - 1) * Math.exp(-t / .03)); mix(d, filter(h, rate, 'low', 1300, .8), 1.6); put(d, rate, 0, .2, t => Math.exp(-t / .035) * Math.sin(TAU * 105 * t)); return peak(d); }
 export function creak(rate, n = 0) { const r = dice(801 + n * 29), d = new Float32Array(rate * .55 | 0); let at = .01; while (at < .42) { put(d, rate, at, .02, t => (r() * 2 - 1) * Math.exp(-t / .0012) * (.4 + r() * .1)); at += .007 + .012 * (at / .42) + r() * .004; } return peak(mix(filter(d, rate, 'band', 420 + n * 130, 5), filter(d, rate, 'band', 1150 + n * 210, 7), .7)); }
 // Working the cocking handle, or lifting off one drum and seating the next
@@ -103,7 +129,7 @@ export const COCK = [[.02, 900, .6], [.17, 1300, 1], [.62, 880, .6], [.78, 1350,
 export const RATE = 48000, LOW = 12000;
 const some = (n, f) => Array.from({ length: n }, (_, i) => () => f(i));
 export const LIST = {
-  wind: [RATE, [() => wind(RATE, 3), () => wind(RATE, 8)]], buffet: [LOW, [() => buffet(LOW)]], flap: [RATE, [() => flap(RATE)]], roll: [LOW, [() => roll(LOW)]], flames: [RATE, [() => flames(RATE)]], barrage: [LOW, [() => barrage(LOW)]],
+  wind: [RATE, [() => wind(RATE, 3), () => wind(RATE, 8)]], buffet: [LOW, [() => buffet(LOW)]], flap: [RATE, [() => flap(RATE)]], roll: [LOW, [() => roll(LOW)]], flames: [RATE, [() => flames(RATE)]], barrage: [LOW, [() => barrage(LOW)]], surf: [LOW, [() => surf(LOW)]], murmur: [LOW, [() => murmur(LOW)]], lark: [24000, [() => lark(24000)]], glass: [RATE, some(3, n => glass(RATE, n))],
   ...Object.fromEntries(Object.keys(GUNS).map(g => [g, [RATE, some(4, n => shot(RATE, g, n))]])), crack: [RATE, some(4, n => crack(RATE, n))], shell: [RATE, some(3, n => shell(RATE, n))], fragments: [RATE, [() => fragments(RATE)]], strike: [RATE, some(6, n => strike(RATE, n))], smash: [RATE, [() => smash(RATE, 1)]], wreck: [RATE, [() => smash(RATE, 2)]], backfire: [RATE, [() => backfire(RATE)]], creak: [RATE, some(4, n => creak(RATE, n))], step: [RATE, some(4, n => step(RATE, n))], boards: [RATE, some(4, n => boards(RATE, n))],
   cock: [RATE, [() => handle(RATE, COCK)]], drum: [RATE, [() => handle(RATE, DRUM)]], jam: [RATE, [() => handle(RATE, [[.01, 1100, 1], [.05, 640, .6]])]],
   ...Object.fromEntries(Object.keys(ENGINES).map(k => ['engine ' + k, [RATE, BANDS.map(rpm => () => engine(RATE, k, rpm))]])),
