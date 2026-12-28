@@ -15,6 +15,8 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/later60.js`, `later11.js` | The war after April 1917: 11 and 12 more missions, with sources. See `docs/career.md` |
 | `game/lafayette.js`, `cuttings.js`, `french.js` | The Escadrille Lafayette: 19 missions, paint, sources; news from America; French medals and uniforms. See `docs/lafayette.md` |
 | `game/douai.js`, `hawker.js`, `pioneers.js` | The early war: Immelmann and Boelcke at Douai (21 missions), 24 Squadron (17 missions), and the eight aircraft they needed. See `docs/early-war.md` |
+| `game/lafayette-types.js` | Farman F.40, Caudron R.4 and Aviatik C.I, for the Lafayette campaign |
+| `game/later-types.js` | Six aircraft of 1917 and 1918: D.H.5, Nieuport 28, SPAD XIII, F.K.8, D.H.9, Breguet 14. Sources in `docs/fm-types.md` |
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
@@ -111,6 +113,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
 | `test/lafayette.test.mjs` | The 1916 aircraft against published figures; the Lafayette campaign complete and sourced |
 | `test/early-war.test.mjs` | The 1915 and 1916 aircraft against published figures; both early campaigns complete and sourced |
+| `test/later-types.test.mjs` | The six types of `later-types.js` against published figures, their guns and cockpits, and the missions they fly in |
 | `test/circus.test.mjs`, `circus.cjs` | The Flying Circus complete and sourced, and 21 April as it happened; pictures of it |
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
