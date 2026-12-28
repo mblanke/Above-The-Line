@@ -1,0 +1,37 @@
+# The coast of Flanders 1917: what is sourced and what is not
+
+Ships off Ostend and Zeebrugge, four aircraft on floats, and four flights. They are at the end of the Flanders page in the menu, or `#flanders/destroyers`, `monitors`, `babys`, `c27`. Tags as in `.claude/rules/history.md`; *lead* means a web page whose own source still has to be checked.
+
+The map ends about 8 km short of Zeebrugge. North of it there is only sea.
+
+## The flights
+
+| Flight | Known | Ours | source_ref |
+|---|---|---|---|
+| Five destroyers, 23 April | Naval bombers from Dunkirk find five destroyers between Blankenberghe and Zeebrugge, about five miles out. Sixteen bombs, four hits; then 32 more. The leader lies still, listing to port; four return. Sinking "most probable" | The Strutter for the Handley Page, the two W.4s, the hour, the ships' guns, two other Strutters | Otago Daily Times, 26 April 1917, from the Admiralty. The paper prints "Monday, April 25"; the Monday was the 23rd. Whether a ship sank was not checked in German records |
+| The big guns at Ostend, 5 June | Erebus and Terror fire from 3.20 to 3.40 in the morning, 115 rounds, behind the smoke of twelve motor launches. Two D.H.4s spot, each with a guard. German batteries answer accurately. About twenty hits in a photograph next day | Strutters for the D.H.4s, Camels as guards, all German scouts, **full daylight**, six launches, four destroyers, half the real distance (they lay near 51°25' N 2°43' E) | Naval Staff Monographs, vol. XIX part 2. Shook's Camel victory that day: *lead*, Wikipedia, citing Franks p. 8 |
+| Two Babys and a Short, 19 June | A Short and two Babys meet three German floatplanes about 8 miles NNE of Nieuport. Potvin and Rogers drown, Paine is taken prisoner. Graham claims one, lands beside a French destroyer and calls help | The German type (W.4), weather, hour, trawling drifters | naval-history.net casualty lists, June 1917. **Accounts differ**: rafweb (Air of Authority) has Graham in the Short. Dyck of Seeflug II: *lead*, The Aerodrome forum |
+| The airship C.27, 11 December | Christiansen and a second Brandenburg from Zeebrugge shoot her down in flames; none of the crew lives. A Coastal had two machine guns | The place, clouds, three drifters, how much fire she stands (each hit on the gas has 1 chance in 2,500 of lighting it for each hit so far) | Airship Heritage Trust. "His fourth": *lead*, Wikipedia. One book gives 17 December, says flyingmachines.ru |
+
+## The aircraft
+
+Published figures, and what the game's aircraft do. The test `test/coast.test.mjs` flies them and allows 5 %.
+
+| Aircraft | Speed | Climb | source_ref |
+|---|---|---|---|
+| Sopwith Baby | 161 km/h low | 3,048 m in 35 min | flyingmachines.ru; Royal Australian Navy, Sopwith Baby |
+| Albatros W.4 | 159 km/h | 1,000 m in 5 min | *Lead*: Wikipedia. Loaded weight 1,070 kg is an ESTIMATE |
+| Brandenburg W.12 | 160 km/h | 1,000 m in 7 min | *Lead*: Wikipedia |
+| Short 184 | 142.4 km/h at 610 m | 610 m in 8 min 35 s | *Lead*: Wikipedia |
+
+Handling, strength and moments of inertia are ESTIMATES. The W.12's were raised because it swung about too much to aim. Nobody can take off from or land on the water yet.
+
+## The ships
+
+Lengths and beams of the monitors, destroyers, torpedo boats, launches and drifters are of real classes but were entered from general knowledge: UNSOURCED until checked. Their shapes are simplified. Colours, speeds, courses, how many guns point upwards and how well they shoot, how many hits stop a ship and how fast she settles are guesses (generated).
+
+## How hard they are
+
+A stand-in pilot flew each: destroyers won 10 of 10, monitors 10 of 10, Babys 9 of 10, C.27 8 of 10. The stand-in aims bombs perfectly, so this says the first two can be won, not that they are easy for a person. Five of the ten Baby flights ended because the Germans turned for home, not because all three were down. Rerun: `N=10 IDS=monitors ATL_FRONT=flanders node --test --test-name-pattern="every flight ends" test/flanders.test.mjs`; C.27 needs `ATL_FRONT=flanders/voss17`.
+
+Pictures: `node test/coast.cjs out [names]`.

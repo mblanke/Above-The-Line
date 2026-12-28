@@ -42,6 +42,8 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 | Guynemer does not come back, 11 September | With Bozon-Verduraz he meets a two-seater near Poelcapelle and does not return | SPAD VII for XIII, D.F.W. for Rumpler, three scouts, weather | Ministère de la Défense, SGA/DMPA, *Guynemer*, 2007; the Rumpler and Wissemann: *lead*, Wikipedia |
 | Voss, alone, 23 September | As in `famous.js`, now over its own ground | As there | As there |
 
+Four more flights take place over the sea, with ships and seaplanes: see `docs/coast.md`.
+
 A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
 
 Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`. Late graphics programs: `test/shaders.cjs` with the same setting.

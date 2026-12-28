@@ -27,6 +27,7 @@ import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
 import { splash } from './flanders/splash.js';
 import { flandersMenu } from './flanders/menu.js';
+import { Navy } from './flanders/navy.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
 import { Effects } from './fx.js';
@@ -222,7 +223,8 @@ let land,
   wounds = null,
   second = null, // your own second seat: his gun, the sight, the bombs and the plates
   fair = null, // the gates and toy balloons of the challenges
-  giants = null; // airships, searchlights and what else shines at night
+  giants = null, // airships, searchlights and what else shines at night
+  navy = null; // ships off the coast of Flanders
 const protos = {},
   pool = {},
   gas = [];
@@ -304,6 +306,7 @@ function clear() {
     }
   wounds?.clear();
   giants?.clear();
+  navy?.clear();
   fair?.clear();
   second?.clear();
   for (const g of gas.splice(0)) scene.remove(g);
@@ -697,6 +700,7 @@ function start(kind, make) {
   fields.begin();
   if (kind !== 'film' && !run.raid && !run.arcade) Warfront.kites(run.b, Balloon);
   giants.begin(run);
+  navy?.begin(run);
   fair.begin(run);
   second.begin(run, me, kind === 'film');
   canopies.begin();
@@ -727,8 +731,8 @@ function start(kind, make) {
   } // those who come later in the mission, built now so the flight does not stop for them
   for (const q of [...run.b.balloons, ...(run.b.kites || [])]) {
     const g = new THREE.Group(),
-      c = proto(q.side === 'A' ? 'caquot' : 'balloon').clone();
-    c.position.z = -13;
+      c = proto(q.model || (q.side === 'A' ? 'caquot' : 'balloon')).clone();
+    c.position.z = q.L ? -q.L / 2 : -13;
     g.add(c);
     g.rotation.y = -Math.PI / 2;
     const line = new THREE.Line(
@@ -1235,6 +1239,7 @@ function tick(dt) {
         const v = p.clone().sub(cam.position).normalize();
         return v.dot(camRight);
       };
+    navy?.event(e, quiet, far, side);
     second.event(e, quiet, far, side);
     if (e.kind === 'shot') {
       discharge(e.by, e.swung, e.top);
@@ -1320,7 +1325,7 @@ function tick(dt) {
       if (!quiet && by === me) sound.play('backfire', 0.4, { rate: 1.5 });
     } else if (e.kind === 'balloon') {
       if (e.q.burning > 0) {
-        if (!film) say('The balloon is alight!', 4);
+        if (!film) say(e.q.free ? 'She is alight!' : 'The balloon is alight!', 4);
         const p = P3(e.q.pos);
         fx.blast(p, 2.4);
         if (!quiet) sound.shell(far(p) * 0.7, side(p));
@@ -1448,6 +1453,7 @@ function effects(dt, lean = false) {
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
+  navy?.update(dt);
   fair.update(run);
   second.update(dt);
   canopies.update(run.b, mode === 'film' ? tape : null, air.wind);
@@ -1468,13 +1474,14 @@ function effects(dt, lean = false) {
   for (const g of gas) {
     const q = g.q;
     g.position.copy(P3(q.pos));
-    g.visible = q.burning < 9;
-    g.line.visible = cam.position.distanceTo(g.position) < 1600;
+    g.visible = q.burning < (q.free ? 22 : 9);
+    g.line.visible = !q.free && cam.position.distanceTo(g.position) < 1600;
+    if (q.free) g.rotation.y = -q.psi;
     g.line.scale.y = 1;
     if (!q.burning) g.children[0].scale.setScalar(1);
     g.line.geometry.setFromPoints([new THREE.Vector3(0, -14, 0), new THREE.Vector3(0, ground(...q.home) + q.pos[2], 0)]);
     if (q.burning) {
-      g.children[0].scale.setScalar(Math.max(0.25, 1 - q.burning * 0.1));
+      g.children[0].scale.setScalar(Math.max(0.25, 1 - q.burning * (q.free ? 0.035 : 0.1)));
       const f = Math.max(0, 1 - q.burning / 9);
       for (let i = 0; i < 4; i++)
         if (Math.random() < dt * 50) {
@@ -1881,7 +1888,7 @@ function hud(dt) {
     5,
   );
   const far = Math.max(Math.abs(me.pos[0]), Math.abs(me.pos[1]));
-  once('edge', far > SIZE * (run.def?.run ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
+  once('edge', !run.def?.sea && far > SIZE * (run.def?.run ? 0.49 : 0.46), 'You are leaving the front. Turn back.', 4);
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
@@ -4434,6 +4441,7 @@ function picture(now) {
   second = new SeatView({ scene, cam, sky, fx, renderer, say, sound, scars: wounds.scars });
   fair = new Fairground(scene, fx);
   giants = new Giants({ scene, cam, sky, fx, make: s => build(s).root, specs, light: dress.light });
+  if (FLANDERS) navy = new Navy({ scene, cam, fx, sound, dress });
 }
 drawMenu(); // your side and your career, before anything else: the page itself knows neither
 await breath();
