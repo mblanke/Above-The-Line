@@ -59,7 +59,7 @@ const COAT = `precision highp float; varying vec3 at, nn; varying vec2 vw, vu; u
     vec2 q2 = form == 1 ? vec2(p.z, p.x) : form == 2 ? vec2(p.z, p.y) : vec2(p.z, p.x); float around = vw.y + hand.y * .004, ring = atan(p.x, p.y) * .159155;          // ring: round the thrust line, so that stripes run on from the cowl to the metal behind it
     if (over) col = pattern(kind, q, span, q2, isNose ? ring : around, c1, c2, c3) * mix(vec3(1.), old.rgb, hasWas ? 1. : 0.);
     if (noseOver) { float k = cut(noseX - p.z); vec3 n = pattern(kindN, qN, spanN, q2, ring, d1, d2, d2); col = mix(col, n, k); fresh = fresh || k > .5; }
-    if (fresh) { float s = n1(at * (form == 1 ? vec3(60., 60., 5.) : vec3(70., 70., 4.))) * .6 + n1(at * vec3(23., 23., 3.)) * .4; col *= .93 + s * .14; }          // the strokes of a broad brush
+    if (fresh) { float s = n1(at * (form == 1 ? vec3(60., 60., 12.) : vec3(70., 70., 11.))) * .6 + n1(at * vec3(23., 23., 8.)) * .4; col *= .965 + s * .07; }          // the strokes of a broad brush
     gl_FragColor = vec4(col, 1.); }`;
 const STAMP = `precision highp float; varying vec3 at, nn; varying vec2 vw, vu; uniform sampler2D pic; uniform vec4 box; uniform float view, flip; ${NOISE}
   void main() { vec3 n = normalize(nn), p = at + (vec3(n1(at * 11.), n1(at * 11. + 5.), n1(at * 11. + 13.)) - .5) * .005; float face = view < 1.5 ? (view < .5 ? -n.x : n.x) : (view < 2.5 ? n.y : -n.y);

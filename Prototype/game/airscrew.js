@@ -24,7 +24,7 @@ export function airscrew(q) {
     hide *= mix(smear, 1.1, even) * smoothstep(1., .955, r);
     // looked at along its edge, there is more wood behind wood
     float slant = max(.22, abs(normalize(vNormal).z)); diffuseColor.a = 1. - pow(1. - clamp(hide, 0., .95), 1. / slant); diffuseColor.a *= come;
-    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .5) * mix(.7, 1.1, fan); }`);
+    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .22) * mix(.5, .8, fan); }`);
   };
   m.customProgramCacheKey = () => 'airscrew';
   const d = new THREE.Mesh(new THREE.CircleGeometry(q.d / 2, 48), m); d.name = 'airscrew';
