@@ -2,7 +2,7 @@
 // What is known, what is guessed and where each night really happened: docs/raids.md.
 import { NightBattle } from './raiders.js';
 import { ground, front } from './battle.js';
-import { air } from './sim.js';
+import { air, ending } from './sim.js';
 import { place } from './country.js';
 import { Weather } from './weather.js';
 
@@ -81,6 +81,6 @@ export class Raid {
   get close() { const s = this.her, m = this.me; return !!s && s.gap(m.pos) < 900 && m.alt < s.alt; }    // near enough to need no pointer, and not hidden under your own nose
   sees(p) { return p.crashed || this.b.sees(this.me, p); }
   end(how, head, text) { this.result ||= { how, head, text }; }
-  step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', this.me.landed ? 'Down in one piece' : 'Killed in action', ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 4) this.done = true; if (this.me.crashed) { this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
+  step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', ending(this.me), ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 4) this.done = true; if (this.me.crashed) { if (this.result.how === 'dead') this.result.head = ending(this.me); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
 }
 export { TOWN };

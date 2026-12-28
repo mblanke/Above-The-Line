@@ -691,6 +691,11 @@ export function euler(phi, th, psi) {
 }
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+// What a lost wing leaves: the share of the lift, the drag it adds, and how hard she rolls towards it. Where flying is forgiving enough is left to fly her down, slowly sinking (a choice for play)
+const WHOLE = { lift: 1, drag: 0, roll: 0 },
+  GONE = { lift: 0.42, drag: 0.12, roll: 0.035 },
+  RAGGED = { lift: 0.55, drag: 0.09, roll: 0.012 };
+
 export class Aircraft {
   constructor(type, pos, heading = 0, kmh = 150) {
     this.type = type;
@@ -710,6 +715,7 @@ export class Aircraft {
     this.trim = 0;
     this.assist = true;
     this.forgive = false;
+    this.you = this.battered = false; // you: the player sits in it (Battle.add). battered: down hard, but alive
     this.frail = this.punch = 1; // how much a hit does to it, and its hits to others: the player's level sets them (level.js)
     this.rest = this.worn = 0;
     this.trigger = false;
@@ -887,16 +893,8 @@ export class Aircraft {
       ci = t.c / (2 * V),
       [p, q, y] = this.w;
     const ice = this.ice || 0,
-      W = wings(
-        t,
-        vb[0],
-        vb[2],
-        gust ? p + gust[3] : p,
-        y,
-        V,
-        (this.broken ? 0.42 : 1) * (1 - 0.18 * ice),
-        (this.broken ? 0.12 : 0) + 0.022 * ice,
-      ),
+      torn = !this.broken ? WHOLE : this.forgive ? RAGGED : GONE,
+      W = wings(t, vb[0], vb[2], gust ? p + gust[3] : p, y, V, torn.lift * (1 - 0.18 * ice), torn.drag + 0.022 * ice),
       CY = -0.45 * be;
     this.gone = W.gone;
     this.drag = (W.yaw * (1 - W.gone)) / (0.045 * 0.44);
@@ -932,7 +930,7 @@ export class Aircraft {
       deep = clamp((Math.abs(al) - 0.3) / 0.45, 0, 1),
       hid = 1 - DEEP.hid * deep;
     const M = [
-      qS * t.b * (-0.05 * be + W.roll + t.clda * da * (1 - 0.75 * W.tips)) - Qe + this.broken * qS * t.b * 0.035,
+      qS * t.b * (-0.05 * be + W.roll + t.clda * da * (1 - 0.75 * W.tips)) - Qe + this.broken * qS * t.b * torn.roll,
       qS *
         t.c *
         (t.cma * al + t.cmq * ci * q + t.cmde * de * blow * hid - DEEP.drop * (deep + clamp(Math.abs(al) - 0.9, 0, 1)) * Math.sign(al)) -
@@ -1027,10 +1025,27 @@ export class Aircraft {
       this.cause ||= why;
     }
   }
+  // How the player's machine meets the ground decides what becomes of you, not the state she is in. `down`: gently, and you climb out. `battered`: hard, and they pull you out alive.
+  // null: nobody lives through it. The limits are choices for play
+  arrival() {
+    if (this.dead) return null;
+    const tilt = Math.abs(this.phi),
+      within = (sink, bank, dive, fast) => this.v[2] < sink && tilt < bank && this.th > -dive && this.speed < fast;
+    if (!this.fire && within(5, 0.45, 0.2, 44)) return 'down';
+    return this.forgive ? (within(13, 1.1, 0.6, 62) ? 'battered' : null) : within(8, 0.7, 0.35, 50) ? 'battered' : null;
+  }
   ground(h) {
     if (this.alt > h + 1.4) return false;
+    const how = this.you && this.arrival();
+    if (how) {
+      this.landed = true;
+      this.battered = how === 'battered';
+      if (this.battered)
+        this.cause = this.cause ? `${this.cause}, and pulled alive from the wreck` : 'Crashed, and pulled alive from the wreck';
+      else if (this.broken) this.cause = `${this.cause}, and put down in one piece`;
+    }
     // near the ground, slow, level and gently sinking: a landing of sorts
-    if (!this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < 0.45 && this.th > -0.2 && this.speed < 44) {
+    if (!this.you && !this.out && !this.fire && this.v[2] < 5 && Math.abs(this.phi) < 0.45 && this.th > -0.2 && this.speed < 44) {
       this.landed = true;
       this.cause ||= this.hp.engine < 0.5 || this.dry ? 'Engine gone, landed in a field' : 'Landed in a field';
     }
@@ -1062,7 +1077,7 @@ export class Aircraft {
       const sink = this.v[2] + slope * this.speed;
       if (this.out || sink > 4.5 || Math.abs(this.phi) > 0.38 || this.th < -0.16 || this.speed > 47) {
         this.ground(this.alt - 1);
-        return this.landed ? 'landed' : 'crash';
+        return this.landed && !this.battered ? 'landed' : 'crash';
       }
       this.pos[2] = -floor;
       if (sink > 1.8 && this.speed > 18) {
@@ -1274,6 +1289,8 @@ export class Guns {
 
 // The opponent. It flies through the same controls and physics as you: no cheats.
 // The most stick worth having: right at the stall more of it only makes more drag, and she sinks all the way down with her nose up. Past it, ease off until the wings bite again; not in the last few metres (`g`)
+// The headline when it ends on the ground
+export const ending = a => (a.battered ? 'Shot down, but alive' : a.landed ? 'Down in one piece' : 'Killed in action');
 export const bite = (a, g) => clamp((0.23 - a.alpha) * 20, g > 25 ? -0.25 : 0.1, 1);
 export class Pilot {
   constructor(ac, skill = 0.6, rand = Math.random) {

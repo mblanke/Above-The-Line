@@ -115,7 +115,7 @@ const works = (h, from, least) => least + (1 - least) * lim(h / from, 0, 1);
 export const pull = a => a.forgive ? works(a.hp.engine, .5, .72) : a.hp.engine;
 export const grip = a => a.forgive ? works(a.hp.controls, .5, .7) : a.hp.controls;
 // The speed at which the wings just carry her, straight and level (m/s)
-export const slowest = a => Math.sqrt(2 * a.m * G0 / (1.225 * Math.exp(-Math.max(0, a.alt) / 9500) * a.t.S * 1.15));
+export const slowest = a => Math.sqrt(2 * a.m * G0 / (1.225 * Math.exp(-Math.max(0, a.alt) / 9500) * a.t.S * (a.broken ? .8 : 1.15)));
 // How high she may point before she runs out of speed (radians): the slower, the lower, and below the horizon in time. Looks half a second ahead
 // With speed in hand and the stick held back she is let over the top instead: a loop is no stall
 const over = a => a.stick.pitch > .5 && a.th > 0 && a.w[1] > .35 && (a.th > 1 || Math.abs(a.phi) < .6) && a.speed - G0 * 1.05 * (1.57 - a.th) / a.w[1] > slowest(a);

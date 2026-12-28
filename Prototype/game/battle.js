@@ -71,7 +71,7 @@ export class Battle {
     this.planes.push(a);
     if (o.player) {
       this.player = a;
-      a.forgive = true;
+      a.forgive = a.you = true;
       crew(a); // the other man, if she has two seats: gunseat.js
       return a;
     }
@@ -442,7 +442,7 @@ export class Battle {
           a.cause = a.landed
             ? 'Came down in the water'
             : a.cause.replace('hit the ground', 'fell into the water').replace('Flew into the ground', 'Flew into the water');
-        this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] });
+        this.events.push({ kind: a.landed && !a.battered ? 'landed' : 'crash', a, was, at: [...a.pos] });
       }
     }
     for (let i = 0; i < this.planes.length; i++)
