@@ -67,7 +67,7 @@ class Server(BaseHTTPRequestHandler):
         x0, y0, *_ = (float(v) for v in q["bbox"][0].split(","))
         x, y = np.meshgrid(x0 + c, y0 + 1000 - c)
         lon, lat = pyproj.Transformer.from_crs("EPSG:2154", "EPSG:4326", always_xy=True).transform(x, y)
-        return self.reply(200, np.where(lon < 2.825, truth(lat, lon), -99999).astype("<f4").tobytes())
+        return self.reply(200, np.where(lon < 2.825, truth(lat, lon) + 0.75, -99999).astype("<f4").tobytes())
 
     def reply(self, code, body):
         self.send_response(code)
@@ -91,6 +91,8 @@ def test_chain(tmp_path, monkeypatch):
     importlib.reload(arras)
     ff = importlib.reload(flanders_fine)
     monkeypatch.setattr(ff.time, "sleep", lambda s: None)
+    (tmp_path / "none.json").write_text('{"ways": [], "areas": []}')  # the made-up hills would be taken for banks
+    monkeypatch.setattr(ff, "MODERN", tmp_path / "none.json")
     monkeypatch.setattr("sys.argv", ["x", "fetch"])
     assert ff.main() == 0
     monkeypatch.setattr("sys.argv", ["x", "build"])
@@ -119,14 +121,21 @@ def test_chain(tmp_path, monkeypatch):
     srv.shutdown()
 
 
-def test_motorway_is_taken_out(tmp_path, monkeypatch):
+def test_modern_works_are_found(tmp_path, monkeypatch):
     import flanders_fine as ff
 
     f = tmp_path / "m.json"
-    f.write_text(json.dumps({"ways": [{"half": 35, "p": [[0, -900], [0, 900]]}]}))
+    ways = [{"half": 35, "near": 250, "p": [[0, -900], [0, 900]]}]
+    f.write_text(json.dumps({"ways": ways, "areas": [{"all": 1, "p": [[-700, -700], [-700, -500], [-500, -500], [-500, -700]]}]}))
     monkeypatch.setattr(ff, "MODERN", f)
-    on, share = ff.modern(257, 1024)
-    assert share[128, 128] == 1 and share[128 + 12, 128] < 0.01 and 60 <= on[:, 128].sum() * 8 <= 90
+    row, col = np.meshgrid(np.arange(257), np.arange(257), indexing="ij")
+    z = row * 0.05 + 0.0  # an even slope is not a bank
+    z[(abs(col - 200) < 5) & (row > 100)] += 6  # a slip road's bank, across the motorway and on beyond its surroundings
+    z[(abs(col - 60) < 5) & (row < 90)] += 6  # an old rampart 300 m from it
+    on, share = ff.modern(257, 1024, z, np.zeros_like(z, bool))
+    assert share[128, 128] == 1 and share[128 + 12, 128] < 0.01 and 7 <= on[:, 128].sum() <= 12
+    assert on[110:155, 197:203].all() and not on[190:, 200].any()
+    assert not on[:85, 60].any() and on[128 + 75, 128 - 75]
 
 
 def test_picture_reads_back():

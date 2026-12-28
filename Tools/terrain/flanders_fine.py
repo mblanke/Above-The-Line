@@ -39,8 +39,9 @@ HALF = int(os.environ.get("ATL_HALF", "15"))  # level 4 tiles (2048 m) from the 
 CELLS, ROOT, RAW = 256, 9, 1000  # quads across a tile; the coarsest level; metres across a downloaded square
 TAW = 2.33  # Belgian heights count from low water at Ostend, about this far below the mean sea level the game counts from. From memory: build prints checks
 COARSE = 8  # metres between points of the picture of the whole, used for gaps and for the horizon
+NGF = 0.75  # French heights read this much higher than the Belgian ones less TAW: the median at 4,051 places along the border that both surveys hold
 # name: (coordinate system, metres to take off its heights)
-SURVEYS = {"dhmv": ("EPSG:31370", TAW), "ign": ("EPSG:2154", 0.0)}
+SURVEYS = {"dhmv": ("EPSG:31370", TAW), "ign": ("EPSG:2154", NGF)}
 
 
 # ---------- places ----------
@@ -275,25 +276,43 @@ def coarse_block(job):
     return i, j, measured(-edge + i * n * COARSE, edge - j * n * COARSE, COARSE, n).astype("f4")
 
 
-def modern(m, edge):
-    """Share of each coarse point that belongs to a motorway of today with its banks and cuttings, 0 to 1."""
-    from PIL import ImageDraw
-    from scipy.ndimage import gaussian_filter
+WIDE = 25  # points: a bank or a cutting narrower than this, 200 m, is found
 
-    im = Image.new("L", (m, m))
-    d = ImageDraw.Draw(im)
-    for way in json.loads(MODERN.read_text(encoding="utf-8"))["ways"]:
-        p = [((e + edge) / COARSE, (edge - n) / COARSE) for n, e in way["p"]]
-        w = way["half"] * 2 / COARSE
-        d.line(p, fill=255, width=round(w), joint="curve")
-        for x, y in p:
-            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
-    on = np.asarray(im) > 0
+
+def modern(m, edge, z, spare):
+    """Which coarse points are newer than 1917, and the share to replace round them, 0 to 1. z: heights, spare: points where no bank may be called modern."""
+    from PIL import ImageDraw
+    from scipy.ndimage import (
+        binary_dilation,
+        gaussian_filter,
+        grey_closing,
+        grey_opening,
+    )
+
+    whole, near = Image.new("L", (m, m)), Image.new("L", (m, m))
+    one, two = ImageDraw.Draw(whole), ImageDraw.Draw(near)
+    what = json.loads(MODERN.read_text(encoding="utf-8"))
+
+    def points(way):
+        return [((e + edge) / COARSE, (edge - n) / COARSE) for n, e in way["p"]]
+
+    for way in what["ways"]:
+        for d, half in ((one, way["half"]), (two, way["near"])):
+            w = half * 2 / COARSE
+            d.line(points(way), fill=255, width=round(w), joint="curve")
+            for x, y in points(way):
+                d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+    for a in what["areas"]:
+        (one if a["all"] else two).polygon(points(a), fill=255)
+    # near a big road or in a works, whatever stands out by a metre from the ground 100 m to each side was thrown up or dug
+    bank = (z - grey_opening(z, WIDE) > 1) | (grey_closing(z, WIDE) - z > 1)
+    bank &= (np.asarray(near) > 0) & ~spare
+    on = (np.asarray(whole) > 0) | binary_dilation(bank, iterations=2)
     return on, np.clip(gaussian_filter(on.astype("f4"), 1.5) * 2, 0, 1)
 
 
 def coarse(pool):
-    """The whole map every COARSE metres without gaps or motorways, and the share of motorway. What is missing follows the light version, shifted to meet the survey at its edge."""
+    """The whole map every COARSE metres without gaps or modern works, and the share of those. What is missing follows the light version, shifted to meet the survey at its edge."""
     from scipy.ndimage import gaussian_filter
 
     edge = HALF * 2048
@@ -307,12 +326,12 @@ def coarse(pool):
     north, east = np.meshgrid(-c, c, indexing="ij")
     base = grid_at(north, east).astype("f4")
     sea = at_sea(north, east)
-    on, share = modern(m, edge)
+    on, share = modern(m, edge, np.where(np.isnan(z), base, z), at_sea(north, east, -1500))  # the dunes are left alone
     known = np.isfinite(z) & ~on & ~sea
     diff = np.where(known, z - base, 0)
     off = z[known & (np.abs(z - base) < 15)] - base[known & (np.abs(z - base) < 15)]
     print(f"survey minus light version: median {np.median(off):+.2f} m, middle half {np.percentile(off, 25):+.2f} to {np.percentile(off, 75):+.2f}")
-    print(f"measured {np.isfinite(z)[~sea].mean():.1%} of the land; motorways taken out {on[~sea].mean():.2%}")
+    print(f"measured {np.isfinite(z)[~sea].mean():.1%} of the land; modern works taken out {on[~sea].mean():.2%}")
     shift, have = np.zeros_like(z), np.zeros_like(z)
     for sigma in (3, 12, 40, 120):  # points
         w = gaussian_filter(known.astype("f4"), sigma, truncate=3)

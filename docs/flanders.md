@@ -51,7 +51,8 @@ Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`
 
 - **Source:** Digitaal Hoogtemodel Vlaanderen II, bare ground, 1 m, flown 2013 to 2015. Free for any lawful use, with the credit "Bron: Digitaal Vlaanderen" (Modellicentie voor gratis hergebruik, 1.0). West of the border: IGN, as at Arras.
 - **Heights** in Belgium count from low water at Ostend. The tool takes off 2.33 m to reach mean sea level. That figure is from memory, UNSOURCED; `build` prints how the result compares with the light version.
-- **It is today's ground.** Motorways are taken out by rule (`Data/terrain/flanders-modern.json`, 35 m to each side by eye). Railways, harbours, quarries, ring roads and lakes made since are still in it.
+- **French heights** read 0.75 m higher than the Belgian ones where the two surveys overlap (median of 4,051 places), so the tool takes that off them.
+- **It is today's ground.** Motorways, trunk roads, landfills, quarries and reservoirs are replaced by the ground round them. Within 250 m of a motorway, 150 m of a trunk road, and in works, shops, building sites and golf courses, any bank or cutting narrower than 200 m that stands out by a metre goes too (`Data/terrain/flanders-modern.json`; widths by eye). Sea walls are cut to a slope of 6 in 100. Railways, harbours, lakes and other banks made since are still in it, and something older than 1917 may be lost beside a big road.
 - **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
 - Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
 
