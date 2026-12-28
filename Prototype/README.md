@@ -103,7 +103,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/silhouettes.png` | The recognition chart, drawn from the models by `test/silhouettes.cjs` |
 | `test/fight.test.mjs`, `fight-flown.test.mjs`, `fight.cjs` | The fight builder's rules, whole fights flown by a stand-in, and the page used and photographed in a browser |
 | `game/map.js` | The briefing map, drawn from the game's own ground |
-| `game/news.js`, `paper.js` | Real, credited news of April 1917, and the newspaper with a photograph of your own flight |
+| `game/news.js`, `earlynews.js`, `paper.js` | Real, credited news from 1915 to 1918, and the newspaper with a photograph of your own flight |
 | `game/school.js`, `schoolroom.js` | The flying school: `school.js` holds the nine lessons, what the instructor watches for and the sources; it runs without graphics. `schoolroom.js` draws the page, the card in the air and the report |
 | `test/pupil.mjs`, `school.test.mjs`, `school.cjs` | A stand-in pupil on the keys flies every lesson on both sides, and makes the usual mistakes; the same in the running game, with pictures (`node test/school.cjs out 1500 900 spin,landing`) |
 | `test/menus.cjs`, `news.test.mjs` | Photographs and checks every menu; checks the dates and credits of the news |

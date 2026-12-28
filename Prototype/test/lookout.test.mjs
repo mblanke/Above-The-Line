@@ -10,8 +10,8 @@ function fall(type, up, phi, th, kmh, hands, { set, help = true, secs = 14 } = {
   return { a, busy, warned, l };
 }
 const TYPES = ['nieuport', 'albatros_d3', 'fokker_e3', 'dh2', 'dr1', 'camel'];
-test('held over past the vertical and pulling, 220 m up: into the ground without help, saved with it', () => {
-  let lost = 0; for (const t of TYPES) { const hands = a => [Math.max(-1, Math.min(1, (1.9 - a.phi) * 2)), 1]; lost += fall(t, 220, 2.3, -.2, 110, hands, { help: false }).a.crashed; const r = fall(t, 220, 2.3, -.2, 110, hands); assert.ok(!r.a.crashed, t); assert.ok(r.busy, t); } assert.ok(lost >= 4, `${lost} of 6 would have crashed`);
+test('held over past the vertical and pulling a little (a hard pull stops the roll by itself, see lean), 220 m up: into the ground without help, saved with it', () => {
+  let lost = 0; for (const t of TYPES) { const hands = a => [Math.max(-1, Math.min(1, (1.9 - a.phi) * 2)), .25]; lost += fall(t, 220, 2.3, -.2, 110, hands, { help: false }).a.crashed; const r = fall(t, 220, 2.3, -.2, 110, hands); assert.ok(!r.a.crashed, t); assert.ok(r.busy, t); } assert.ok(lost >= 4, `${lost} of 6 would have crashed`);
 });
 test('pushing her at the ground is warned about first, and then pulled out of', () => { for (const t of TYPES) { const r = fall(t, 420, 0, -.5, 170, () => [0, -1], { secs: 24 }); assert.ok(!r.a.crashed && r.warned && r.busy, t); } });
 test('high up it never touches the stick', () => { for (const t of TYPES) { const r = fall(t, 1200, 1.4, -.4, 150, () => [.3, 1], { secs: 5 }); assert.equal(r.busy + r.warned, 0, t); } });
