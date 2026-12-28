@@ -4131,6 +4131,7 @@ lines = new Warfront(scene, fx, sunDir, sky, touch);
 await breath();
 traffic = new Columns(scene, lines.smoke, sunDir, touch);
 canopies = new Canopies({ scene, cam, say, sound, box: $('bail') });
+canopies.mends = a => wrong(a)?.id === 'fire';
 lines.heard = (d, x, y, z) => {
   if (d < 2600 && mode !== 'menu' && !mute && !paused && lines.hush < 0) {
     lines.hush = 0.14;
