@@ -23,6 +23,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/country.js` | The shape of the land and the front line |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
+| `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
 | `game/airfield.js` | The three airfields: plans, worn ground, engine drill. What is sourced and what is invented is in `docs/airfields.md` |

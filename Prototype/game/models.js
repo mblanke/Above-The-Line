@@ -1,4 +1,5 @@
 // Fits kit aircraft for flight, and builds the countryside and sky. Model axes: +x right, +y up, -z forward (nose).
+import { airscrew } from './airscrew.js';
 import * as THREE from 'three';
 import { hash } from './country.js';
 import { buildCockpit } from './cockpits.js';
@@ -83,7 +84,7 @@ export function dress(proto, spec) {
     crew = part('crew'),
     men = seatMen(body, spec);
   const discs = (spec.props || []).map(q => {
-    const d = new THREE.Mesh(new THREE.CircleGeometry(q.d / 2, 40), DISC());
+    const d = airscrew(q);
     d.position.set(q.y || 0, q.z || 0, q.x - cg);
     g.add(d);
     return d;
@@ -149,13 +150,17 @@ export function dress(proto, spec) {
     for (const q of props) {
       q.rotation.z -= turn;
       q.visible = !fast || !full;
+      for (const c of q.children) if (/^wood/.test(c.material.name)) c.visible = !fast; // at speed only the hub and spinner stay sharp
     }
     if (ac.t.spins) for (const q of engs) q.rotation.z -= turn;
     if (valves.length && (full || far < 70)) {
       out.cam = (out.cam || 0) + (ac.rpm / 120) * 6.283 * dt;
       for (const q of valves) q.rotation.z = Math.sin(out.cam + (q.name.endsWith('b') ? 1.57 : 0)) ** 5 * 0.03;
     }
-    for (const d of discs) d.visible = fast;
+    for (const d of discs) {
+      d.visible = fast;
+      if (fast) d.turn(dt, ac.rpm, full);
+    }
     for (const q of crew) q.visible = !full;
     for (const [near, away] of men) {
       near.visible = far < 45;
@@ -384,24 +389,6 @@ function arm(body) {
     return me;
   });
 }
-const DISC = (() => {
-  let m;
-  return () =>
-    (m ||= new THREE.MeshBasicMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      map: canvas(256, 256, c => {
-        const r = c.createRadialGradient(128, 128, 10, 128, 128, 128);
-        r.addColorStop(0, 'rgba(70,46,24,.5)');
-        r.addColorStop(0.6, 'rgba(70,46,24,.13)');
-        r.addColorStop(0.95, 'rgba(200,170,90,.16)');
-        r.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = r;
-        c.fillRect(0, 0, 256, 256);
-      }),
-    }));
-})();
 
 // Light and reflections for the aircraft, taken from this sky and a brown earth below it
 export function skyLight(renderer, sun) {
