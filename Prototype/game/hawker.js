@@ -83,6 +83,8 @@ export const HAWKER = { id: 'sq24', side: 'A', type: 'dh2', ward: ['be2c', 'B.E.
   skill: { Andrews: .7, Tidmarsh: .62, Sibley: .5, Cowan: .66, Manfield: .52, Wilkinson: .7, Wilson: .52, Summers: .48, Saundby: .58, Lerwill: .44, Evans: .64, McKay: .6, 'Langan-Byrne': .7, Crawford: .58, Long: .58, Hawker: .74 },       // our estimates
   livery: Object.fromEntries(men.map(m => [m, ''])), ranks: ['Second Lieutenant', 'Lieutenant', 'Captain', 'Captain, leading the squadron in the air'],
   about: `${MISSIONS.length} missions, from March to November 1916, under Major Hawker, V.C. You help to end the Fokker scourge, fight over the Somme, and then the Albatros comes.`,
+  // the orders follow him from September to the day he was really lost
+  fated: { 'Langan-Byrne': 'boelcke' },
   real: ['Lerwill', 'Evans', 'Langan-Byrne', 'Hawker'], promoted: ['You are promoted to Lieutenant.', 'You are promoted to Captain. The flight is yours.', 'The Major hands you the squadron in the air.'], vacancy: 'byrne', end: 'You came through',
   steps: [SIXTY.steps[0], SIXTY.steps[1], { id: 'command', name: 'Leading 24 Squadron in the air', goal: 'ten missions and five confirmed victories, from September 1916', about: 'You stay a Captain, and Major Hawker keeps the command, as he did until his death. But he leaves it to you who flies and where. That is our addition.' }],
   medals: SIXTY.medals };

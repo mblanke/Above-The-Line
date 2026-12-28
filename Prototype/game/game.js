@@ -565,7 +565,8 @@ async function rehearsal(C = camp()) {
     proto(rideNow(C), livery);
   }
 }
-async function prepare(line, begin) {
+// where: gives the flight's place, if it is known before the flight is made. Its ground is then laid out in pieces first, so that nothing stands still for a second
+async function prepare(line, begin, where) {
   if (behind) return;
   if (!window.event?.isTrusted && !held) return begin();
   behind = 1;
@@ -573,6 +574,7 @@ async function prepare(line, begin) {
   run.b.t = 0;
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+    if (where) await unhurried(land.laying(...where()), 12);
     begin();
     await foot?.ready;
     if (!foot) placeAll();
@@ -1989,10 +1991,11 @@ function brief() {
   // while you read, the ground of this flight is laid out
   setTimeout(() => {
     if ($('brief').hidden || behind || still.poor) return;
-    const wind = air.wind;
-    layOut(new Mission(d, Math.random, war.lost, false, 1, camp()));
+    const wind = air.wind,
+      at = heart(new Mission(d, Math.random, war.lost, false, 1, camp()));
     air.wind = wind;
-    setTimeout(early, 400); // for the medal that may wait at the end of it
+    // in pieces, so that a button pressed meanwhile answers at once; then the medal that may wait at the end of it
+    unhurried(land.laying(...at), 12).then(() => setTimeout(early, 400));
   }, 120);
 }
 $('fly').onclick = () => {
@@ -2013,15 +2016,19 @@ const takeOff = plan => {
   }
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
   if (d.duel) office.plan = plan = null; // nobody comes with you
-  prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
-    start('mission', () => new Mission(d, Math.random, war.lost, war.rank >= 2, ease(opt), camp(), myPaint(camp()), plan));
-    say(
-      d.duel
-        ? `${d.title}. You are alone, and so is he.`
-        : `${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`,
-      6,
-    );
-  });
+  prepare(
+    d.date && !d.made ? `${d.title}, ${d.date}` : d.title,
+    () => {
+      start('mission', () => new Mission(d, Math.random, war.lost, war.rank >= 2, ease(opt), camp(), myPaint(camp()), plan));
+      say(
+        d.duel
+          ? `${d.title}. You are alone, and so is he.`
+          : `${d.title}. Follow ${run.lead && run.lead !== me ? run.lead.pilot : 'the marker'}.`,
+        6,
+      );
+    },
+    () => heart(new Mission(d, Math.random, war.lost, false, 1, camp())),
+  );
 };
 function finish() {
   if (run.lesson) {
@@ -2065,7 +2072,7 @@ function finish() {
   music.card('end', '', won || mode === 'free' || me.landed);
   $('again').focus({ preventScroll: true });
 }
-const clock = t => `${Math.floor(t / 60)} min ${Math.round(t % 60)} s`;
+const clock = t => `${Math.floor(Math.round(t) / 60)} min ${Math.round(t) % 60} s`;
 function debrief(r) {
   // Unless you asked for one life only, nobody is killed or locked up for good: you lose the day, not the career
   const down = r.fate === 'killed' || r.fate === 'prisoner',
@@ -2228,12 +2235,12 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
   $('award').hidden = false;
   for (const k of ['atext', 'ashade']) $(k).classList.remove('on');
   $('afade').classList.add('on');
-  if (!shown && i === 0) curtain(C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm'));
+  if (!shown && i === 0) curtain(fieldName(theirs, C));
   if (sound.ctx) sound.tick(me, true);
   music.scene(null, false, 0.8);
   music.scene('honour');
   const day = C.missions[Math.max(0, (war?.day || 1) - 1)];
-  set($('awhen'), `${C.field || (theirs ? 'La Brayelle' : 'Filescamp Farm')}${trial || press.made ? '' : ', evening of ' + day.date}`);
+  set($('awhen'), `${fieldName(theirs, C)}${trial || press.made ? '' : ', evening of ' + day.date}`);
   set($('aname'), a.name);
   set(
     $('awhy'),
@@ -2448,6 +2455,9 @@ class Parked extends Free {
     then();
   }
 }
+// What the airfield is called, on whichever front you are; a campaign may have a name of its own for it
+const fieldName = (theirs, C) =>
+  FLANDERS ? NAMES[theirs ? 'brayelle' : 'filescamp'] : C?.field || (theirs ? 'La Brayelle' : 'Filescamp Farm');
 // campaign: this walk ends in the campaign's next flight; plan: the orders given for it; from: 'mess' or 'plane'
 function walkOut(o = {}) {
   const C = camp(),
@@ -2455,7 +2465,7 @@ function walkOut(o = {}) {
     type = d ? rideNow(C) : opt.mine,
     theirs = d ? C.side === 'C' : german(type),
     french = d ? C.id === 'lafayette' : false,
-    name = (d && C.field) || (theirs ? 'La Brayelle' : 'Filescamp Farm');
+    name = fieldName(theirs, d && C);
   prepare(name, () => {
     const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
     start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
@@ -2525,7 +2535,7 @@ function stepOut(o) {
       room: {
         map: chart,
         men: names,
-        name: d ? C.name : theirs ? 'La Brayelle' : '60 Squadron',
+        name: d ? C.name : theirs || FLANDERS ? name : '60 Squadron',
         won: war_ ? war_.victories + (war_.unit || 0) : null,
         hour,
         night,
@@ -2599,6 +2609,14 @@ function climbedIn(o) {
     again = () => walkOut(o);
     say(SAY.Free(), 6);
   }
+}
+// Still in the dark: everything once, and your aircraft once as you see her from the ground and once from the seat
+function footWhole(seat) {
+  const put = foot.everything();
+  foot.aboard = seat;
+  footFrame(0);
+  if (foot) foot.aboard = false;
+  put();
 }
 function footFrame(dt) {
   const was = foot;
@@ -2908,7 +2926,7 @@ function ending() {
   set($('et'), all.at(-1)?.fate === 'survived' ? camp().end : 'The war went on without you');
   set(
     $('ec'),
-    `${all.length === 1 ? 'One pilot' : `${all.length} pilots`} flew in your place. ${war.unit ? `The men you commanded brought down ${war.unit} more. ` : ''}${wins} confirmed ${wins === 1 ? 'victory' : 'victories'}, ${war.log.filter(l => l.ok).length} of ${camp().missions.length} jobs done.`,
+    `${all.length === 1 ? 'You flew it all as one pilot.' : `You flew it as ${all.length} pilots, one after the other.`} ${war.unit ? `The men you commanded brought down ${war.unit} more. ` : ''}${wins} confirmed ${wins === 1 ? 'victory' : 'victories'}, ${war.log.filter(l => l.ok).length} of ${camp().missions.length} jobs done.`,
   );
   $('ep').replaceChildren(
     ...all.map((p, i) =>
@@ -2985,7 +3003,7 @@ let again = null;
 const WHERE = {
   free: () => {
     const theirs = german(opt.mine);
-    return FLANDERS ? NAMES[theirs ? 'brayelle' : 'filescamp'] : theirs ? 'La Brayelle' : 'Filescamp Farm';
+    return fieldName(theirs);
   },
   school: () => 'Flying school',
   famous: () => (FAMOUS[tale] || RAIDS[tale] || JOBS[tale] || FLIGHTS[tale]).title,
@@ -3681,7 +3699,8 @@ function frame(now) {
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
   if (mode === 'cinema' && document.body.dataset.mode === 'cinema') return paused || cinema.frame(dt);
-  if (mode === 'foot') return foot && document.body.dataset.mode === 'foot' && footFrame(dt);
+  if (mode === 'foot')
+    return foot && document.body.dataset.mode === 'foot' && (behind === 3 || behind === 4 ? footWhole(behind === 3) : footFrame(dt));
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;

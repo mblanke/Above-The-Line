@@ -10,7 +10,7 @@ import { clamp, dist } from './sim.js';
 export const NEAR = 350, FAR = 2200, CARTRIDGES = 10, RELOAD = 3;             // metres a rocking wing and a light can be seen; lights you carry; seconds to load the next
 // far: what a man too distant to read your hands makes of the light alone. He can see "attack" but not whom
 export const ORDERS = {
-  attack: { key: 'KeyI', word: 'attack him', light: 'green', far: 'free', tell: 'You point him out', now: 'attacking', does: 'Signal: attack the one I look at' },
+  attack: { key: 'KeyI', word: 'attack him', light: 'green', far: 'free', tell: 'You point him out', now: 'attacking', does: 'Signal: attack the one I see' },
   free: { key: 'KeyU', word: 'at will', light: 'green', tell: 'You wave them in', now: 'fighting at will', does: 'Signal: attack at will' },
   cover: { key: 'KeyO', word: 'cover me', light: 'red', two: true, tell: 'You ask for cover', now: 'covering you', does: 'Signal: cover me' },
   close: { key: 'KeyK', word: 'close up', light: 'red', tell: 'You call them in', now: 'closing up', does: 'Signal: close up on me' },
