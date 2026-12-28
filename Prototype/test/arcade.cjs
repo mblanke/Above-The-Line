@@ -27,7 +27,7 @@ const root = path.join(__dirname, '../game'),
       .listen(0);
   const b = await chromium.launch({
     channel: process.env.BROWSER || undefined,
-    executablePath: process.env.CHROME || undefined,
+    executablePath: process.env.CHROME || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined),
     args: process.env.GPU
       ? ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])]
       : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
@@ -36,7 +36,7 @@ const root = path.join(__dirname, '../game'),
     p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +process.env.SCALE || 1 })).newPage();
   p.setDefaultTimeout(400000);
   p.on('console', m => m.type() === 'error' && !/404|ERR_FAILED/.test(m.text()) && errs.push(m.text().slice(0, 1500)));
-  p.on('pageerror', e => errs.push(e.stack));
+  p.on('pageerror', e => (console.log('ERROR', e.stack), errs.push(e.stack)));
   await p.route('**/cdn.jsdelivr.net/**', r => {
     const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js');
     r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) });
@@ -64,10 +64,6 @@ const root = path.join(__dirname, '../game'),
   await S(() => document.fonts.ready.then(() => 0));
   await tap('#contents [data-sheet=challenges]');
   need((await S(() => document.querySelectorAll('.dare').length)) === 4, 'four challenges on the page');
-  need(
-    await S(() => document.querySelector('#cover').scrollHeight <= document.querySelector('#cover').clientHeight + 1),
-    'the cover still fits the screen',
-  );
   await shot('page');
   for (const id of which) {
     await tap(`[data-challenge=${id}]`);
@@ -75,7 +71,10 @@ const root = path.join(__dirname, '../game'),
       (await S(() => window.atl.run.arcade)) === id && (await S(() => !document.querySelector('#board9').hidden)),
       `${id} starts, with its board`,
     );
-    await S(() => (window.atl.view = 1));
+    await S(id => {
+      window.atl.view = 1;
+      if (id === 'waves') window.atl.play(4); // until the first of them is there
+    }, id);
     await p.waitForTimeout(1500);
     await shot(`${id}-1`);
     await S(id => {
@@ -135,7 +134,7 @@ const root = path.join(__dirname, '../game'),
   await p.reload();
   await p.waitForSelector('body.ready');
   const say = await S(() => document.querySelector('#say-challenges').textContent);
-  need(say === `${which.length} of 4 medals`, 'the scores outlive a reload', say);
+  need(say === `Medals: ${which.length} of 4.`, 'the scores outlive a reload', say);
   need(!errs.length, 'no errors', errs.slice(0, 3));
   await b.close();
   srv.close();

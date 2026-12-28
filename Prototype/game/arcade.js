@@ -100,14 +100,14 @@ export class Arcade {
   }
   fill() {
     const won = IDS.filter(id => medalOf(id, this.book[id].list[0]) < 3).length;
-    set($('say-challenges'), won ? `${won} of ${IDS.length} medals` : 'Against the clock');
+    set($('say-challenges'), won ? `Medals: ${won} of ${IDS.length}.` : '');
     this.page.replaceChildren(
       ...IDS.map(id => {
         const C = CHALLENGES[id],
           best = this.book[id].list[0],
           m = medalOf(id, best),
           b = el('button', 'dare'),
-          words = el('span', 'words');
+          words = el('span', 'about');
         b.dataset.challenge = id;
         words.append(el('b', '', C.title), el('span', '', `${C.say} You fly the ${TYPES[C.mine].name}.`));
         const goal = m ? `${MEDALS[m - 1]}: ${told(id, C.medals[m - 1])}` : 'Gold won';

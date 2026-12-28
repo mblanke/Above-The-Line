@@ -142,7 +142,7 @@ class Challenge {
     this.end(null, 'Out of the running', `${this.me.cause || 'You came down'}. Nobody counts a run that ends in a field.`);
   }
   report() {
-    return { head: this.over?.head || '', text: this.over?.text || '', rows: this.rows?.() || [], label: 'Other challenges' };
+    return { head: this.over?.head || '', text: this.over?.text || '', rows: this.tally?.() || [], label: 'Other challenges' };
   }
 }
 
@@ -268,7 +268,7 @@ class Waves extends Challenge {
       `Then ${this.me.lastHit?.t?.name ? `a ${this.me.lastHit.t.name}` : 'the ground'} ended it. Up again?`,
     );
   }
-  rows() {
+  tally() {
     return [['Waves beaten', String(Math.max(0, this.k - (this.men ? 1 : 0)))]];
   }
 }
@@ -305,7 +305,7 @@ class Burning extends Challenge {
     }
     const [n, e] = b.balloons[0].home;
     this.begin([n + 900, e - 1300, ground(n, e) + 850], Math.atan2(1300, -900));
-    this.opening = 'Six balloons, one after another down the line. The clock is running.';
+    this.opening = 'Six balloons to burn. The clock is running.';
   }
   play() {
     const left = this.b.balloons.filter(q => !q.out),
@@ -333,7 +333,7 @@ class Burning extends Challenge {
       `${this.me.cause || 'You came down'}. It only counts with all six burnt.`,
     );
   }
-  rows() {
+  tally() {
     return [['Balloons burnt', `${STRUNG - (this.had ?? STRUNG)} of ${STRUNG}`]];
   }
 }
@@ -355,7 +355,7 @@ class Race extends Challenge {
       n = g.n - Math.cos(g.psi) * back,
       e = g.e - Math.sin(g.psi) * back;
     this.begin([n, e, Math.max(ground(n, e), ground(g.n, g.e)) + 55], g.psi, 190);
-    this.opening = 'Between the balloons, under the flags. The clock starts at the first gate.';
+    this.opening = 'Under the flags. The clock starts at gate one.';
   }
   // the measured ground may arrive late: gates still ahead are stood on it again
   level() {
@@ -413,12 +413,13 @@ class Race extends Challenge {
     }
     const q = this.gates[this.i];
     this.target = [q.n, q.e, -(q.base + GATE.top - 12)];
+    this.close = dist(this.target, m.pos) < 170;
     this.order = this.i ? 'Next gate' : 'Start';
   }
   get time() {
     return this.t0 == null ? 0 : this.b.t - this.t0 + this.missed * GATE.late;
   }
-  rows() {
+  tally() {
     return [['Gates', `${this.i - this.missed} of ${this.gates.length}`]];
   }
 }
@@ -437,7 +438,7 @@ class Gunnery extends Challenge {
       e = front(n) + 6500;
     this.begin([n, e, ground(n, e) + 700], 0.6);
     this.release();
-    this.opening = 'Ninety seconds. Burst the whole string and the next is worth more.';
+    this.opening = 'Ninety seconds. Shoot the balloons.';
   }
   release() {
     const m = this.me,
@@ -518,6 +519,7 @@ class Gunnery extends Challenge {
     }
     const near = this.balls.filter(q => q.popped === null && q.gone === null).map(q => where(q, t));
     this.target = near.length ? near.reduce((a, p) => (dist(p, m.pos) < dist(a, m.pos) ? p : a)) : null;
+    this.close = !!this.target && dist(this.target, m.pos) < 350; // near enough to see which: no marker over it
     const left = BALL.secs - t;
     this.order = this.run > 1 ? `Each counts ${this.run} times` : 'Burst the whole string';
     this.board = { big: this.points.toLocaleString('en-GB'), small: `${Math.max(0, Math.ceil(left))} seconds left` };
@@ -530,7 +532,7 @@ class Gunnery extends Challenge {
   fallen() {
     this.end(this.points, 'Down before the bell', `${this.burst} burst before you hit the ground. They still count.`);
   }
-  rows() {
+  tally() {
     return [['Toy balloons', String(this.burst)]];
   }
 }
