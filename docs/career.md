@@ -9,6 +9,26 @@ a flight leader, or in command from the second part on.
 | Flight leader | Which men fly with you, the height, how freely they may attack |
 | In command | All of that, a second flight, who rests, and whether you go yourself |
 
+## Planning your own missions
+Once you command, "Plan the flight" on the order opens a map (`game/planning.js` has the rules, `game/planmap.js` the screen).
+- On a historical day the target, the hour and the enemy are given. The way there, the height and the men are yours. Days with a script of their own (21 April 1918) and duels are flown as before.
+- "Plan one yourself" offers five targets. One of them is what Wing asks for. You also choose the hour.
+- The plan on the table when you sit down can be flown as it is: "Take off now".
+
+What the plan decides, all of it our own rules (source_ref: UNSOURCED):
+| You choose | What it does |
+|---|---|
+| The way | Each enemy patrol keeps to its own piece of sky and to two of the four hours. One that lies within 2.5 km of your way is there. Reports miss one of three and are up to 1.5 km off |
+| The last leg | Out of the sun: they see you from 1.6 km instead of 2.6 km. Into the sun: from 2.9 km |
+| The hour | Which patrols are up, where the sun stands, and the light: pictures taken early or in the evening bring nothing |
+| The height | As before: 450 m lower or higher. High up the batteries shoot better |
+| Passing batteries | On a flight you planned, a battery close by shoots better and a far one worse |
+| A long way over their side | More than 95 seconds before the target, and a pair waits for you |
+| The same way at the same hour as last time | A pair waits for you |
+| A detour | You have petrol for 11 minutes |
+
+After the flight the game says how the plan held up. A success helps the next two plans: pictures or a look give exact reports, a burned balloon makes batteries shoot badly, a stopped two-seater means nobody waits for you, and a won fight or an attack on the trenches keeps one patrol at home. What Wing asked for counts double for your standing, and failing at it costs.
+
 ## The ladder
 Every campaign has its own ladder of real ranks and posts, in `Prototype/game/ranks.js`. A step takes 2 to 6 flights and 1 to 3 successes since the step before. A success is a job done or a confirmed victory. Patrols count, but nobody needs them.
 

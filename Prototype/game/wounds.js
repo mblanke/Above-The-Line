@@ -204,7 +204,7 @@ export class Wounds {
 
   // ---------- the ground ----------
   // v: the speed it arrived with. The wreck slides, tips and settles in the first two seconds; its rest depends on how steeply it came in
-  // wet: into the sea. No soil is thrown up, and the wreck goes under in half a minute
+  // wet: into the sea. No soil is thrown up, and the wreck goes under in ten seconds, before the report comes up
   crash(a, v, burns, at, wet = false) {
     const w = this.of(a); if (!w || w.crash) return; const g = w.m.group; if (at) g.position.set(at[1], -at[2], -at[0]); const r = rng(seedOf(at || a.pos)), flat = Math.hypot(v.x, v.z), S = v.length(), dive = Math.atan2(-v.y, flat), over = UP.clone().applyQuaternion(g.quaternion).y < -.2, steep = dive > .6 || over && dive > .3, dir = flat > 1 ? V(v.x / flat, 0, v.z / flat) : V(0, 0, -1).applyQuaternion(g.quaternion).setY(0).normalize();
     const nose = V(0, 0, -1).applyQuaternion(g.quaternion), yaw = Math.abs(nose.y) < .95 ? Math.atan2(-nose.x, -nose.z) : Math.atan2(-dir.x, -dir.z), c = w.crash = { t: 0, from: g.position.clone(), q0: g.quaternion.clone(), dir, speed: flat, stop: steep ? 190 : 24, steep, pitch: steep ? -(.72 + r() * .35) : -.13 - r() * .09, wet, roll: (r() < .5 ? -1 : 1) * (steep ? r() * .3 : .12 + r() * .2), yaw: yaw + (r() - .5) * (steep ? .7 : 1.7), burns }; c.time = steep ? .22 : Math.max(.35, c.speed / c.stop); c.far = Math.min(34, c.speed * c.time / 2); const hard = clamp(S / 42, .35, 1);
@@ -224,8 +224,8 @@ export class Wounds {
   // Where a wreck lies, given its age
   rest(w) {
     const c = w.crash, g = w.m.group, k = clamp(c.t / c.time, 0, 1), s = c.far * (1 - (1 - k) ** 2), p = c.from.clone().addScaledVector(c.dir, s), G = (x, z) => this.ground(-z, x), y = G(p.x, p.z), n = V(G(p.x - 2, p.z) - G(p.x + 2, p.z), 4, G(p.x, p.z - 2) - G(p.x, p.z + 2)).normalize(), f = smooth(c.t, 0, c.steep ? .45 : Math.min(1.1, c.time)), reach = w.m.cg;
-    const low = c.steep ? reach * Math.sin(-c.pitch) + .45 * Math.cos(c.pitch) - (c.soft ? .15 : 1.15) : .42, to = new THREE.Quaternion().setFromUnitVectors(UP, n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(c.pitch, c.yaw, c.roll, 'YXZ'))); g.quaternion.copy(c.q0).slerp(to, f); p.y = c.from.y * (1 - f) + (y + low) * f + (c.steep ? 0 : Math.abs(Math.sin(k * 9)) * .35 * (1 - k) ** 2) - (c.wet ? 1.1 * f + 3.4 * smooth(c.t, 3, 34) : 0); g.position.copy(p); g.updateMatrixWorld(true);
-    if (c.soft) return; const F = c.form, D = n.x * p.x + n.y * y + n.z * p.z; w.shape = { crush: V4(F.nose, F.squeeze * f, F.crumple * f, F.sag * f), kink: V(F.kink.x * f, F.kink.y * f, F.kink.z), slab: V4(n.x, n.y, n.z, D + (c.steep ? -.1 : .0)), mud: c.wet ? 0 : f, creased: .2 * f }; if (c.done) return; c.done = f >= 1 && k >= 1 && !(c.wet && c.t < 35);
+    const low = c.steep ? reach * Math.sin(-c.pitch) + .45 * Math.cos(c.pitch) - (c.soft ? .15 : 1.15) : .42, to = new THREE.Quaternion().setFromUnitVectors(UP, n).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(c.pitch, c.yaw, c.roll, 'YXZ'))); g.quaternion.copy(c.q0).slerp(to, f); p.y = c.from.y * (1 - f) + (y + low) * f + (c.steep ? 0 : Math.abs(Math.sin(k * 9)) * .35 * (1 - k) ** 2) - (c.wet ? 1.1 * f + 5.4 * smooth(c.t, .8, 10.5) : 0); g.position.copy(p); g.updateMatrixWorld(true);
+    if (c.soft) return; const F = c.form, D = n.x * p.x + n.y * y + n.z * p.z; w.shape = { crush: V4(F.nose, F.squeeze * f, F.crumple * f, F.sag * f), kink: V(F.kink.x * f, F.kink.y * f, F.kink.z), slab: V4(n.x, n.y, n.z, D + (c.steep ? -.1 : .0)), mud: c.wet ? 0 : f, creased: .2 * f }; if (c.done) return; c.done = f >= 1 && k >= 1 && !(c.wet && c.t < 11);
     for (const m of w.own.values()) this.mould(m.userData.hurt, w.shape); for (const q of this.pieces) if (q.w === w && q.hinge?.stay) for (const U of q.hides) this.mould(U, w.shape);
   }
   mould(U, shape) { for (const k in shape) if (U[k].value?.copy) U[k].value.copy(shape[k]); else U[k].value = shape[k]; }

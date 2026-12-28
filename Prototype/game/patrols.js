@@ -16,7 +16,7 @@ const WORDS = {
 };
 // No balloons for the Escadrille: it has no balloon mission, and half of the test flights with its first Nieuport did not burn one
 const AFAR = ['lafayette', 'sq24'];       // they flew somewhere else, and no attacks on balloons are known to us
-const KINDS = { A: ['patrol', 'escort', 'intercept', 'balloon', 'look', 'strafe'], C: ['patrol', 'intercept', 'escort'] };
+export const KINDS = { A: ['patrol', 'escort', 'intercept', 'balloon', 'look', 'strafe'], C: ['patrol', 'intercept', 'escort'] };
 const spotters = (war, day) => { const near = [...war.missions.keys()].sort((a, b) => Math.abs(a - day) - Math.abs(b - day)); for (const i of near) { const f = war.missions[i].foes.find(q => q[3] === 'recon'); if (f) return f[0]; } return 'dfw'; };
 
 // `few` on a campaign: the enemy still flies in ones and twos, as in 1915.
