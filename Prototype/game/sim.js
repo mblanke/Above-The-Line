@@ -942,6 +942,8 @@ export class Aircraft {
     const roll = 1 + (0.12 * Math.abs(this.w[0])) / t.pMax,
       fast = (this.speed * 3.6) / t.vne / vMost;
     this.stress = Math.max(over * roll, fast * fast * 0.98 * (1 + 0.1 * Math.max(0, this.nz - 1)));
+    // where flying is forgiving, only wings that are shot to pieces can fail: nothing you do with the stick breaks sound ones
+    if (this.forgive && this.hp.spar > 0.3) this.stress = Math.min(this.stress, 0.95);
     // wood and wire give a little first. For the player it takes a moment of overload, or a great deal of it at once
     this.worn = this.stress > 1 ? this.worn + dt : Math.max(0, this.worn - dt * 0.5);
     if (!this.broken && this.stress > 1 && (!this.forgive || this.worn > 0.7 || this.stress > 1.45))

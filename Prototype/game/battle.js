@@ -424,6 +424,8 @@ export class Battle {
       for (let j = i + 1; j < this.planes.length; j++) {
         const a = this.planes[i],
           b = this.planes[j];
+        // your own men are let through where flying is forgiving: a formation is hard enough to keep with keys
+        if ((a.forgive || b.forgive) && a.side === b.side) continue;
         if (!a.crashed && !b.crashed && dist(a.pos, b.pos) < 4.2)
           for (const [x, y] of [
             [a, b],

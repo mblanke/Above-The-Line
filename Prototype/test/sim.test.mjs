@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
+import { Battle } from '../game/battle.js';
 import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
@@ -169,4 +170,10 @@ test('a pilot who stops shooting takes his foot off the rudder', () => {
 test('strain: without forgiving, as on Brutal, a long steep dive still takes the wings off', () => {
   const dive = forgive => { const a = new Aircraft('albatros_d3', [0, 0, -3000], 0, 155); a.forgive = forgive; for (let t = 0; t < 25 && !a.broken; t += DT) { a.stick.pitch = t < 5 ? -1 : 0; a.step(DT); } return a; };
   assert.ok(dive(false).broken); assert.ok(!dive(true).broken);
+});
+test('no handling of the stick breaks sound wings where flying is forgiving', () => {
+  for (const type of ['nieuport', 'albatros_d3', 'camel']) for (let k = 0; k < 4; k++) {
+    const b = new Battle(rng(k + 1)), a = b.add({ type, side: 'A', player: true, pilot: 'You', at: [0, -9000, 3000], heading: 0, kmh: 170 }); a.forgive = true; a.assist = k % 2 === 0; a.throttle = 1;
+    const r = rng(k * 7 + 1); for (let t = 0, next = 0; t < 60 && !a.crashed; t += 1 / 120) { if (t > next) { next = t + 1 + r() * 4; a.stick.pitch = [1, 1, -1, 0][r() * 4 | 0]; a.stick.roll = [-1, 0, 1][r() * 3 | 0]; } b.step(1 / 120); assert.equal(a.broken, 0, type + ' ' + k + ' ' + a.cause); }
+  }
 });
