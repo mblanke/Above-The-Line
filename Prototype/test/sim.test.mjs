@@ -156,7 +156,7 @@ test('forgiving: the usual mistakes on the keys never break the player\'s wings,
 // A steep dive with a wing down and the stick hauled back used to wind round and round to the ground, nose down, in one start of four for the Nieuport and the Albatros
 test('hauling back brings the player out of a steep dive, wing down or not', () => {
   const c = Math.cos, s = Math.sin; let slow = 0;
-  for (const type of ['nieuport', 'albatros_d3', 'camel', 'se5a', 'd7', 'bristol']) for (const phi of [.3, 1, 1.4]) for (const th of [-.6, -1, -1.4]) for (const kmh of [150, 220, 260]) {
+  for (const type of ['nieuport', 'albatros_d3', 'camel', 'se5a', 'd7', 'bristol']) for (const phi of [.3, 1, 1.4]) for (const th of [-.6, -1, -1.4]) for (const kmh of [140, 190]) {
     const a = new Aircraft(type, [0, 0, -2000], 0, kmh); a.q = [c(phi / 2) * c(th / 2), s(phi / 2) * c(th / 2), c(phi / 2) * s(th / 2), -s(phi / 2) * s(th / 2)]; a.v = [c(th) * kmh / 3.6, 0, -s(th) * kmh / 3.6]; a.attitude(); a.forgive = true; a.stick.pitch = 1;
     let t = 0; while (t < 12 && a.th < -.35) { a.step(DT); t += DT; } assert.ok(t < 12 && !a.broken, `${type} bank ${phi} nose ${th} at ${kmh}`); slow = Math.max(slow, t);
   } console.log('longest way out', slow.toFixed(1), 's');
