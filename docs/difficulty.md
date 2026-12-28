@@ -36,3 +36,8 @@ Gentle was first set at 78 % skill, 65 % damage and 120 % for your hits: over 65
 The stand-in flies with a careful hand and does not use the keys, so it does not feel the help with aiming, or the loss of the forgiving hand. **Nobody has flown the levels by hand yet.**
 
 Tests: `test/level.test.mjs`; `node test/level-flow.cjs out` clicks through the page and starts flights.
+
+## A clumsy player
+`node test/clumsy.mjs [flights] [levels]` flies the first five missions of all six campaigns with somebody who has only the keys: he answers what he sees half a second late, holds a key at least a third of a second, pulls as hard as he can, never touches the throttle, shoots from 450 m and hardly looks at the ground. It is a model of a beginner, not a beginner.
+
+- **The ground (28 December 2026).** 45 % of 270 flights ended with him dead or down, nearly always an undamaged aircraft flown into the ground in a turning fight, 2.5 to 14 minutes in. The game never said a word about it. Now `game/lookout.js` warns him and, in the last moment, levels the wings and pulls: 2 % of 360 flights. It works with Assisted handling on every level but Brutal, with keys, stick, mouse and touch, and not in lessons, landings or with a wing gone. The aircraft flies as before; only the hands get help. `ALONE=1` flies without it.

@@ -16,6 +16,7 @@ import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
 import { KeyStick } from './keys.js';
+import { Lookout } from './lookout.js';
 import { drumming, felt } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
@@ -628,6 +629,7 @@ function start(kind, make) {
   best = { g: 0, v: 0 };
   stick = [0, 0];
   keyStick.clear();
+  lookout.clear();
   sticks.begin();
   stickLook = 0;
   hand = opt.control === 'mouse' ? 'mouse' : 'keys';
@@ -806,7 +808,8 @@ function say(t, s = 3) {
 const FLYKEY = /^(Arrow|Key[WASDQE]$)/;
 let hand = 'keys',
   keysOn = 0;
-const keyStick = new KeyStick();
+const keyStick = new KeyStick(),
+  lookout = new Lookout(); // sees the ground coming when you do not
 // Looking around with the keys: left, right, behind
 const glance = () =>
   stickLook && opt.control === 'stick' ? stickLook : keys.KeyB ? Math.PI * 0.86 : (keys.KeyZ ? 1.3 : 0) - (keys.KeyX ? 1.3 : 0);
@@ -1051,6 +1054,7 @@ function steer(dt) {
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
+  [x, y] = lookout.hands(me, x, y, dt);
   const rate = Math.min(1, dt * 14);
   stick[0] += (x - stick[0]) * rate;
   stick[1] += (y - stick[1]) * rate;
@@ -1683,6 +1687,9 @@ function hud(dt) {
   if (!me.jam) seen.jam = 0;
   once('drum', me.reload || me.top?.reload, me.top ? 'Changing the Lewis drum' : 'Changing the drum. Keep turning.', 3);
   if (!me.reload && !me.top?.reload) seen.drum = 0;
+  once('low', lookout.warn && run.def?.job !== 'strafe', 'The ground! Wings level, and pull.', 2.5);
+  once('saved', lookout.busy, 'The ground! She is pulling out. Watch your height.', 3);
+  if (!lookout.warn && !lookout.busy && lookout.up > 180) seen.low = seen.saved = 0;
   once('creak', me.stress > 0.8 && !me.broken, 'She is creaking. Ease off!', 2.5);
   if (me.stress < 0.5) seen.creak = 0;
   if (!me.rolling && !me.broken && !me.dead) {
