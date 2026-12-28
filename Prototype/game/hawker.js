@@ -84,6 +84,8 @@ export const HAWKER = { id: 'sq24', side: 'A', type: 'dh2', ward: ['be2c', 'B.E.
   skill: { Andrews: .7, Tidmarsh: .62, Sibley: .5, Cowan: .66, Manfield: .52, Wilkinson: .7, Wilson: .52, Summers: .48, Saundby: .58, Lerwill: .44, Evans: .64, McKay: .6, 'Langan-Byrne': .7, Crawford: .58, Long: .58, Hawker: .74 },       // our estimates
   livery: Object.fromEntries(men.map(m => [m, ''])), ranks: ['Second Lieutenant', 'Lieutenant', 'Captain', 'Captain, leading the squadron in the air'],
   about: `${MISSIONS.length} missions, from March to November 1916, under Major Hawker, V.C. You help to end the Fokker scourge, fight over the Somme, and then the Albatros comes.`,
+  // the orders follow him from September to the day he was really lost
+  fated: { 'Langan-Byrne': 'boelcke' },
   real: ['Lerwill', 'Evans', 'Langan-Byrne', 'Hawker'], vacancy: 'byrne', end: 'You came through',
   ladder: LADDER.sq24, steps: LADDER.sq24.slice(1),
   medals: SIXTY.medals };

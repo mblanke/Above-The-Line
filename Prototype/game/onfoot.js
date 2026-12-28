@@ -184,7 +184,7 @@ export class OnFoot {
     this.mineAt = f.mine?.swinger;
     if (this.mineAt) {
       const q = f.mine.at(f.mine.hub - 0.9, 2.1);
-      this.back = [this.mineAt.n, this.mineAt.e, this.mineAt.face];
+      this.post = { n: this.mineAt.n, e: this.mineAt.e, face: this.mineAt.face };
       Object.assign(this.mineAt, { n: q[0], e: q[1], face: f.mine.a + PI / 2 });
     }
   }
@@ -501,7 +501,7 @@ export class OnFoot {
     this.$('fsay')?.classList.remove('on');
     if (this.playing) this.record();
     // the men take their places
-    if (this.back) Object.assign(this.mineAt, { n: this.back[0], e: this.back[1], face: this.back[2] });
+    if (this.mineAt) Object.assign(this.mineAt, this.post);
     for (const [m, c] of this.rest || []) m.clip = c;
   }
   climb(dt) {
@@ -719,6 +719,21 @@ export class OnFoot {
       $('fdot').hidden = this.captions > 1;
       $('fdot').classList.toggle('on', !!s);
     }
+  }
+  // A picture that leaves nothing out, drawn while the page is still dark: else the graphics card is handed each thing at the moment you turn towards it.
+  // Returns what puts it back
+  everything() {
+    const { o } = this,
+      cut = [];
+    for (const g of [this.mess?.group, this.fittings?.group, this.self?.group, o.me.look3d.group, ...o.field.shops.map(s => s.group), ...(this.men?.idle || []).map(m => m.group)])
+      g?.traverse(q => {
+        if (!q.frustumCulled) return;
+        q.frustumCulled = false;
+        cut.push(q);
+      });
+    return () => {
+      for (const q of cut) q.frustumCulled = true;
+    };
   }
   close_() {
     if (this.over) return;
