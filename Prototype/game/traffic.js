@@ -1,7 +1,7 @@
 // What moves behind the lines, and when: columns on the real roads and trains on the real railways. No graphics, so tests can use it.
 // Everything is a fixed timetable: where a wagon is depends only on the time, so a replay shows the same traffic as the flight.
 // The roads and railways are surveyed (lines.js). Which column is where is invented; how they are made up is in docs/ground-life.md.
-import { ROADS, RAILS, SIZE, front, hash } from './country.js';
+import { ROADS, RAILS, SIZE, FL, front, hash } from './country.js';
 
 const EDGE = SIZE / 2 - 300, STEP = 8;
 
@@ -152,12 +152,14 @@ const TRAINS = {
   hospital: () => ['engine', 'tender', ...some('ward', 11)],
 };
 export const LONG = { engine: 10.6, tender: 6.6, van: 8.2, open: 7.6, coach: 13.2, ward: 16.4 }; // over the buffers
-const SERVICES = [
-  [0, 'C', d => d > 8000, 3], // Vitry to Douai
-  [1, 'C', d => d > 7000, 3], // Hénin-Liétard to Douai
-  [3, 'A', d => d < -4200, 5], // west of Arras to Savy and beyond: the line that fed the battle
-  [4, 'A', d => d < -4200, 2], // Bully to Nœux-les-Mines
-];
+const SERVICES = FL
+  ? FL.SERVICES
+  : [
+    [0, 'C', d => d > 8000, 3], // Vitry to Douai
+    [1, 'C', d => d > 7000, 3], // Hénin-Liétard to Douai
+    [3, 'A', d => d < -4200, 5], // west of Arras to Savy and beyond: the line that fed the battle
+    [4, 'A', d => d < -4200, 2], // Bully to Nœux-les-Mines
+  ];
 export const RUN = 7.5, REST = 150; // m/s and s
 export const trains = [];
 SERVICES.forEach(([r, side, keep, n], i) => {

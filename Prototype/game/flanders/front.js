@@ -56,3 +56,13 @@ export const SIGHTS = [
   { build: 'clothhall', town: 'Ypres', at: [50.851186, 2.885293], turn: 0.508, clear: [68, 27], color: 0xcfc4ae },
   { build: 'saintmartin', town: 'Ypres', church: true, at: [50.851847, 2.885057], turn: 0.508, clear: [48, 28], color: 0xc9bda6 },
 ];
+
+// Trains: which railway of lines.js, whose, how far from the lines (metres east of them), how many. Which trains ran is invented
+export const SERVICES = [
+  [0, 'A', d => d < -7500, 4], // Poperinghe, the railhead of the Salient
+  [4, 'A', d => d < -7000, 2], // Furnes to Dunkirk
+  [1, 'C', d => d > 11000, 3], // Menin to Courtrai
+  [2, 'C', d => d > 11000, 3], // to Roulers
+  [6, 'C', d => d > 9000, 2], // Ostend to Thourout
+  [8, 'C', d => d > 9000, 3], // Ostend to Bruges
+];

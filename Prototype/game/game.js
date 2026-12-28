@@ -16,10 +16,11 @@ import { KeyStick } from './keys.js';
 import { drumming } from './handling.js';
 import { Sticks } from './stick.js';
 import { setHouses } from './towns.js';
-import { FIELDS, hash } from './country.js';
+import { FIELDS, drowned, hash } from './country.js';
 import { FLANDERS, GROUND } from './region.js';
 import { NAMES } from './flanders/front.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
+import { splash } from './flanders/splash.js';
 import { flandersMenu } from './flanders/menu.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
@@ -1050,10 +1051,13 @@ function tick(dt) {
       const p = P3(a.pos),
         v = P3(e.was || a.was || STILL);
       a.fell = 0;
-      a.burns = !!a.fire || v.length() > 38;
+      const wet = drowned(a.pos[0], a.pos[1]);
+      a.burns = !wet && (!!a.fire || v.length() > 38);
+      if (wet) a.pos[2] += 1.1; // half under
       place(a, 0, false);
       wounds.crash(a, v, a.burns, e.at);
-      fx.crash(p, v, a.burns);
+      if (wet) splash(fx, p, ground(a.pos[0], a.pos[1]), Math.min(1, 0.3 + v.length() / 50));
+      else fx.crash(p, v, a.burns);
       if (!quiet) {
         sound.crash(a === me ? 4 : far(p), side(p));
         if (a.burns) sound.shell(a === me ? 9 : far(p), side(p));
@@ -1063,6 +1067,9 @@ function tick(dt) {
     else if (e.kind === 'landed' && e.over) {
       place(a, 0, false);
       wounds.over(a);
+    } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
+      a.pos[2] += 0.7;
+      splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.35);
     } else if (e.kind === 'archie') {
       const p = P3(e.at),
         d = far(p);

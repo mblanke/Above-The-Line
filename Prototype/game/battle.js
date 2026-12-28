@@ -1,7 +1,7 @@
 // A fight with any number of aircraft, balloons and guns on the ground. No graphics: Node can run whole missions.
 import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
 import { ACES, Fighter, SUN, toward } from './tactics.js';
-import { ground, front, torn, SIZE } from './country.js';
+import { drowned, ground, front, torn, SIZE } from './country.js';
 import { Flak } from './flak.js';
 import { crew } from './gunseat.js';
 
@@ -403,10 +403,16 @@ export class Battle {
       }
       this.gunner(a, dt);
       if (!br && a.broken) this.events.push({ kind: 'snap', a, how: a.how });
-      if (a.gear) {
+      if (a.gear && !(a.alt < 12 && drowned(a.pos[0], a.pos[1]))) {
         const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500));
         if (w) this.events.push({ kind: w, a, over: w === 'landed' && a.cause.startsWith('Nosed'), was, at: [...a.pos] });
-      } else if (a.ground(ground(a.pos[0], a.pos[1]))) this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] });
+      } else if (a.ground(ground(a.pos[0], a.pos[1]))) {
+        if (drowned(a.pos[0], a.pos[1]))
+          a.cause = a.landed
+            ? 'Came down in the water'
+            : a.cause.replace('hit the ground', 'fell into the water').replace('Flew into the ground', 'Flew into the water');
+        this.events.push({ kind: a.landed ? 'landed' : 'crash', a, was, at: [...a.pos] });
+      }
     }
     for (let i = 0; i < this.planes.length; i++)
       for (let j = i + 1; j < this.planes.length; j++) {

@@ -17,9 +17,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         path = path.split("?")[0]
-        if path.startswith("/ground/"):
-            f = (GROUND / path[8:]).resolve()
-            return str(f if f.is_relative_to(GROUND.resolve()) else GROUND / "none")
+        # Arras in ground/, Flanders in ground-flanders/ beside it
+        for name, root in (("/ground/", GROUND), ("/ground-flanders/", GROUND.with_name("ground-flanders"))):
+            if path.startswith(name):
+                f = (root / path[len(name) :]).resolve()
+                return str(f if f.is_relative_to(root.resolve()) else root / "none")
         return super().translate_path(path)
 
     def log_message(self, *a):

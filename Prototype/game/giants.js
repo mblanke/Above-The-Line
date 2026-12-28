@@ -2,7 +2,8 @@
 // Rules are in raiders.js. Everything that shines by itself keeps out of the haze (fog: false) and leaves alpha alone, because the clouds read smoke from it.
 import * as THREE from 'three';
 import { girth } from './raiders.js';
-import { ground } from './country.js';
+import { drowned, ground } from './country.js';
+import { splash } from './flanders/splash.js';
 import { canvas } from './models.js';
 import { air } from './sim.js';
 
@@ -118,6 +119,7 @@ export class Giants {
     if (!this.b?.lamps) return; const fx = this.fx;
     if (e.kind === 'nightgun') { const p = P3(e.at); e.big ? this.flash(p, 46, .13, [3, 1.9, .9]) : this.flash(p, 2.2, .05, [3.4, 2, .8]); }
     else if (e.kind === 'archie') this.flash(P3(e.at), 42, .11, [3, 2.1, 1.2]);
+    else if (e.kind === 'bomb' && drowned(e.at[0], e.at[1])) splash(fx, P3(e.at), -e.at[2], .8 * e.big);
     else if (e.kind === 'bomb') { const p = P3(e.at).add(new THREE.Vector3(0, 1.5, 0)); fx.blast(p, 1.5 * e.big); this.flash(p, 170 * e.big, .28, [3.4, 2, .9]); if (Math.random() < .55 && this.fires.length < 16) this.fires.push({ p, t: 0, life: 70 + Math.random() * 80, k: .6 + Math.random() * .8 }); fx.mark?.(p, 5 * e.big); }
     else if (e.kind === 'alight') { const p = P3(e.at); this.flash(p, 120, .5, [3, 1.2, .3]); }
     else if (e.kind === 'ship down') { const s = this.b.ships[0]; for (const x of [-.36, -.18, 0, .18, .36]) { const q = P3(s.at([x * s.L, 0, 0])); q.y = Math.max(ground(-q.z, q.x) + 3, q.y - s.R * .5); fx.blast(q, 1.7); this.fires.push({ p: q, t: 0, life: 200, k: 1.7 }); } this.flash(P3(e.at), 420, .7, [3.2, 1.5, .5]); }

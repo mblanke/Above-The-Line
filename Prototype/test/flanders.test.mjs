@@ -72,3 +72,30 @@ test(`every flight ends, and can go either way (${LINE})`, () => {
   }
   console.log(JSON.stringify(how, null, 1));
 });
+test('an aircraft that comes down in the sea says so, wheels or no wheels', async () => {
+  const { Battle } = await import('../game/battle.js');
+  const e = -9000,
+    n = c.FL.shore(e) + 1500;
+  for (const gear of [null, { rest: 0.2, sit: 1.4, tail: 1.1 }]) {
+    const b = new Battle(rng(3)),
+      a = b.add({ type: 'camel', side: 'A', player: true, pilot: 'You', at: [n, e, 60], heading: 1, kmh: 130 });
+    b.flak = () => {};
+    if (gear) a.gear = gear;
+    a.throttle = 0;
+    a.stick.pitch = -0.2;
+    for (let i = 0; i < 120 * 60 && !a.crashed; i++) b.step(1 / 120);
+    assert.ok(a.crashed);
+    assert.match(a.cause, /water/);
+  }
+});
+test('trains run behind both sides, on dry land', async () => {
+  const { trains, STRIDE } = await import('../game/traffic.js');
+  assert.deepEqual([...new Set(trains.map(t => t.side))].sort(), ['A', 'C']);
+  for (const { line, a, b, side } of trains)
+    for (let s = a; s < b; s += 400) {
+      const i = Math.round(s / STRIDE),
+        [n, e] = [line.n[i], line.e[i]];
+      assert.ok(!c.drowned(n, e));
+      assert.equal(e < c.front(n), side === 'A');
+    }
+});
