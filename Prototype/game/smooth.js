@@ -13,9 +13,9 @@ export class Smooth {
   // The wait that this share of the pictures stayed under
   share(k) { let left = this.n * k; for (let i = 0; i <= TOP; i++) if ((left -= this.bins[i]) <= 0) return i; return TOP; }
   over(ms) { let n = 0; for (let i = ms + 1; i <= TOP; i++) n += this.bins[i]; return n; }
-  // One line about the flight, or null when it was too short to say anything
+  // worst holds the longest waits as wait/own@second. One line about the flight, or null when it was too short to say anything
   line(more = {}) {
     if (this.t < 5000) return null;
-    return { seconds: Math.round(this.t / 1000), pictures: this.n, middle: this.share(.5), most: this.share(.99), own: +(this.work / this.n).toFixed(1), over20: this.over(20), over34: this.over(34), over50: this.over(50), worst: this.worst, away: this.away, ...more };
+    return { seconds: Math.round(this.t / 1000), pictures: this.n, middle: this.share(.5), most: this.share(.99), own: +(this.work / this.n).toFixed(1), over20: this.over(20), over34: this.over(34), over50: this.over(50), worst: this.worst.map(w => `${w.ms}/${w.own}@${w.at}`).join(' ').slice(0, 80), away: this.away, ...more };
   }
 }
