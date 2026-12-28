@@ -21,17 +21,21 @@ const POSE = {
   // both palms on the cloth of the wing on the trestles, 1.106 m up and .6 m before him; the right one strokes it smooth
   smooth: { arms: [[-.24, 1.135, .56, -1, -.5, -.2, PALM], [.16, 1.135, .52, 1, -.5, -.2, PALM]], lean: .3, hip: [.12, -.1], knee: [.1, .02], nod: -18 }, smooth2: { arms: [[-.05, 1.135, .6, -1, -.5, -.2, PALM], [.18, 1.135, .52, 1, -.5, -.2, PALM]], lean: .34, turn: .06, hip: [.12, -.1], knee: [.1, .02], nod: -20 },
   hold: { arms: [[-.1, 1.28, .5, -1, -.7, 0, HOLD], [.12, 1.28, .5, 1, -.7, 0, HOLD]], hip: [.14, -.12], knee: [.1, 0] }, sit: { arms: both(.13, 1.0, .36, [-1, -.4, -.3]), hip: [1.45, 1.5], knee: [1.4, 1.62], lean: .1 }, sit2: { arms: [[-.13, 1.0, .36, -1, -.4, -.3, {}], [.05, 1.32, .3, 1, -.6, 0, HOLD]], hip: [1.45, 1.5], knee: [1.4, 1.62], turn: .15, look: 15 },
+  // in the mess: at the piano, behind a newspaper, and at the mantelpiece with something to drink
+  piano: { arms: [[-.2, .82, .42, -1, -.5, -.1, PALM], [.17, .82, .42, 1, -.5, -.1, PALM]], hip: [1.38, 1.42], knee: [1.36, 1.5], lean: .16, nod: -14 }, piano2: { arms: [[-.07, .815, .42, -1, -.5, -.1, PALM], [.3, .82, .42, 1, -.5, -.1, PALM]], hip: [1.38, 1.42], knee: [1.36, 1.5], lean: .19, turn: .04, nod: -10, look: 8 },
+  read: { arms: both(.21, 1.03, .4, [-1, -.7, -.1], HOLD), hip: [1.5, 1.42], knee: [1.42, 1.18], lean: -.06, nod: -14 }, read2: { arms: both(.21, 1.05, .4, [-1, -.7, -.1], HOLD), hip: [1.5, 1.42], knee: [1.42, 1.18], lean: -.05, nod: -16, look: 5 },
+  drink: { arms: [[-.2, 1.13, .3, -1, -.8, 0, HOLD], [.05, 1.0, .17, 1, -.3, -.2, {}]], hip: [.1, -.06], knee: [.14, 0] }, drink2: { arms: [[-.16, 1.2, .3, -1, -.8, 0, HOLD], [.05, 1.0, .17, 1, -.3, -.2, {}]], turn: .1, hip: [.12, -.04], knee: [.16, 0], look: 14 },
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['walk' + i, walk(i)])),
 };
 // at the wheel, with both hands down on the chock
 for (const k of ['kneel', 'kneel2']) POSE[k.replace('kneel', 'chock')] = { ...POSE[k], spanner: false, rag: false, arms: both(k === 'kneel' ? .13 : .15, .86, .5, [-1, -.5, 0], { fingers: V(0, -.75, 1), palm: V(0, -1, -.75), grip: 'easy' }) };
-const WALK = Array.from({ length: 8 }, (_, i) => 'walk' + i), CLIP = { stand: ['rest', 'shift'], easy: ['back', 'back2'], watch: ['hips', 'hips2'], wave: ['wave', 'wave2'], swing: ['up', 'down'], work: ['work', 'work2'], smooth: ['smooth', 'smooth2'], high: ['high', 'high2'], kneel: ['kneel', 'kneel2'], chock: ['chock', 'chock2'], hold: ['hold', 'hold'], sit: ['sit', 'sit2'], ...Object.fromEntries(WALK.map((k, i) => [k, [k, WALK[(i + 1) % 8]]])) };
+const WALK = Array.from({ length: 8 }, (_, i) => 'walk' + i), CLIP = { stand: ['rest', 'shift'], easy: ['back', 'back2'], watch: ['hips', 'hips2'], wave: ['wave', 'wave2'], swing: ['up', 'down'], work: ['work', 'work2'], smooth: ['smooth', 'smooth2'], high: ['high', 'high2'], kneel: ['kneel', 'kneel2'], chock: ['chock', 'chock2'], hold: ['hold', 'hold'], sit: ['sit', 'sit2'], piano: ['piano', 'piano2'], read: ['read', 'read2'], drink: ['drink', 'drink2'], ...Object.fromEntries(WALK.map((k, i) => [k, [k, WALK[(i + 1) % 8]]])) };
 export const STRIDE = 1.35, REACH = [26, 900];
 const ROOM = 40;
 
 export { POSE, CLIP, FACE, TOOL };
 export function strike(f, o) {
-  f.rest(); f.move.set(0, 0, 0); if (o.lean || o.turn) f.lean((o.lean || 0) * DEG, 0, (o.turn || 0) * DEG); f.solve();
+  f.rest(); f.move.set(0, 0, 0); if (o.lean || o.turn) f.lean((o.lean || 0) * DEG, 0, (o.turn || 0) * DEG); if (o.breath !== undefined) f.breathe(o.breath); f.solve();
   if (o.hip) for (const i of [0, 1]) { const L = f.plan.leg[i], S = f.pos[f.id('upperleg01' + '.R.L'.slice(i * 2, i * 2 + 2))], a = L.a.length(), b = L.b.length(), h = o.hip[i], k = o.knee?.[i] || 0, g = h - k, splay = (i ? 1 : -1) * .035; f.leg(i, V(S.x + splay, S.y - a * Math.cos(h) - b * Math.cos(g), S.z + a * Math.sin(h) + b * Math.sin(g)), { knee: V(splay * 3, .001, 1), toe: 8, heel: !i && o.heel ? o.heel : Math.max(-14, Math.min(85, g < 0 ? -g * DEG * .8 : -g * DEG * .4)) }); }
   (o.arms || []).forEach((t, i) => t && f.arm(i, V(...t.slice(0, 3)), { pole: V(...t.slice(3, 6)), ...t[6] })); if (o.look || o.nod) f.look(o.look || 0, o.nod || 0); f.apply();
 }

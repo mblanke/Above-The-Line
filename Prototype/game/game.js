@@ -50,6 +50,7 @@ import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
 import { SeatView } from './seatview.js';
+import { OnFoot, BOX } from './onfoot.js';
 
 const $ = id => document.getElementById(id),
   DT = 1 / 120,
@@ -480,7 +481,8 @@ async function prepare(line, begin) {
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
     begin();
-    placeAll();
+    await foot?.ready;
+    if (!foot) placeAll();
     await fields.manned(me.pos[0], me.pos[1]);
     await present();
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
@@ -499,6 +501,7 @@ const placeAll = () => {
   camera(0.05);
 };
 function start(kind, make) {
+  footLeave();
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film' && kind !== 'menu') sharpen();
   if (kind !== 'film' && (mode === 'film' || view > 2)) view = seatView;
@@ -1611,11 +1614,11 @@ let shownAt = 0;
 new MutationObserver(() => (shownAt = performance.now())).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
 addEventListener('keydown', e => {
   const m = document.body.dataset.mode;
-  if ((m === 'fly' && !paused) || m === 'film') return;
+  if ((m === 'fly' && !paused) || m === 'film' || m === 'foot') return;
   const at = document.activeElement;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
   if (m === 'shop') {
-    if (e.code === 'Escape') leaveShop(menu);
+    if (e.code === 'Escape') shopOver();
     return;
   }
   if (e.code === 'Escape' && m === 'award') return leaveAward();
@@ -1798,7 +1801,7 @@ const book = squadronBook({
   show,
   camp,
   war: () => war,
-  back: () => brief(),
+  back: () => (foot ? footBack() : brief()),
   portrait: k => {
     try {
       return portrait(k);
@@ -1862,10 +1865,22 @@ function brief() {
     setTimeout(early, 400); // for the medal that may wait at the end of it
   }, 120);
 }
-$('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
+$('fly').onclick = () => {
+  walking = false;
+  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+};
+// The same, but on your own two feet first. A leader gives his orders before he walks out
+$('walk').onclick = () => {
+  walking = true;
+  war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null);
+};
 const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
 const takeOff = plan => {
   office.stop();
+  if (walking) {
+    walking = false;
+    return walkOut({ campaign: true, plan });
+  }
   const d = dressed(camp(), war, flight(camp(), war), s => locker.name(s));
   if (d.duel) office.plan = plan = null; // nobody comes with you
   prepare(d.date && !d.made ? `${d.title}, ${d.date}` : d.title, () => {
@@ -2179,7 +2194,13 @@ $('honours').onclick = () => {
   honour([...C.steps, ...C.medals], menu, { trial: true });
 };
 // ---------- the paint shop ----------
-let shop = null;
+let shop = null,
+  shopBack = null; // where the shop was entered from, if not from the menu
+const shopOver = () => {
+  const to = shopBack || menu;
+  shopBack = null;
+  leaveShop(to);
+};
 const leaveShop = then => {
   shop?.close();
   shop = null;
@@ -2188,6 +2209,8 @@ const leaveShop = then => {
   then();
 };
 function openShop(type = opt.mine) {
+  shopBack = null;
+  footLeave();
   const field = /^(Albatros|Fokker)/.test(TYPES[type].name) ? FIELDS.brayelle : FIELDS.filescamp,
     at = [field[0] + 172, field[1] - 70];
   paused = false;
@@ -2223,11 +2246,12 @@ function openShop(type = opt.mine) {
         p.look3d.group.visible = false;
         scrape();
       },
-      leave: () => leaveShop(menu),
+      leave: () => shopOver(),
       fly: k => {
         opt.mine = k;
         store.set(opt);
         for (const i of document.querySelectorAll('#mine input')) i.checked = i.value === k;
+        shopBack = null;
         leaveShop(() => go('free', () => new Free(opt.mine)));
       },
     },
@@ -2246,6 +2270,239 @@ function shopFrame(dt) {
   land.refit(stream.stats.made, 4);
   fx.glow = 0;
   effects(dt);
+  sky.render();
+}
+// ---------- on foot (onfoot.js) ----------
+let foot = null,
+  walking = false; // you asked to walk out before this flight
+function footLeave() {
+  if (!foot) return;
+  foot.close_();
+  foot = null;
+  sky.close = false;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
+  sun.shadow.camera.right = sun.shadow.camera.top = 11;
+  sun.shadow.camera.updateProjectionMatrix();
+}
+function footBack() {
+  for (const c of document.querySelectorAll('.card')) c.hidden = true;
+  document.body.dataset.mode = 'foot';
+  foot.back();
+  last = performance.now();
+}
+// Parked in front of the sheds, a short walk from the mess
+class Parked extends Free {
+  constructor(mine, side, def, livery) {
+    super(mine);
+    const a = this.me,
+      west_ = side === 'C';
+    this.home = west_ ? FIELDS.brayelle : FIELDS.filescamp;
+    this.way = west_ ? -Math.PI / 2 : Math.PI / 2;
+    const at = [this.home[0] + 160, this.home[1] + (west_ ? -34 : -106)];
+    a.pos = [...at, -ground(...at) - 2];
+    a.q = euler(0, 0.2, this.way);
+    a.attitude();
+    this.def = def;
+    if (livery) a.livery = livery;
+  }
+  // after: what follows once you are in and she runs
+  step(dt) {
+    super.step(dt);
+    const b = this.me.boot;
+    if (!this.after || !b?.lit || b.t < b.lit + 2.6) return;
+    const then = this.after;
+    this.after = null;
+    then();
+  }
+}
+// campaign: this walk ends in the campaign's next flight; plan: the orders given for it; from: 'mess' or 'plane'
+function walkOut(o = {}) {
+  const C = camp(),
+    d = o.campaign ? dressed(C, war, flight(C, war), s => locker.name(s)) : null,
+    type = d ? rideNow(C) : opt.mine,
+    theirs = d ? C.side === 'C' : /^(Albatros|Fokker)/.test(TYPES[type].name),
+    french = d ? C.id === 'lafayette' : false,
+    name = (d && C.field) || (theirs ? 'La Brayelle' : 'Filescamp Farm');
+  prepare(name, () => {
+    const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
+    start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
+    stepOut({ ...o, d, C, theirs, french, name });
+  });
+}
+function stepOut(o) {
+  const { d, C, theirs, french, name } = o,
+    field = fields.at(run.home),
+    war_ = d && war,
+    board_ = war_ ? men(war_, C) : null,
+    S = specs[me.type],
+    hour = run.b.weather.now.clock ?? 8;
+  const names = board_
+    ? [
+        { name: war_.name, kills: war_.victories, me: true },
+        ...board_.here.map(m => ({ name: m.name, kills: m.kills })),
+        ...board_.lost.map(m => ({ name: m.name, kills: m.kills, gone: true })),
+      ]
+    : [{ name: 'Nobody posted', kills: 0 }];
+  const chart = document.createElement('canvas');
+  chart.width = 1100;
+  chart.height = 900;
+  const def = d || C.missions[clamp(war?.day || 0, 0, C.missions.length - 1)];
+  try {
+    drawMap(chart, def, theirs ? 'C' : 'A', wanted(def));
+  } catch (e) {
+    console.warn('No map in the mess:', e.message);
+  }
+  const night = hour < 5.5 || hour > 20.5;
+  mode = 'foot';
+  document.body.dataset.mode = 'foot';
+  tape = null;
+  sky.close = true;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -BOX;
+  sun.shadow.camera.right = sun.shadow.camera.top = BOX;
+  sun.shadow.camera.updateProjectionMatrix();
+  $('flight').hidden = true;
+  foot = new OnFoot(
+    {
+      scene,
+      cam,
+      sky,
+      sun,
+      sunDir,
+      ground,
+      fields,
+      sound,
+      music,
+      flash,
+      env: dress.light,
+      stage: $('view'),
+      touch,
+      most: still.poor || opt.detail === '4' ? 0 : touch ? 2 : opt.detail === '1' ? 3 : 5,
+    },
+    {
+      field,
+      me,
+      name,
+      theirs,
+      french,
+      night,
+      from: o.from || 'mess',
+      parked: Object.values(pool)
+        .flat()
+        .filter(m => m.used && m.parked)
+        .map(m => ({ look3d: m })),
+      room: {
+        map: chart,
+        men: names,
+        name: d ? C.name : theirs ? 'La Brayelle' : '60 Squadron',
+        won: war_ ? war_.victories + (war_.unit || 0) : null,
+        hour,
+        night,
+        col: theirs ? '#7d776a' : '#9a8d74',
+      },
+      tune: 'home',
+      facts: () => ({
+        type: TYPES[me.type].name,
+        spins: !!me.t.spins,
+        theirs,
+        french,
+        wind: air.wind,
+        hour,
+        title: d?.title,
+        flights: war_?.flights,
+        victories: war_?.victories || 0,
+        last: war_?.log.at(-1),
+        lost: board_?.lost.length || 0,
+        foe: war_ ? about(war_, C).split(' and ')[0] : '',
+      }),
+      read: { book: d && (() => book.open()), paper: d && edition(C.missions, war.day - 1, C.paper || C.side) && (() => footPaper(C)) },
+      shop: () => {
+        const was = { ...o };
+        openShop(me.type);
+        shopBack = () => walkOut({ campaign: was.campaign, plan: was.plan, from: 'plane' });
+      },
+      leaveWord: d ? 'Back to the orders' : 'Menu',
+      leave: () => {
+        footLeave();
+        menu();
+        if (d) brief();
+      },
+      aboard: () => climbedIn(o),
+    },
+  );
+  const F = foot;
+  F.ready = F.build().then(() => {
+    if (foot !== F) return;
+    footFrame(0);
+  });
+}
+// The newspaper that lies on the table: the last one that has come
+function footPaper(C) {
+  press.day = war.day - 1;
+  press.result = war.log.at(-1);
+  news();
+  if (!$('paper').hidden) set($('turn'), 'Put it down');
+}
+// In the seat: the men swing the propeller. For a campaign flight the page goes dark once she runs, and the flight begins where it always does
+function climbedIn(o) {
+  footLeave();
+  mode = 'free';
+  view = 0;
+  headQ.identity();
+  headQ.setFromEuler(new THREE.Euler(-0.045, 0, 0, 'YXZ'));
+  document.body.dataset.mode = 'fly';
+  me.boot = { t: 0 };
+  me.throttle = 0;
+  acc = 0;
+  keysOn = o.campaign ? 0 : 14;
+  last = performance.now();
+  $('view').focus();
+  if (o.campaign) {
+    say('Contact!', 2);
+    run.after = () => {
+      held = true; // nobody pressed a key just now, but the dark page is wanted all the same
+      takeOff(o.plan ?? null);
+      held = null;
+    };
+  } else {
+    again = () => walkOut(o);
+    say(SAY.Free(), 6);
+  }
+}
+function footFrame(dt) {
+  const was = foot;
+  if (!was.mess && !was.solids) return;
+  place(me, dt, !!foot.aboard);
+  effects(dt);
+  foot.step(dt);
+  if (foot !== was) return; // he has climbed in, or gone
+  camRight.set(1, 0, 0).applyQuaternion(cam.quaternion);
+  stream.update(-cam.position.z, cam.position.x, cam.position.y);
+  land.refit(stream.stats.made);
+  land.near(-cam.position.z, cam.position.x, stream.stats.made, cam.position.y - ground(-cam.position.z, cam.position.x), 0.7);
+  sky.drift.x -= dt * 6;
+  if (foot.dark < 0.5) wet.step(dt, cam, air.wind, renderer.domElement.height, false, 0, null, run.b.t);
+  else wet.mesh.visible = false;
+  if ((earT -= dt) < 0) {
+    earT = 0.08;
+    const others = fields
+      .engines()
+      .filter(p => p !== me)
+      .map(p => {
+        const v = P3(p.pos).sub(cam.position),
+          d = v.length() || 1;
+        return { ac: p, d: d * (1 + foot.dark), side: v.dot(camRight) / d, pull: 0 };
+      })
+      .filter(q => q.d < 1500)
+      .sort((a, b) => a.d - b.d);
+    sound.tick(me, false, others.slice(0, 4), false, {
+      own: { d: 900, side: 0, pull: 0 },
+      lines: Math.abs(me.pos[1] - front(me.pos[0])),
+      heavy: lines.loud,
+      low: 2,
+      bullets: [],
+      right: [0, 1, 0],
+    });
+  }
   sky.render();
 }
 $('paint').onclick = () => locker.ready.then(() => openShop());
@@ -2313,7 +2570,7 @@ function ending() {
 let pages = null;
 $('camp').onclick = brief;
 $('next').onclick = () => (press.on ? news() : brief());
-$('turn').onclick = brief;
+$('turn').onclick = () => (foot ? footBack() : brief());
 $('newc').onclick = () => {
   if ($('newc').dataset.sure) {
     war = null;
@@ -2400,6 +2657,7 @@ for (const [id, f] of Object.entries({ ...FAMOUS, ...RAIDS, ...JOBS })) {
 }
 $('tfly').onclick = () => go('famous', () => (JOBS[tale] ? new Sortie(tale) : RAIDS[tale] ? new Raid(tale) : new Famous(tale)));
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
+$('stroll').onclick = () => walkOut({});
 $('free').onclick = () => go('free', () => new Free(opt.mine));
 $('again').onclick = () => again();
 $('resume').onclick = () => pause(false);
@@ -3036,6 +3294,7 @@ function frame(now) {
   learning(dt);
   if (mode === 'award' && document.body.dataset.mode === 'award') return paused || awardFrame(dt);
   if (mode === 'shop') return shop && shopFrame(dt);
+  if (mode === 'foot') return foot && document.body.dataset.mode === 'foot' && footFrame(dt);
   if (paused || document.body.dataset.mode === 'card' || restful(dt)) return;
   const film = mode === 'film',
     now3 = film ? (run.playing ? dt * run.rate * (reel.auto ? pace(reel.cut, run.b.t) : 1) : 0) : dt;
@@ -3543,6 +3802,11 @@ async function look({
 window.atl = {
   openShop,
   shopFrame,
+  walkOut: o => walkOut(o),
+  footFrame,
+  get foot() {
+    return foot;
+  },
   get shop() {
     return shop;
   },
