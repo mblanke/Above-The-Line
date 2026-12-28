@@ -415,12 +415,14 @@ class Free extends Quick {
   }
 }
 class Show {
-  constructor() {
-    const b = (this.b = new Battle());
+  // over the ground that is laid out already, wherever that is, so that coming back to the menu costs nothing
+  constructor([n0, e0] = land.at()) {
+    const b = (this.b = new Battle()),
+      e = clamp(front(n0) - 500, e0 - 4500, e0 + 4500);
     air.wind = [0, 0];
     b.flak = () => {};
-    this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: 0.8, at: [0, -300, 800], heading: 0.4, sees: 9e3 });
-    b.add({ type: 'nieuport', side: 'A', skill: 0.7, at: [230, -130, 820], heading: 0.7, sees: 9e3 });
+    this.me = b.add({ type: 'albatros_d3', side: 'C', livery: 'baron', skill: 0.8, at: [n0, e, 800], heading: 0.4, sees: 9e3 });
+    b.add({ type: 'nieuport', side: 'A', skill: 0.7, at: [n0 + 230, e + 170, 820], heading: 0.7, sees: 9e3 });
   }
   get foesLeft() {
     return [];
@@ -436,15 +438,39 @@ class Show {
 
 // Setting up a flight takes a second or two of work that stops the picture. It is done behind a black page that says where you are going, and the page goes when everything is ready to be drawn.
 // Only a real click or key gets the page. A flight started by a script (the tests do that) begins at once
+// Lays out fields, houses and trees round a place. It takes up to a second, and nothing when you are still near the last one
+const layOut = ([n, e]) => land.focus(n, front(n) * 0.7 + e * 0.3);
 let behind = 0; // 0: nothing hidden; 1: at work; 2 and up: pictures drawn behind the page
 const curtain = (line = '') => {
   const c = $('curtain');
   if (line) set(c.firstElementChild, line);
   c.classList.toggle('on', !!line);
 };
+// The menu can be read before the world behind it is made. A button pressed that early is kept, and pressed again when there is a world to fly in
+let made = false,
+  held = null;
+addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest?.('button');
+    if (made || !b || b.dataset.sheet || b.id === 'shut') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    held = b;
+    curtain('One moment');
+  },
+  true,
+);
+function opened() {
+  made = true;
+  if (!held) return;
+  curtain();
+  held.click();
+  held = null;
+}
 async function prepare(line, begin) {
   if (behind) return;
-  if (!window.event?.isTrusted) return begin();
+  if (!window.event?.isTrusted && !held) return begin();
   behind = 1;
   curtain(line);
   run.b.t = 0;
@@ -493,7 +519,7 @@ function start(kind, make) {
   over = 0;
   flyby = null;
   paused = false;
-  land.focus(me.pos[0], front(me.pos[0]) * 0.7 + me.pos[1] * 0.3);
+  if (kind !== 'menu') layOut(me.pos);
   {
     const w = kind === 'film' ? conditions(run.def || {}) : (run.b.weather ||= new Weather(run.def || {})).now;
     sky.weather(w);
@@ -1812,6 +1838,13 @@ function brief() {
   if (seen && sheet.scrollHeight > sheet.clientHeight + 2) pairs($('bmen'), rows); // a small screen: the book has it
   music.card('brief', camp().id);
   $('fly').focus();
+  // while you read, the ground of this flight is laid out
+  setTimeout(() => {
+    if ($('brief').hidden || behind || still.poor) return;
+    const wind = air.wind;
+    layOut(new Mission(d, Math.random, war.lost, false, 1, camp()).me.pos);
+    air.wind = wind;
+  }, 120);
 }
 $('fly').onclick = () => (war.rank >= 2 && !war.sortie?.duel ? office.office() : takeOff(null));
 const myPaint = C => (C.id === 'jasta' ? 'me_' + opt.mark : C.mark || '');
@@ -3131,6 +3164,9 @@ if (!still.poor) sky.warmLater().catch(() => {});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
+const { home } = new Free(opt.mine),
+  waits = [];
+layOut(home);
 behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
 menu();
 behind = 0;
@@ -3145,9 +3181,17 @@ if (!still.poor) {
     seat(a);
     m.used = m.group.visible = false;
   }
+  // and the field you would start from, with its men
+  fields.near(...home);
+  waits.push(fields.manned(...home));
 }
+opened();
 if (!still.poor) {
-  await Promise.race([Promise.all([primed, sky.warmLater()]), new Promise(r => setTimeout(r, 20000))]).catch(() => {});
+  // not for longer than 20 seconds, and not once a flight has been chosen: that waits for its own
+  let look;
+  const chosen = new Promise(r => (look = setInterval(() => behind && r(), 50)));
+  await Promise.race([Promise.all([primed, ...waits, sky.warmLater()]), chosen, new Promise(r => setTimeout(r, 20000))]).catch(() => {});
+  clearInterval(look);
   if (mode === 'menu') sky.warm(wounds?.warm);
 }
 document.body.classList.add('ready');
@@ -3492,6 +3536,9 @@ window.atl = {
   sky,
   cam,
   seat: showSeat,
+  get land() {
+    return land;
+  },
   get stream() {
     return stream;
   },

@@ -462,6 +462,18 @@ export class Sky {
     }
     this.renderer.setRenderTarget(null);
   }
+  // Starts the programs of everything in a scene and tells when the graphics card has them. three.js has the same, but it stops for good when something is taken away in the meantime
+  build(scene, cam) {
+    const R = this.renderer,
+      left = R.compile(scene, cam);
+    return new Promise(done => {
+      const look = () => {
+        for (const m of left) if (R.properties.get(m).currentProgram?.isReady() ?? true) left.delete(m);
+        left.size ? setTimeout(look, 10) : done();
+      };
+      setTimeout(look, 10);
+    });
+  }
   // The passes that make the picture out of the drawn scene are the largest programs there are. Started early, they are built while the ground is laid out
   prime() {
     this.size();
@@ -472,7 +484,7 @@ export class Sky {
       this.renderer.setRenderTarget(target);
       return list.map(m => {
         this.quad.material = m;
-        return this.renderer.compileAsync(this.page, this.flat);
+        return this.build(this.page, this.flat);
       });
     });
     this.renderer.setRenderTarget(null);
@@ -482,7 +494,7 @@ export class Sky {
   warmLater() {
     this.size();
     this.renderer.setRenderTarget(this.A);
-    const done = this.renderer.compileAsync(this.scene, this.cam);
+    const done = this.build(this.scene, this.cam);
     this.renderer.setRenderTarget(null);
     return done;
   }

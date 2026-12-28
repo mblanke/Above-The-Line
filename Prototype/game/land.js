@@ -681,6 +681,7 @@ export function buildLand(scene, low, stream) {
     key = '';
   return {
     focus,
+    at: () => now || [0, 0],
     refit,
     town,
     near: (n, e, made, up = 0, ms) => {
