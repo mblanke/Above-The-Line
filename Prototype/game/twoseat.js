@@ -138,7 +138,7 @@ export class Sortie {
   }
   get target() { return this.goal; }
   // The marks on the ground: what is still to be photographed or bombed
-  get marks() { if (this.left) return []; if (this.strip) return this.strip.filter(q => q.mid && !q.seen).filter((_, i, l) => i % Math.ceil(l.length / 7) === 0).map(q => ({ pos: [...q.at, -ground(...q.at)], text: '' })); return this.b.targets.filter(t => !t.mine).slice(0, 8).map(t => ({ pos: [...t.at, -ground(...t.at) - 4], text: '' })); }
+  get marks() { if (this.left) return []; if (this.strip) return this.strip.filter(q => q.mid && !q.seen).filter((_, i, l) => i % Math.ceil(l.length / 7) === 0).map(q => ({ pos: [...q.at, -ground(...q.at)], text: '' })); return this.b.targets.filter(t => !t.mine && flat(this.me.pos, t.at) < 1800).slice(0, 8).map(t => ({ pos: [...t.at, -ground(...t.at) - 4], text: '' })); }
   get foesLeft() { return this.foes.filter(p => !p.out); }
   sees(p) { return p.crashed || !this.b.sees || this.b.sees(this.me, p); }
   // N: let a bomb go, or expose a plate

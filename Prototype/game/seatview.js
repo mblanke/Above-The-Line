@@ -28,7 +28,7 @@ export class SeatView {
 
   // ---------- keys ----------
   swap() {
-    const c = this.me?.crew; if (!c || this.me.out) return this.say(c ? '' : 'There is nobody else on board', 2); c.take(!c.on); this.down = false; if (c.on) { this.relief.begin(); this.say(`The ${c.T.name} is yours. ${this.run.course === undefined ? 'He holds his course' : 'He knows the way'}. W A S D tell him where to go`, 5); } else { this.me.stick.roll = this.me.stick.pitch = this.me.stick.yaw = 0; this.me.settle(); this.say('You have her', 2); } return true;
+    const c = this.me?.crew; if (!c || this.me.out) return this.say(c ? '' : 'There is nobody else on board', 2); c.take(!c.on); this.down = false; if (c.on) { this.relief.begin(); this.say(`The ${c.T.name} is yours. ${this.run.course === undefined ? 'He holds his course' : 'He knows the way'}${matchMedia('(pointer:coarse)').matches ? '' : '. W A S D tell him where to go'}`, 5); } else { this.me.stick.roll = this.me.stick.pitch = this.me.stick.yaw = 0; this.me.settle(); this.say('You have her', 2); } return true;
   }
   peer(on = !this.down) { if (this.me?.out) on = false; this.down = on; if (on && !this.told && this.run.camera) { this.told = 1; this.say('Hold her level and let the marks come into the frame', 4); } }
   work() {
