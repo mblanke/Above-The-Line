@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { hash, noise, SIZE, front, torn, PIT, pit, FIELDS } from './country.js';
 import { LAND } from './wet.js';
 
-const F = 470, G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
+export const F = 470; const G = Math.ceil(SIZE / 2 / F) + 2, WIDE = 20;                  // block size in metres, blocks each side of the middle, points kept for each block
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), pack = c => { const [r, g, b] = c.map(v => Math.max(0, Math.min(255, Math.round(v)))); return r * 65536 + g * 256 + b; }, css = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
 // April 1917. Layer in the close-up pictures, share under leaf, how common, colours of leaf and earth. Which field holds what is invented
 const LOAM = ['#6f5b44', '#64513b', '#7a6750', '#8a785e', '#5b4a37'].map(rgb), WEEDS = rgb('#726e50');
@@ -21,7 +21,7 @@ const TURF = { leaf: rgb('#63703e'), earth: rgb('#6f6046'), half: [310, 430], ro
 const corner = (i, j) => [(j + (hash(i, j) - .5) * .62) * F, (i + (hash(j, i + 40) - .5) * .62) * F], mixp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 // One block of country: its corners, and the long strips it is cut into
-const block = (() => { const kept = new Map(); return (i, j) => {
+export const block = (() => { const kept = new Map(); return (i, j) => {
   const key = i * 4096 + j; let k = kept.get(key); if (k) return k; const A = corner(i, j), B = corner(i + 1, j), C = corner(i + 1, j + 1), D = corner(i, j + 1), turn = noise(i / 3.3 + 20, j / 3.3) > .5, m = 3 + Math.floor(hash(i + 7, j) * hash(j, i + 3) * 13), strips = []; let t = 0;
   // near the lines nobody has sown for two years: the fields run together under weeds
   const n = (A[0] + C[0]) / 2, e = (A[1] + C[1]) / 2, wild = Math.max(0, Math.min(1, 1.25 - Math.abs(e - front(n)) / (1500 + 3200 * torn(n))));
@@ -32,6 +32,9 @@ const block = (() => { const kept = new Map(); return (i, j) => {
   k = { A, B, C, D, turn, strips }; kept.set(key, k); return k;
 }; })();
 
+// How far the edges of the fields are pushed about, so that they are not ruled with a ruler: the same sum as in the shader below
+export const wobble = (() => { const fr = x => x - Math.floor(x), hs = (x, y) => { let a = fr(x * .1031), b = fr(y * .1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); }, ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (hs(i, j) * (1 - f) + hs(i + 1, j) * f) * (1 - g) + (hs(i, j + 1) * (1 - f) + hs(i + 1, j + 1) * f) * g; };
+  return (n, e) => [(ns(n / 17 + 40, e / 17 + 40) - .5) * 3.4 + (ns(n / 4.1, e / 4.1) - .5) * .9, (ns(e / 17, n / 17) - .5) * 3.4 + (ns(e / 4.1 + 9, n / 4.1 + 9) - .5) * .9]; })();
 // The flying fields as flat colour. Drawn again after the roads: the surveyed road past Filescamp would run across the grass, because the field's exact outline is not known
 export function turf(g, X, Y) {
   g.globalAlpha = 1;

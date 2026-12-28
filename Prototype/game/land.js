@@ -29,6 +29,7 @@ import { canvas } from './models.js';
 import { plan, reach, ruined } from './towns.js';
 import { buildSoil, paintFields, turf } from './soil.js';
 import { forest } from './trees.js';
+import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { weathered } from './wet.js';
 import { yards } from './yards.js';
@@ -503,7 +504,21 @@ export function buildLand(scene, low, stream) {
   const spire = new THREE.CylinderGeometry(0.001, 0.72, 1, 4);
   spire.rotateY(Math.PI / 4);
   let grove = null,
-    now = null;
+    now = null,
+    covered = null;
+  // Where something is painted over the fields round you (a road, water, a trench), nothing grows
+  const MASK = 2048,
+    mask = document.createElement('canvas');
+  mask.width = mask.height = low ? 1 : MASK;
+  const taken = (n, e) => {
+      if (TOWNS.some(t => Math.abs(t.at[0] - n) < 900 * t.size && Math.hypot(t.at[0] - n, t.at[1] - e) < reach(t) * 0.62)) return true;
+      if (!covered) return false;
+      const k = MASK / NEAR,
+        x = Math.floor((e - now[1] + NEAR / 2) * k),
+        y = Math.floor((now[0] + NEAR / 2 - n) * k);
+      return x < 0 || y < 0 || x >= MASK || y >= MASK || covered[(y * MASK + x) * 4 + 3] > 200;
+    },
+    verge = low ? null : new Verge(scene, height, taken);
   function focus(n, e) {
     e = Math.max(-SIZE / 2 + NEAR / 2, Math.min(SIZE / 2 - NEAR / 2, e));
     if (now && Math.hypot(n - now[0], e - now[1]) < 2500) return;
@@ -524,6 +539,12 @@ export function buildLand(scene, low, stream) {
         NEAR,
       );
       g.drawImage(top, 0, 0);
+    }
+    if (!low) {
+      const g = mask.getContext('2d', { willReadFrequently: true });
+      g.clearRect(0, 0, MASK, MASK);
+      g.drawImage(top, 0, 0, MASK, MASK);
+      covered = g.getImageData(0, 0, MASK, MASK).data;
     }
     near.needsUpdate = over.needsUpdate = true;
     soil.focus(n);
@@ -546,10 +567,10 @@ export function buildLand(scene, low, stream) {
       H = NEAR * 0.56,
       inn = (a, b) => Math.abs(a - n) < H && Math.abs(b - e) < H,
       local = TOWNS.filter(t => inn(...t.at)),
-      put = (a, b, h, s) => {
+      put = (a, b, h, s, v = r(), kind = 0) => {
         if (!inn(a, b) || local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < (plan(t).core * 1.1 || reach(t) * 0.62))) return;
         const d = Math.abs(b - front(a));
-        (s || d < 1100 * torn(a) + 150 ? (r() < 0.45 ? dead : []) : live).push([a, b, h, r()]);
+        (s || d < 1100 * torn(a) + 150 ? (r() < 0.45 ? dead : []) : live).push([a, b, h, v, kind]);
       };
     settle(n, e);
     for (const w of WOODS) {
@@ -582,6 +603,16 @@ export function buildLand(scene, low, stream) {
           put(t.at[0] + Math.cos(a) * q, t.at[1] + Math.sin(a) * q, 6 + r() * 6);
         }
     for (const q of yard.trees) if (inn(q[0], q[1])) live.push(q);
+    const sown = seeded(131);
+    for (const [a, b, h, v, kind] of willows(low, sown)) put(a, b, h, false, v, kind);
+    for (const q of hedges(
+      local.filter(t => Math.hypot(t.at[0] - n, t.at[1] - e) < 5000),
+      reach,
+      low,
+      sown,
+    ))
+      if (inn(q[0], q[1]) && !taken(q[0], q[1])) live.push(q);
+    verge?.forget();
     if (!low) {
       const bays = [];
       for (const o of [-60, 60, -150, 150])
@@ -652,7 +683,10 @@ export function buildLand(scene, low, stream) {
     focus,
     refit,
     town,
-    near: (n, e, made) => close?.update(n, e, made),
+    near: (n, e, made, up = 0, ms) => {
+      close?.update(n, e, made);
+      verge?.update(n, e, up, made, ms);
+    },
     tall: () => {
       const k = [grove?.id, streets?.id].join();
       if (k !== key) {
