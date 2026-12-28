@@ -94,6 +94,7 @@ const save = () => write(SLOT[camp().id], war);
 // ---------- the world ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+renderer.debug.checkShaderErrors = !!navigator.webdriver; // asking after errors makes the page wait for every program in turn; the tests still ask
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -2775,6 +2776,8 @@ menLight.env = dress.light;
   if (still.on) renderer.setPixelRatio(0.6); // the processor draws: fewer points, plainest sky and ground
 }
 sky.grade(still.poor ? '4' : opt.detail);
+size();
+const primed = still.poor ? null : sky.prime().catch(e => console.warn('Not ready ahead of time', e)); // the graphics programs are built beside the work below
 sky.casters = () => fields.casters(land.tall());
 stream = await openGround('ground/', +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
 land = buildLand(scene, touch, stream);
@@ -2799,12 +2802,15 @@ fields = new Airfields({
   place: (p, dt) => place(p, dt, false),
   low: opt.detail === '4' || touch,
 });
+if (!still.poor) sky.warmLater().catch(() => {});
 await stream.settle(0, 0, 900);
 land.refit(stream.stats.made, 1e4);
 new ResizeObserver(size).observe($('view'));
-size();
+behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
 menu();
+behind = 0;
 tellCard();
+desk.draw();
 // The aircraft you are likely to take next is built now, cockpit and all, and the graphics card gets its programs while the menu shows. Otherwise the first fight starts with a stop.
 // Built before the menu appears, because it holds the picture up for a tenth of a second
 if (!still.poor) {
@@ -2814,9 +2820,11 @@ if (!still.poor) {
     seat(a);
     m.used = m.group.visible = false;
   }
-  sky.warmLater().catch(e => console.warn('Not ready ahead of time', e));
 }
-desk.draw();
+if (!still.poor) {
+  await Promise.race([Promise.all([primed, sky.warmLater()]), new Promise(r => setTimeout(r, 20000))]).catch(() => {});
+  if (mode === 'menu') sky.warm(wounds?.warm);
+}
 document.body.classList.add('ready');
 setTimeout(() => sound.prepare(), 300);
 requestAnimationFrame(frame);

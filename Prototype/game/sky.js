@@ -462,6 +462,22 @@ export class Sky {
     }
     this.renderer.setRenderTarget(null);
   }
+  // The passes that make the picture out of the drawn scene are the largest programs there are. Started early, they are built while the ground is laid out
+  prime() {
+    this.size();
+    const all = [
+      [this.B, [this.march, this.keep, this.mix, this.down, this.up]],
+      [null, [this.film]],
+    ].flatMap(([target, list]) => {
+      this.renderer.setRenderTarget(target);
+      return list.map(m => {
+        this.quad.material = m;
+        return this.renderer.compileAsync(this.page, this.flat);
+      });
+    });
+    this.renderer.setRenderTarget(null);
+    return Promise.all(all);
+  }
   // The same without holding everything up: done when the graphics card has them all
   warmLater() {
     this.size();
