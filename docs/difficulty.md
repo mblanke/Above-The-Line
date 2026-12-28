@@ -13,9 +13,10 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 | The keys begin to help with aiming (Assisted) | 600 m, 34° off the nose | 600 m, 34° | 600 m, 34° | 380 m, 14° | never |
 | Spares her own wings, levels herself when you let go | yes | yes | yes | yes | no |
 | Shot down | you recover | you recover | you recover | you recover | career over |
+| Parachute (`parachutes.md`) | yes | yes | yes | yes | only Germans from April 1918 |
 
 - Enemies never cheat: the same aircraft, air and guns at every level. Only their skill changes.
-- The four rows of choices under "Or mix your own" can be set one by one. The level then reads "Your own mix".
+- The five rows of choices under "Or mix your own" can be set one by one. The level then reads "Your own mix".
 - "Enemy in the campaign: Gentler" from before is now "Beginners" (the same 55 %). "One life" is kept. Both moved here from Your pilot.
 - A quick fight and Build a fight keep the enemy pilots chosen there. Damage, help and how many attack at once follow the level. In famous fights and raids the level sets the enemy pilots too, but the gunners of airships and bombers shoot as well as ever, and airships are as hard to burn as ever.
 - Flying school is the same at every level. Assisted or Full control stays a setting of its own.

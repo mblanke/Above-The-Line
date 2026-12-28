@@ -32,6 +32,7 @@ One at a time, top down. Prove each one, commit, tick it, add a line with the re
 - [x] **14. Later aircraft to fly**: Fokker D.VII added, S.E.5a given its Lewis gun, figures in `docs/fm-types.md`, tested by `test/later.test.mjs`. The Camel was already complete.
 - [x] **Battle damage** (27 December): `Prototype/game/wounds.js`, tested by `test/damage.test.mjs` and `test/damage.cjs`. Hole sizes, burning speed, leak rate and how wrecks lie are estimates. The look was redone the same day (`scraps.js`, `scars.js`, new fire and smoke in `fx.js`, wings that bend and wrecks that crush in `wounds.js`); the new look has not yet been measured on the RTX 4090.
 - [x] **Difficulty levels** (28 December): Easy, Gentle, Normal, Hard, Brutal, or your own mix. `Prototype/game/level.js`, `docs/difficulty.md`, tested by `test/level.test.mjs`, `test/level-flow.cjs` and `test/levels.mjs`. Nobody has flown them by hand.
+- [x] **Parachutes** (28 December): hold Backspace to jump; German computer pilots do it from April 1918. `Prototype/game/jump.js`, `canopy.js`, `docs/parachutes.md`, tested by `test/jump.test.mjs` and `test/jump.cjs`. Nobody has tried it by hand, and not on a graphics card.
 - [x] **Paint shop** (27 December): `Prototype/game/paintshop.js`, tested by `test/paint.test.mjs` and `test/paintshop.cjs`. Your paint is worn in the campaign, Quick fight and free flight, not in the Famous fights. No sourced scheme was found for the Nieuport 17 or the S.E.5a, so theirs are invented. Not yet measured on the RTX 4090.
 
 

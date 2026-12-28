@@ -6,18 +6,20 @@ const $ = id => document.getElementById(id);
 export function setupMenu({ opt, touch, save, name, say }) {
   const buttons = [...document.querySelectorAll('#contents [data-sheet]')], pages = [...document.querySelectorAll('#sheet [data-page]')], sheet = $('sheet'); let from = null, on = null;
   const open = (id, focus = true) => {
-    from = document.activeElement?.closest?.('#contents') ? document.activeElement : from; on = id; sheet.hidden = !id; for (const p of pages) p.hidden = p.dataset.page !== id; for (const b of buttons) b.setAttribute('aria-expanded', b.dataset.sheet === id); sheet.scrollTop = 0;
+    from = document.activeElement?.closest?.('#contents') ? document.activeElement : from; on = id; sheet.hidden = !id; for (const p of pages) p.hidden = p.dataset.page !== id; for (const b of buttons) b.setAttribute('aria-expanded', b.dataset.sheet === id || !!id && (b.dataset.also || '').split(' ').includes(id)); sheet.scrollTop = 0;
     if (id && focus) (pages.find(p => p.dataset.page === id).querySelector('input:checked,input[type=text],button') || $('shut')).focus({ preventScroll: true }); if (id && innerWidth <= 900 && focus) sheet.scrollIntoView({ block: 'start' });
   };
   const shut = () => { if (!on) return false; if (on === 'controls' && !opt.seenKeys) { opt.seenKeys = 1; save(); } open(null); (from || $('camp')).focus({ preventScroll: true }); return true; };
-  for (const b of buttons) b.onclick = () => on === b.dataset.sheet ? shut() : open(b.dataset.sheet); $('shut').onclick = shut; for (const b of document.querySelectorAll('[data-press]')) b.onclick = () => $(b.dataset.press).click();
+  for (const b of buttons) b.onclick = () => b.getAttribute('aria-expanded') === 'true' ? shut() : open(b.dataset.sheet);
+  // the four kinds of single mission are one entry on the cover, and turn like pages of one book
+  for (const b of document.querySelectorAll('.kinds [data-sheet]')) b.onclick = () => { open(b.dataset.sheet, false); document.querySelector(`[data-page=${b.dataset.sheet}] .kinds [aria-current]`).focus({ preventScroll: true }); }; $('shut').onclick = shut; for (const b of document.querySelectorAll('[data-press]')) b.onclick = () => $(b.dataset.press).click();
   addEventListener('keydown', e => { if (e.code === 'Escape' && document.body.dataset.mode === 'menu' && shut()) e.preventDefault(); });
 
   // the keyboard is drawn on the Controls page, on the pause screen and on the card the briefing opens
   listen(); const others = [...document.querySelectorAll('.kbdhere')];
   const board = () => { $('keys').replaceChildren(...strip(opt.control)); const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
   const words = () => {
-    const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = { jasta: 'C', circus: 'C', fa62: 'C', lafayette: 'F' }[opt.side] || 'A';
+    const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = { jasta: 'C', circus: 'C', fa62: 'C', longC: 'C', lafayette: 'F' }[opt.side] || 'A';
     say($('say-pilot'), opt.side === 'jasta' || opt.side === 'circus' ? `${who}, ${one('mark').toLowerCase()} ${opt.side === 'jasta' ? 'nose' : 'tail'}` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-level'), levelName(opt)); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);
   };
   board(); for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'who']) $(id).addEventListener('change', () => { words(); if (id === 'control') board(); });

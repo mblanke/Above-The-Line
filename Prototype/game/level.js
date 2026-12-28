@@ -2,6 +2,7 @@
 // The first half is numbers only, so Node can test it. All of them are choices for play, not history: see docs/difficulty.md for what each does to a stand-in pilot.
 // Whatever the level, enemies fly the same aircraft through the same air, with no extra speed, strength or eyes.
 import { clamp } from './sim.js';
+import { CHUTES, had } from './jump.js';
 
 // ease: below 1 the enemy's skill is multiplied by it; above 1 he goes that share of the way from what he is to perfect.
 // gang: how many go for a man on his own at once
@@ -25,14 +26,14 @@ export const HELP = {
   none: { name: 'None', aim: 0, reach: [380, .24], wide: 1, forgive: false },
 };
 export const LIFE = { again: { name: 'You recover and keep your rank' }, one: { name: 'One life: a new pilot starts' } };
-export const PARTS = { foes: FOES, harm: HARM, help: HELP, life: LIFE };
+export const PARTS = { foes: FOES, harm: HARM, help: HELP, life: LIFE, chute: CHUTES };
 
 export const LEVELS = {
-  easy: { name: 'Easy', foes: 'easy', harm: 'kind', help: 'full', life: 'again', say: 'Enemy pilots are beginners and come one at a time. You can take about seven times the hits they can, and your rounds count when they pass close.' },
-  gentle: { name: 'Gentle', foes: 'gentle', harm: 'mild', help: 'full', life: 'again', say: 'Enemy pilots are a little worse than they were. You can take more than three times the hits they can, and yours count for a little more.' },
-  normal: { name: 'Normal', foes: 'normal', harm: 'fair', help: 'full', life: 'again', say: 'Enemy pilots as good as they were. You can take about three times the hits they can. The aircraft forgives your mistakes.' },
-  hard: { name: 'Hard', foes: 'hard', harm: 'fair', help: 'half', life: 'again', say: 'Enemy pilots are sharper and come three at a time. You can take about three times the hits they can. The keys help you half as much with aiming.' },
-  brutal: { name: 'Brutal', foes: 'brutal', harm: 'fair', help: 'none', life: 'one', say: 'Enemy pilots are deadly and hunt in packs. Hits hurt you as much as them. Pull too hard and the wings come off. If you are killed or captured, your career is over.' },
+  easy: { name: 'Easy', foes: 'easy', harm: 'kind', help: 'full', life: 'again', chute: 'all', say: 'Enemy pilots are beginners and come one at a time. You can take about seven times the hits they can, and your rounds count when they pass close.' },
+  gentle: { name: 'Gentle', foes: 'gentle', harm: 'mild', help: 'full', life: 'again', chute: 'all', say: 'Enemy pilots are a little worse than they were. You can take more than three times the hits they can, and yours count for a little more.' },
+  normal: { name: 'Normal', foes: 'normal', harm: 'fair', help: 'full', life: 'again', chute: 'all', say: 'Enemy pilots as good as they were. You can take about three times the hits they can. The aircraft forgives your mistakes.' },
+  hard: { name: 'Hard', foes: 'hard', harm: 'fair', help: 'half', life: 'again', chute: 'all', say: 'Enemy pilots are sharper and come three at a time. You can take about three times the hits they can. The keys help you half as much with aiming.' },
+  brutal: { name: 'Brutal', foes: 'brutal', harm: 'fair', help: 'none', life: 'one', chute: 'real', say: 'Enemy pilots are deadly and hunt in packs. Hits hurt you as much as them. Pull too hard and the wings come off. If you are killed or captured, your career is over. You have a parachute only if pilots really had them.' },
 };
 export const OWN = 'Your own mix';
 
@@ -42,7 +43,7 @@ export const levelOf = o => Object.keys(LEVELS).find(id => parts.every(k => LEVE
 export const levelName = o => LEVELS[levelOf(o)]?.name || OWN;
 export const choose = (o, id) => { for (const k of parts) o[k] = LEVELS[id][k]; return o; };
 // Settings saved before there were levels, or damaged ones. "As they were" used to be called real
-export function tidy(o) { if (o.foes === 'real') o.foes = 'normal'; for (const k of parts) if (!Object.hasOwn(PARTS[k], o[k])) o[k] = LEVELS.normal[k]; return o; }
+export function tidy(o) { if (o.foes === 'real') o.foes = 'normal'; if (o.chute === undefined && parts.every(k => k === 'chute' || LEVELS.brutal[k] === o[k])) o.chute = 'real'; for (const k of parts) if (!Object.hasOwn(PARTS[k], o[k])) o[k] = LEVELS.normal[k]; return o; }
 
 export const hone = (skill, ease) => ease <= 1 ? skill * ease : skill + (Math.max(skill, .98) - skill) * (ease - 1);
 export const ease = o => pick(o, 'foes').ease;
@@ -51,6 +52,7 @@ export const aim = o => pick(o, 'help').aim;
 // A mission has done that already, and in a quick fight or one you built you chose the enemy yourself
 export function apply(run, o, foes = false) {
   const me = run.me, b = run.b, F = pick(o, 'foes'), H = pick(o, 'harm'), K = pick(o, 'help'); me.frail = H.frail; me.punch = H.punch; me.forgive = K.forgive; me.reach = K.reach; me.wide = K.wide * (K.wide > 1 ? H.near : 1);
+  const date = run.def?.date ?? run.story?.date, C = pick(o, 'chute'); me.chute = { on: !C.real || had(me.side, date, me.type), real: C.real }; b.chutes = had('C', date, me.side === 'C' ? me.type : b.planes.find(q => q.side === 'C')?.type);
   if (F !== FOES.normal) b.gang = F.gang;
   if (foes && F.ease !== 1) for (const q of b.brains) if (q.ac.side !== me.side) { q.skill = hone(q.skill, F.ease); q.ac.gLimit = q.ac.t.gUlt * (.5 + .26 * clamp(q.skill, 0, 1)); }
 }

@@ -156,7 +156,7 @@ export class Meetings {
   // What the flight meant for the people in it. Plain data
   report() {
     const { b, me, foe, side } = this.run, planes = b.planes, men = {}; for (const p of planes) if (p.side === foe && p.out && p.creditTo && p.creditTo !== me && p.creditTo.side === side && p.creditTo.job === 'fight' && p.creditTo.pilot) men[p.creditTo.pilot] = (men[p.creditTo.pilot] || 0) + 1;
-    const foes = planes.filter(p => p.side === foe && p.job === 'fight').map(p => ({ name: p.pilot, rival: !!p.who, type: p.type, skill: p.brain.skill, near: Math.round(this.near.get(p) ?? 1e9), out: p.out, by: p.out && p.creditTo ? p.creditTo === me ? 'You' : p.creditTo.pilot : '', lived: !p.dead && !p.broken && p.hp.pilot > 0 && (p.landed || !p.crashed), caught: own(p.pos, side), quit: !!p.brain.quit, bit: !p.out && me.lastHit === p && p.hitsMade > 9,
+    const foes = planes.filter(p => p.side === foe && p.job === 'fight').map(p => ({ name: p.pilot, rival: !!p.who, type: p.type, skill: p.brain.skill, near: Math.round(this.near.get(p) ?? 1e9), out: p.out, by: p.out && p.creditTo ? p.creditTo === me ? 'You' : p.creditTo.pilot : '', lived: p.man ? p.man.alive : !p.dead && !p.broken && p.hp.pilot > 0 && (p.landed || !p.crashed), caught: p.man ? p.man.fate === 'prisoner' : own(p.pos, side), quit: !!p.brain.quit, bit: !p.out && me.lastHit === p && p.hitsMade > 9,
       you: me.out && me.creditTo === p, got: planes.filter(q => q.side === side && q !== me && q.job === 'fight' && q.out && q.creditTo === p).map(q => q.pilot) }));
     return { men, foes: foes.filter(f => f.rival || f.you || f.got.length || f.bit), saved: this.saved, helped: this.helped };
   }

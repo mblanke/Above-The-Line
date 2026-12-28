@@ -1,6 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Aircraft, Guns, Pilot, rng, clamp, dist, sightline } from '../game/sim.js';
 import { Battle } from '../game/battle.js';
+import { begin, fixes, wrong } from '../game/repair.js';
+import { felt } from '../game/handling.js';
 import { KeyStick, aimAt } from '../game/keys.js';
 const DT = 1 / 120, D = Math.PI / 180;
 
@@ -215,5 +217,22 @@ test('a lost wing can be flown down on the keys where flying is forgiving, and h
     for (let i = 0; i < 36000 && !a.crashed; i++) { if (hands && i % 14 === 0) { const want = a.alt < 25 ? .06 : a.speed < 30 ? -.12 : -.04; kx = a.phi > .12 ? -1 : a.phi < -.12 ? 1 : 0; ky = a.th < want - .03 ? 1 : a.th > want + .05 ? -1 : 0; }
       const h = k.step(kx, ky, a, null, DT); a.stick.roll += (h[0] - a.stick.roll) * DT * 14; a.stick.pitch += (h[1] - a.stick.pitch) * DT * 14; a.step(DT); a.ground(0); }
     assert.ok(a.landed && (!hands || !a.battered), `${type} ${side} ${hands ? 'flown' : 'left alone'}: sink ${a.battered}`);
+  }
+});
+test('small repairs: the worst thing first, a hit breaks it off, three in a flight and one on Brutal', () => {
+  const b = new Battle(rng(4)), a = b.add({ type: 'camel', side: 'A', player: true, at: [0, -3000, 1500] }), go = s => { for (let i = 0; i < s / DT; i++) { a.stick.roll = clamp(-2 * a.phi); a.stick.pitch = clamp((.03 - a.th) * 3); b.step(DT); } return b.take().filter(e => e.kind === 'mended').map(e => e.what); };
+  assert.equal(begin(a), null, 'nothing is wrong');
+  a.hp.engine = .3; a.hp.fuel = .5; a.fire = .01; a.cause = 'Fuel tank set alight'; assert.equal(begin(a).id, 'fire'); assert.deepEqual(go(1), []); a.hurt = b.t; assert.deepEqual(go(.1), ['broken off']); assert.equal(fixes(a), 3); assert.ok(a.fire);
+  begin(a); assert.deepEqual(go(3), ['done']); assert.ok(!a.fire && !a.cause && !a.out); assert.equal(begin(a).id, 'leak'); assert.deepEqual(go(4.1), ['done']); assert.ok(a.hp.fuel > .7);
+  a.hp.engine = .3; assert.equal(begin(a).id, 'engine'); assert.deepEqual(go(5.1), ['done']); assert.ok(a.hp.engine > .6); a.hp.fuel = .2; assert.equal(wrong(a), null, 'three is all');
+  a.fixed = 0; a.dry = true; assert.equal(begin(a).id, 'dry'); go(3.1); assert.ok(!a.dry); go(2); assert.ok(a.power > 60, 'the engine runs again'); a.dry = true; a.hp.fuel = 1; assert.equal(wrong(a), null, 'there is only one reserve');
+  a.dry = false; a.fire = 1; a.forgive = false; a.fixed = 1; assert.equal(wrong(a), null, 'one on Brutal'); a.fixed = 0; a.broken = 1; assert.equal(wrong(a), null);
+});
+test('two keys held, back and over: in Assisted she turns hard at a safe bank, without shaking, and does not wind down in a spiral', () => {
+  for (const type of ['nieuport', 'camel', 'se5a', 'dr1', 'albatros_d3', 'fokker_e3']) for (const way of [-1, 1]) {
+    const a = new Aircraft(type, [0, 0, -2500], 0, 160), k = new KeyStick(); a.forgive = a.assist = true; let steep = 0, shook = 0, turned = 0, psi = 0;
+    for (let i = 0; i < 1800; i++) { const h = k.step(way, i > 36 ? 1 : 0, a, null, DT); a.stick.roll += (h[0] - a.stick.roll) * DT * 14; a.stick.pitch += (h[1] - a.stick.pitch) * DT * 14; a.step(DT); steep = Math.max(steep, Math.abs(a.phi)); shook = Math.max(shook, felt(a)); turned += Math.atan2(Math.sin(a.psi - psi), Math.cos(a.psi - psi)); psi = a.psi; }
+    assert.ok(a.alt > 2380 && a.speed < 55 && steep < 1.45 && !shook, `${type} ${way}: down to ${a.alt.toFixed(0)} m, ${(a.speed * 3.6).toFixed(0)} km/h, bank ${steep.toFixed(2)}, shaking ${shook.toFixed(2)}`); assert.ok(turned * way > 6, `${type} ${way}: turned ${turned.toFixed(1)}`);
+    for (let i = 0; i < 240; i++) { a.stick.roll = way; a.stick.pitch = 0; a.step(DT); } assert.ok(Math.abs(a.phi) > 1.6 || Math.abs(a.w[0]) > .8, `${type}: without back stick she still rolls all the way`);
   }
 });

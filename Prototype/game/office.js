@@ -5,11 +5,13 @@ import { board } from './patrols.js';
 import { planner } from './planmap.js';
 import { salt } from './named.js';
 import { settleUp, verdict } from './planning.js';
+import { SECTORS, chance, pick, threat } from './longwar.js';
 import { aftermath, christen, flight, note } from './rivals.js';
 import { COMMAND, HEIGHTS, LEAD, ORDERS, SECOND, errand, flown, muster, partOf, place, plan, pool, refill, report, DEPUTY, standing, tally, wanted } from './command.js';
 
 const HTML = `<section class="card wide" id="office" hidden><div class="typed"><p class="unit"><b id="ohead"></b><span id="owhen"></span></p><p class="note" id="ohelp"></p><div class="men" id="omen"></div></div><div><fieldset id="oheight"><legend>Height</legend></fieldset><fieldset id="oorders"><legend>Orders to your flight</legend></fieldset><fieldset id="osecond"><legend>The second flight</legend></fieldset><p class="note" id="osay" role="status"></p><p id="owing"></p><div class="row"><button class="go" id="ofly">Take off</button><button id="ostay">Stay down today</button><button id="oback">Back</button></div></div></section>
 <section class="card" id="chapter" hidden><p class="when" id="chwhen"></p><h2 id="chhead"></h2><p id="chtext"></p><p class="note" id="chnote"></p><div class="row"><button class="go" id="chgo">Go on</button><button class="home">Menu</button></div></section>`;
+const SHORT = { patrol: 'patrol', escort: 'escort', intercept: 'two-seaters', balloon: 'balloon', look: 'reconnaissance', strafe: 'trenches' };
 const START = `<fieldset id="startat"><legend>Start in</legend></fieldset><fieldset id="startas"><legend>Arrive as</legend></fieldset>`;
 
 // g: what the game lends us: $, el, show, camp(), war(), save(), fly(plan), debrief(result), ease(), names of aircraft
@@ -20,7 +22,7 @@ export function career(g) {
   const table = planner({ ...g, radios, desk: p => office(p), go: p => { muster(S(), C()); P = { ...plan(S(), C()), ...p }; P.skill = skills(); g.fly(P); } });
   const TITLES = () => C().posts || ['New pilot', C().side === 'A' ? 'Flight commander' : 'Kette leader', C().side === 'A' ? 'Squadron commander' : 'Staffel leader'];
   // ---------- starting ----------
-  function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at]), from.as, v => from.as = v); }
+  function drawStart() { radios('startat', 'startat', C().parts.map((p, i) => [i, p.name]), from.at, v => { from.at = v; if (!v && from.as === 2) from.as = 1; drawStart(); $('startat').querySelector('input:checked').focus(); }); radios('startas', 'startas', TITLES().map((t, i) => [i, t, i === 2 && !from.at && !C().endless]), from.as, v => from.as = v); }
   function begin(name) { const s = fresh(name), at = place(C(), C().parts[from.at].start); s.day = from.as === 2 ? Math.max(at, place(C(), C().vacancy)) : at; s.rank = from.as ? from.as + 1 : 0; if (s.rank) { delete s.grade; grade(s, C()); } s.rep = from.as === 2 ? 6 : 0; s.read = from.at ? from.at - 1 : 0; from.at = from.as = 0; return s; }
   // ---------- between the parts of the war ----------
   function chapter(then) {
@@ -50,17 +52,22 @@ export function career(g) {
   // ---------- afterwards ----------
   // Call right after settle(). Tired men, losses, and a second flight that comes home a moment later
   function after(r, before) {
-    const s = S(), led = before.rank >= LEAD && P, d = before.sortie || C().missions[before.day], mine = r.absent ? P.men : led ? P.men : d.flight.filter(m => !before.lost.includes(m)), two = before.rank >= COMMAND && P, says = aftermath(s, C(), r, d); if (P && r.plan) says.unshift(...settleUp(C(), s, d, P, r).slice(0, 2)); r.held = P && r.plan && !r.absent ? verdict(C(), d, P, r.plan) : []; delete s.scheme; tally(s, C(), mine, r.lost, two ? P.away : [], !!before.sortie); s.pending = two ? { kind: P.second, asked: before.asked, men: P.away, skill: P.skill || {}, day: before.day, made: !!before.sortie, on: d.date, seed: seed(s) } : null; P = null; says.push(...christen(s, C(), d.date)); muster(s, C()); g.save(); return says;
+    const s = S(), led = before.rank >= LEAD && P, d = before.sortie || C().missions[before.day], mine = r.absent ? P.men : led ? P.men : d.flight.filter(m => !before.lost.includes(m)), two = before.rank >= COMMAND && P, says = aftermath(s, C(), r, d); if (P && r.plan) says.unshift(...settleUp(C(), s, d, P, r).slice(0, 2)); r.held = P && r.plan && !r.absent ? verdict(C(), d, P, r.plan) : []; delete s.scheme; tally(s, C(), mine, r.lost, two ? P.away : [], !!before.sortie); s.pending = two ? { kind: P.second, asked: before.asked, men: P.away, skill: P.skill || {}, day: before.day, made: !!before.sortie, on: d.date, seed: seed(s) } : null; P = null; if (C().endless) says.unshift(...C().turn(s, r, d)); says.push(...christen(s, C(), d.date)); muster(s, C()); g.save(); return says;
   }
   // Finishes the second flight and hands over one line about it. Safe to call again after a reload
   function second(tell) {
-    const s = S(), q = s?.pending; if (!q) return tell(''); const end = two => { if (S() !== s || s.pending !== q) return; const text = report(s, C(), q.kind, q.asked, two, q.made); s.pending = null; if (text) note(s, q.on || '', text); christen(s, C(), q.on); muster(s, C()); g.save(); tell(text, true); }; if (q.men.length < 2) return end(null); const [leader, ...men] = q.men; tell(`${leader}'s flight is not back yet.`);
+    const s = S(), q = s?.pending; if (!q) return tell(''); const end = two => { if (S() !== s || s.pending !== q) return; const text = report(s, C(), q.kind, q.asked, two, q.made); s.pending = null; if (C().endless) C().second(s, two); if (text) note(s, q.on || '', text); christen(s, C(), q.on); muster(s, C()); g.save(); tell(text, true); }; if (q.men.length < 2) return end(null); const [leader, ...men] = q.men; tell(`${leader}'s flight is not back yet.`);
     away(flown(Mission, errand(C(), q.day, q.kind), C(), { leader, men, skill: q.skill, ease: g.ease(), seed: q.seed }), end);
   }
   // ---------- what to fly today: the next historical mission, or an ordinary patrol first ----------
   function choose(redraw) {
-    const s = S(), next = C().missions[s.day], list = board(C(), s); radios('choice', 'choice', [...(next ? [[-1, `Mission: ${next.title}`]] : []), ...(table.may(list[0]) ? [[99, 'Plan one yourself']] : []), ...list.map((d, i) => [i, d.title])].slice(0, 4), s.sortie?.planned ? 99 : s.sortie ? list.findIndex(d => d.kind === s.sortie.kind) : -1, v => { if (v === 99) table.start(); else s.sortie = v < 0 ? null : list[v]; g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
+    const s = S(); if (C().endless) return duties(redraw); const next = C().missions[s.day], list = board(C(), s); radios('choice', 'choice', [...(next ? [[-1, `Mission: ${next.title}`]] : []), ...(table.may(list[0]) ? [[99, 'Plan one yourself']] : []), ...list.map((d, i) => [i, d.title])].slice(0, 4), s.sortie?.planned ? 99 : s.sortie ? list.findIndex(d => d.kind === s.sortie.kind) : -1, v => { if (v === 99) table.start(); else s.sortie = v < 0 ? null : list[v]; g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
     $('choicesay').textContent = next ? 'The mission, or patrols first, as many as you like' : 'The missions are done. Patrols go on as long as you like'; ladder($('bnext'));
+  }
+  // In the long war: three orders for today, each at another piece of the front, and every one of them moves the war on
+  function duties(redraw) {
+    const s = S(), f = s.front; radios('choice', 'choice', [...f.orders.map((d, i) => [i, d.duel ? d.title : `${SECTORS[d.sector].short}: ${SHORT[d.kind] || d.title}`]), ...(table.may(f.orders[0]) ? [[99, 'Plan one yourself']] : [])], s.sortie?.planned ? 99 : f.pick, v => { if (v === 99) table.start(); else pick(C(), s, v); g.save(); redraw(); $('choice').querySelector('input:checked')?.focus({ preventScroll: true }); });
+    $('choicesay').textContent = `${threat(C(), f)}. ${chance(f)}`; ladder($('bnext'));
   }
   // The rungs of the ladder in a row, how far you are towards the next one, and what is missing in words
   function ladder(box, up = null) {
