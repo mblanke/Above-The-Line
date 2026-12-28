@@ -17,7 +17,7 @@ const words = t => { const d = new Date(t); return `${d.getUTCDate()} ${MONTHS[d
 export const date = i => words(time(i));
 
 // The pieces of the front, from north to south: metres north of the middle of the map
-export const SECTORS = [{ name: 'Lens and Vimy', short: 'Vimy', at: [3000, 7600] }, { name: 'Arras and the Scarpe', short: 'the Scarpe', at: [-2600, 3000] }, { name: 'Croisilles and Bullecourt', short: 'Croisilles', at: [-7600, -2600] }];
+export const SECTORS = [{ name: 'Vimy and Thélus', short: 'Vimy', at: [3000, 7600] }, { name: 'Roclincourt and the Scarpe', short: 'the Scarpe', at: [-2600, 3000] }, { name: 'Tilloy and Neuville-Vitasse', short: 'Tilloy', at: [-7600, -2600] }];
 export const sectorOf = n => n > 3000 ? 0 : n > -2600 ? 1 : 2;
 
 // What each side gets, and when: the days are our estimate of when a squadron could have had them. Good work brings yours sooner and keeps theirs away
@@ -42,7 +42,7 @@ export function open(C, s, seed) {
   const f = s.front = { turn: s.day, seed, hold: [0, 0, 0], foe: 5, stock: 10, mine: 0, his: 0, plan: null, quiet: 0, won: 0, lost: 0, done: [], diary: [], pick: 0, orders: [], ride: C.type, had: [C.type], news: [], offer: false };
   scheme(C, s, rng(seed)); f.news = [`This war is not in any book, and it has no last page. Three pieces of the front are yours to look after. You cannot be everywhere, so every flight is also a choice of who has to manage without you.`, f.plan.text]; return f;
 }
-const kindOf = p => ({ attack: 'They attack', push: 'We attack', hunters: 'Their best' })[p.kind];
+const kindOf = p => ({ attack: 'Their attack', push: 'Our attack', hunters: 'Picked men' })[p.kind];
 export const threat = (C, f) => f.plan ? f.plan.kind === 'hunters' ? `${f.plan.who} is against you until about ${about(f.plan.end)}` : f.plan.kind === 'attack' ? `They will attack at ${SECTORS[f.plan.at].short} about ${about(f.plan.end)}` : `We attack at ${SECTORS[f.plan.at].short} about ${about(f.plan.end)}` : 'Quiet on the whole front';
 // Something new begins. It looks for the weak place, but not always
 function scheme(C, s, r) {
@@ -50,7 +50,7 @@ function scheme(C, s, r) {
   const p = f.plan = { kind, at, from: f.turn, end, killed: 0, need: 0, flown: 0, cost: [] };
   if (kind === 'attack') p.text = [`They are going to attack between ${where}, about ${about(end)}. New batteries, new dumps, and a great many balloons. If the men there are looked after until then, they will hold.`, `Prisoners all say the same: an attack at ${where}, about ${about(end)}. The infantry has asked for help from the air. So far it has only got you.`][r() * 2 | 0];
   if (kind === 'push') p.text = `Our own infantry attacks at ${where}, about ${about(end)}. The guns need pictures, and the other side must see as little as possible. If it is well prepared, it may even work.`;
-  if (kind === 'hunters') { const l = PAINTED[C.side].filter(q => !s.rivals?.[q.id]), q = l[r() * l.length | 0] || PAINTED[C.side][0]; Object.assign(p, { need: ease(f) ? 4 : 5, scheme: q.scheme, who: us ? `The Staffel with ${q.look.toLowerCase()}` : `The squadron with ${q.look.toLowerCase()}` }); f.foe = round(Math.min(10, f.foe + 1.5)); p.text = `${p.who} has moved in opposite ${SECTORS[at].short}. They are picked men, and they have been sent because of you. Bring down ${ease(f) ? 'four' : 'five'} of them by about ${about(end)} and they will be sent away again.`; }
+  if (kind === 'hunters') { const l = PAINTED[C.side].filter(q => !s.rivals?.[q.id]), q = l[r() * l.length | 0] || PAINTED[C.side][0]; Object.assign(p, { need: ease(f) ? 3 : 4, scheme: q.scheme, who: us ? `The Staffel with ${q.look.toLowerCase()}` : `The squadron with ${q.look.toLowerCase()}` }); f.foe = round(Math.min(10, f.foe + 1.5)); p.text = `${p.who} has moved in opposite ${SECTORS[at].short}. They are picked men, and they have been sent because of you. Bring down ${ease(f) ? 'three' : 'four'} of them by about ${about(end)} and they will be sent away again.`; }
   return p;
 }
 const shipsFor = (C, f, t) => SHIPS[C.side].filter(q => t + f.mine * DAY >= q[1]);
@@ -72,7 +72,7 @@ function orders(C, s) {
   const l = [first, ...rest].map((at, i) => order(C, s, kinds[i], at, f.seed + f.turn * 1009 + i * 7919)), q = due(s, C); if (q && !(f.turn % 2)) l[2] = dress(C, s, duel(C, s, q, l[2]), l[2].sector); return l;
 }
 function order(C, s, kind, at, seed) {
-  const [a, b] = SECTORS[at].at; let d = null; for (let i = 0; i < 300; i++) { d = patrol(C, s, kind, seed + i * 131); if (d.points.every(([n]) => n > a - 700 && n < b + 700)) break; } return dress(C, s, d, sectorOf(d.points[0][0]));
+  const [a, b] = SECTORS[at].at; for (let i = 0; i < 200; i++) { const d = patrol(C, s, i < 60 ? kind : 'patrol', seed + i * 131); if (sectorOf(d.points[0][0]) === at && d.points.every(([n]) => n > a - 900 && n < b + 900)) return dress(C, s, d, at); }       // two villages close together are not found everywhere: then it is an ordinary patrol
 }
 // Fits a made-up patrol to the war: how many of them, how good, who comes with you, and what hangs on it
 export function dress(C, s, d, at = sectorOf(d.points[0][0])) {
@@ -85,14 +85,14 @@ export function dress(C, s, d, at = sectorOf(d.points[0][0])) {
 }
 
 // After a defeat the next one is easier to win, and after two easier still: our choice, so that nobody is stuck on the losing side
-const ease = f => { let n = 0; while (n < 3 && f.done.at(-1 - n) && !f.done.at(-1 - n).won) n++; return n * .13; };
+const ease = f => { let n = 0; while (n < 3 && f.done.at(-1 - n) && !f.done.at(-1 - n).won) n++; return n * .27; };
 // ---------- after a flight ----------
 // Call once, after settle() and tally(). r: the result; d: the day as it was flown. Returns what to tell the player, most important first
 export function turn(C, s, r, d) {
   const f = s.front, p = f.plan, rand = rng(f.seed + f.turn * 3163 + 17), at = d.sector ?? sectorOf(d.points[0][0]), mine = r.absent ? 0 : r.claims.filter(c => c.ok).length, theirs = Object.values(r.life?.men || {}).reduce((a, b) => a + b, 0) + (r.absent ? r.claims.filter(c => c.ok).length : 0), kills = mine + theirs, down = !r.absent && ['wounded', 'killed', 'prisoner'].includes(r.fate), says = [], was = f.hold[at], head = [];
-  f.hold[at] = near(was + (r.ok ? (WORTH[d.kind] || .8) + (d.planned && d.wish ? .4 : 0) : -.2)); f.foe -= mine * .25 + theirs * .12; f.stock = clamp(f.stock - r.lost.length - (down ? 1 : 0), 1, FULL); if (f.turn % 2) f.stock = Math.min(FULL, f.stock + 1); for (const m of r.lost) if (s.lost[m] === 'patrol') s.lost[m] = 'd' + f.turn;
+  f.hold[at] = near(was + (r.ok ? (WORTH[d.kind] || .8) + (d.planned && d.wish ? .4 : 0) + Math.min(.6, kills * .2) : -.3)); f.foe -= mine * .25 + theirs * .12; f.stock = clamp(f.stock - r.lost.length - (down ? 1 : 0), 1, FULL); if (f.turn % 2) f.stock = Math.min(FULL, f.stock + 1); for (const m of r.lost) if (s.lost[m] === 'patrol') s.lost[m] = 'd' + f.turn;
   if (p) { if (at === p.at) { p.flown++; p.killed += kills; } p.cost.push(...r.lost); }
-  for (let i = 0; i < 3; i++) f.hold[i] = near(f.hold[i] * .97 + (rand() - .5) * .5 - (p && p.at === i ? (p.kind === 'attack' ? .32 + (f.foe - 5) * .03 : p.kind === 'push' ? .13 : .2) - ease(f) : i === at ? 0 : .06));
+  for (let i = 0; i < 3; i++) f.hold[i] = near(f.hold[i] * .97 + (rand() - .5) * .5 - (p && p.at === i ? (p.kind === 'attack' ? .95 + (f.foe - 5) * .04 : p.kind === 'push' ? .75 : .3) - ease(f) : i === at ? 0 : .06));
   f.foe += (5 + Math.min(1.5, f.done.length * .1) + (p?.kind === 'hunters' ? 1.5 : 0) - f.foe) * .12; f.foe = clamp(f.foe, 0, 10); f.turn++; f.news = []; const w = f.hold.map(round); f.hold = w; f.foe = round(f.foe);
   if (p && (f.turn >= p.end || p.kind === 'hunters' && p.killed >= p.need)) head.push(finish(C, s, p, rand)); else if (!p && --f.quiet <= 0) { scheme(C, s, rand); f.news.push(f.plan.text); head.push(threat(C, f) + '.'); }
   else if (p) says.push(p.kind === 'hunters' ? `${some(p.killed, 'of them is', 'of them are')} down. ${some(p.need - p.killed, 'more')} and they go.`.replace('mores', 'more') : `${threat(C, f)}. ${standing(p, f)}`);

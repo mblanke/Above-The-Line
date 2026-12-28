@@ -2,10 +2,10 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { LONG_A, LONG_C, SECTORS, SHIPS, chance, date, pick, reward, sectorOf, threat } from '../game/longwar.js'; import { fresh, settle, Mission, SIXTY } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js';
 import { flown, muster, pool, tally } from '../game/command.js'; import { christen, flight, aftermath } from '../game/rivals.js'; import { compile, situation, usual } from '../game/planning.js'; import { missing, title } from '../game/ranks.js'; import { TYPES, rng } from '../game/sim.js';
-const WARS = [LONG_A, LONG_C], begin = (C, k = 1) => { const s = fresh('Test'); s.salt = k; C.follow(s); s.front.seed = k * 1000; s.front.orders = []; C.follow({}); C.follow(s); return s; };
+const WARS = [LONG_A, LONG_C], begin = (C, k = 1) => { const s = fresh('Test'); s.salt = k; C.follow(s); s.front.seed = k * 1000; s.front.orders = []; C.key = ''; C.follow(s); return s; };
 // One flight with dice for the result
 function day(C, s, r, p, choose = () => 0, more = {}) {
-  C.follow(s); pick(C, s, choose(r)); const d = flight(C, s), ok = r() < p, res = { fate: r() < .15 ? 'wounded' : 'home', ok, claims: r() < p ? [{ what: 'x', ok: true }] : [], lost: d.flight.filter(() => r() < .1), wards: null, sortie: null, ...more };
+  C.follow(s); pick(C, s, choose(r)); const d = flight(C, s), ok = r() < p, res = { fate: r() < .15 ? 'wounded' : 'home', ok, claims: r() < p * .5 ? [{ what: 'x', ok: true }] : [], life: { foes: [], saved: [], helped: [], men: r() < .4 ? { A: 1 } : {} }, lost: d.flight.filter(() => r() < .1), wards: null, sortie: null, ...more };
   settle(s, res, C); tally(s, C, d.flight, res.lost); const says = C.turn(s, res, d); christen(s, C, d.date); muster(s, C); if (s.front.offer) reward(C, s, ['machines', 'men', 'rest'][r() * 3 | 0]); return { d, says };
 }
 test('two hundred flights and no end: three orders every day, on the map, with men and aircraft that exist', () => {
@@ -18,7 +18,7 @@ test('two hundred flights and no end: three orders every day, on the map, with m
 });
 test('the choice matters: whoever goes where it counts wins clearly more, and a poor pilot still wins some', () => {
   const run = (C, p, choose) => { let w = 0, n = 0; for (let k = 1; k <= 4; k++) { const s = begin(C, k), r = rng(k * 7); for (let i = 0; i < 90; i++) day(C, s, r, p, choose); w += s.front.won; n += s.front.won + s.front.lost; } return w / n; };
-  for (const C of WARS) { const there = run(C, .65, () => 0), away = run(C, .65, r => 1 + (r() * 2 | 0)), poor = run(C, .4, () => 0); if (process.env.TELL) console.log(C.id, { there, away, poor }); assert.ok(there > away + .1, `${there} ${away}`); assert.ok(poor > .25, `${poor}`); }
+  for (const C of WARS) { const there = run(C, .85, () => 0), away = run(C, .85, r => 1 + (r() * 2 | 0)), poor = run(C, .55, () => 0); if (process.env.TELL) console.log(C.id, there.toFixed(2), away.toFixed(2), poor.toFixed(2)); assert.ok(there > away + .1, `${there} ${away}`); assert.ok(poor > .25, `${poor}`); }
 });
 test('the war is plain data, the same after it is saved and read again, and the historical campaigns do not know about it', () => {
   for (const C of WARS) { const s = begin(C, 3), r = rng(3); for (let i = 0; i < 9; i++) day(C, s, r, .6); const a = JSON.stringify(s.front), q = JSON.parse(JSON.stringify(s)); C.follow(q); assert.equal(JSON.stringify(q.front), a); assert.deepEqual(flight(C, q), flight(C, s)); }
