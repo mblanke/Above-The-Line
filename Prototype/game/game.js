@@ -3201,8 +3201,10 @@ if (!still.poor) sky.warmLater().catch(() => {});
 await stream.settle(0, 0, 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
-const waits = [];
-await unhurried(land.laying(...heart(new Free(opt.mine))));
+const parked = new Free(opt.mine),
+  { home } = parked,
+  waits = [];
+await unhurried(land.laying(...heart(parked)));
 await breath();
 behind = still.poor ? 0 : 1; // the programs are waited for below, with the menu already there to read
 menu();
