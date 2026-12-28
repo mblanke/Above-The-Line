@@ -43,10 +43,11 @@ export const WOODS = [
 // Flying fields. The keys are those of the Arras fields, whose plans and buildings they borrow
 export const FIELDS = {
   filescamp: [50.8455, 2.5795], // Droglandt, 10 Naval Squadron in June and July 1917: the hamlet is sure, the field itself is set by eye
-  brayelle: [50.8135, 3.216], // Marckebeke by Courtrai, Jasta 11 from June 1917: set by eye
+  // Marckebeke by Courtrai, Jasta 11 from June 1917; for the September flights Bisseghem beside it, which was bombed on 16 August. Both set by eye
+  brayelle: LINE === 'july' ? [50.8135, 3.216] : [50.8165, 3.207],
   roucourt: [51.1905, 3.128], // Varssenaere, a naval field: set by eye
 };
-export const NAMES = { filescamp: 'Droglandt', brayelle: 'Marckebeke', roucourt: 'Varssenaere' };
+export const NAMES = { filescamp: 'Droglandt', brayelle: LINE === 'july' ? 'Marckebeke' : 'Bisseghem', roucourt: 'Varssenaere' };
 
 // How badly the houses of the towns on the line were hit, 0 to 1 (towns.js). By eye from what is told of them; the villages follow the rule for all fronts
 export const HIT = { Ypres: 0.86, Dixmude: 0.95, Nieuport: 0.93, 'Nieuport-Bains': 0.85 };
