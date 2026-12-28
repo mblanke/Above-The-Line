@@ -1,7 +1,7 @@
 // Short story scenes, played live like the opening film: how you arrive, one before each new part of a campaign, and how it ends.
 // The words between the parts are the campaign's own (later60.js, later11.js, lafayette.js), and their sources are listed there. What is seen is staged for the game: no man in it is a real person. docs/film.md
 import { Act, V, ease, going, shake } from './cinema.js';
-import { beside, straight } from './flight-paths.js';
+import { beside, circle, path, straight } from './flight-paths.js';
 import { BADGE, cast } from './awards.js';
 import { FIELDS } from './country.js';
 import { brevet } from './french.js';
@@ -157,6 +157,108 @@ const BEATS = {
   },
 };
 
+// ---------- the one day each of these campaigns is remembered for ----------
+// What is known of each, and what is staged, stands in docs/film.md. They are flown over the country round the field, as the campaigns themselves are.
+// A place in the sky: metres north and east of the field, and above its grass
+const air = (S, n, e, up) => [S.f[0] + n, S.f[1] + e, S.ground(...S.f) + up];
+const from = ([n, e, h], dn = 0, de = 0, up = 0) => V(e + de, h + up, -(n + dn));
+const every = (S, dt, s, gap, act) => {
+  S.next = (S.next || 0) - (dt || 0);
+  if (dt && s > 0.2 && S.next < 0) {
+    S.next = gap;
+    act();
+  }
+};
+Object.assign(BEATS, {
+  // Immelmann, 18 June 1916: he goes up alone to the pushers over Lens, among the bursts of his own side's guns
+  dusk: {
+    least: 7,
+    cast: S => (S.day = { him: S.plane('fokker_e3', 'immelmann', 'C'), foes: [0, 1, 2].map(() => S.plane('fe2b', '', 'A')) }),
+    begin: S => only(S),
+    step(S, s, dt) {
+      const { him, foes } = S.day,
+        way = straight(air(S, 400, -900, 1300), -0.35, 33);
+      foes.forEach((a, i) => S.fly(a, beside(way, [0, -34, 32][i], [0, 9, 14][i], [0, 0.9, 1.1][i]), s));
+      S.fly(him, beside(straight(air(S, 400, -900, 1262), -0.35, 36, 3.4), 9, 0, 2.6), s);
+      every(S, dt, s, 0.5, () => S.flak([foes[0].pos[0] + 70 + Math.random() * 90, foes[0].pos[1] + (Math.random() - 0.5) * 130, -foes[0].pos[2] + (Math.random() - 0.4) * 60], 'A'));
+    },
+    pre: 3,
+    view: (S, s, k) => ({ from: S.by(S.day.him, -11 + 2 * k, 6.5 - 2 * k, -1.2), to: S.by(S.day.him, 16, -1, 7.4), fov: 50, box: 22, free: true, shake: 1.2, lift: 1.1 }),
+  },
+  // and the Fokker comes apart. Nobody is seen to fire: who or what did it has been argued about ever since
+  fall: {
+    least: 8,
+    begin(S) {
+      only(S);
+      S.day.gone = false;
+    },
+    step(S, s, dt) {
+      const { him, foes } = S.day,
+        at = air(S, 300, -900, 1250),
+        off = (n, e, up) => [at[0] + n, at[1] + e, at[2] + up];
+      S.fly(him, path(1.4, off(-76, 14, -6), off(-32, 6, 0), off(10, 0, 5), off(46, -8, 0), off(70, -16, -34), off(84, -22, -92), off(94, -27, -170), off(102, -31, -262)), s + 0.9, { roll: S.day.gone ? (s - 2.6) * 2.1 : 0.12, rpm: s > 2.6 ? 300 : 1350, throttle: s > 2.6 ? 0 : 0.9 });
+      foes.slice(0, 2).forEach((a, i) => S.fly(a, beside(straight(off(150, -60, 46), 2.4, 33), i * 30, i * 8, i * 0.8), s));
+      if (dt && s >= 2.6 && !S.day.gone) {
+        S.day.gone = him.broken = 1;
+        S.b.events.push({ kind: 'snap', a: him, how: 'fold' });
+      }
+      every(S, dt, s, 0.9, () => S.flak(off(110 + Math.random() * 120, -110 + Math.random() * 150, 20 + Math.random() * 50), 'A'));
+    },
+    view: (S, s, k) => ({ from: from(air(S, 300, -900, 1250), 34, 34, -7), to: S.on(S.day.him, 0, 0, 0), fov: 38 - 8 * k, box: 16, free: true, shake: 1.4, lift: 1.1 }),
+  },
+  // Hawker and Richthofen, 23 November 1916: round and round on opposite sides of one circle, and lower all the time
+  round: {
+    least: 8,
+    cast: S => (S.day = { him: S.plane('dh2', '', 'A'), foe: S.plane('albatros_d2', '', 'C') }),
+    begin: S => only(S),
+    step(S, s) {
+      const { him, foe } = S.day,
+        mid = air(S, 700, 500, 620),
+        ring = lag => circle(mid, 40, 33, { down: 7, drift: [0, 5], start: lag });
+      S.fly(him, ring(0), s);
+      S.fly(foe, ring(-3.81), s);
+    },
+    pre: 1,
+    view(S, s, k) {
+      const mid = air(S, 700, 500, 620);
+      return { from: from(mid, -92, 5 * s - 12, 22 - 6.4 * s), to: from(mid, 0, 5 * s, -3 - 7 * s), fov: 44 - 4 * k, box: 60, free: true, shake: 1, lift: 1.1 };
+    },
+  },
+  // he turns for home, and the other one is behind him
+  home: {
+    least: 7,
+    begin: S => only(S),
+    step(S, s, dt) {
+      const { him, foe } = S.day,
+        a = air(S, 520, 700, 0),
+        low = (n, e, up) => [a[0] + n, a[1] + e, S.ground(a[0] + n, a[1] + e) * 0.35 + a[2] * 0.65 + up],
+        run = path(1.5, low(0, 90, 60), low(4, 38, 55), low(-6, -14, 51), low(9, -66, 48), low(-7, -118, 46), low(8, -170, 45), low(-5, -222, 44), low(6, -274, 43), low(0, -326, 43));
+      S.fly(him, run, s + 1.1);
+      S.fly(foe, beside(run, 1.5, 7, 1.35), s + 1.1, { nose: -0.03 });
+      if (dt && ((s > 1.4 && s < 2.5) || (s > 4 && s < 5.2))) S.fire(foe, dt, { target: him, wide: 2.2 });
+    },
+    pre: 1,
+    view: (S, s, k) => ({ from: S.by(S.day.him, 17 - 3 * k, -8, 3.2), to: S.by(S.day.him, -14, 1.5, 0.8), fov: 38, box: 30, free: true, shake: 1.8, lift: 1.1 }),
+  },
+  // 21 April 1918: the red triplane goes after a Camel, west and very low. The picture ends before anybody can know who fired
+  low: {
+    least: 9,
+    cast: S => (S.day = { red: S.plane('dr1', 'triplane_red', 'C'), camel: S.plane('camel', '', 'A') }),
+    begin: S => only(S),
+    step(S, s, dt) {
+      const { red, camel } = S.day,
+        a = air(S, 620, 500, 0),
+        low = (n, e, up) => [a[0] + n, a[1] + e, S.ground(a[0] + n, a[1] + e) * 0.35 + a[2] * 0.65 + up],
+        run = path(1.5, low(0, 110, 58), low(6, 50, 52), low(-9, -10, 47), low(11, -70, 44), low(-10, -130, 42), low(9, -190, 41), low(-8, -250, 40), low(8, -310, 40), low(-4, -370, 40), low(2, -430, 40));
+      S.fly(camel, run, s + 1.4);
+      S.fly(red, beside(run, 2, 8, 1.5), s + 1.4);
+      if (dt && s > 2.2 && s < 3.1) S.fire(red, dt, { target: camel, wide: 2.4 });
+    },
+    pre: 1,
+    view: (S, s, k) => ({ from: S.by(S.day.red, -14 + 4 * k, 8.6, 2.8 - 1.4 * k), to: S.by(S.day.red, 10 - 2 * k, 0, 0.2), fov: 42, box: 24, free: true, shake: 1.6, lift: 1.15 }),
+  },
+});
+
 // A broken propeller nailed to a post, over turned earth
 function cross(s) {
   const wood = ['#c08250', 1.25],
@@ -230,7 +332,33 @@ const PICK = {
   'lafayette/rockwell': ['grave', 'machine', 'walk'],
   'lafayette/mcconnell': ['chairs', 'machine', 'fly'],
   'lafayette/hall': ['grave', 'machine', 'fly'],
+  'fa62/longfight': ['wait', 'walk', 'fly'],
+  'fa62/somain': ['chairs', 'machine', 'fly'],
+  'sq24/firstday': ['wait', 'walk', 'fly'],
+  'sq24/byrne': ['chairs', 'grave', 'machine'],
+  'circus/combles': ['fly', 'wait', 'walk'],
+  'circus/morcourt': ['wait', 'walk', 'fly'],
+  'circus/weiss': ['low', 'chairs', 'walk'],
+  'circus/soissons': ['wait', 'machine', 'fly'],
 };
+// Campaigns whose last mission is the day itself: it is shown before the end, with these words
+const LAST = {
+  fa62: [
+    ['dusk', 'The evening of 18 June 1916, over Lens. Immelmann has gone ahead.'],
+    ['fall', 'The English say they shot him down. Our own gunners are blamed, and so is his gun. He was twenty-five.'],
+  ],
+  sq24: [
+    ['round', '23 November 1916. The Major and a German go round and round, lower and lower, and the wind carries them east.'],
+    ['home', 'Then he runs for the lines. The German is Manfred von Richthofen, and the Major is his eleventh.'],
+  ],
+};
+// Scenes with a season of their own, because of the day that is in them
+const SEASON = { 'circus/weiss': 'April' };
+// The machines beside yours, where they were not all alike: [when you arrive, later on the triplane, on the D.VII]
+const COATS = { circus: { arrival: ['j1_baron', 'j1_lothar', 'circus_blue'], dr1: ['circus_yellow', 'circus_green', 'circus_blue'], d7: ['circus_black', 'j1_stripes', 'circus_green'] } };
+const NEW = { fa62: 'You are the new man. Nobody here can teach you this. Nobody has done it before.' };
+const PLACE = { sq24: 'Bertangles', circus: 'Avesnes-le-Sec' },
+  UNIT = { circus: 'Jasta 11' };
 // Whole sentences, shared out over n pictures as evenly as they go
 export function share(text, n) {
   const all = text.split(/(?<=[.?!])\s+(?=[A-ZÀ-Ý])/),
@@ -263,23 +391,27 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
     part = typeof what === 'number' ? C.parts[what] : null,
     type = TYPES[ride] ? ride : C.type,
     who = cast(theirs, french),
-    month = MONTHS.find(m => (part?.when || date).includes(m)) || 'April',
+    month = SEASON[`${C.id}/${part?.start}`] || MONTHS.find(m => (part?.when || date).includes(m)) || 'April',
     light = lightOf(month),
-    place = C.field || NAME[base];
+    place = PLACE[C.id] || C.field || NAME[base];
   let beats, texts;
   if (what === 'arrival') {
     beats = ['tender', 'hand', 'yours'];
-    texts = [`${place}. ${C.name}.`, boss ? 'You are the new commander. They have had others before you.' : 'You are the new man. There is a bed free. Nobody says whose it was.', `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
+    texts = [`${place}. ${UNIT[C.id] || C.name}.`, boss ? 'You are the new commander. They have had others before you.' : NEW[C.id] || 'You are the new man. There is a bed free. Nobody says whose it was.', `${an(TYPES[type].name)} ${TYPES[type].name.replace(/ \(.*/, '')}. From today she is yours.`];
   } else if (what === 'end') {
     beats = alive ? ['chairs', 'away'] : ['grave', 'chairs'];
     texts = alive ? ['There were more of you when you came.', C.end ? `${C.end}.` : 'You came through.'] : ['Somebody else will have your bed.', 'The war goes on without you.'];
+    if (alive && LAST[C.id]) {
+      beats.unshift(...LAST[C.id].map(q => q[0]));
+      texts.unshift(...LAST[C.id].map(q => q[1]));
+    }
   } else {
     beats = PICK[`${C.id}/${part.start}`] || ['wait', 'walk', 'fly'];
     texts = share(part.text, beats.length);
     beats = beats.slice(0, texts.length);
   }
   const red = C.id === 'jasta',
-    others = what === 'arrival' && red && ride === 'albatros_d3' ? ['baron', 'wolff', 'lothar'] : Array(3).fill(red ? (ride === 'albatros_d3' || ride === 'albatros' ? 'plain' : '') : C.mark || '');
+    others = COATS[C.id]?.[what] || COATS[C.id]?.[type] || (what === 'arrival' && red && ride === 'albatros_d3' ? ['baron', 'wolff', 'lothar'] : Array(3).fill(red ? (ride === 'albatros_d3' || ride === 'albatros' ? 'plain' : '') : C.mark || ''));
   return {
     name: `${C.id}/${what}`,
     sets: [
@@ -297,6 +429,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
           S.ships = [livery, ...others].map(k => S.plane(type, k, C.side));
           S.ships.forEach(p => S.empty(p));
           S.high = S.plane(type, others[1], C.side);
+          for (const k of beats) BEATS[k].cast?.(S);
           const badge = g => (french ? brevet(g) : wings(g, ...BADGE[theirs ? 'C' : 'A'])),
             galon = r => (french ? [`galon_${r}`] : []),
             man = (kit, face, o = {}) => S.man(kit, face, on(S, 165, 0), 0, o);
@@ -333,6 +466,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
               for (const o of S.chairs || []) o.visible = k === 'chairs';
               b.begin(S);
             },
+            pre: b.pre,
             step: b.step,
             view: b.view,
           };
@@ -346,9 +480,9 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
 // For the tests: a scene by its name, campaign/part. part: arrival, end, dead, or the number of the part
 export async function scene(name, campaigns) {
   const [id, what] = name.split('/');
-  campaigns ||= { sixty: (await import('./campaign.js')).SIXTY, jasta: (await import('./jasta.js')).JASTA, lafayette: (await import('./lafayette.js')).LAFAYETTE };
+  campaigns ||= { sixty: (await import('./campaign.js')).SIXTY, jasta: (await import('./jasta.js')).JASTA, lafayette: (await import('./lafayette.js')).LAFAYETTE, fa62: (await import('./douai.js')).DOUAI, sq24: (await import('./hawker.js')).HAWKER, circus: (await import('./circus.js')).CIRCUS };
   const C = campaigns[id],
     k = /^\d+$/.test(what) ? +what : what === 'dead' ? 'end' : what,
     day = typeof k === 'number' ? C.missions.findIndex(m => m.id === C.parts[k].start) : k === 'end' ? C.missions.length - 1 : 0;
-  return story(C, k, { ride: C.missions[day].ride || C.type, livery: id === 'jasta' ? 'me_white' : C.mark || '', date: C.missions[day].date, alive: what !== 'dead' });
+  return story(C, k, { ride: C.missions[day].ride || C.type, livery: id === 'jasta' ? 'me_white' : id === 'circus' ? 'circus_white' : C.mark || '', date: C.missions[day].date, alive: what !== 'dead' });
 }

@@ -1303,14 +1303,15 @@ function shadeAll() {
     m.material.opacity = 0.62 * Math.max(0, 1 - up / 700) * (1 - sky.wx.r);
   });
 }
-function effects(dt) {
+// lean: for time that is worked out before a film's picture opens; the traffic on the roads can wait until it is seen
+function effects(dt, lean = false) {
   shadeAll();
   lights.step(dt, cam);
   fx.update(dt, cam);
   giants.update(dt, sky.h || 540, lag);
   second.update(dt);
   lines.update(dt, cam, air.wind, stream.stats.made);
-  traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
+  if (!lean) traffic.update(dt, cam, stream.stats.made, mode === 'menu' ? null : me);
   for (const a of run.b.planes) {
     const p = P3(a.pos);
     if (!a.crashed) {
