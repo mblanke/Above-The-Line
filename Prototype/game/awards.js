@@ -81,7 +81,7 @@ export class Ceremony {
   // Before the curtain: shows views 1 to 3 in turn, then goes back to the start
   rehearse(n) { if (n < 8) this.t = [0, 0, 6.6, 6.6, 12, 12, 20, 20][n]; else { this.t = 0; this.shot = -1; } }
   pose(t) {
-    const [i, s] = this.cut(t), { co, me } = this, near = i === 1 || i === 4 && this.role; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
+    const [i, s] = this.cut(t), { co, me } = this, near = i === 1; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
     const breath = Math.sin(t * 1.55), his1 = Math.sin(t * 1.3 + 1), after = i > 1 || i === 1 && !this.role && s > 4.1;
     // you, heels together, chest out; he a little easier, his weight on one leg
     for (const [f, ease_, b] of [[me, 0, breath], [co, 1, his1]]) { f.rest(); const J = f.plan.B.J, w = sway(t * .6, ease_ + 60, 1); f.move.set(ease_ * .014 + w * .004, -.0045 - ease_ * .002, 0); for (const o of [0, 1]) { const p = J[f.id('foot' + (o ? '.L' : '.R'))].clone(), k = o ? 1 : -1; p.x += k * (ease_ ? -.018 : -.052); if (ease_ && !o) p.z += .045; f.leg(o, p, { toe: ease_ ? 10 : 18, knee: V(k * .28, 0, 1) }); } f.lean((ease_ ? -.8 : -1.7) + b * .35, -w * .35 - ease_ * .5); f.breathe(b); f.look(sway(t, ease_ + 60, 8) * .9, b * .3 + sway(t, ease_ + 60, 12) * .7, sway(t, ease_ + 60, 16) * .7); }
@@ -90,7 +90,7 @@ export class Ceremony {
     let mine = { busy: .6, raise: .1 }, face = { busy: .8 };
     me.group.updateMatrixWorld(true); co.group.updateMatrixWorld(true); const his = v => co.group.worldToLocal(v);
     if (near && this.role) {                                                // the handshake
-      const k = ease((s - .1) / .9) * (1 - ease((s - 4.6) / .8)), shake = Math.sin(s * 7) * .016 * ease(1 - Math.abs(s - 2.2) / 1.4), m = this.p(.37, 0, 1.06 + shake); for (const f of [co, me]) { const c = f.group.worldToLocal(m.clone()); f.lean(3 * k).look(0, -2 * k); f.arm(0, c.add(V(-.022, .012, -.098)), { fingers: V(.12, -.06, 1), palm: V(1, -.12, -.1), pole: V(-.45, -1, -.5), grip: 'clasp', k }); }
+      const k = ease(s / 1.1) * (1 - ease((s - 4.1) / .9)), m = this.p(.37, 0, 1.06); for (const f of [co, me]) { f.lean(3 * k).look(0, -2 * k); f.handshake(m, s, 3.7, f === co); }
       face = { busy: .5, smile: .55 * k, speak: s > 1.2 && s < 3.4 ? .28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 }; mine = { busy: .5, smile: .3 * ease((s - 1.4) / .8), raise: .15 };
     } else if (near) {                                                      // he brings it up, sets it in place and takes his hands away
       const star = /^star/.test(this.award.id), throat = this.award.id === 'merit', first = this.award.id === 'iron1', go = ease((s - 0) / 1.35), off = ease((s - 4) / .75), work = Math.sin(s * 3.1) * .004 * go * (1 - off), up = star ? .016 : throat ? -.004 : first ? .012 : .034;

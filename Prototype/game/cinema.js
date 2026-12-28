@@ -398,9 +398,8 @@ export function going(f, from, to, t, speed = 1.35) {
   return g / d;
 }
 
-// Two men shake hands, .74 m apart and facing each other. k: how far their hands have met, 0 to 1; s: seconds since they did
-export function shake(a, b, k, s, t) {
-  const V3 = (x, y, z) => V(x, y, z);
+// Two men shake hands, .74 m apart and facing each other. s: seconds since b held out his hand; t: the time, for how they stand
+export function shake(a, b, s, t) {
   for (const f of [a, b]) {
     f.act = () => {};
     f.group.position.set(f.e, f.floor, -f.n);
@@ -408,13 +407,12 @@ export function shake(a, b, k, s, t) {
     bearing(f, 1, true, 4, t + f.seed);
     f.group.updateMatrixWorld(true);
   }
-  const move = Math.sin(s * 7) * 0.016 * ease(1 - Math.abs(s - 0.9) / 1.2),
-    m = V((a.e + b.e) / 2, a.floor + 1.06 + move, -(a.n + b.n) / 2);
+  const m = V((a.e + b.e) / 2, a.floor + 1.06, -(a.n + b.n) / 2),
+    k = ease(s / 1.1) * (1 - ease((s - 3.4) / 0.9));
   for (const f of [a, b]) {
-    const c = f.group.worldToLocal(m.clone());
     f.lean(-1 + 4 * k).look(0, -2 * k);
-    f.arm(0, c.add(V3(-0.022, 0.012, -0.098)), { fingers: V3(0.12, -0.06, 1), palm: V3(1, -0.12, -0.1), pole: V3(-0.45, -1, -0.5), grip: 'shake', k });
-    f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, speak: f === b && s > 0.8 && s < 3 ? 0.28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 });
+    f.handshake(m, s, 3, f === b);
+    f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, speak: f === b && s > 1.4 && s < 3.4 ? 0.28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 });
     f.apply();
   }
 }
