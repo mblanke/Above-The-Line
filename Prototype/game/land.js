@@ -30,7 +30,7 @@ import { canvas } from './models.js';
 import { whole } from './pieces.js';
 import { plan, reach, ruined } from './towns.js';
 import { buildSoil, paintFields, turf } from './soil.js';
-import { forest } from './trees.js';
+import { forest, nursery } from './trees.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { weathered } from './wet.js';
@@ -662,7 +662,7 @@ export function* buildLand(scene, low, stream) {
         o.scale.set(L, 1.25, 7);
       });
     }
-    yield;
+    yield* nursery(low);
     forest(grove, inst, height, live.filter(free), dead.filter(free), low);
   }
   // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.

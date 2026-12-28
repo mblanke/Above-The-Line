@@ -1588,11 +1588,13 @@ const SAY = {
 
 // ---------- screens ----------
 // Says which graphics card draws the picture. A browser with acceleration switched off uses the processor instead, and no machine is fast enough for that
+let card = null; // asked once: the answer can take a quarter of a second
 function drawnBy() {
+  if (card) return card;
   const g = renderer.getContext(),
     i = g.getExtension('WEBGL_debug_renderer_info'),
     s = i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : '';
-  return [s, /swiftshader|basic render|llvmpipe|software|warp/i.test(s)];
+  return (card = [s, /swiftshader|basic render|llvmpipe|software|warp/i.test(s)]);
 }
 function tellCard() {
   const [s, soft] = drawnBy(),
@@ -3220,6 +3222,7 @@ if (!still.poor) {
   }
   // and the field you would start from, with its men
   fields.near(...home);
+  await breath();
   waits.push(fields.manned(...home).then(() => sky.warmLater()));
   mix(sky.renderer);
 }

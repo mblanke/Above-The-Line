@@ -1,6 +1,7 @@
 // April trees. Each kind is grown once, limb by limb, in three dimensions. Near you the limbs are solid and carry sprays of
 // twigs; farther off the same tree stands as two crossed pictures of itself, so nothing changes shape as you come down.
 import * as THREE from 'three';
+import { whole } from './pieces.js';
 const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), RIGHT = V(1, 0, 0);
 // Foot of the trunk at -.5, top near .5. spread: how far limbs lean out; keep: how much shorter each limb is; clear: bare trunk before the first limb
 const KINDS = [
@@ -33,7 +34,7 @@ function spray(g, x, y, S, r, tall) {
   const twig = (a, b, t, L, w, d) => { const c = a + Math.sin(t) * L, e = b - Math.cos(t) * L; g.strokeStyle = d ? `rgb(${92 + r() * 34 | 0},${80 + r() * 28 | 0},${62 + r() * 20 | 0})` : '#5d5142'; g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c) / 2 + (r() - .5) * L * .22, (b + e) / 2, c, e); g.stroke(); if (d > 1) for (let i = 0; i < 3; i++) if (r() < .42) { const u = r(); g.fillStyle = r() < .6 ? `rgb(${108 + r() * 30 | 0},${112 + r() * 26 | 0},${58 + r() * 20 | 0})` : '#7d6248'; g.beginPath(); g.ellipse(a + (c - a) * u, b + (e - b) * u, 1.4, 2.3, t, 0, 7); g.fill(); } if (d > 2) return; const n = d ? 3 : 7; for (let i = 0; i < n; i++) { const u = d ? .3 + r() * .7 : .12 + .88 * i / n; twig(a + (c - a) * u, b + (e - b) * u, t + (i % 2 ? 1 : -1) * (tall ? .16 + r() * .3 : .32 + r() * .5), L * (.42 + r() * .2), Math.max(1.05, w * .55), d + 1); } };
   g.save(); g.beginPath(); g.rect(x, y, S, S); g.clip(); g.lineCap = 'round'; twig(x + S / 2, y + S, (r() - .5) * .2, S * .74, 4.2, 0); g.restore();
 }
-const picture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const picture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true })); /* else behind() waits for the graphics card */ const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // The colour behind the twigs is twig-coloured too, only clear, so that far-off trees do not pick up a dark or pale edge
 const behind = t => { const g = t.image.getContext('2d'), d = g.getImageData(0, 0, t.image.width, t.image.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 3) { p[i] = 98; p[i + 1] = 88; p[i + 2] = 68; p[i + 3] = 3; } g.putImageData(d, 0, 0); t.needsUpdate = true; return t; };
 const near = () => behind(picture(1024, 512, g => { const r = seeded(5); for (let i = 0; i < 4; i++) spray(g, i * 256, 0, 256, r, i === 3); const b = g.createLinearGradient(0, 256, 0, 512); g.fillStyle = '#6a5d4c'; g.fillRect(0, 262, 1024, 250); for (let i = 0; i < 2600; i++) { const v = r(); g.strokeStyle = v < .5 ? `rgba(38,31,24,${.1 + r() * .35})` : `rgba(${140 + r() * 30 | 0},${134 + r() * 20 | 0},${112 + r() * 20 | 0},${.08 + r() * .25})`; g.lineWidth = 1 + r() * 3; const x = r() * 1024, y = 262 + r() * 240, L = 12 + r() * 46; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + r() * 8 - 4, y + L * .3, x + r() * 8 - 4, y + L * .6, x + r() * 6 - 3, y + L); g.stroke(); } }));
@@ -47,9 +48,19 @@ function solid({ limbs, tips }, K, k, low) {
 }
 function flat(k) { const P = [], U = [], N = [], w = WIDE[k] / 2, u0 = (k + .008) / KINDS.length, u1 = (k + .992) / KINDS.length, v = -.012; for (const [x, z] of [[1, 0], [0, 1]]) { P.push(-w * x, -.5 + v, -w * z, w * x, -.5 + v, w * z, w * x, .5 + v, w * z, -w * x, -.5 + v, -w * z, w * x, .5 + v, w * z, -w * x, .5 + v, -w * z); U.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1); for (const [a, y] of [[-1, .3], [1, .3], [1, 1], [-1, .3], [1, 1], [-1, 1]]) N.push(a * .5 * x, y, a * .5 * z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; }
 
+// The shapes and pictures all trees share, in pieces (pieces.js). Made once
+let kept = null;
+export function* nursery(low) {
+  if (kept) return kept;
+  const shapes = []; for (const K of KINDS) { shapes.push(grow(K)); yield; }
+  const a = near(); yield; const b = far(shapes, a), all = []; yield;
+  for (const [k, s] of shapes.entries()) { const g = solid(s, KINDS[k], k, low); g.userData.keep = true; all.push(g); yield; } // one shape for all the woods: a copy for each took a sixth of the time of laying out the ground, and went to the graphics card every time
+  return (kept ||= { shapes, near: a, far: b, solid: all });
+}
+
 // Stands the trees up. inst: land.js's way of putting many copies on the ground. Returns nothing: the trees sort themselves out as they are drawn
 export function forest(home, inst, height, live, dead, low) {
-  const reach = low ? 260 : 620, S = forest.kept ||= (() => { const shapes = KINDS.map(grow), a = near(); return { shapes, near: a, far: far(shapes, a), solid: shapes.map((s, k) => { const g = solid(s, KINDS[k], k, low); g.userData.keep = true; return g; }) /* one shape for all the woods: a copy for each took a sixth of the time of laying out the ground, and went to the graphics card every time */ }; })();
+  const reach = low ? 260 : 620, S = whole(nursery(low));
   // Every tree changes over at its own distance. Twigs thinner than a pixel would vanish with distance, so their cover is raised to match
   const skin = (map, close) => { const m = new THREE.MeshStandardMaterial({ map, alphaTest: .26, side: THREE.DoubleSide, roughness: .95, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor /* the picture's alpha means smoke (sky.js), so leaf edges must not write to it */ }); m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { vec3 foot = instanceMatrix[3].xyz; float d = distance(foot, cameraPosition), turn = ${reach.toFixed(1)} * (.82 + .18 * fract(foot.x * .137 + foot.z * .071)); if (d ${close ? '>=' : '<'} turn) transformed *= 0.; }`);

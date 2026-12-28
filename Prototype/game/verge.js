@@ -45,7 +45,7 @@ export function willows(low, r) {
 }
 
 function atlas() {
-  const S = 256, c = document.createElement('canvas'); c.width = S * 4; c.height = S; const g = c.getContext('2d'); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; g.lineCap = 'round';
+  const S = 256, c = document.createElement('canvas'); c.width = S * 4; c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; g.lineCap = 'round';
   const blade = (x, h, lean, w, col) => { g.strokeStyle = col; const n = 7, at = t => [x + lean * t * t, S - h * t * (1 - .18 * t * Math.abs(lean) / 90)]; for (let i = 0; i < n; i++) { g.lineWidth = w * (1 - i / n * .82); g.beginPath(); g.moveTo(...at(i / n)); g.lineTo(...at((i + 1) / n)); g.stroke(); } return at(1); };
   const col = (lo, hi, warm = 0) => { const v = lo + r() * (hi - lo) | 0; return `rgb(${Math.min(255, v + warm * .5) | 0},${v},${v - 8 - warm * .4 | 0})`; };
   const cut = (k, f) => { g.save(); g.beginPath(); g.rect(k * S + 2, 0, S - 4, S); g.clip(); f(k * S + S / 2); g.restore(); };
