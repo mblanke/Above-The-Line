@@ -973,6 +973,10 @@ $('skip').onclick = () => {
   tellStick(sticks.skip());
   keepStick();
 };
+$('levers').onclick = () => {
+  tellStick(sticks.flip());
+  keepStick();
+};
 const keepStick = () => {
   if (!sticks.learn && sticks.saved && opt.binds !== sticks.saved) {
     opt.binds = sticks.saved;
@@ -980,6 +984,11 @@ const keepStick = () => {
   }
 };
 function learning(dt) {
+  if (!$('stickset').hidden) {
+    const at = sticks.power(),
+      text = at === null ? '' : `Throttle lever: ${Math.round(at * 100)} %`;
+    if ($('leverat').textContent !== text) $('leverat').textContent = text;
+  }
   if (sticks.learn) {
     tellStick(sticks.lesson(dt));
     keepStick();
@@ -1017,7 +1026,7 @@ function steer(dt) {
     x = shape(pad.x);
     y = shape(pad.y);
   } else if (opt.control === 'stick') {
-    const q = sticks.read();
+    const q = sticks.read(dt, me.throttle);
     x = shape(q.roll);
     y = shape(q.pitch);
     yaw = clamp(yaw + shape(q.yaw));
