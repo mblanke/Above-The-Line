@@ -9,7 +9,7 @@ import { HAWKER } from './hawker.js';
 import { CIRCUS, COATS } from './circus.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
-import { breath, ease as unhurried, pace as tempo, turn } from './pieces.js';
+import { breath, ease as unhurried, pace as tempo, serve, turn } from './pieces.js';
 import { Sky } from './sky.js';
 import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
@@ -3661,6 +3661,7 @@ function between(k) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  serve();
   let dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (behind === 1) return;
