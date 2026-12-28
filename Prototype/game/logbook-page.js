@@ -10,7 +10,7 @@ const HTML = `<section class="card" id="logcard" hidden><div class="leaf" id="lg
 const PER = 4; // flights on a page
 const TONE = 'grayscale(1) sepia(.32) contrast(1.12) brightness(1.04)';
 const HEADS = {
-  A: { book: 'Pilot’s Flying Log Book', small: 'Army Book 425', cols: ['Date and hour', 'Machine', 'Time', 'Height', 'Course and remarks'] },
+  A: { book: 'Pilot’s Flying Log Book', small: 'Army Book 425', cols: ['Date', 'Machine', 'Time', 'Height', 'Remarks'] },
   C: { book: 'Flugbuch', small: 'Pilot’s flying log book', cols: ['Date', 'Machine', 'Time', 'Height', 'Flight and remarks'] },
   F: { book: 'Carnet de vols', small: 'Pilot’s flying log book', cols: ['Date', 'Machine', 'Time', 'Height', 'Flight and remarks'] },
 };
@@ -60,7 +60,6 @@ export function logbook(g) {
     const l = entries();
     who = g.war()?.past?.length || 0;
     if (l.length && !l.some(e => e.p === who)) who = l.at(-1).p;
-    await load();
     const e = at && l.find(q => q.id === at);
     if (e) who = e.p;
     page = e ? 1 + Math.floor(mine().indexOf(e) / PER) : pages() - 1;
@@ -68,6 +67,9 @@ export function logbook(g) {
     draw();
     g.show('logcard');
     $('lgback').focus({ preventScroll: true });
+    // the words are there at once, the photographs a moment later
+    await load();
+    if (!$('logcard').hidden) draw();
   }
   const pilotName = () => {
     const s = g.war(),

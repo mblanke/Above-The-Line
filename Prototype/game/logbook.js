@@ -151,7 +151,7 @@ export function moments(tape, most = AUTO) {
     .map(m =>
       m.a >= 0
         ? { t: Math.max(0, Math.min(end, m.t + 0.7, ends(m.a))), kind: 'fall', who: m.a }
-        : { t: Math.min(end, m.t + 1.6), kind: 'balloon', who: m.a },
+        : { t: Math.min(end, m.t + 0.8), kind: 'balloon', who: m.a },
     );
   out.push(...falls.slice(0, 2));
   const own = tape.events.find(e => (e.kind === 'crash' || e.kind === 'landed') && e.a === me);
@@ -207,13 +207,3 @@ export function caption(m, tape, name = t => t, claims = []) {
   if (m.kind === 'high') return `A quiet one. My ${name(who.type)}, ${when}.`;
   return m.view === 0 ? `From my own seat, ${when}.` : `${cap(when)}.`;
 }
-// The nearest town or village to a place, if there is one near
-export const placeOf = (towns, [n, e], most = 4000) => {
-  let d = most,
-    name = '';
-  for (const t of towns) {
-    const q = Math.hypot(t.at[0] - n, t.at[1] - e);
-    if (q < d) [d, name] = [q, t.name];
-  }
-  return name;
-};
