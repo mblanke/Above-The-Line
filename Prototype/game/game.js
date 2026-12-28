@@ -1581,6 +1581,7 @@ function mark(d, pos, cls, text, edge) {
 function hud(dt) {
   if (mode === 'film') {
     $('keys').hidden = true;
+    arcade.draw(null);
     return filmHud(dt);
   }
   keysOn -= dt;
@@ -2220,10 +2221,10 @@ function finish() {
   }
   pairs($('endr'), [
     ...(run.rows || []),
-    [me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [[me.crew ? 'Shot down by the two of you' : 'Shot down by you', String(n)]]),
     ...(built?.rows || []),
-    ['Time', clock(run.b.t)],
-    ['Hits', String(me.hitsMade)],
+    ...(run.arcade && run.arcade !== 'waves' ? [] : [['Time', clock(run.b.t)]]),
+    ...(run.arcade === 'race' ? [] : [['Hits', String(me.hitsMade)]]),
     ['Hardest pull', best.g.toFixed(1) + ' g'],
     ['Top speed', Math.round(best.v) + ' km/h'],
   ]);
@@ -3297,7 +3298,9 @@ $('change').onclick = () => {
   const dared = run.arcade;
   menu();
   pages.open(dared ? 'challenges' : 'build');
-  document.querySelector(dared ? `[data-challenge=${dared}]` : '#build [data-k=fly]').focus({ preventScroll: true });
+  const at = document.querySelector(dared ? `[data-challenge=${dared}]` : '#build [data-k=fly]');
+  at.focus({ preventScroll: true });
+  if (dared) at.scrollIntoView({ block: 'nearest' });
 };
 // The challenges. Starting one over needs no dark page: everything is there already
 let dare = null;

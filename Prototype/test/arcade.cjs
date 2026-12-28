@@ -77,6 +77,8 @@ const root = path.join(__dirname, '../game'),
     }, id);
     await p.waitForTimeout(1500);
     await shot(`${id}-1`);
+    const programs = () => S(() => window.atl.sky.renderer.info.programs.length),
+      had = await programs();
     await S(id => {
       const { run, me } = window.atl;
       const face = (at, psi, kmh = 170) => {
@@ -101,6 +103,7 @@ const root = path.join(__dirname, '../game'),
     }, id);
     await p.waitForTimeout(700);
     await shot(`${id}-2`);
+    need((await programs()) === had, 'no graphics program is built in mid-flight', `${had}, ${await programs()}`);
     if (id === which[0]) {
       const t = await S(() => window.atl.run.b.t);
       await p.keyboard.press('Backspace');
@@ -128,6 +131,16 @@ const root = path.join(__dirname, '../game'),
       'its page fits',
     );
     await shot(`${id}-end`);
+    if (id === 'race' || id === 'gunnery') {
+      await tap('#rewatch2');
+      await p.waitForFunction(() => document.body.dataset.mode === 'film' && window.atl.run.b.t > 0.2, null, { polling: 200 });
+      await shot(`${id}-again`);
+      need(
+        await S(() => document.body.dataset.mode === 'film' && document.querySelector('#board9').hidden),
+        'it can be watched again, without the board',
+      );
+      await tap('#filmclose');
+    }
     await tap('#change');
   }
   await shot('page-after');
