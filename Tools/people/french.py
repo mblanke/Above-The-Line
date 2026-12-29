@@ -30,7 +30,7 @@ def coat(w, legs: str) -> None:
     for y in (1.425, 1.36, 1.295, 1.23, 1.165, 1.1, 0.985):
         w.add(S.stud(c, "button", -0.003, y, 0.0095, 0.0046))
     for s in (-1, 1):
-        D.pocket(w, "coat", s * 0.103, 0.905, 0.128, 0.15, 0.058, "button", False, tilt=s * 0.05)
+        D.pocket(w, "coat", s * 0.087, 0.905, 0.112, 0.15, 0.058, "button", False, tilt=s * 0.05)
     w.add([{**q, "on": "arm"} for q in S.cuffs(w.arm, "coat", w.wrist, up=0.12, lift=0.004)])
 
 

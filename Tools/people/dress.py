@@ -160,7 +160,9 @@ class Work:
             g = self.g[n]
             self.add({**S.piece(mat, g["p"], self.shown if n == "tunic" else [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
-        self.add([{**q, "on": "seam"} for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat)])
+        for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
+            low = q["p"][:, 1].min() + 0.075
+            self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
         g = self.g["boots"]
         self.add({**S.piece("sole", g["sp"], [list(q) for q in g["sf"]]), "w": g["sw"]})
 
@@ -189,15 +191,16 @@ BELT = 1.05
 
 
 def pocket(w: Work, mat: str, x: float, y: float, wide: float, high: float, flap: float, button: str | None, pleat: bool = True, tilt: float = 0.0) -> None:
+    """On the skirt x + wide / 2 has to stay under 0.145: beyond that the coat turns away to the side and the pocket would be torn over its folds."""
     c = w.chest
-    w.add(S.flat(c, mat, x, y, wide, high, 0.0048, tilt, n=10, stiff=12))
+    w.add(S.flat(c, mat, x + np.sin(tilt) * flap * 0.34, y - flap * 0.34, wide, high - flap * 0.68, 0.0048, tilt, n=16, stiff=16, taut=7))  # it ends just under the flap, or it would come through it
     if pleat:
         w.add(S.flat(c, mat, x, y - 0.004, wide * 0.3, high * 0.96, 0.0066, tilt, n=8, stiff=12))
 
     def point(u: float, v: float) -> tuple[float, float]:
         return 0, -0.012 * (1 - abs(u)) * (0.5 - v * 0.5)
 
-    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0082, tilt, point, n=10, stiff=12))
+    w.add(S.flat(c, mat, x, y + high / 2 - flap * 0.28, wide * 1.06, flap, 0.0082, tilt, point, n=16, stiff=16, taut=7))
     if button:
         w.add(S.stud(c, button, x + 0.0 + np.sin(tilt) * 0.03, y + high / 2 - flap * 0.72, 0.0078, 0.0092))
 
@@ -222,7 +225,7 @@ def german_officer(w: Work) -> None:
         def slant(u: float, v: float, s: int = s) -> tuple[float, float]:
             return 0, 0.007 * np.cos(u * np.pi) * (v < 0)
 
-        w.add(S.flat(c, "coat", s * 0.1, 0.955, 0.118, 0.056, 0.0046, s * 0.12, slant, n=12, stiff=14))
+        w.add(S.flat(c, "coat", s * 0.088, 0.955, 0.112, 0.056, 0.0046, s * 0.12, slant, n=12, stiff=14))
 
         officer_strap(w, s)
     w.add(S.band(c, "belt", BELT, 0.045, 0.0085, 0.006))
@@ -321,7 +324,7 @@ def british_officer(w: Work) -> None:
         w.add(S.stud(c, "button", -0.002, y, 0.0105, 0.0052))
     for s in (-1, 1):
         pocket(w, "coat", s * 0.090, 1.243, 0.104, 0.125, 0.05, "button", tilt=s * 0.04)
-        pocket(w, "coat", s * 0.103, 0.9, 0.126, 0.165, 0.062, "button", False, tilt=s * 0.05)
+        pocket(w, "coat", s * 0.087, 0.9, 0.112, 0.165, 0.062, "button", False, tilt=s * 0.05)
 
         def strap(u: float, v: float, s: int = s) -> tuple[list[float], list[float]]:
             r = 1 - 0.6 * max(0, -u - 0.75) / 0.25
@@ -384,7 +387,7 @@ def cross_strap(w: Work) -> dict:
         r = np.cos(a) * d1 + np.sin(a) * d2
         return mid + r * 0.5 + n * v * 0.0125, -r
 
-    return S.sheet(w.all, "belt", where, 0.0165, 140, 3, True, stiff=14)
+    return S.sheet(w.all, "belt", where, 0.0195, 140, 3, True, stiff=14)
 
 
 def crossed(w: Work, edge: list, foot: float = 0.785) -> None:
@@ -423,7 +426,7 @@ def mechanic_coat(w: Work) -> None:
     w.add(S.folded_collar(c, "coat", None, fall=0.04, point=0.018, gap=0.012))
     crossed(w, MATERNITY)
     for s in (-1, 1):
-        pocket(w, "coat", s * 0.104, 0.91, 0.13, 0.15, 0.052, "button", False, tilt=s * 0.05)
+        pocket(w, "coat", s * 0.087, 0.91, 0.112, 0.15, 0.052, "button", False, tilt=s * 0.05)
     straps_plain(w)
     w.add(S.band(c, "belt", BELT, 0.046, 0.0085, 0.006))
     buckle(w, "brass", 0.0, BELT + 0.006, 0.026, 0.03)
@@ -438,7 +441,7 @@ def british_early(w: Work) -> None:
     w.add(S.folded_collar(c, "coat", None, fall=0.043, point=0.02, gap=0.012))
     crossed(w, MATERNITY)
     for s in (-1, 1):
-        pocket(w, "coat", s * 0.103, 0.905, 0.128, 0.155, 0.055, "button", False, tilt=s * 0.05)
+        pocket(w, "coat", s * 0.087, 0.905, 0.112, 0.155, 0.055, "button", False, tilt=s * 0.05)
     straps_plain(w)
     w.add(S.band(c, "belt", BELT, 0.054, 0.0095, 0.006))
     buckle(w, "brass", 0.0, BELT + 0.006, 0.03, 0.033)
