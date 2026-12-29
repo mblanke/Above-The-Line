@@ -287,7 +287,7 @@ test('the moat lies level in each stretch, its banks climb from the water, and n
   }
 });
 
-test('pieces of one water share its level, and a dam keeps two apart', async () => {
+test('pieces of one water share its level, and a gap between them is a dam', async () => {
   const { agree } = await import('../game/pools.js'),
     box = (e0, e1, size = 10) => ({
       n0: 0,
@@ -303,5 +303,5 @@ test('pieces of one water share its level, and a dam keeps two apart', async () 
         ],
       ],
     });
-  assert.deepEqual(agree([box(0, 50), box(50, 60), box(60, 70), box(200, 210)], [16, 16.3, 18, 16.2]), [16, 16, 18, 16.2]);
+  assert.deepEqual(agree([box(0, 50), box(50, 60), box(60, 70), box(200, 210)], [16, 16.3, 17.6, 16.2]), [16, 16, 16, 16.2]);
 });

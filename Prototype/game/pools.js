@@ -21,7 +21,7 @@ export function levelOf(q, inside, read) {
   all.sort((a, b) => a - b);
   return all[Math.floor(all.length * 0.35)];
 }
-// The map cuts one water into pieces at every bridge. Pieces that touch and lie within half a metre of each other are one water, and get the level of the biggest; where the step is larger there is a dam
+// The map cuts one water into pieces at every bridge. Pieces that touch are one water, because the map draws dams as gaps, and get the level of the biggest. Only a step of 3 m or more is left alone
 export function agree(ponds, levels) {
   const size = q => (q.n1 - q.n0) * (q.e1 - q.e0),
     touch = (p, q) =>
@@ -41,7 +41,7 @@ export function agree(ponds, levels) {
       const i = todo.pop();
       out[i] = out[first];
       for (const j of order)
-        if (!done.has(j) && touch(ponds[i], ponds[j]) && (levels[j] === null || Math.abs(levels[j] - out[first]) < 0.5)) {
+        if (!done.has(j) && touch(ponds[i], ponds[j]) && (levels[j] === null || Math.abs(levels[j] - out[first]) < 3)) {
           done.add(j);
           todo.push(j);
         }
