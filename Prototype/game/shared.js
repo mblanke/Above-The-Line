@@ -350,6 +350,7 @@ export class Shared extends Fight {
       rows = [[`Shot down by ${n}`, String(by(this.friend))]];
     if (!this.versus) rows.push(['They lost', `${this.enemies.filter(p => p.out).length} of ${this.enemies.length}`]);
     if (o.why === 'version') return { head: 'Not the same game', text: `You and ${n} have different versions of the game. Let both update, then try again.`, rows: [] };
+    if (o.why === 'busy') return { head: 'Not now', text: `${n} is in another flight. Try again when they are back at the menu.`, rows: [] };
     if (o.why) return { head: 'Broken off', text: o.why === 'quit' ? `${n} has left the fight.` : `The line to ${n} went dead.`, rows };
     if (this.versus)
       return won

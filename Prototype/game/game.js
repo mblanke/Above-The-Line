@@ -63,6 +63,7 @@ import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
 import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
+import { setupFriend } from './friend.js';
 import { Arcade } from './arcade.js';
 import { Fairground } from './fairground.js';
 import { School } from './school.js';
@@ -673,10 +674,12 @@ function start(kind, make) {
   paths.hide();
   sky.steady = false;
   clear();
+  if (run?.shared && !run.done) run.abandon();
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
   if (kind !== 'menu' && kind !== 'film' && !run.lesson && !run.arcade) apply(run, opt, kind === 'famous');
+  run.fair?.(); // two people in one fight fly by the same rules, whatever each has chosen
   me = run.me;
   mode = kind;
   foe = null;
@@ -705,7 +708,7 @@ function start(kind, make) {
   traffic.begin(run);
   fields.near(me.pos[0], me.pos[1]);
   fields.begin();
-  if (kind !== 'film' && !run.raid && !run.arcade) Warfront.kites(run.b, Balloon);
+  if (kind !== 'film' && !run.raid && !run.arcade && !run.shared) Warfront.kites(run.b, Balloon);
   giants.begin(run);
   navy?.begin(run);
   fair.begin(run);
@@ -727,7 +730,7 @@ function start(kind, make) {
       kind === 'menu'
         ? null
         : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
-  signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
+  signals = kind === 'mission' || (kind === 'quick' && !run.shared) ? new Signals(run) : null;
   $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
@@ -955,6 +958,7 @@ const pause = on => {
   if (document.body.dataset.mode !== 'fly' || (behind && !on)) return;
   paused = on ?? !paused;
   $('pause').hidden = !paused;
+  run.hold?.(paused); // a friend in the same fight waits too
   sound.tick(me, paused);
   (paused ? $('resume') : $('view')).focus({ preventScroll: true });
 };
@@ -1113,7 +1117,7 @@ function steer(dt) {
     if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
     return;
   }
-  if (!run.lesson && !run.arcade) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
+  if (!run.lesson && !run.arcade && !run.shared) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
@@ -1224,7 +1228,7 @@ const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 function tick(dt) {
   const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
-  if (mode !== 'menu' && !film) steer(dt);
+  if (mode !== 'menu' && !film && !(run.shared && me !== run.me)) steer(dt);
   const aloft = !film && !quiet && me.man && !down(run.b, me.man); // under a parachute: the flight is not over until he is down
   if (aloft) canopies.step(run.b, me);
   else if (me.man && !me.crashed && !film) me.crashed = true; // wherever she went, he will never know
@@ -1756,7 +1760,7 @@ function hud(dt) {
         : `${me.crew.rounds} + ${me.crew.drums * me.crew.T.rounds}`
       : !me.t.rounds
         ? 'Observer'
-        : me.jam
+        : me.jam && !me.puppet
           ? 'Jammed'
           : me.reload
             ? 'Changing drum'
@@ -1765,7 +1769,9 @@ function hud(dt) {
   );
   $('amm').classList.toggle(
     'bad',
-    !!me.t.rounds && !me.crew?.on && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
+    !!me.t.rounds &&
+      !me.crew?.on &&
+      ((!!me.jam && !me.puppet) || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
   );
   $('strain').style.width = clamp(me.stress, 0, 1) * 100 + '%';
   $('strain').classList.toggle('bad', me.stress > 0.75);
@@ -1796,7 +1802,8 @@ function hud(dt) {
   for (const p of run.b.planes)
     if (p.side === me.side && p !== me && !p.out && i < 16) {
       const R = dist(p.pos, me.pos);
-      if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
+      if (p === run.friend) mark(marks[i++], p.pos, 'pal', p.pilot + (R > 900 ? `, ${(R / 1000).toFixed(1)} km` : ''), true);
+      else if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   room.draw(run.lesson ? run : null);
   arcade.draw(run);
@@ -1831,7 +1838,7 @@ function hud(dt) {
     set($('order'), run.clear ? `Nobody is near. ${press} to be home at once, or fly ${me.side === 'A' ? 'west' : 'east'}` : run.order);
   $('order').classList.toggle('press', !!(run.clear || enough));
   const once = (k, c, t, s) => {
-    if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
+    if ((run.lesson && /spin|stall|jam|creak/.test(k)) || (run.shared && me !== run.me)) return;
     if (c && !seen[k]) {
       seen[k] = 1;
       say(t, s);
@@ -1878,7 +1885,7 @@ function hud(dt) {
     if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
     seen.spin = seen.stall = 0;
   }
-  const fault = me.mending ? null : wrong(me);
+  const fault = me.mending || (run.shared && me !== run.me) ? null : wrong(me);
   if (fault && (seen.fault !== fault.id || run.b.t - seen.told > 20)) {
     seen.fault = fault.id;
     seen.told = run.b.t;
@@ -1912,6 +1919,7 @@ function hud(dt) {
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
+  Shared: () => run.opening,
   Fight: () => run.opening,
   Waves: () => run.opening,
   Burning: () => run.opening,
@@ -1981,6 +1989,7 @@ addEventListener('keydown', e => {
   const m = document.body.dataset.mode;
   if ((m === 'fly' && !paused) || m === 'film' || m === 'foot') return;
   const at = document.activeElement;
+  if (at.matches('select') && /^Arrow/.test(e.code)) return;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
   if (m === 'shop') {
     if (e.code === 'Escape') shopOver();
@@ -2568,6 +2577,11 @@ function finish() {
     return room.report(run);
   }
   if (mode === 'mission') return debrief(run.done);
+  if (run.shared) {
+    me = run.me;
+    friend.over(run);
+  }
+  set($('again'), run.shared ? friend.next : 'Fly again');
   keepShots('', []);
   const tale = run.story,
     told = run.result;
@@ -2598,7 +2612,7 @@ function finish() {
   const glass = second.mosaic();
   $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
-  $('change').hidden = !run.plan && !built?.label;
+  $('change').hidden = (!run.plan && !built?.label) || (run.shared && !run.hosting);
   set($('change'), built?.label || 'Change the fight');
   if (built?.head) {
     set($('endt'), built.head);
@@ -3747,6 +3761,7 @@ const desk = setupDesk({
   specs: () => specs,
 });
 $('change').onclick = () => {
+  if (run.shared) return friendPage();
   const dared = run.arcade;
   menu();
   pages.open(dared ? 'challenges' : 'build');
@@ -3754,6 +3769,28 @@ $('change').onclick = () => {
   at.focus({ preventScroll: true });
   if (dared) at.scrollIntoView({ block: 'nearest' });
 };
+// Two people in one fight, over the internet or at home. The line is there only in the Windows app; the tests bring their own
+const friendPage = () => {
+  menu();
+  pages.open('friend');
+};
+const friend = setupFriend({
+  box: $('friend'),
+  tell: t => set($('say-friend'), t),
+  opt,
+  save: () => store.set(opt),
+  app: window.atlApp?.friend || window.atlFriend,
+  name: () => (war && named(war) ? war.name : draft),
+  free: () => !behind && (document.body.dataset.mode === 'menu' || !$('end').hidden),
+  fly: make => {
+    held = navigator.webdriver ? null : 'friend'; // the friend's button counts as pressed here too: this flight gets the same dark page while it is made ready
+    go('quick', make);
+    held = null;
+    again = () => friend.again();
+  },
+  page: friendPage,
+});
+friend.draw();
 // The challenges. Starting one over needs no dark page: everything is there already
 let dare = null;
 const arcade = new Arcade({
@@ -4408,6 +4445,11 @@ function picture(now) {
     acc -= DT;
     if (run.done && !sinking()) break;
   }
+  // down before your friend: you watch the rest of his flight
+  if (run.shared && mode === 'quick' && me !== run.watched) {
+    if (run.watched !== run.me) view = 1;
+    follow(run.watched);
+  }
   const real = between(acc / DT);
   second.hide(second.manned && view === 0 && !me.man);
   for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed && !me.man);
@@ -4939,6 +4981,7 @@ window.atl = {
   desk,
   built: plan => go('quick', () => new Fight(plan)),
   arcade,
+  friend,
   get traffic() {
     return traffic;
   },
