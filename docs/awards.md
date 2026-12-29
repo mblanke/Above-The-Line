@@ -17,7 +17,8 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 
 The ceremony close-ups (29 December 2026), remade after a look at them on the 4090:
 
-- The handshake is one measured grip (`GRIPS.clasp` and `handshake()` in `people.js`): web to web, thumbs crossed, fingers round the edge of the other hand. The hands still overlap by about 5 mm where they press together, on average.
+- The handshake is one measured grip (`GRIPS.clasp` and `handshake()` in `people.js`): web to web, thumbs crossed, and the fingers of both hands curled round the edge of the other. Fingers that close lean towards the thumb (`slant`) and the palm hollows (`cup`); without both, ring and little finger miss the other hand. The hands overlap by at most about 5 mm where they press together, and no more than that while they close and open.
+- `pin` is the grip for setting a medal in place: the fingers that do nothing are folded away, or they sink into the other man's coat.
 - `cuffs()` in `sew.py` ends the cuff at the wrist, and `Work.narrow()` in `dress.py` tapers the sleeve inside it, so the cuff closes round the arm.
 - `ribbon()` and `buttonhole()` in `medals.js`: the Iron Cross, Second Class hangs from a stitched hole beside the button. The size of the hole and the width of the ribbon in it are UNSOURCED.
 - `salute(k, true)` brings the elbow forward, for a man seen from behind. `soothe()` in `export.py` takes the clouds out of the skin pictures.
