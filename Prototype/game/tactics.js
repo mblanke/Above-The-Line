@@ -96,10 +96,20 @@ export class Fighter extends Pilot {
   }
   known(foe) { return foe.brain ? foe.brain.foe === this.ac : false; }
 
+  // Nobody turns at his limit for ever. Against the player he eases for a moment now and then, looking for him, and that is the opening: without it one good turning fight could go round for minutes without a shot.
+  // slack: how often, set by the level (level.js); half as often on Hard, never on Brutal. Better pilots do it less often and shorter. The numbers are for play (EST)
+  slips(foe, R, l, dt) {
+    if (!foe.slack || R > 420 || l[0] > R * .7) { if (this.slip > 0) this.slip -= dt; return false; }
+    if (this.slip > 0) { this.slip -= dt; return true; }
+    if ((this.tired = (this.tired ?? 0) + dt * foe.slack) < (this.lasts ||= 7 + 6 * this.skill + this.rand() * 5)) return false;
+    this.tired = 0; this.lasts = 0; this.slip = 2.8 - this.skill; this.jink = l[1] > 0 ? 1 : -1; return true;
+  }
+
   // o: near: enough friends are already on him. sun: where it stands
   fight(foe, dt, floor = 0, o = {}) {
     const a = this.ac; if (a.dead) { a.trigger = false; return; } this.since += dt; this.sham -= dt; if (a.v[2] > 6) floor += a.v[2] * (.4 + .6 * Math.min(Math.abs(a.phi), 2));      // a dive this low is no place to follow anybody
     const R = dist(a.pos, foe.pos), l = a.local(foe.pos);
+    if (this.slips(foe, R, l, dt) && a.alt - floor > 260 && a.speed > 32) { a.trigger = false; a.throttle = 1; return this.hands((this.jink * .45 - a.phi) * 1.5, a.th < -.1 ? .4 : .2, dt, floor); }
     this.stalk = this.plan === 'stalk' ? (this.stalk || 0) + dt : R > 900 ? 0 : this.stalk || 0;
     if ((this.next -= dt) <= 0) { this.decide(foe, floor, o.near); this.next = Math.max(this.keep, .15 + (1 - this.skill) * this.rand() * .9); }
     if (this.plan === 'attack') { super.think(foe, dt, floor); this.spare(); if (R > this.habits.close * (foe.t?.gunner ? 1.5 : 1)) a.trigger = false; if (a.heat > .68) this.rest = true; else if (a.heat < .4) this.rest = false; if (this.rest && this.skill > .5 && R > 60) a.trigger = false; return; }     // short bursts, and a gun that jams less

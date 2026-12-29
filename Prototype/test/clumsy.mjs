@@ -50,8 +50,8 @@ export function fly(war, def, id, seed, opt) {
   }
   const d = m.done, by = me.lastHit; return { war: war.id, mission: def.id, job: def.job || 'patrol', level: id, seed, fate: d?.fate || 'stuck', ok: !!d?.ok, cause: me.cause || (me.crashed ? '?' : ''), T, claims: d?.claims.length || 0, broke: !!me.broken, hp: { ...me.hp }, mine: me.hitsMade, fired: d?.fired, by: by?.type, ...log };
 }
-if (!isMainThread) parentPort.on('message', ([w, d, id, seed]) => parentPort.postMessage(fly(WARS[w], WARS[w].missions[d], id, seed)));
-else if (process.argv[1]?.endsWith('clumsy.mjs')) {
+if (!isMainThread && !workerData?.dogfight) parentPort.on('message', ([w, d, id, seed]) => parentPort.postMessage(fly(WARS[w], WARS[w].missions[d], id, seed)));
+else if (isMainThread && process.argv[1]?.endsWith('clumsy.mjs')) {
   const N = +process.argv[2] || 4, ids = (process.argv[3] || 'easy,gentle,normal').split(','), wars = process.env.WAR?.split(','), first = +process.env.FIRST || 5, jobs = [], got = [];
   WARS.forEach((w, i) => { if (!wars || wars.includes(w.id)) w.missions.slice(0, first).forEach((_, d) => { for (const id of ids) for (let s = 1; s <= N; s++) jobs.push([i, d, id, s * 31 + d]); }); }); let next = 0;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), jobs.length) }, () => new Promise((done, bad) => { const w = new Worker(new URL(import.meta.url)), more = () => next < jobs.length ? w.postMessage(jobs[next++]) : (w.terminate(), done()); w.on('error', bad); w.on('message', r => { got.push(r); more(); }); more(); })));

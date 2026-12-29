@@ -238,6 +238,8 @@ export class School {
     // nobody hits the ground at school if it can be helped
     const L = this.lesson; if (L.from && !L.fight && this.up < Math.min(260, L.from * .3) + Math.max(0, m.v[2]) * 3) return this.rescue('Too low. I have put you back up. Try that again.');
     if (L.field === 'approach' && !m.rolling && this.along > 700) return this.rescue('Too long. Round we go, and in again.'); if (L.field === 'approach' && !m.rolling && Math.abs(this.aside) > 1400) return this.rescue('That is not the way to the field. In again.');
+    // going round and round each other without a hit for the best part of a minute teaches nobody anything: he is sent in afresh
+    if (this.foe?.tame) { const n = `${this.i} ${m.hitsMade}`; this.idle = n === this.counted ? (this.idle || 0) + dt : 0; this.counted = n; if (this.idle > 50) { this.idle = 0; this.send(); this.tip = 'You are chasing each other round. Here he comes again, ahead of you.'; this.tipT = -3; } }
     if (this.foe?.tame) { this.far = this.R > 900 || this.R > 420 && this.off > 80 ? this.far + dt : 0; if (this.far > 9) { this.send(); this.tip = 'You lost him. Here he comes again, ahead of you.'; this.tipT = -3; } }
     const s = this.step1; s.tick?.(this); if (this.praise) { if ((this.praise -= dt) <= 0) this.next(); return; }
     const ok = s.test(this) === true; this.held = ok ? this.held + dt : Math.max(0, this.held - dt * 2); if (ok && this.held >= (s.hold || 0) / this.slack) { this.praise = this.i < this.steps.length - 1 && !s.quick ? .7 : .01; this.tip = ''; return; }

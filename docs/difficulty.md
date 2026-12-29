@@ -22,6 +22,8 @@ One choice in the menu (Difficulty, also reached from the orders), from Easy to 
 - Flying school is the same at every level. Assisted or Full control stays a setting of its own.
 - In Brutal, Assisted still stops a spin when you let go.
 
+Since 29 December 2026 your rounds do two to three times the harm on every level but Brutal, and enemies ease out of a turn now and then: see `docs/dogfights.md`. The table below is older than that.
+
 ## Measured
 Before the player's aircraft was made tougher (`docs/handling.md`, "Damage"), so all but Brutal are easier now than this table says.
 `node test/levels.mjs`: a stand-in pilot of skill .7, all 65 missions, the same seeds for each level (28 December 2026).
