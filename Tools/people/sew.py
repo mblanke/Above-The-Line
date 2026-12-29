@@ -6,7 +6,7 @@ import bpy  # noqa: F401  (brings mathutils)
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, grey_opening
 
 EDGE = [(-1.0, -0.35), (-1.0, 0.5), (-0.985, 0.87), (-0.955, 1.0)]
 
@@ -69,8 +69,8 @@ def soften(h: np.ndarray, times: int, loop: bool = False) -> np.ndarray:
     return h
 
 
-def sheet(on: Cloth, material: str, where, lift: float, nu: int = 12, nv: int = 12, loop: bool = False, stiff: int = 6) -> dict:
-    """where(u, v), each from -1 to 1, gives a point outside the cloth and the direction to come in from."""
+def sheet(on: Cloth, material: str, where, lift: float, nu: int = 12, nv: int = 12, loop: bool = False, stiff: int = 6, taut: int = 0) -> dict:
+    """taut: a fold narrower than this many places is spanned, not followed. where(u, v), each from -1 to 1, gives a point outside the cloth and the direction to come in from."""
     us = [(i / nu * 2 - 1, 1.0) for i in range(nu)] if loop else rows(nu)
     vs = rows(nv)
     o = np.zeros((len(us), len(vs), 3))
@@ -93,6 +93,8 @@ def sheet(on: Cloth, material: str, where, lift: float, nu: int = 12, nv: int = 
             raise ValueError(f"{material}: nothing under it")
         t[ok] = np.nanmean(near[:, ok], 0)
         bad = np.isnan(t)
+    if taut:
+        t = np.minimum(t, grey_opening(t, taut, mode="nearest"))
     s = np.minimum(soften(t, stiff, loop), t + 0.0005)
     p = o + d * (s - up)[..., None]
     uv = np.stack(np.meshgrid([u * 0.5 + 0.5 for u, _ in us], [v * 0.5 + 0.5 for v, _ in vs], indexing="ij"), -1)
@@ -103,7 +105,7 @@ def sheet(on: Cloth, material: str, where, lift: float, nu: int = 12, nv: int = 
     return piece(material, p, f, uv)
 
 
-def flat(on: Cloth, material: str, x: float, y: float, w: float, h: float, lift: float = 0.0035, turn: float = 0, shape=None, n: int = 12, stiff: int = 6, back: bool = False) -> dict:
+def flat(on: Cloth, material: str, x: float, y: float, w: float, h: float, lift: float = 0.0035, turn: float = 0, shape=None, n: int = 12, stiff: int = 6, back: bool = False, taut: int = 0) -> dict:
     """A piece laid on the front. shape(u, v) moves the outline: it returns offsets in metres."""
     c, s = np.cos(turn), np.sin(turn)
     k = -1 if back else 1
@@ -115,7 +117,7 @@ def flat(on: Cloth, material: str, x: float, y: float, w: float, h: float, lift:
             a, b = a + q[0], b + q[1]
         return [x + a * c - b * s, y + a * s + b * c, 0.4 * k], [0, 0, -k]
 
-    return sheet(on, material, where, lift, n, n, stiff=stiff)
+    return sheet(on, material, where, lift, n, n, stiff=stiff, taut=taut)
 
 
 def band(on: Cloth, material: str, y: float, h: float, lift: float, tilt: float = 0.0, stiff: int = 10) -> dict:

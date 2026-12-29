@@ -21,6 +21,7 @@ The ceremony close-ups (29 December 2026), remade after a look at them on the 40
 - `pin` is the grip for setting a medal in place: the fingers that do nothing are folded away, or they sink into the other man's coat.
 - `cuffs()` in `sew.py` ends the cuff at the wrist, and `Work.narrow()` in `dress.py` tapers the sleeve inside it, so the cuff closes round the arm.
 - `ribbon()` and `buttonhole()` in `medals.js`: the Iron Cross, Second Class hangs from a stitched hole beside the button. The size of the hole and the width of the ribbon in it are UNSOURCED.
+- Pockets on the skirt of a coat end 145 mm from its middle (`pocket()` in `dress.py`): further out the coat turns away and they were torn over its folds. The seam of the sleeve is left out under the arm, and the armpits are not baked dark, since only a raised arm shows them.
 - `salute(k, true)` brings the elbow forward, for a man seen from behind. `soothe()` in `export.py` takes the clouds out of the skin pictures.
 - German coats close left over right, with the red piping on that edge. This is from general knowledge: UNSOURCED.
 

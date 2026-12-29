@@ -303,6 +303,9 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
         o = 0.2 * o + 0.8 * own
         if q["m"] == "legs":  # wide breeches let the light into their folds
             o = 0.4 + 0.6 * o
+        if q["m"] == "coat":  # the armpits: shut while the arm hangs, but it is the raised arm that shows them
+            d = np.minimum(*[np.linalg.norm(p - [x, 1.24, 0.015], axis=1) for x in (0.16, -0.16)])
+            o = o + np.clip(0.72 - o, 0, None) * np.exp(-((d / 0.085) ** 2))
         if q["m"] == "skin":
             o = 0.35 + 0.65 * o  # a wrist comes out of its cuff when the arm is stretched
             c, look = q["c"], np.tile([0.62, 0, 0.2], (len(p), 1))
