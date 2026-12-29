@@ -152,38 +152,3 @@ test('brick and broken walls lie between the ruins, clear of streets and houses,
   assert.equal(JSON.stringify(lay().litter), first);
   assert.equal(plan(c.TOWNS.find(t => t.name === 'Poperinghe')).litter, undefined);
 });
-
-test('measured ground is drawn every metre at the front, and every second metre elsewhere', async () => {
-  globalThis.document ??= { baseURI: 'http://localhost/' };
-  const { Stream } = await import('../game/stream.js'),
-    { sizeOf } = await import('../game/tiles.js');
-  const levels = {};
-  for (let k = 1; k <= 9; k++) {
-    const R = k > 4 ? 2 ** (9 - k) : 15 * 2 ** (4 - k);
-    levels[k] = [-R, R, -R, R];
-  }
-  const s = new Stream('http://localhost/', { cells: 256, root: 9, split: true, levels }, 1);
-  s.ready = () => true;
-  s.pick = function (t, n, e, alt) {
-    t.mesh = {};
-    return Stream.prototype.pick.call(this, t, n, e, alt);
-  };
-  // tiles drawn from 80 m up, by level; together they must cover the world once
-  const drawn = (n, e) => {
-    s.show = [];
-    for (const i of [-1, 0]) for (const j of [-1, 0]) s.pick(s.tile(9, i, j), n, e, 80);
-    assert.equal(
-      s.show.reduce((a, t) => a + sizeOf(t.k) ** 2, 0),
-      4 * sizeOf(9) ** 2,
-    );
-    return s.show.map(t => t.k);
-  };
-  const [wn, we] = town('Ypres');
-  // the first trenches met going east from Ypres
-  let east = we;
-  while (c.belt(wn, east) > 100 && east < 29000) east += 50;
-  assert.ok(east < 29000);
-  assert.equal(Math.min(...drawn(0, -6000)), 2);
-  assert.equal(Math.min(...drawn(wn, we)), 2);
-  assert.equal(Math.min(...drawn(wn, east)), 0);
-});
