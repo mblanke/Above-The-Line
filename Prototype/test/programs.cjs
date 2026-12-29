@@ -1,0 +1,19 @@
+// How many graphics programs must be built anew when you change front? Building them is most of the wait on a real graphics card. Opens Arras, picks the French campaign, then loads the other fronts one after the other in the same browser.
+// The Somme and Verdun may need none: their ground is Arras's program with other numbers. node test/programs.cjs [front/flight/go ...]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '../game'), three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p));
+const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' }, fronts = process.argv[2] ? process.argv.slice(2) : ['verdun-july16/free/go', 'somme-july16/free/go'];
+(async () => {
+  const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = path.join(root, u === '/' ? 'index.html' : u); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'text/html' }); r.end(fs.readFileSync(f)); }).listen(0);
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined, executablePath: process.env.CHROME || undefined, args: process.env.GPU ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ctx = await b.newContext({ viewport: { width: 320, height: 180 } }), seen = new Set(); let bad = 0;
+  await ctx.addInitScript(() => { const G = WebGL2RenderingContext.prototype, words = new WeakMap(), parts = new WeakMap(), { shaderSource, attachShader, linkProgram } = G; window.linked = []; G.shaderSource = function (s, t) { words.set(s, t.replace(/#define SHADER_NAME .*/, '')); shaderSource.call(this, s, t); }; G.attachShader = function (p, s) { parts.set(p, [...(parts.get(p) || []), s]); attachShader.call(this, p, s); }; G.linkProgram = function (p) { window.linked.push(parts.get(p).map(s => words.get(s)).join('|')); linkProgram.call(this, p); }; });
+  for (const to of ['', ...fronts]) {
+    const p = await ctx.newPage(), errs = [], from = Date.now(); p.setDefaultTimeout(240000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/404|ERR_FAILED/.test(m.text()) && errs.push(m.text().slice(0, 600)));
+    await p.route('**/cdn.jsdelivr.net/**', r => { const u = new URL(r.request().url()).pathname.replace('/npm/three@0.170.0', '').replace('three.module.min.js', 'three.module.js'); r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(three + u) }); }); await p.route('**/fonts.g*/**', r => r.abort());
+    await p.goto(`http://localhost:${srv.address().port}/#${to}`); await p.waitForFunction(go => go ? document.body.dataset.mode === 'fly' && !document.getElementById('curtain').classList.contains('on') : document.body.classList.contains('ready'), !!to, { polling: 200 }); const took = Date.now() - from;
+    if (!to) { const n = await p.evaluate(() => window.linked.length); await p.evaluate(() => document.querySelector('#side input[value=n23]').click()); await p.waitForFunction(n => window.linked.length > n && window.linked.some(w => /float crown =/.test(w)), n); await p.waitForTimeout(3000); }
+    const all = new Set(await p.evaluate(() => window.linked)), anew = [...all].filter(w => !seen.has(w)); for (const w of anew) seen.add(w);
+    const ok = !errs.length && (!to || !/^(somme|verdun)/.test(to) || !anew.length); if (!ok) bad++; console.log(ok ? 'OK' : 'FAIL', to || 'arras', `${all.size} programs, ${anew.length} new, ${took} ms`, errs.slice(0, 2)); await p.close();
+  }
+  await b.close(); srv.close(); process.exit(bad);
+})().catch(e => { console.error(e); process.exit(1); });

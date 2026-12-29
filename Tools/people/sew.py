@@ -270,8 +270,9 @@ def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0
     return out
 
 
-def cuffs(arm: Cloth, material: str, rig_at, *, up: float = 0.095, down: float = 0.03, lift: float = 0.0035, trim: str | None = None) -> list[dict]:
-    """Deep turned-back cuffs. rig_at(side) gives the wrist and the direction up the forearm."""
+def cuffs(arm: Cloth, material: str, rig_at, *, up: float = 0.095, down: float = 0.03, short: float = 0.022, lift: float = 0.0035, trim: str | None = None) -> list[dict]:
+    """Deep turned-back cuffs. rig_at(side) gives the wrist and the direction up the forearm. short: how much of the lower end is left off: a cuff ends at the wrist, not on the back of the hand."""
+    up, down = up - short, down - short
     out = []
     for s in (".L", ".R"):
         w, d = rig_at(s)

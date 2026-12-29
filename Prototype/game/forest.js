@@ -82,6 +82,14 @@ function material() {
   stuff.dispose = () => {}; // one for every wood there will be
   return stuff;
 }
+// A scrap of forest, never shown: only to have its graphics program built before the front of Verdun is loaded
+export function scrap() {
+  const g = new THREE.PlaneGeometry(1, 1);
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12), 3));
+  const o = new THREE.Mesh(g, material());
+  o.receiveShadow = true;
+  return o;
+}
 // n, e: the middle of the ground that is being laid out; H: how far it reaches; open(n, e): may trees stand here? low: a small computer
 export function* roof(n, e, H, open, low) {
   const S = low ? STEP * 2.5 : STEP,
