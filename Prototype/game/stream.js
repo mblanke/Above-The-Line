@@ -15,7 +15,7 @@ export async function openGround(base = GROUND, st = 1) {
 export class Stream {
   constructor(base, index, st) {
     this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.split = !!index?.split; this.low = index && !this.split ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
-    this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.ink = []; this.st = st; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 }; this.last = {};
+    this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.ink = []; this.st = st; this.news = []; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 }; this.last = {};
     const m = 256 / st + 1, ix = [], rim = rimOf(m); for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) { const a = y * m + x, b = a + m; ix.push(a, b, a + 1, b, b + 1, a + 1); } for (let r = 0; r < rim.length; r++) { const a = rim[r], b = rim[(r + 1) % rim.length], c = m * m + r, d = m * m + (r + 1) % rim.length; ix.push(a, b, c, b, d, c); } this.index = new THREE.BufferAttribute(new Uint32Array(ix), 1);
     this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js' + HASH, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
   }
@@ -25,7 +25,7 @@ export class Stream {
     t.busy = true; t.tries++; const { k, i, j } = t; let d = null;
     if (this.crew.length) d = await new Promise(ok => { this.calls.set(t.id, ok); this.crew[this.calls.size % this.crew.length].postMessage({ id: t.id, k, i, j, st, base: this.base, measured: this.measured }); });
     if (!d || d.lost) { let h = null; try { h = await makeTile(k, i, j, this.base, this.measured); } catch { /* counted as missing */ } d = { h, g: h && st ? meshOf(h, k, st) : null }; }
-    if (d.h) { t.h = d.h; t.g = d.g; this.stats.made++; } t.busy = false;
+    if (d.h) { t.h = d.h; t.g = d.g; this.stats.made++; if (t.k < 6) this.news.push(t); } t.busy = false;
   }
   // Keep one whole level in memory, so there is always some ground under everything
   async pin(k) { const R = Math.ceil(Math.max(26000, SIZE / 2 + 1000) / sizeOf(k)), all = []; for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) if (this.has(k, i, j)) { const t = this.tile(k, i, j); t.pinned = true; all.push(t); } let next = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (next < all.length) await this.make(all[next++], 0); })); }
