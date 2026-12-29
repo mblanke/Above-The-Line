@@ -91,8 +91,8 @@ class Work:
         w[:, pull] *= 1 - near[:, None]
         w[:, names.index("spine01")] += gone
         # as wide a curve as at the shoulder would make a hose of the arm: at the elbow it bends within a hand's breadth
-        tight = smooth(w, self.f, 52)
-        self.soft = smooth(tight, self.f, 78)
+        tight = smooth(w, self.f, 90)
+        self.soft = smooth(tight, self.f, 40)
         for s in (".L", ".R"):
             a, b = joint("upperarm01" + s), joint("lowerarm01" + s)
             along = (self.p - a) @ (b - a) / ((b - a) @ (b - a))  # 0 at the shoulder, 1 at the elbow
@@ -169,7 +169,7 @@ class Work:
             self.add({**S.piece(mat, g["p"], self.shown if n == "tunic" else [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
         for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
-            low = q["p"][:, 1].min() + 0.075
+            low = q["p"][:, 1].min() + 0.115
             self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
         g = self.g["boots"]
         self.add({**S.piece("sole", g["sp"], [list(q) for q in g["sf"]]), "w": g["sw"]})

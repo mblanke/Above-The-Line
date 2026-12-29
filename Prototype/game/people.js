@@ -14,22 +14,35 @@ const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { del
 // screen colour to light, for each of the 256 steps
 const LIGHT = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; });
 const KIND = { uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array, int16: Int16Array, float32: Float32Array };
-const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const b = await r.arrayBuffer(); await turn(); return ease(unpack(b), 25); });
+const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const [b, B] = await Promise.all([r.arrayBuffer(), bones()]); await turn(); return ease(unpack(b, B), 25); });
 // In pieces, because a man is 48,000 corners
-function* unpack(b) {
+function* unpack(b, B) {
   const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
   for (let i = 0; i < p.length; i++) { P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); if (rest(i)) yield; } yield;
   const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { C[i] = LIGHT[c[i]]; if (rest(i)) yield; } yield;
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(get('skinIndex'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(get('skinWeight'), 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B); g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
   // what a face can do: for each move the corners it shifts, and how far
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
+}
+// Cloth drawn half by the upper arm and half by the forearm falls in towards the joint when the arm is folded: a sleeve like a cut pipe. So there is one bone more, that turns half as far as the elbow,
+// and the cloth goes from the upper arm to that one and from there to the forearm. Its name begins with lowerarm, for all who ask by name which cloth is an arm's
+const HALF = 'lowerarm00';
+function* elbows(I, W, B) {
+  const up = SIDE.map(s => ['upperarm01', 'upperarm02'].map(n => B.id[n + s])), low = SIDE.map(s => ['lowerarm01', 'lowerarm02'].map(n => B.id[n + s]));
+  for (let v = 0; v < I.length; v += 4) for (const o of [0, 1]) {
+    if (v % 24576 === 0 && !o) yield; let a = 0, b = 0; for (let k = v; k < v + 4; k++) { if (up[o].includes(I[k])) a += W[k]; if (low[o].includes(I[k])) b += W[k]; } if (!a || !b) continue;
+    // the smaller share goes to the new bone whole, with as much again from the larger
+    const less = a < b ? up[o] : low[o], much = a < b ? low[o] : up[o]; let left = Math.min(a, b); const q = [[B.id[HALF + SIDE[o]], 2 * left]];
+    const rest = []; for (let k = v; k < v + 4; k++) if (W[k] && !less.includes(I[k])) rest.push([I[k], W[k]]); for (const e of rest.filter(e => much.includes(e[0])).sort((x, y) => (Math.abs(much.indexOf(x[0]) - (a < b ? 0 : 1))) - Math.abs(much.indexOf(y[0]) - (a < b ? 0 : 1)))) { const t = Math.min(left, e[1]); e[1] -= t; left -= t; }
+    q.push(...rest.filter(e => e[1])); q.sort((x, y) => y[1] - x[1]); for (let k = 0; k < 4; k++) { I[v + k] = q[k]?.[0] ?? 0; W[v + k] = q[k]?.[1] ?? 0; }
+  }
 }
 // Unpacked beside the game, not at the moment the graphics card asks for it: eight faces took most of a second
 const picture = (f, colour = true) => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' })); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; return t; });
 // The faces that have come, for whoever hands them to the graphics card before they are needed
 export const faces = () => Object.values(store).filter(t => t?.isTexture);
-const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
+const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); for (const s of SIDE) { const e = d.names.indexOf('lowerarm01' + s); d.names.push(HALF + s); d.parent.push(d.names.indexOf('upperarm02' + s)); d.at.push(d.at[e]); d.end.push(d.end[e]); } d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
 // extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance
 export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
@@ -56,6 +69,9 @@ float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0.,
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
 hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near * (n3(q * 900.) * .00006 + n3(q * vec3(160., 60., 160.)) * .00025) + flesh * near * (n3(q * 1300.) * .00005 + n3(q * 480.) * .00012);`))
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .62), smoothstep(.0006, .003, length(fwidth(q)))); float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+ // Cloth that is drawn out between two bones, as in the armpit of a raised arm, faces another way than its corners were told. Where the two disagree, what is really there counts, or it would be lit from behind
+ { vec3 there = cross(dFdx(-vViewPosition), dFdy(-vViewPosition)); float big = length(there); if (big > 1e-14) { there /= big; normal = normalize(mix(normal, there, 1. - smoothstep(-.15, .4, dot(normal, there)))); nonPerturbedNormal = normal; } }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1) * faceDirection; vec3 bent = abs(det) * normal - sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); float big = length(bent); if (big > 1e-14 && dot(bent, normal) > .3 * big) normal = bent / big; }')
       .replace('#include <aomap_fragment>', 'float open = vl.w * vl.w * .75 + vl.w * .25; reflectedLight.indirectDiffuse *= open; reflectedLight.indirectSpecular *= open * open; reflectedLight.directDiffuse *= mix(.55, 1., smoothstep(0., .6, vl.w)); reflectedLight.directSpecular *= smoothstep(.05, .55, vl.w); reflectedLight.indirectDiffuse += material.diffuseColor * vec3(.085, .08, .07) * (.4 + .6 * open);')
       // a button a pixel wide must not flash like a lamp: no highlight brighter than the bloom can bear, and none that is not a number
@@ -101,6 +117,12 @@ function planned() {
 const OPEN = -.3, ease01 = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 // How far a mouth is open while its owner speaks: a syllable four or five times a second, no two alike, and a breath after every few words
 export function syllables(t, i = 0) { const h = k => { const x = Math.sin(k * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); }, u = t * 4.6 + .6 * Math.sin(t * 1.7 + i), n = Math.floor(u), rest = h(Math.floor(t / 1.7) + 500) * 1.2 + .35, v = t % 1.7; return Math.sin(Math.PI * (u - n)) ** 1.5 * (h(n) < .16 ? .1 : .3 + .45 * h(n + 60)) * ease01((1.7 - v - rest * .35) / .12) * ease01(v / .1); }
+// Which way the elbow points, k of the way from one pose of the arm to another. d, d0, d1: from the shoulder to the hand, now, at first and at last; p0, p1: where the elbow points at first and at last.
+// It turns evenly round the line from shoulder to hand. Mixing the two directions instead lets it whip round where that line passes near them
+function swivel(d, d0, p0, d1, p1, k) {
+  const at = (p, a) => { const q = p.clone().addScaledVector(a, -p.dot(a)).normalize().applyQuaternion(Q().setFromUnitVectors(a, d)); return q.addScaledVector(d, -q.dot(d)).normalize(); };
+  const a = at(p0, d0), b = at(p1, d1); return a.applyAxisAngle(d, Math.atan2(V().crossVectors(a, b).dot(d), a.dot(b)) * k);
+}
 export class Figure {
   constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true, extra = [], seed = 0 } = {}) {
     const P = planned(), B = P.B, g = this.group = new THREE.Group(); g.scale.setScalar(tall); this.kit = kit; this.theirs = kit.startsWith('german'); this.plan = P;
@@ -141,15 +163,17 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   lean(fwd, side = 0, twist = 0) { ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'].forEach((n, i) => { const k = (i + 1) / 5; this.turn(n, Q().setFromEuler(new THREE.Euler(fwd * DEG * k, twist * DEG * k, -side * DEG * k, 'YXZ'))); }); this.back = [fwd, side, twist]; return this; }
   // Turns the head: degrees to his left, and up
   look(yaw, up = 0, tilt = 0) { this.solve('spine01'); const b = this.W[this.id('spine01')]; ['neck01', 'neck02', 'neck03', 'head'].forEach((n, i) => { const k = [.2, .4, .6, 1][i]; this.turn(n, b.clone().multiply(Q().setFromEuler(new THREE.Euler(-up * DEG * k, yaw * DEG * k, -tilt * DEG * k, 'YXZ')))); }); return this; }
-  // Brings a hand to a place. o: 0 right, 1 left. to: where the wrist goes, or where what it holds goes if hold is set. pole: which way the elbow points. fingers, palm: which way they face. k: how far along the movement is, 0 to 1. via: a place the hand passes on its way; the elbow then stays low and the hand follows the forearm until it is nearly there
-  arm(o, to, { pole = V(o ? .6 : -.6, -1, -.35), fingers, palm, grip = 'easy', hold = false, k = 1, lift = 0, by = 0, via } = {}) {
+  // Brings a hand to a place. o: 0 right, 1 left. to: where the wrist goes, or where what it holds goes if hold is set. pole: which way the elbow points. fingers, palm: which way they face. k: how far along the movement is, 0 to 1. via: two places the hand passes by on its way; the elbow then stays low and the hand follows the forearm until it is nearly there. by: degrees his shoulder comes forward. soft: the last part of the arm's length, .1 is a tenth, is given out more and more slowly: an arm that is pulled straight would snap when it bends again
+  arm(o, to, { pole = V(o ? .6 : -.6, -1, -.35), fingers, palm, grip = 'easy', hold = false, k = 1, lift = 0, by = 0, via, soft = 0 } = {}) {
     if (k <= 0) return this; const H = this.plan.hand[o], s = SIDE[o], side = o ? 1 : -1, id = n => this.id(n + s); if (lift || by) { this.solve('clavicle' + s); const b = this.W[this.id('spine01')]; this.turn('clavicle' + s, b.clone().multiply(spin(Z, side * lift * k)).multiply(spin(Y, -side * by * k))); } this.solve();
-    const S = this.pos[id('upperarm01')], base = this.W[id('shoulder01')].clone(), hang = this.W[id('wrist')].clone(), from = this.pos[id('wrist')].clone();
+    // It sets out from where the arm is now, elbow and all, or it would jump as it begins
+    const was = this.pos[id('upperarm01')].clone(), hang = this.W[id('wrist')].clone(), from = this.pos[id('wrist')].clone().sub(was), el = this.pos[id('lowerarm01')].clone().sub(was); el.addScaledVector(from, -el.dot(from) / from.lengthSq()).normalize(); delete this.turns['shoulder01' + s]; this.solve();
+    const S = this.pos[id('upperarm01')], base = this.W[id('shoulder01')].clone(); from.add(S);
     const R = fingers ? bend(H.f, H.palm, fingers, palm) : null, G = this.plan.grip[o][grip], goal = to.clone(); if (hold && R) goal.sub(G.hold.clone().applyQuaternion(R));
-    const W = via ? from.multiplyScalar((1 - k) ** 2).addScaledVector(via, 2 * k * (1 - k)).addScaledVector(goal, k * k) : from.lerp(goal, k), pl = via ? V(side * .5, 0, -.85).lerp(V(side * .5, -.8, -.4), ease01(k / .45)).lerp(pole, ease01((k - .45) / .55)) : V(side * .25, -.2, -1).lerp(pole, cl(k * 1.4)); if (!via) W.addScaledVector(pole.clone().normalize(), .05 * Math.sin(Math.PI * k)); const d = V().subVectors(W, S), L = d.length(), max = (H.len1 + H.len2) * .998, D = Math.min(L, max); d.normalize(); W.copy(S).addScaledVector(d, D);
-    const c = cl((H.len1 ** 2 + D * D - H.len2 ** 2) / (2 * H.len1 * D), -1, 1), out = pl.addScaledVector(d, -pl.dot(d)).normalize(), E = S.clone().addScaledVector(d, c * H.len1).addScaledVector(out, Math.sqrt(1 - c * c) * H.len1), a = E.clone().sub(S), b = W.clone().sub(E), n = V().crossVectors(a, b).normalize();
+    const d0 = from.clone().sub(S).normalize(), d1 = goal.clone().sub(S).normalize(), W = via ? from.multiplyScalar((1 - k) ** 3).addScaledVector(via[0], 3 * k * (1 - k) ** 2).addScaledVector(via[1], 3 * k * k * (1 - k)).addScaledVector(goal, k ** 3) : from.lerp(goal, k); if (!via) W.addScaledVector(pole.clone().normalize(), .05 * Math.sin(Math.PI * k)); const d = V().subVectors(W, S), L = d.length(), max = (H.len1 + H.len2) * .998, near = max * (1 - soft * k), D = L > near && soft ? near + (max - near) * (1 - Math.exp((near - L) / (max - near))) : Math.min(L, max); d.normalize(); W.copy(S).addScaledVector(d, D);
+    const c = cl((H.len1 ** 2 + D * D - H.len2 ** 2) / (2 * H.len1 * D), -1, 1), out = swivel(d, d0, el, d1, pole, via ? ease01((k - .04) / .96) : ease01(k)), E = S.clone().addScaledVector(d, c * H.len1).addScaledVector(out, Math.sqrt(1 - c * c) * H.len1), a = E.clone().sub(S), b = W.clone().sub(E), n = V().crossVectors(a, b).normalize();
     const U = bend(H.a, H.n, a, n), F = bend(H.b, H.n, b, n), swing = Q().setFromUnitVectors(H.a.clone().applyQuaternion(base).normalize(), a.clone().normalize()).multiply(base); this.turn('shoulder01' + s, base.clone().slerp(swing, .12)); this.turn('upperarm01' + s, swing.clone().slerp(U, .45)); this.turn('upperarm02' + s, U); this.turn('lowerarm01' + s, F);
-    const hand = R ? F.clone().slerp(R, 1).normalize() : F, h = R && via ? F.clone().slerp(hand, ease01((k - .4) / .55)) : R && k < 1 ? Q().copy(hang).premultiply(Q()).slerp(hand, cl(k * 1.15)) : hand, rel = F.clone().invert().multiply(h), ax = H.b.clone().normalize(), tw = Q().set(ax.x, ax.y, ax.z, 0), dot = rel.x * ax.x + rel.y * ax.y + rel.z * ax.z; tw.set(ax.x * dot, ax.y * dot, ax.z * dot, rel.w).normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w);
+    const hand = R ? F.clone().slerp(R, 1).normalize() : F, h = R && via ? F.clone().slerp(hand, ease01((k - .5) / .5)) : R && k < 1 ? Q().copy(hang).premultiply(Q()).slerp(hand, cl(k * 1.15)) : hand, rel = F.clone().invert().multiply(h), ax = H.b.clone().normalize(), tw = Q().set(ax.x, ax.y, ax.z, 0), dot = rel.x * ax.x + rel.y * ax.y + rel.z * ax.z; tw.set(ax.x * dot, ax.y * dot, ax.z * dot, rel.w).normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w);
     this.turn('lowerarm01' + s, F.clone().multiply(Q().slerp(tw, .22))); this.turn('lowerarm02' + s, F.clone().multiply(Q().slerp(tw, .68))); this.turn('wrist' + s, h); this.hands[o] = grip; this.close[o] = cl(k * 1.5); return this;
   }
   // Puts a foot (its ankle) somewhere; knee: which way the knee points; toe: degrees it turns out; heel: degrees it lifts
@@ -162,7 +186,7 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   // Hands the pose to the bones that are drawn
   apply() {
     const { B, grip } = this.plan; for (const o of [0, 1]) { const T = grip[o][this.hands[o]].T, E = grip[o][this.open[o]].T; for (const n in { ...E, ...T }) (this.fingers ||= {})[n] = (E[n] || Q()).clone().slerp(T[n] || Q(), this.close[o]); }
-    this.solve(); const M = this.skeleton.boneMatrices, m = new THREE.Matrix4(), one = V(1, 1, 1), v = V(); for (let i = 0; i < B.names.length; i++) { const w = this.W[i]; v.copy(B.J[i]).applyQuaternion(w).negate().add(this.pos[i]); m.compose(v, w, one).toArray(M, i * 16); } this.skeleton.boneTexture.needsUpdate = true;
+    this.solve(); for (const s of SIDE) this.W[this.id(HALF + s)].slerpQuaternions(this.W[this.id('upperarm02' + s)], this.W[this.id('lowerarm01' + s)], .5); const M = this.skeleton.boneMatrices, m = new THREE.Matrix4(), one = V(1, 1, 1), v = V(); for (let i = 0; i < B.names.length; i++) { const w = this.W[i]; v.copy(B.J[i]).applyQuaternion(w).negate().add(this.pos[i]); m.compose(v, w, one).toArray(M, i * 16); } this.skeleton.boneTexture.needsUpdate = true;
     for (const r of this.worn) { const q = Q().set(0, 0, 0, 0), a = V(), first = this.W[r.i[0]]; r.i.forEach((i, k) => { const w = this.W[i], h = r.w[k] * (w.dot(first) < 0 ? -1 : 1); if (!r.w[k]) return; q.set(q.x + w.x * h, q.y + w.y * h, q.z + w.z * h, q.w + w.w * h); a.addScaledVector(v.copy(r.at).sub(B.J[i]).applyQuaternion(w).add(this.pos[i]), r.w[k]); }); q.normalize(); r.o.quaternion.copy(q); r.o.position.copy(a).sub(v.copy(r.at).applyQuaternion(q)); } return this;
   }
   // Shakes hands with a man .74 m in front of him who does the same. m: the place halfway between them in the world, 1.06 m above the ground; s: seconds since the first of them moved; end: when they let go; first: he is the one who holds out his hand.
@@ -176,8 +200,8 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   // fore: the elbow a little to the front, for a man who is seen from behind: straight out to the side it looks like a sleeve with no hand
   salute(k, fore = false) {
     if (k <= 0) return this; const head = this.id('head'); this.solve(); const g = this.theirs, tip = V(...(g ? [-.088, 1.672, .128] : [-.094, 1.678, .112])).sub(this.plan.B.J[head]).applyQuaternion(this.W[head]).add(this.pos[head]), f = g ? V(.74, .57, .36).normalize() : V(.8, .56, .2).normalize(), palm = g ? V(.35, -.72, .42) : V(.08, -.3, 1), R = f.clone().multiplyScalar(.186);
-    // up along the front of the shoulder with the elbow low, and down again the same way: the hand turns out only near the cap
-    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.2, .3) : g ? V(-1, -.05, -.05) : V(-1, -.12, -.2), grip: 'flat', lift: 5, k, via: V(-.33, 1.2, .42).add(this.move) });
+    // up in front of the hip, then beside the shoulder and never across the face, and down again the same way: the elbow comes up late, the hand turns out only near the cap
+    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.2, .3) : g ? V(-1, -.05, -.05) : V(-1, -.12, -.2), grip: 'flat', lift: 5, k, via: [V(-.3, 1.02, .4).add(this.move), V(-.46, 1.36, .12).add(this.move)] });
   }
 }
 

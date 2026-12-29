@@ -117,7 +117,7 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     vec3 fog = .86 * sun * (1. - wx.r * .8) * (max(0., dot(n, s) * .7 + .3) * .95 + into * .35) * exp(-k * .05) + (up * .55 + .22 * dimOf(wx)) * (.6 + .4 * smoothstep(-30., 20., h));
     float body = (1. - exp(-mistAt(r, eye.y, thick))) * exp(-t * fract(thick) * .6) * smoothstep(lid - 20., lid + 30., eye.y); return c + (fog - hazeAt(r, wx)) * body; }
   #include <packing>
-  uniform float nooks;
+  uniform float nooks, folk;      // folk: up to how many metres away men are what is looked at; 0 for nobody
   // Which way a surface faces, from the depth around it. Nothing where that cannot be told
   vec3 faces(vec3 r) {
     vec2 px = 1. / vec2(textureSize(depth, 0)); vec3 e = rayAt(u + vec2(px.x, 0.), texture2D(depth, u + vec2(px.x, 0.)).r) - r, w = r - rayAt(u - vec2(px.x, 0.), texture2D(depth, u - vec2(px.x, 0.)).r), n = rayAt(u + vec2(0., px.y), texture2D(depth, u + vec2(0., px.y)).r) - r, s = r - rayAt(u - vec2(0., px.y), texture2D(depth, u - vec2(0., px.y)).r);
@@ -147,7 +147,7 @@ const MIX = /* glsl */ `${CLOUD}${AIR}${LOOK} uniform sampler2D light, clouds, t
     // left: what remains in shade is the light of the sky. A wall that faces away from the sun has no more than that to begin with, and loses nothing
     if (!sky) { vec3 p = eye + r; float lit = mix(shade(p, s), 1., wx.r * .8);
       if (tallOn > .5 && L > 13. && L < 1500.) { vec4 q = tallAt * vec4(p, 1.); vec3 k = q.xyz / q.w; vec2 rim = min(k.xy, 1. - k.xy); float in1 = smoothstep(0., .06, min(rim.x, rim.y)); if (in1 > 0. && k.z < 1.) { float a = 0., T = float(textureSize(tall, 0).x); for (int i = 0; i < 5; i++) { vec2 o = i < 1 ? vec2(0.) : vec2(i & 1, (i >> 1) & 1) * 2. - 1.; vec2 g = k.xy * T + o * .9 - .5, f = fract(g); g = (floor(g) + .5) / T; float e = 1. / T, b = k.z - .0001; vec4 w = vec4(step(b, unpackRGBAToDepth(texture2D(tall, g))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(e, 0.)))), step(b, unpackRGBAToDepth(texture2D(tall, g + vec2(0., e)))), step(b, unpackRGBAToDepth(texture2D(tall, g + e)))); a += mix(mix(w.x, w.y, f.x), mix(w.z, w.w, f.x), f.y); } lit *= mix(1., mix(.08, 1., a / 5.), in1 * smoothstep(13., 22., L)); } }
-      if (nooks < .5 && L < 1100. && lit < .999) up = faces(r); if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k) * (1. - smoke), body = max(c - h, 0.); float level = max(s.y, 0.), sunny = level; if (lit < .999) { vec4 b = broad(r, L, up); sunny = mix(level, max(dot(b.xyz, s), 0.), b.w * smoothstep(1100., 300., L)); } float left = clamp(1.5 / (1.5 + 4.6 * sunny), .27, .85); c = mix(h + body * mix(mix(vec3(1.), vec3(.75, 1., 1.5), min(1., (1. - left) * 1.7)) * left, vec3(1.), lit) * seen, c, smoke); } }
+      if (nooks < .5 && L < 1100. && lit < .999) up = faces(r); if (lit < .999 || seen < .999) { vec3 k = veil(clear(r, eye.y, thick)); vec3 h = hazeAt(r, wx) * (1. - k) * (1. - smoke), body = max(c - h, 0.); float level = max(s.y, 0.), sunny = level; if (lit < .999) { vec4 b = broad(r, L, up); sunny = mix(level, max(dot(b.xyz, s), 0.), b.w * smoothstep(1100., 300., L) * smoothstep(folk * .7, folk + .01, L)); } float left = clamp(1.5 / (1.5 + 4.6 * sunny), .27, .85); c = mix(h + body * mix(mix(vec3(1.), vec3(.75, 1., 1.5), min(1., (1. - left) * 1.7)) * left, vec3(1.), lit) * seen, c, smoke); } }
     if (L >= 400.) { vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; c = mix(c * k.a + k.rgb, c, smoke); if (sky && thick >= 1.) { vec3 d = normalize(r); c = mix(c, hazeAt(vec3(d.x, d.y * .4, d.z), wx), (1. - exp(-min(mistAt(d * 30000., eye.y, thick), 60.))) * (1. - smoke)); } }        // smoke leaves no depth, only its cover in alpha: keep the clouds behind it
     else if (eye.y > deck.x - 60. && eye.y < deck.y + 60.) { float od = 0.; for (int i = 0; i < 6; i++) od += cloud(eye + r * (float(i) + .5) / 6., 1.) * L / 6.; float T = exp(-od * deck.w * mix(.45, 1., smoothstep(20., 130., L))); vec4 k = vec4(0.); for (int i = 0; i < 4; i++) k += texture2D(clouds, u + (vec2(i & 1, i >> 1) - .5) * small); k /= 4.; vec3 grey = mix((mix(vec3(.2, .19, .15) * dimOf(wx), skyAt(vec3(0., 1., 0.), wx) * .6 + .33 * dimOf(wx), .68) * .46 * (1. + wx.r * 1.5) + vec3(.2, .185, .16) * dimOf(wx) * (1. - wx.r)), k.rgb / max(1. - k.a, .05), smoothstep(.95, .5, k.a)); c = c * T + grey * (1. - T); }
     if (thick >= 1.) c = max(vec3(0.), fogTop(c, sky ? normalize(r) * 60000. : r, sky ? 60000. : L, s));
@@ -227,6 +227,7 @@ export class Sky {
       small: { value: new THREE.Vector2() },
       tallOn: { value: 0 },
       nooks: { value: 0 },
+      folk: { value: 0 },
       tallAt: { value: new THREE.Matrix4() },
     });
     this.keep = this.pass(KEEP, {
@@ -837,6 +838,8 @@ export class Sky {
     U.clouds.value = now.texture;
     U.small.value.set(1 / this.K.width, 1 / this.K.height);
     // held close to a coat, each triangle of the cloth would get a shade of its own; the men carry their own shade in the folds
+    // The flat chest of a man close by is no wall: where broad() took it for one, the shade of a cloud lay on it in ragged patches
+    this.mix.uniforms.folk.value = this.lens ? this.lens.sharp * 2.5 : 0;
     this.mix.uniforms.nooks.value = this.nooks && !(this.lens?.sharp < 1) ? 1 : 0;
     this.draw(this.mix, this.B);
     if (this.lens) {
