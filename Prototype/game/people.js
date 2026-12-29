@@ -201,7 +201,7 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   salute(k, fore = false) {
     if (k <= 0) return this; const head = this.id('head'); this.solve(); const g = this.theirs, tip = V(...(g ? [-.088, 1.672, .128] : [-.094, 1.678, .112])).sub(this.plan.B.J[head]).applyQuaternion(this.W[head]).add(this.pos[head]), f = g ? V(.74, .57, .36).normalize() : V(.8, .56, .2).normalize(), palm = g ? V(.35, -.72, .42) : V(.08, -.3, 1), R = f.clone().multiplyScalar(.186);
     // up in front of the hip, then beside the shoulder and never across the face, and down again the same way: the elbow comes up late, the hand turns out only near the cap
-    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.2, .3) : g ? V(-1, -.05, -.05) : V(-1, -.12, -.2), grip: 'flat', lift: 5, k, via: [V(-.3, 1.02, .4).add(this.move), V(-.46, 1.36, .12).add(this.move)] });
+    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.2, .3) : g ? V(-1, -.05, -.05) : V(-1, -.12, -.2), grip: 'flat', lift: 5, k, via: [V(-.3, 1.02, .4).add(this.move), V(-.58, 1.36, .2).add(this.move)] });
   }
 }
 

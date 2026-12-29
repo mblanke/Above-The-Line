@@ -170,6 +170,10 @@ class Work:
         t = self.g["tunic"]
         for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
             low = q["p"][:, 1].min() + 0.115
+            ring = q["p"].reshape(-1, 7, 3)  # it runs out thin: a seam that stops short looks like a tear
+            mid = ring.mean(1, keepdims=True)
+            thin = np.clip((mid[..., 1:2] - low) / 0.07, 0, 1)
+            q["p"] = (mid + (ring - mid) * thin).reshape(-1, 3)
             self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
         g = self.g["boots"]
         self.add({**S.piece("sole", g["sp"], [list(q) for q in g["sf"]]), "w": g["sw"]})
