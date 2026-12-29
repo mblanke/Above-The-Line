@@ -22,10 +22,8 @@ test('the sea lies level, the land stands above it, and the front runs down to t
   assert.ok(Math.abs(mouth[1] - c.front(mouth[0])) < 2500, 'the line ends near Nieuport-Bains');
 });
 test('towns are on the side of the line that held them', () => {
-  for (const n of ['Ypres', 'Poperinghe', 'Nieuport', 'Furnes', 'Dunkirk'].filter(n => c.TOWNS.some(t => t.name === n)))
-    assert.ok(town(n)[1] < c.front(town(n)[0]), n);
-  for (const n of ['Ostend', 'Roulers', 'Menin', 'Passchendaele', 'Bisseghem', 'Dixmude'].filter(n => c.TOWNS.some(t => t.name === n)))
-    assert.ok(town(n)[1] > c.front(town(n)[0]), n);
+  for (const n of ['Ypres', 'Poperinghe', 'Nieuport', 'Furnes', 'Dunkirk'].filter(n => c.TOWNS.some(t => t.name === n))) assert.ok(town(n)[1] < c.front(town(n)[0]), n);
+  for (const n of ['Ostend', 'Roulers', 'Menin', 'Passchendaele', 'Bisseghem', 'Dixmude'].filter(n => c.TOWNS.some(t => t.name === n))) assert.ok(town(n)[1] > c.front(town(n)[0]), n);
 });
 test('no town, field or wood lies in the water', () => {
   for (const t of c.TOWNS) assert.ok(!c.drowned(...t.at), t.name);
@@ -56,16 +54,14 @@ test(`every flight ends, and can go either way (${LINE})`, () => {
           p.go([to[0], to[1], -Math.max(to[2], floor + 100)], 1 / 120, floor);
           if (m.ready) m.work();
         } else {
-          if (!foe || foe.out || i % 240 === 0)
-            foe = m.foesLeft.sort(
-              (a, b) => Math.hypot(...a.pos.map((q, j) => q - m.me.pos[j])) - Math.hypot(...b.pos.map((q, j) => q - m.me.pos[j])),
-            )[0];
+          if (!foe || foe.out || i % 240 === 0) foe = m.foesLeft.sort((a, b) => Math.hypot(...a.pos.map((q, j) => q - m.me.pos[j])) - Math.hypot(...b.pos.map((q, j) => q - m.me.pos[j])))[0];
           const far = foe ? Math.hypot(...foe.pos.map((q, j) => q - m.me.pos[j])) : 1e9;
           // once the work is done he goes home, and turns only on somebody who has caught him
           if (foe && !foe.out && !((m.left || m.him?.out) && far > 500)) {
             p.think(foe, 1 / 120, floor);
             if (foe.raider && far > 130) m.me.trigger = false; // goes in close, as the briefing says
-          } else p.go([m.me.pos[0], m.me.pos[1] - 3000, -Math.max(900, floor + 400)], 1 / 120, floor);
+          }
+          else p.go([m.me.pos[0], m.me.pos[1] - 3000, -Math.max(900, floor + 400)], 1 / 120, floor);
         }
         m.step(1 / 120);
       }
@@ -111,14 +107,10 @@ test('half-metre tiles are made from the measured metre ones and meet them', asy
   // a slope that rises 1 cm for each metre north and 2 cm for each metre east, high above the floods
   globalThis.fetch = async url => {
     asked.push(url);
-    const [k, i, j] = url
-        .match(/(\d+)\/(-?\d+)\/(-?\d+)\.bin/)
-        .slice(1)
-        .map(Number),
+    const [k, i, j] = url.match(/(\d+)\/(-?\d+)\/(-?\d+)\.bin/).slice(1).map(Number),
       S = 128 * 2 ** k,
       a = new Uint16Array(FULL * FULL);
-    for (let y = 0, o = 0; y < FULL; y++)
-      for (let x = 0; x < FULL; x++, o++) a[o] = 14000 + ((j + 1) * S - (y * S) / 256 + 21000) * 1 + (i * S + (x * S) / 256 - 20000) * 2;
+    for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) a[o] = 14000 + ((j + 1) * S - (y * S) / 256 + 21000) * 1 + (i * S + (x * S) / 256 - 20000) * 2;
     return { ok: true, arrayBuffer: async () => a.buffer };
   };
   try {
@@ -159,45 +151,4 @@ test('brick and broken walls lie between the ruins, clear of streets and houses,
   for (const q of P.litter) for (const h of P.homes) assert.ok(Math.hypot(q.n - h.n, q.e - h.e) > Math.min(h.long, h.deep) / 2);
   assert.equal(JSON.stringify(lay().litter), first);
   assert.equal(plan(c.TOWNS.find(t => t.name === 'Poperinghe')).litter, undefined);
-});
-
-test('flat ground is drawn with few triangles, close to the full heights, without holes', async () => {
-  const { makeTile, meshOf, sizeOf, FULL } = await import('../game/tiles.js'),
-    { SLACK } = await import('../game/thin.js');
-  const spots = { town: town('Ypres'), dunes: [17463, -7707], plain: [0, -6000] };
-  for (const [name, [n, e]] of Object.entries(spots))
-    for (const k of [0, 1, 3, 5, 8]) {
-      const S = sizeOf(k),
-        c = S / 256,
-        h = await makeTile(k, Math.floor(e / S), Math.floor(n / S), '', false),
-        { P, ix } = meshOf(h, k, 1),
-        seen = new Uint8Array(FULL * FULL);
-      let area = 0,
-        worst = 0;
-      const tris = ix.length / 3;
-      for (let t = 0; t < ix.length; t += 3) {
-        const [a, b, d] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3],
-          xs = [P[a], P[b], P[d]].map(v => v / c),
-          ys = [P[a + 2], P[b + 2], P[d + 2]].map(v => v / c);
-        if (Math.min(...xs, ...ys) < 0 || Math.max(...xs, ...ys) > 256) continue; // the hem
-        const A = (ys[1] - ys[0]) * (xs[2] - xs[0]) - (xs[1] - xs[0]) * (ys[2] - ys[0]);
-        if (!A) continue;
-        assert.ok(A > 0, 'every triangle faces up');
-        area += A / 2;
-        for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
-          for (let x = Math.min(...xs); x <= Math.max(...xs); x++) {
-            const u = ((ys[2] - ys[0]) * (x - xs[0]) - (xs[2] - xs[0]) * (y - ys[0])) / -A,
-              v = ((xs[1] - xs[0]) * (y - ys[0]) - (ys[1] - ys[0]) * (x - xs[0])) / -A;
-            if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
-            seen[y * FULL + x] = 1;
-            const z = P[a + 1] + u * (P[b + 1] - P[a + 1]) + v * (P[d + 1] - P[a + 1]);
-            worst = Math.max(worst, Math.abs(z - (h[y * FULL + x] / 100 - 100)));
-          }
-      }
-      assert.ok(Math.abs(area - 65536) < 1e-3, `${name} ${k}: covered once, ${area}`);
-      assert.ok(seen.every(Boolean));
-      assert.ok(worst < 3 * SLACK.height(k), `${name} ${k}: ${worst.toFixed(3)} m off`);
-      assert.ok(tris < 131072 * 0.3, `${name} ${k}: ${tris} triangles`);
-      if (process.env.SAY) console.log(name, k, worst.toFixed(3), SLACK.height(k), tris);
-    }
 });

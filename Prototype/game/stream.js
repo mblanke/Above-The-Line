@@ -42,7 +42,7 @@ export class Stream {
     return (p + q <= 1 ? a + p * (d - a) + q * (b - a) : f + (1 - p) * (b - f) + (1 - q) * (d - f)) / 100 - 100;
   }
   hang(t) {
-    const g = new THREE.BufferGeometry(), S = sizeOf(t.k), { P, Q, ix, lo, hi } = t.g; g.setIndex(ix ? new THREE.BufferAttribute(ix, 1) : this.index); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const dug = new THREE.InterleavedBuffer(Q, 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(dug, 3, 0, true)); g.setAttribute('mark', new THREE.InterleavedBufferAttribute(dug, 1, 3, true)); g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(S, hi, S)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const g = new THREE.BufferGeometry(), S = sizeOf(t.k), { P, Q, lo, hi } = t.g; g.setIndex(this.index); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const dug = new THREE.InterleavedBuffer(Q, 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(dug, 3, 0, true)); g.setAttribute('mark', new THREE.InterleavedBufferAttribute(dug, 1, 3, true)); g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo, 0), new THREE.Vector3(S, hi, S)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     const m = t.mesh = new THREE.Mesh(g, this.materials?.[t.k] || this.material); m.position.set(t.i * S, 0, -(t.j + 1) * S); m.receiveShadow = true; m.renderOrder = -3; m.visible = false; m.matrixAutoUpdate = false; m.updateMatrix(); t.hi = hi; t.g = null; this.group.add(m); if (this.photo && t.k <= 4) this.picture(t);
   }
   // The air photo for this tile. The four half-metre tiles inside a 256 m one share its picture
@@ -65,7 +65,7 @@ export class Stream {
     this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), room = this.crew.length ? this.crew.length * 2 : 1, calm = budget < 10; let left = 0, hung = 0;      // in flight, hand the graphics card little at a time: many tiles or photos in one picture are felt as a jerk
     if (calm) this.ink.shift()?.(); else for (const f of this.ink.splice(0)) f();
     for (const t of this.want) { if (t.g) { left++; if (performance.now() - t0 < budget && !(calm && (hung || this.ink.length && this.clock % 2))) { this.hang(t); hung++; } } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
-    if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); if (t.mesh.geometry.index === this.index) t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
+    if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
   }
   // Before a flight starts: wait until the ground is complete
   async settle(n, e, alt, ms = 15000) { const t0 = performance.now(); while (performance.now() - t0 < ms && this.update(n, e, alt, 40)) await new Promise(r => setTimeout(r, 2)); }

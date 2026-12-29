@@ -1,7 +1,6 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
 import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded } from './country.js';
-import { thin } from './thin.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
@@ -77,14 +76,6 @@ export function meshOf(h, k, st) {
     const g = y * st * FULL + x * st, z = h[g] / 100 - 100; if (z < lo) lo = z; if (z > hi) hi = z; P[o * 3] = x * c; P[o * 3 + 1] = z; P[o * 3 + 2] = y * c;
     const xl = x ? g - st : g, xr = x < m - 1 ? g + st : g, yu = y ? g - st * FULL : g, yd = y < m - 1 ? g + st * FULL : g, dx = (h[xl] - h[xr]) / 100 * lift / (c * (xr - xl) / st), dz = (h[yu] - h[yd]) / 100 * lift / (c * (yd - yu) / st / FULL), L = 127 / Math.hypot(dx, 1, dz); Q[o * 4] = dx * L; Q[o * 4 + 1] = L; Q[o * 4 + 2] = dz * L; if (h.mark) Q[o * 4 + 3] = st > 2 ? Math.max(-80, h.mark[g]) : h.mark[g];          // the coarsest setting is too rough to show pools
   }
-  if (FL) return thinned(P, Q, m, k, rim, drop, lo, hi);
   // the hem runs outwards under the next tile, so no hairline of sky shows between them
   for (let i = 0; i < rim.length; i++) { const o = m * m + i, r = rim[i]; const x = r % m, y = (r - x) / m, out = drop * .35; P[o * 3] = P[r * 3] + (x ? x === m - 1 ? out : 0 : -out); P[o * 3 + 1] = P[r * 3 + 1] - drop; P[o * 3 + 2] = P[r * 3 + 2] + (y ? y === m - 1 ? out : 0 : -out); for (let q = 0; q < 4; q++) Q[o * 4 + q] = Q[r * 4 + q]; } return { P, Q, lo: lo - drop, hi };
-}
-// Flanders is flat: only the points that show are drawn, each tile with triangles of its own, and the hem hangs from the points that are left on its rim
-function thinned(P, Q, m, k, rim, drop, lo, hi) {
-  const { kept, tris, name } = thin(P, Q, m, k), edge = rim.filter(o => name[o] >= 0), n = kept.length, N = n + edge.length, p = new Float32Array(N * 3), q = new Int8Array(N * 4), out = drop * .35, ix = new (N < 65536 ? Uint16Array : Uint32Array)(tris.length + edge.length * 6);
-  kept.forEach((o, i) => { for (let a = 0; a < 3; a++) p[i * 3 + a] = P[o * 3 + a]; for (let a = 0; a < 4; a++) q[i * 4 + a] = Q[o * 4 + a]; }); ix.set(tris);
-  edge.forEach((r, i) => { const o = n + i, x = r % m, y = (r - x) / m, a = name[r], b = name[edge[(i + 1) % edge.length]], d = n + (i + 1) % edge.length; p[o * 3] = P[r * 3] + (x ? x === m - 1 ? out : 0 : -out); p[o * 3 + 1] = P[r * 3 + 1] - drop; p[o * 3 + 2] = P[r * 3 + 2] + (y ? y === m - 1 ? out : 0 : -out); for (let u = 0; u < 4; u++) q[o * 4 + u] = Q[r * 4 + u]; ix.set([a, b, o, b, d, o], tris.length + i * 6); });
-  return { P: p, Q: q, ix, lo: lo - drop, hi };
 }
