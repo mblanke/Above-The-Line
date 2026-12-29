@@ -21,6 +21,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
+| `game/duel.js` | What a dogfight tells you: the ring to aim at, your hits, how he is, who is behind you. See `docs/dogfights.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/logbook.js`, `logbook-page.js`, `logbook.css` | The pilot's logbook: what is entered after a flight, which moments are worth a photograph and what is written under them; the open book on screen. See `docs/logbook.md` |
 | `game/darkroom.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; keeps them on the player's computer (IndexedDB) and saves one as a file |
@@ -118,6 +119,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/fronts.test.mjs`, `test/lines-flow.cjs` | Who holds which village on each of the seven lines; the change of line played in the browser |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
+| `test/dogfight.mjs` | How a dogfight goes for a person on the keys and on a stick: hits, waits, warnings. No graphics |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/tactics.test.mjs`, `test/pilots.mjs` | Tests what pilots see and choose; `npm run test:pilots` flies 100 even fights against the older, simpler pilot (3 minutes) |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |

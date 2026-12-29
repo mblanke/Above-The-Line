@@ -228,7 +228,7 @@ export class Battle {
         }
         b.foe = f;
         if (
-          a.hp.pilot < 0.5 ||
+          a.hp.pilot < (a.lastHit?.punch > 1 ? 0.3 : 0.5) || // one of your heavier hits does not send him home at once
           a.hp.engine < 0.45 ||
           (a.spent && !a.t.gunner?.front) ||
           (b.habits && !b.habits.stays && a.hp.spar < (a.weak ? 0.35 : 0.55))
@@ -471,9 +471,9 @@ export class Battle {
     this.guns.step(
       dt,
       this.planes,
-      (ac, p, body, path, zone) => {
+      (ac, p, body, path, zone, by) => {
         ac.hurt = this.t;
-        this.events.push({ kind: 'hit', a: ac, p, body, path, zone });
+        this.events.push({ kind: 'hit', a: ac, p, body, path, zone, by });
       },
       [...this.balloons, ...this.kites],
     );
