@@ -59,7 +59,8 @@ const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { 
 export const away = seg;
 // The ponds of the Somme valley and the moat of Ypres: does this point lie in one? Rings after the first are islands
 const PONDS = FL?.PONDS || [];
-export const ponded = (n, e) => PONDS.some(q => { if (n < q.n0 || n > q.n1 || e < q.e0 || e > q.e1) return false; let odd = false; for (const p of q.rings) for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (a > n !== c > n && e < (d - b) * (n - a) / (c - a) + b) odd = !odd; } return odd; });
+export const inPond = (q, n, e) => { if (n < q.n0 || n > q.n1 || e < q.e0 || e > q.e1) return false; let odd = false; for (const p of q.rings) for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (a > n !== c > n && e < (d - b) * (n - a) / (c - a) + b) odd = !odd; } return odd; };
+export const ponded = (n, e) => PONDS.some(q => inPond(q, n, e));
 export const dryland = (n, e, r = 0) => !FL || seaward(n, e) < -r && flooded(n, e) < -Math.min(r, 80) && !ponded(n, e) && !mouth(n, e, r);
 // Within r metres of the Yser where it runs out over the beach, 80 m wide?
 export const mouth = (n, e, r = 0) => { const v = RIVERS[MOUTH]; return !!v && seaward(n, e) > -3500 && away(n, e, v.p) < v.w / 2 + r; };

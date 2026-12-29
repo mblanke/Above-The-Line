@@ -1,7 +1,8 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
-import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded, beach } from './country.js';
+import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded, beach, inPond } from './country.js';
 import { thin } from './thin.js';
+import { levelOf, agree, shoreline, meet } from './pools.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 function smooth(g, n, e) { // the 125 m country, rounded so that it has no creases
@@ -16,11 +17,30 @@ export async function makeTile(k, i, j, base, measured) {
   let mark = null; const S = sizeOf(k), c = S / 256, z = new Float32Array(FULL * FULL), north = (j + 1) * S, west = i * S;
   if (measured) { const h = await (FL && !k ? halved(base, i, j) : surveyed(base, k, i, j)); if (!h) return null; const F = FL ? [] : mown(S, c, north, west); for (const [o, t, y] of F) h[o] = Math.round(h[o] + (Math.max(0, (y + 100) * 100) - h[o]) * t); if (k > 3 && !FL) return h; for (let o = 0; o < z.length; o++) z[o] = h[o] / 100 - 100; }
   else { const g = grid(); for (let y = 0, o = 0; y < FULL; y++) { const n = north - y * c; for (let x = 0; x < FULL; x++, o++) { const e = west + x * c; z[o] = Math.abs(n) < SIZE / 2 && Math.abs(e) < SIZE / 2 ? smooth(g, n, e) + (noise(n / 47, e / 47) - .5) * .7 : smooth(g, n, e); } } if (FL && !FL.DRY) dunes(z, S, c, north, west); }
+  if (measured && FL && !FL.DRY) sand(z, S, c, north, west);
   if (k < 4) { const wet = banks(S, c, north, west), was = wet.length ? z.slice() : null; mark = new Int8Array(FULL * FULL); dig(z, k, S, c, north, west, mark); for (const [o, t] of wet) { z[o] += (was[o] - z[o]) * t; mark[o] *= 1 - t; } }
   if (FL && !FL.DRY) drown(z, mark, S, c, north, west, measured);
+  if (FL?.LEVEL && k < 5) await still(z, mark, S, c, north, west, base, measured);
   const h = new Uint16Array(FULL * FULL); for (let o = 0; o < h.length; o++) h[o] = Math.max(0, Math.min(65535, Math.round((z[o] + 100) * 100))); if (mark) h.mark = mark; return h;
 }
 async function surveyed(base, k, i, j) { const r = await fetch(`${base}${k}/${i}/${j}.bin`); if (!r.ok) return null; const b = await r.arrayBuffer(); return b.byteLength === FULL * FULL * 2 ? new Uint16Array(b) : null; }
+// The moat of Ypres: every stretch lies at one level, asked of the same heights whichever tile is being made, so that neighbours agree
+let levels = null;
+function pooled(base, measured) {
+  return levels ||= (async () => {
+    const g = measured ? null : grid(), S = sizeOf(3), c = S / 256, got = new Map(), all = [];
+    for (const q of FL.PONDS) {
+      if (measured) for (let i = Math.floor(q.e0 / S); i <= Math.floor(q.e1 / S); i++) for (let j = Math.floor(q.n0 / S); j <= Math.floor(q.n1 / S); j++) if (!got.has(i + ',' + j)) got.set(i + ',' + j, await surveyed(base, 3, i, j));
+      all.push(levelOf(q, inPond, (n, e) => { if (g) return smooth(g, n, e); const i = Math.floor(e / S), j = Math.floor(n / S), h = got.get(i + ',' + j); return h ? h[Math.round(((j + 1) * S - n) / c) * FULL + Math.round((e - i * S) / c)] / 100 - 100 : null; }));
+    }
+    return agree(FL.PONDS, all);
+  })().catch(e => { levels = null; throw e; });
+}
+async function still(z, mark, S, c, north, west, base, measured) {
+  const near = new Map(); let all = null;
+  for (const [i, q] of FL.PONDS.entries()) for (const [o, d] of shoreline(q, S, c, north, west, FULL)) { all ||= await pooled(base, measured); if (all[i] === null) break; if (!(near.get(o)?.[0] <= d)) near.set(o, [d, all[i]]); }
+  for (const [o, [d, l]] of near) { z[o] = meet(z[o], l, d); if (mark && d < 4) mark[o] = 0; }
+}
 // Flanders is measured every metre. Where trenches need a point every half metre, the ones between are the mean of their neighbours
 async function halved(base, i, j) {
   const a = await surveyed(base, 1, i >> 1, j >> 1); if (!a) return null; const h = new Uint16Array(FULL * FULL), x0 = (i & 1) * 128, y0 = (1 - (j & 1)) * 128;
@@ -30,6 +50,11 @@ async function halved(base, i, j) {
 function dunes(z, S, c, north, west) {
   if (Math.min(seaward(north - S, west), seaward(north - S, west + S)) > 0 || Math.max(seaward(north, west), seaward(north, west + S)) < -1600) return;
   for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) z[o] += FL.dune(noise, -seaward(north - y * c, west + x * c), north - y * c, west + x * c);
+}
+// The beach of today has furrows and driven tracks in it: from the sea to the first dunes it becomes one even slope
+function sand(z, S, c, north, west) {
+  if (Math.max(seaward(north, west), seaward(north, west + S / 2), seaward(north, west + S)) < -300) return;
+  for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) { const d = -seaward(north - y * c, west + x * c); if (d < 0 || d > 150) continue; const t = Math.min(1, (150 - d) / 60); z[o] += (.9 + d * .02 - z[o]) * t * t * (3 - 2 * t); }
 }
 // The sea and the floods lie level, whatever was dug or measured there, and the beach runs down to the one.
 // Where the ground is measured, the sea walls of today are cut down to a slope of 6 in 100

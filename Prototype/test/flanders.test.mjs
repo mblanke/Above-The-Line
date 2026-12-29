@@ -242,3 +242,66 @@ test('the moat of Ypres holds water, and nothing stands in it, on the open beach
       assert.ok(!p || !c.mouth(p.n, p.e, 10), 'a shell hole cuts the bank');
     }
 });
+
+test('the moat lies level in each stretch, its banks climb from the water, and neighbouring tiles agree', async () => {
+  const { makeTile } = await import('../game/tiles.js'),
+    old = globalThis.fetch,
+    F = 257;
+  // a made-up survey: a wall of 9 m wherever the map has the outer 6 m of the water, a wavy surface, a notch in the bank
+  const survey = (n, e) => (c.ponded(n + 6, e - 6) ? 16.4 + 0.2 * Math.sin(n / 3) * Math.cos(e / 4) : Math.abs(n + 16000) < 8 ? 14 : 25);
+  globalThis.fetch = async url => {
+    const [k, i, j] = url.replace('.bin', '').split('/').slice(-3).map(Number),
+      S = 128 * 2 ** k,
+      h = new Uint16Array(F * F);
+    for (let y = 0, o = 0; y < F; y++)
+      for (let x = 0; x < F; x++, o++) h[o] = Math.round((survey((j + 1) * S - (y * S) / 256, i * S + (x * S) / 256) + 100) * 100);
+    return { ok: true, arrayBuffer: async () => h.buffer };
+  };
+  try {
+    let checked = 0;
+    for (const q of c.FL.PONDS) {
+      const levels = new Set(),
+        edge = new Map();
+      for (let i = Math.floor(q.e0 / 256); i <= Math.floor(q.e1 / 256); i++)
+        for (let j = Math.floor(q.n0 / 256); j <= Math.floor(q.n1 / 256); j++) {
+          const h = await makeTile(1, i, j, 'made-up/', true);
+          for (let y = 0, o = 0; y < F; y++)
+            for (let x = 0; x < F; x++, o++) {
+              const n = (j + 1) * 256 - y,
+                e = i * 256 + x;
+              if (c.inPond(q, n, e)) levels.add(h[o]);
+              if (x % 256 && y % 256) continue;
+              const id = n + ',' + e;
+              if (edge.has(id)) assert.equal(edge.get(id), h[o], `tiles differ at ${id}`);
+              edge.set(id, h[o]);
+              checked++;
+            }
+        }
+      assert.equal(levels.size, 1, `${levels.size} heights in one stretch of water`);
+      const l = [...levels][0] / 100 - 100;
+      assert.ok(l > 16 && l < 16.8, `the water lies at ${l} m`);
+    }
+    assert.ok(checked > 2000);
+  } finally {
+    globalThis.fetch = old;
+  }
+});
+
+test('pieces of one water share its level, and a gap between them is a dam', async () => {
+  const { agree } = await import('../game/pools.js'),
+    box = (e0, e1, size = 10) => ({
+      n0: 0,
+      n1: size,
+      e0,
+      e1,
+      rings: [
+        [
+          [0, e0],
+          [size, e0],
+          [size, e1],
+          [0, e1],
+        ],
+      ],
+    });
+  assert.deepEqual(agree([box(0, 50), box(50, 60), box(60, 70), box(200, 210)], [16, 16.3, 17.6, 16.2]), [16, 16, 16, 16.2]);
+});
