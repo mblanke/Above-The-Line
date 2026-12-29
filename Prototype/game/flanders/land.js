@@ -48,6 +48,7 @@ export const RIVERS = SURVEYED.flatMap(r => {
   ];
 });
 
+export const LEVEL = true; // its water is laid level (pools.js)
 // The moat of Ypres held water (Australian War Memorial P00437.020, about 1917: swans on it below the ramparts). [north, east] points of each shore, and the box they lie in
 export const PONDS = MOAT.map(rings => {
   const r = rings.map(p => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]])),

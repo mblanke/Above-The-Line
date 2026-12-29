@@ -62,6 +62,7 @@ After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leav
 - **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
 - **Fast enough since pull request 103** (29 December 2026, RTX 4090, 5120 x 1440, Full, 60 s at 130 m over Ypres): 1.5 % of pictures late, longest 28 ms, against 1.1 % and 29 ms without it. Before that it was too slow (28 December, 80 m: 95 % within 17.0 and 17.8 ms, against 15.7 to 17.2). It needs `game/thin.js` and `game/settle.js`, so don't put it beside an older version.
 - Tried and taken out again: every second metre away from the trenches. It drew 1.3 million fewer triangles, gave no measurable gain (17.3 to 18.3 ms) and softened the rampart at Ypres.
+- **The moat of Ypres and the beach are evened out as the game runs.** The water gets one level for each stretch, taken from the measured heights in its middle, and its banks climb no steeper than 1 in 1 for the first few metres (`game/pools.js`). The beach becomes one slope up to the first dunes, so today's furrows are gone. Checked on a made-up survey with walls, waves and a notch.
 - A dark blue strip where the sea meets the beach, and shaded dunes that look like water, were seen with it and mended in `game/flanders/water.js`. Checked on made-up steep dunes, and on the measured ground on 29 December. How much warm light the sand throws into the shade is by eye.
 - Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
 
