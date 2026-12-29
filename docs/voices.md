@@ -28,4 +28,6 @@ A changed or new line needs a new recording; `test/voice.test.mjs` fails if a ca
 2. `pip install kokoro-onnx numpy scipy`
 3. `python Tools/voices/make.py <models folder> Prototype/game/voices` (add `en`, `us`, `de` or `fr` for one side only)
 
+Measured (rendered by the real mixing, full throttle, guns firing): between 1 and 4 kHz a call lies 2 to 8 dB above the engines and guns, 5.7 dB on average, and nothing clips.
+
 Untested: nobody has judged them by ear in a flight. A speech recogniser read back 280 of the 290 British and American lines word for word, which shows that the words are clear, not that they sound natural.

@@ -25,7 +25,7 @@ export const voice = {
       let b = this.kept.get(file); if (!b) { b = await c.decodeAudioData(await (await fetch('voices/' + file)).arrayBuffer()); this.kept.set(file, b); if (this.kept.size > 60) this.kept.delete(this.kept.keys().next().value); }
       if (me !== this.asked || c.state !== 'running') return; if (this.now) { const over = this.now; this.now = null; try { over.s.stop(); } catch { /* over already */ } }
       const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol * sound.volume; let n = s; if (shout) for (const [type, f] of [['highpass', 260], ['lowpass', 5200]]) { const q = c.createBiquadFilter(); q.type = type; q.frequency.value = f; n = n.connect(q); }   // through the wind
-      n.connect(g).connect(sound.end); s.start(); this.now = { s, weight, at: c.currentTime }; if (shout) this.duck(DUCK); const mine = this.now; s.onended = () => { if (this.now === mine) { this.duck(1); setTimeout(() => { if (this.now === mine) this.now = null; }, GAP * 1e3); } };
+      n.connect(g).connect(sound.end); s.start(); this.now = { s, weight, at: c.currentTime }; this.duck(DUCK); const mine = this.now; s.onended = () => { if (this.now === mine) { this.duck(1); setTimeout(() => { if (this.now === mine) this.now = null; }, GAP * 1e3); } };
     } catch (e) { console.warn('No voice:', e.message); }
   },
   // An enemy sits behind you (duel.js says when): is a man of yours near enough to see it and tell you?
