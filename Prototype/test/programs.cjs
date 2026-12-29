@@ -1,5 +1,5 @@
 // How many graphics programs must be built anew when you change front? Building them is most of the wait on a real graphics card. Opens Arras, picks the French campaign, then loads the other fronts one after the other in the same browser.
-// The Somme and Verdun may need none: their ground is Arras's program with other numbers. node test/programs.cjs [front/flight/go ...]
+// The Somme and Verdun may need none: their ground is Arras's program with other numbers. Verdun's forest is built once the menu has been left alone for 5 seconds with the French campaign chosen; without that Verdun needs that one. node test/programs.cjs [front/flight/go ...]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../game'), three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p));
 const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.woff2': 'font/woff2' }, fronts = process.argv[2] ? process.argv.slice(2) : ['verdun-july16/free/go', 'somme-july16/free/go'];
