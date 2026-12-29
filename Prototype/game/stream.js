@@ -48,7 +48,7 @@ export class Stream {
   // The air photo for this tile. The four half-metre tiles inside a 256 m one share its picture
   picture(t) {
     const k = Math.max(1, t.k), i = t.k ? t.i : t.i >> 1, j = t.k ? t.j : t.j >> 1, S = sizeOf(k), [w, e, s, n] = this.photo; if (i * S < w || (i + 1) * S > e || j * S < s || (j + 1) * S > n) return; const id = k + '/' + i + '/' + j; let p = this.prints.get(id);
-    if (!p) { p = { users: new Set(), mat: null }; this.prints.set(id, p); fetch(`${this.base}photo/${id}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { if (!b || !this.prints.has(id)) return; const x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 8; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; p.tex = x; this.ink.push(() => { if (this.prints.get(id) !== p) return; p.mat = this.pictured(x, i * S, j * S, S); for (const u of p.users) if (u.mesh) u.mesh.material = p.mat; }); }).catch(() => { /* stays on the wide picture */ }); }
+    if (!p) { p = { users: new Set(), mat: null }; this.prints.set(id, p); fetch(`${this.base}photo/${id}.jpg`).then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { if (!b || !this.prints.has(id)) return; const x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 8; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; p.tex = x; this.ink.push(() => { if (this.prints.get(id) !== p) return; this.give?.(x); p.mat = this.pictured(x, i * S, j * S, S); for (const u of p.users) if (u.mesh) u.mesh.material = p.mat; }); }).catch(() => { /* stays on the wide picture */ }); }
     p.users.add(t); t.print = id; if (p.mat) t.mesh.material = p.mat;
   }
   unpicture(t) { const p = this.prints.get(t.print); t.print = null; if (!p) return; p.users.delete(t); if (!p.users.size) { [...this.prints].forEach(([id, q]) => q === p && this.prints.delete(id)); p.tex?.image.close?.(); p.tex?.dispose(); p.mat?.dispose(); } }
@@ -59,12 +59,14 @@ export class Stream {
     if (t.mesh) this.show.push(t);
   }
   // Call once a frame. Returns how many tiles it is still waiting for; one just hung still counts, as finer tiles inside it may be wanted next
+  // In flight a new tile is first drawn as nothing at all, wherever it lies: that hands it to the graphics card on its own. Otherwise the four that replace a bigger one, or all that came while you looked the other way, go over in one picture
   update(n, e, alt, budget = 3) {
+    if (this.fresh) { const m = this.fresh.mesh; this.fresh = null; if (m) { m.visible = false; m.frustumCulled = true; m.geometry.setDrawRange(0, Infinity); } }
     this.clock++; this.show = []; this.want = []; for (const i of [-1, 0]) for (const j of [-1, 0]) { const t = this.tile(this.root, i, j); t.pinned = true; if (this.ready(t)) this.pick(t, n, e, alt); }
     for (const t of this.shown) if (t.mesh) t.mesh.visible = false; for (const t of this.show) t.mesh.visible = true; this.shown = this.show; this.stats.shown = this.show.length;
     this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), room = this.crew.length ? this.crew.length * 2 : 1, calm = budget < 10; let left = 0, hung = 0;      // in flight, hand the graphics card little at a time: many tiles or photos in one picture are felt as a jerk
     if (calm) this.ink.shift()?.(); else for (const f of this.ink.splice(0)) f();
-    for (const t of this.want) { if (t.g) { left++; if (performance.now() - t0 < budget && !(calm && (hung || this.ink.length && this.clock % 2))) { this.hang(t); hung++; } } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
+    for (const t of this.want) { if (t.g) { left++; if (performance.now() - t0 < budget && !(calm && (hung || this.ink.length && this.clock % 2))) { this.hang(t); hung++; if (calm) { const m = (this.fresh = t).mesh; m.visible = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0); } } } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
     if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); if (t.mesh.geometry.index === this.index) t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
   }
   // Before a flight starts: wait until the ground is complete

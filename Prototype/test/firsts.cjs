@@ -1,5 +1,5 @@
 // What the graphics card gets for the first time in the middle of a fight: pictures, programs, and programs that are drawn with for the first time. Each can stop the picture for a tenth of a second.
-// Everything is counted and nothing is drawn, so it needs no graphics card. It fails if there is any. New ground is laid out while you fly and is only reported.
+// Everything is counted and nothing is drawn, so it needs no graphics card. It fails if there is any, or if more than 2 MB of new shapes (nearly all of it ground) go over in one picture.
 // node test/firsts.cjs [seconds, 60]    about two minutes
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '../game'), [secs, W, H, K] = [60, 640, 360, 12].map((d, i) => +process.argv[2 + i] || d), three = [path.join(__dirname, '../node_modules/three'), path.join(__dirname, '../../Models/node_modules/three')].find(p => fs.existsSync(p));
 (async () => {
@@ -24,5 +24,5 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   });
   await p.waitForFunction(n => window.F > n || window.atl.run.done, secs * 60); const l = await p.evaluate(() => window.log), bad = l.filter(e => e.what !== 'shape'), by = {}; for (const e of l) if (e.what === 'shape') by[e.f] = (by[e.f] || 0) + e.mb;
   console.log(`${secs} s, ${K} against ${K}: ${bad.length} first times. New shapes, mostly ground: ${Object.values(by).reduce((a, b) => a + b, 0).toFixed(1)} MB, at most ${Math.max(0, ...Object.values(by)).toFixed(1)} MB in one picture`); for (const e of bad) console.log(`  ${e.t.toFixed(1)} s: ${e.what} ${e.mb ? e.mb.toFixed(1) + ' MB ' : ''}${e.of}`);
-  console.log(errs.length ? errs : 'no errors'); await b.close(); srv.close(); process.exit(errs.length || bad.length ? 1 : 0);
+  console.log(errs.length ? errs : 'no errors'); await b.close(); srv.close(); process.exit(errs.length || bad.length || Math.max(0, ...Object.values(by)) > 2 ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
