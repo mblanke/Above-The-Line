@@ -57,7 +57,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/somme/` | The third front, the Somme in 1916 and 1918: ground, six front lines (`front.js`), ponds, flights, and where the missions of 24 Squadron and the Flying Circus go (`when.js`, `moves.js`). See `docs/somme.md` |
 | `game/verdun/`, `game/n23.js`, `game/forest.js` | The fourth front, Verdun in 1916: ground, five front lines (`front.js`), woods and forts, the campaign with Escadrille N 23, and the closed roof of crowns over the forests. See `docs/verdun.md` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
-| `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
+| `game/tiles.js`, `ground-worker.js`, `stream.js`, `thin.js`, `settle.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off. `thin.js`: few triangles where Flanders is flat. `settle.js`: houses and trees set on finer ground as it comes in |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
 | `game/flak.js` | Flak that corrects its aim, flaming onions, machine guns from the trenches. No graphics |
 | `game/warfront.js` | Draws all that, with gun pits, men, winches and parachutes. Sources: `docs/front.md` |
