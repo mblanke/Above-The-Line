@@ -643,6 +643,7 @@ async function prepare(line, begin, where) {
   behind = 1;
   curtain(line);
   run.b.t = 0;
+  primeMarks();
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
     await dark.work(); // photographs of the last flight that are still waiting
@@ -1761,6 +1762,29 @@ const proj = new THREE.Vector3(),
   set = (e, v) => {
     if (e.textContent !== v) e.textContent = v;
   };
+const sides = {};
+// The graphics card takes 0.1 s to learn to draw each kind of mark, and used to do so in the middle of a fight. All kinds are drawn beforehand, too faint to see
+function primeMarks() {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:50%;top:50%;z-index:99;pointer-events:none';
+  box.setAttribute('aria-hidden', 'true');
+  ['lead', 'lead struck', 'struck', 'foe', 'foe off', 'foe tail', 'foe tail off', 'foe dim', 'pal', 'goal', 'goal off'].forEach(
+    (cls, i) => {
+      const d = document.createElement('div'),
+        b = document.createElement('b'),
+        t = document.createElement('span');
+      d.className = `mark ${cls}`;
+      d.style.transform = `translate(${(i % 4) * 70 - 105}px,${(i >> 2) * 70}px)`;
+      if (/off/.test(cls)) b.style.transform = 'rotate(.6rad)';
+      t.textContent = '320 m';
+      b.style.opacity = t.style.opacity = 0.02;
+      d.append(b, t);
+      box.append(d);
+    },
+  );
+  document.body.append(box);
+  setTimeout(() => box.remove(), 1500);
+}
 function mark(d, pos, cls, text, edge) {
   proj.copy(P3(pos)).project(cam);
   const [W, H] = wide,
@@ -1777,10 +1801,17 @@ function mark(d, pos, cls, text, edge) {
     x /= k;
     y /= k;
   }
+  const way = Math.atan2(x * W, y * H);
+  // from the seat an arrow at the lower edge would lie on the dials: it goes to the side he is on, and changes sides only when he clearly has
+  if (off && y < -0.3 && seated()) {
+    const side = (sides[cls] = Math.abs(x) > 0.1 || !sides[cls] ? (x < 0 ? -1 : 1) : sides[cls]);
+    x = side * 0.92;
+    y = -0.3;
+  }
   d.hidden = false;
   d.className = `mark ${cls}${off ? ' off' : ''}`;
   d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
-  d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
+  d.firstChild.style.transform = off ? `rotate(${way}rad)` : '';
   d.lastChild.style.transform = off ? `translateX(${Math.round(-x * 55)}px)` : ''; // at the edge of the picture the words move inwards, or half of them would be cut off
   set(d.lastChild, text);
 }
@@ -4735,6 +4766,7 @@ if (!still.poor) {
   if (mode === 'menu' && !behind) sky.warm(wounds?.warm);
 }
 document.body.classList.add('ready');
+primeMarks();
 setTimeout(() => sound.prepare(), 300);
 setTimeout(() => mode === 'menu' && !behind && early(), 4000);
 requestAnimationFrame(frame);

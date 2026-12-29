@@ -15,7 +15,7 @@ Measured with `node test/dogfight.mjs`: fights of one, two and four a side at 1,
 | | Where | Easy | Gentle | Normal | Hard | Brutal |
 |---|---|---|---|---|---|---|
 | Your rounds do so many times the harm | `punch`, `level.js` | 3 | 2.5 | 2 | 2 | 1 |
-| A ring where to aim, inside 450 m | `ring()`, `duel.js` | yes | yes | yes | no | no |
+| A ring where to aim, inside 400 m | `ring()`, `duel.js` | yes | yes | yes | no | no |
 | Help with aiming, on keys, stick, mouse and touch (Assisted) | `KeyStick`, `keys.js` | full | full | full | half | none |
 | Enemies ease out of a turn while you are after them | `slips()`, `tactics.js` | often | often | every 10 to 15 s | half as often | never |
 | Your hits seen and heard, how he is in words, "Behind you!" | `Duel`, `duel.js` | yes | yes | yes | yes | no |
