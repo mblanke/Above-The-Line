@@ -111,7 +111,7 @@ export class Ceremony {
       // in his other hand he has the case it came in
       const R1 = { fingers: V(-.62, .02, .78), palm: V(.1, 1, .12) }, w1 = V(.2, 1.045 + his1 * .002, .2); co.arm(1, w1, { ...R1, pole: V(.7, -1, -.35), grip: 'easy' }); if (this.box) { this.box.visible = true; this.box.position.copy(co.now(co.plan.B.J[co.id('finger3-1.L')].clone(), 'wrist.L')).add(V(-.022, .021, .018)); }
       const R = star ? { fingers: V(.12, -.38, .92), palm: V(.62, -.72, -.3) } : { fingers: V(.2, .06, .97), palm: V(.72, -.66, -.12) };
-      co.arm(0, held.clone().add(V(0, 0, -.004)).lerp(V(-.26, 1.02, .22), off), { ...R, grip: 'pinch', hold: true, k: ease((s + .5) / .4) * (1 - ease((s - 4.35) / .7)), pole: V(-.7, -1, -.1), lift: star ? 4 : 0 });
+      co.arm(0, held.clone().add(V(0, 0, -.004)).lerp(V(-.26, 1.02, .22), off), { ...R, grip: 'pin', hold: true, k: ease((s + .5) / .4) * (1 - ease((s - 4.35) / .7)), pole: V(-.7, -1, -.1), lift: star ? 4 : 0 });
       if (go < 1) { const d = this.thing.parent.worldToLocal(co.group.localToWorld(held.clone())).sub(this.thing.parent.worldToLocal(co.group.localToWorld(goal.clone()))); this.thing.position.copy(this.place).add(d); }
     } else if (after) { mine.smile = .3; face.smile = .25; }
     if (i === 0) { const k = ease((s - 1) / .7) * (1 - ease((s - 3.6) / .7)); co.salute(k, true); me.salute(ease((s - .6) / .7) * (1 - ease((s - 4) / .7))); } if (i === 3 || i === 4 && !this.role) { const q = i === 4 ? 9 : s; me.salute(ease((q - .5) / .7) * (1 - ease((q - 3.6) / .7))); co.salute(ease((q - .9) / .7) * (1 - ease((q - 3.2) / .7)), true); }

@@ -3869,12 +3869,23 @@ const flyTale = () =>
             : new Famous(tale),
   );
 const abroad = {};
-// Makes ready what takes longest to make of another front, while the page about it is read. The ground of the Somme and of Verdun has the program of Arras
-const ahead = to =>
+// Makes ready what takes longest to make of another front. The ground of the Somme and of Verdun has the program of Arras.
+// While the graphics card is at it a click has to wait, up to 5 s on the 4090, so it begins only when nobody has touched anything for a while. For whoever goes before that, the new page makes it beside its other work
+let touched = 0;
+for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown'])
+  addEventListener(e, () => (touched = performance.now()), { capture: true, passive: true });
+const QUIET = 5000,
+  quiet = () => document.body.classList.contains('ready') && mode === 'menu' && performance.now() - touched > QUIET;
+// wanted: whether it still makes sense when the quiet has come
+const ahead = (to, wanted = () => true) =>
   (abroad[to] ||= (async () => {
     if (still.poor) return;
+    while (!quiet()) {
+      if (!document.body.classList.contains('ready')) touched = performance.now(); // the quiet counts from when the game is ready
+      await new Promise(r => setTimeout(r, 500));
+    }
+    if (!wanted()) return void delete abroad[to];
     fetch(to + '/houses.json').then(r => r.blob());
-    while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
     await sky.ahead(to === 'verdun' ? land.woods() : await land.abroad());
   })().catch(e => console.warn('Not ready ahead of time', e)));
 const atFront = flandersMenu({
@@ -3889,7 +3900,8 @@ const atFront = flandersMenu({
   ahead,
 });
 if (!VERDUN) {
-  const bound = () => camp().id === 'n23' && ahead('verdun');
+  const going = () => camp().id === 'n23',
+    bound = () => going() && ahead('verdun', going);
   $('side').addEventListener('change', bound);
   bound();
 }
