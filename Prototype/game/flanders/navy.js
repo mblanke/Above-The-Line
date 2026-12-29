@@ -5,6 +5,7 @@ import { Shop, learn } from '../maker.js';
 import { canvas } from '../models.js';
 import { drowned, hash } from '../country.js';
 import { splash } from './splash.js';
+import { KEEL } from '../floats.js';
 import { SHIPS } from './ships.js';
 
 const P3 = p => new THREE.Vector3(p[1], -p[2], -p[0]),
@@ -283,9 +284,22 @@ export class Navy {
       this.scene.add(g);
       this.on.push({ s, g, body, wake, house, info: k.info, turn: 0, want: 0, seed: Math.random() * 9 });
     }
+    // the white furrow behind each float of your own seaplane
+    this.me = run.me?.t.floats ? run.me : null;
+    if (this.me)
+      this.furrows = [-1, 1].map(k => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.water.clone());
+        m.renderOrder = 1;
+        m.visible = false;
+        m.k = k;
+        this.scene.add(m);
+        return m;
+      });
     this.update(0);
   }
   clear() {
+    for (const m of this.furrows?.splice(0) || []) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    this.me = null;
     for (const o of this.on.splice(0)) { this.scene.remove(o.g); o.wake.geometry.dispose(); }
     this.fleet = null;
   }
@@ -329,7 +343,28 @@ export class Navy {
       if (!quiet) this.sound.shell(far(p) * 0.5, side(p));
     }
   }
+  // Two strips of white water that begin under the floats, longer and wider the faster she runs
+  furrow() {
+    const a = this.me,
+      v = a.rolling && !a.crashed ? a.speed : 0,
+      big = a.t.S > 50 ? 1.5 : 1,
+      long = Math.min(34, v * 1.7) * big,
+      wide = (0.9 + Math.min(1.6, v * 0.09)) * big;
+    for (const m of this.furrows) {
+      m.visible = v > 1.2;
+      if (!m.visible) continue;
+      const c = Math.cos(a.psi),
+        s = Math.sin(a.psi),
+        x = 1.4 * big - long / 2,
+        y = m.k * KEEL[a.type].apart;
+      m.position.set(a.pos[1] + s * x + c * y, 0.1, -(a.pos[0] + c * x - s * y));
+      m.rotation.y = -a.psi;
+      m.scale.set(wide, 1, long);
+      m.material.opacity = Math.min(0.5, v * 0.05);
+    }
+  }
   update(dt) {
+    if (this.me) this.furrow();
     const f = this.fleet;
     if (!f) return;
     const t = f.b.t,

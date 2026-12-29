@@ -7,6 +7,7 @@ import { bombard } from '../twoseat.js';
 import { ground } from '../country.js';
 import { miss } from '../stores.js';
 import { Blimp, Fleet } from './ships.js';
+import { moor } from '../floats.js';
 
 const E = Math.PI / 2,
   W = -Math.PI / 2,
@@ -221,6 +222,54 @@ export const COAST = {
         if (safe) return r.end('won', 'The Short comes home', `On the day it did not. ${count(r)}`);
         return r.end(n ? 'won' : 'lost', n ? 'One of them stays too' : 'Alone over the water', n ? `That is how it went for Graham. ${count(r)}` : 'The Short is down and they are flying home.');
       }
+    },
+  },
+  graham: {
+    title: 'Beside the destroyer',
+    date: '19 June 1917',
+    where: 'at sea, north of Nieuport',
+    mine: 'Sopwith Baby',
+    hour: 'morning',
+    cloud: 0.35,
+    wind: 3,
+    sea: true,
+    foes: many('albatros_w4', 1),
+    brief:
+      'The fight is over, and there are men in the water. You are Graham, and your Baby is lying on the sea. Open the throttle, let her climb on to the surface, and ease her off at about 90 km/h. A French destroyer is steaming some five kilometres to the north-east and has seen nothing. Alight near her, within 300 metres, and stop: throttle back, wings level, and let her sink gently on to the water. One German is still about.',
+    fact: 'That is what Graham did after the fight of the Two Babys and a Short: landed beside a French destroyer and sent her to the men of both sides in the water. That Graham lay on the water first and took off again, how far off the ship was, and the last German are ours.',
+    src: ['Air of Authority, R. Graham', 'https://rafweb.org/Biographies/Graham_R.htm'],
+    set(r) {
+      const f = new Fleet(r.b),
+        b = r.b,
+        o = [31500, -4200];
+      r.boat = f.add({ kind: 'destroyer', side: 'A', name: '', path: course([o[0] + 3900, o[1] + 3300], 0.5, 16000), kmh: 12 });
+      f.add({ kind: 'drifter', side: 'A', name: '', path: course([o[0] + 260, o[1] - 420], 1.1, 6000), kmh: 5 });
+      r.me = b.add({ type: 'sopwith_baby', side: 'A', player: true, pilot: 'You', at: [...o, 2], heading: 0.35, kmh: 0 });
+      moor(r.me);
+      r.me.throttle = 0;
+      r.me.rpm = 450;
+      r.come = () => {
+        const m = r.me;
+        b.add({ type: 'albatros_w4', side: 'C', pilot: '', skill: 0.3, at: [m.pos[0] + 900, m.pos[1] + 2300, 700], heading: -1.9, kmh: 150, sees: 5000, route: [[m.pos[0], m.pos[1], 500]] });
+        say(r, 'A seaplane, to the east!');
+      };
+    },
+    tick(r) {
+      const m = r.me,
+        t = r.b.t,
+        s = r.boat,
+        far = Math.hypot(m.pos[0] - s.at[0], m.pos[1] - s.at[1]);
+      if (!r.off && !m.rolling && m.alt > 25) r.off = t;
+      if (r.off && !r.met && t - r.off > 28) { r.met = t; r.come(); }
+      for (const q of r.b.brains) if (q.ac.side === 'C' && t - r.met > 150) q.quit = true;
+      const kmh = m.speed * 3.6;
+      r.order = !r.off
+        ? m.throttle < 0.6 ? 'Open the throttle' : kmh < 75 ? 'Let her run, wings level' : 'Now pull back gently'
+        : far > 900 ? `The destroyer, north-east: ${(far / 1000).toFixed(1)} km`
+        : !m.rolling ? 'Throttle back and alight beside her, about 100 km/h'
+        : far > 300 ? `Closer: ${Math.round(far)} m` : 'Throttle back and stop';
+      if (r.off && m.rolling && far < 300 && m.speed < 4) return r.end('won', 'The destroyer turns', `She lowers her boats, and Graham's signal brings help to friend and foe. You stopped ${Math.round(far)} metres from her. ${count(r)}`);
+      if (t > 900) r.end('lost', 'Too late', 'Nobody told the destroyer, and the sea is cold.');
     },
   },
   c27: {
