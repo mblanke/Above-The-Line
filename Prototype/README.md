@@ -86,6 +86,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/twoseat.cjs` | Photographs them. `test/crewpilot.mjs` is the stand-in crew of `twoseat.test.mjs` |
 | `test/raids.cjs` | Photographs the raids. `test/nightpilot.mjs` is the stand-in pilot of `raids.test.mjs` |
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
+| `test/firsts.cjs` | Fails if a picture or a program reaches the graphics card for the first time in the middle of a fight of 12 against 12. Needs no graphics card |
 | `test/melee.cjs` | How evenly the pictures come in a fight of 12 against 12, and whether a late one is the game's or the graphics card's fault |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |

@@ -658,6 +658,7 @@ async function rehearsal(C = camp()) {
     proto(rideNow(C), livery);
   }
 }
+let later = []; // the aircraft of those who come later in the mission
 // where: gives the flight's place, if it is known before the flight is made. Its ground is then laid out in pieces first, so that nothing stands still for a second
 async function prepare(line, begin, where) {
   if (behind) return;
@@ -678,7 +679,8 @@ async function prepare(line, begin, where) {
     await canopies.ready().catch(e => console.warn('The airmen did not load', e));
     land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
-    sky.warm(wounds?.warm);
+    await sky.pictures(() => false); // one at a time, before the hidden picture asks for them all at once
+    sky.warm(wounds?.warm, [...run.b.planes.map(a => a.look3d.group), ...later, ...gas]);
     behind = 2;
   } catch (e) {
     console.error(e);
@@ -762,12 +764,14 @@ function start(kind, make) {
   signals = kind === 'mission' || (kind === 'quick' && !run.shared) ? new Signals(run) : null;
   voice.side(kind === 'mission' ? camp() : null, me.side === 'C', kind === 'menu' || kind === 'film' || !!run.lesson);
   $('flight').hidden = !signals?.leading;
+  later = [];
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
     for (const m of more) {
       m.used = false;
       m.group.visible = false;
     }
+    later = more.map(m => m.group);
   } // those who come later in the mission, built now so the flight does not stop for them
   for (const q of [...run.b.balloons, ...(run.b.kites || [])]) {
     const g = new THREE.Group(),

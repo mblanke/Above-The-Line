@@ -482,14 +482,30 @@ export class Sky {
   }
   // Gets everything ready to draw that is still hidden (muzzle flash, smoke, flying cases), so that the first shot does not stop the picture
   // Builds every program before the fight. hidden: things kept out of sight only to be made ready. One real frame with them in it builds the shadow programs too
-  warm(hidden = null) {
+  // groups: things that are in the flight, but perhaps not in view yet. All of them is drawn once, also what is hidden or behind you: otherwise the first of a type to fly into view
+  // hands its paint, 13 MB of it, to the graphics card in the middle of the fight. The same for one of everything that comes in crowds (vehicles, men) and has nobody in it yet
+  warm(hidden = null, groups = []) {
     this.size();
     this.renderer.setRenderTarget(this.A);
     this.renderer.compile(this.scene, this.cam);
     if (hidden) {
+      const was = [],
+        show = o => {
+          if (o.isLight) return;
+          was.push([o, { visible: o.visible, frustumCulled: o.frustumCulled, ...(o.isInstancedMesh && { count: o.count }) }]);
+          Object.assign(o, { visible: true, frustumCulled: false });
+          if (o.count === 0) o.count = 1;
+        };
+      for (const g of groups) g.traverse(show);
+      if (groups.length) this.scene.traverse(o => o.isInstancedMesh && !(o.visible && o.count) && show(o));
       hidden.visible = true;
+      const { viewport } = this.A;
+      viewport.set(0, 0, 8, 8); // nobody sees it: a corner is enough, and costs next to nothing
+      this.renderer.setRenderTarget(this.A);
       this.renderer.render(this.scene, this.cam);
+      viewport.set(0, 0, this.A.width, this.A.height);
       hidden.visible = false;
+      for (const [o, as] of was.reverse()) Object.assign(o, as); // backwards, in case one was met twice
     }
     this.renderer.setRenderTarget(null);
   }
