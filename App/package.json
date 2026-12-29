@@ -9,7 +9,7 @@
   "scripts": {
     "stage": "node stage.mjs",
     "start": "node stage.mjs && electron .",
-    "test": "node stage.mjs && node --test test/shell.test.mjs test/wire.test.mjs test/friend.test.mjs",
+    "test": "node stage.mjs && node --test test/shell.test.mjs test/wire.test.mjs test/friend.test.mjs test/updatelog.test.mjs",
     "test:app": "node stage.mjs && node test/app.cjs",
     "dist": "node stage.mjs && electron-builder --win --x64 --publish never",
     "dist:linux": "node stage.mjs && node build/linux.mjs",

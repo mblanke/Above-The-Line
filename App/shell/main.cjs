@@ -1,6 +1,6 @@
 // The Windows app: one window, the graphics card always on, and no internet except to look for a newer version (update.cjs) and, while the player flies with a friend, straight to that friend (friend.cjs). The game itself is untouched, see stage.mjs
 const { app, BrowserWindow, Menu, dialog, ipcMain, powerSaveBlocker, protocol, screen, session, shell } = require('electron');
-const fs = require('fs'), path = require('path'), { typeOf, locate, groundIn, findGround } = require('./files.cjs'), { updates } = require('./update.cjs'), smooth = require('./smooth.cjs'), { friend } = require('./friend.cjs');
+const fs = require('fs'), path = require('path'), { typeOf, locate, groundIn, findGround } = require('./files.cjs'), { updates } = require('./update.cjs'), { log } = require('./updatelog.cjs'), smooth = require('./smooth.cjs'), { friend } = require('./friend.cjs');
 
 const GAME = path.join(__dirname, '../stage'), HOME = 'atl://game/', NONE = !!process.env.ATL_SOFTWARE;       // ATL_SOFTWARE: tests on a machine with no card
 if (process.env.ATL_DATA) app.setPath('userData', path.resolve(process.env.ATL_DATA));                        // tests keep their saves apart
@@ -40,7 +40,8 @@ else {
     const may = p => ['clipboard-sanitized-write', 'fullscreen', 'pointerLock'].includes(p); S.setPermissionRequestHandler((w, p, done) => done(may(p))); S.setPermissionCheckHandler((w, p) => may(p) || p === 'gamepad');
     const on = (name, f) => ipcMain.handle(name, (e, ...a) => { if (!e.senderFrame?.url.startsWith(HOME)) throw new Error('refused'); return f(...a); });
     on('state', state); on('full', v => { fullScreen(!!v); return { ...state(), full: !!v }; }); on('quit', () => app.quit());
-    news = updates({ on: () => set.update, tell: () => win?.webContents.send('news', state()) }); on('auto', v => { set.update = !!v; keep(); news.check(); return state(); }); on('update', () => news.install()); on('flying', v => news.flying(v === true));
+    const note = log(path.join(app.getPath('userData'), 'updates.json'), app.getVersion()); if (app.isPackaged) note.start();
+    news = updates({ note, on: () => set.update, tell: () => win?.webContents.send('news', state()) }); on('auto', v => { set.update = !!v; keep(); news.check(); return state(); }); on('update', () => news.install()); on('flying', v => news.flying(v === true));
     on('smooth', async line => {
       const l = smooth.clean(line); if (!l || !win) return false; const d = screen.getDisplayMatching(win.getBounds()), [w, h] = win.getContentSize(), card = await win.webContents.executeJavaScript("document.getElementById('card')?.textContent || ''").catch(() => '');
       smooth.add(path.join(app.getPath('userData'), 'smooth.json'), { ...l, shell: { at: new Date().toISOString(), version: app.getVersion(), window: [w, h], full: win.isFullScreen(), screen: [d.size.width, d.size.height], hertz: d.displayFrequency, scale: d.scaleFactor, screens: screen.getAllDisplays().length, fetching: news.met, card: String(card).slice(0, 120) } }); return true;

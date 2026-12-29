@@ -13,17 +13,18 @@ const [exe, feed, want, older] = process.argv.slice(2), wait = ms => new Promise
   const until = async (what, f, n = 100, ms = 1500) => { for (let i = 0; i < n; i++) { if (await f()) return; await wait(ms); } assert.fail(what); }, phase = (p, w, n = 200, ms = 200) => until(w, async () => (await ask(p)).update.phase === w, n, ms);
   const front = p => p.evaluate(() => { const d = document.querySelector('#cover .appnews'), b = d.querySelector('button'), r = d.getBoundingClientRect(); return { text: (b.hidden ? d.querySelector('p') : b).textContent, seen: r.height > 10 && r.top >= 0 && r.bottom <= innerHeight, button: !b.hidden }; });
   let { app, page } = await start(); const was = (await ask(page)).version; assert.notEqual(was, want);
+  const told = () => { const l = JSON.parse(fs.readFileSync(path.join(data, 'updates.json'), 'utf8')); console.log(l); return l.map(q => q.how ? `${q.what} by ${q.how}` : q.what); };
   // 1. The fetch begins by itself, a flight starts in the middle of it, and it still runs to its end
   await phase(page, 'fetching'); await until('the front page shows it', async () => { const f = await front(page); return f.seen && /^Getting version .+: [1-9]\d*%$/.test(f.text) && (console.log(f), true); }, 200, 200);
   await page.evaluate(() => atlApp.flying(true)); assert.equal((await ask(page)).update.phase, 'fetching', 'the flight began before the fetch was done, or this proves nothing');
   await phase(page, 'ready', 200, 1000); let s = await ask(page); console.log('in flight', s); assert.equal(s.version, was); assert.equal(s.update.version, want); await page.evaluate(() => atlApp.flying(false)); const f = await front(page); console.log(f); assert.ok(f.button && f.seen && f.text.includes(want));
   // 2. The player just quits. The next start is the new version
   await app.evaluate(({ app }) => { setTimeout(() => app.quit(), 200); }); await until('put in on quitting', () => has().startsWith(want) && !up(NAME) && !up(`AboveTheLines-Setup-${want}.exe`)); await wait(2000);
-  ({ app, page } = await start()); s = await ask(page); console.log('after quitting and starting again', s.version); assert.equal(s.version, want); await app.close(); await wait(2000);
+  ({ app, page } = await start()); s = await ask(page); console.log('after quitting and starting again', s.version); assert.equal(s.version, want); assert.deepEqual(told().slice(0, 5), ['started', 'found', 'fetched', 'installing by quitting', 'installed']); await app.close(); await wait(2000);
   // 3. The older one again, and this time the button. No new fetch begins during a flight; one begins when the flight ends
   execFileSync(older, ['/S', `/D=${path.dirname(exe)}`]); await until('the older one is back', () => has().startsWith(was) && !up(path.basename(older))); await wait(2000); fs.writeFileSync(path.join(data, 'app.json'), '{"full":false,"update":false}');
   ({ app, page } = await start()); assert.equal((await ask(page)).version, was); await page.evaluate(async () => { await atlApp.flying(true); await atlApp.auto(true); }); await wait(6000); s = await ask(page); console.log('in flight', s.update); assert.equal(s.update.phase, 'off');
   await page.evaluate(() => atlApp.flying(false)); await phase(page, 'ready', 200, 1000); page.evaluate(() => document.querySelector('#cover .appnews button').click()).catch(() => { /* it closes */ });
   await until('started again by itself', () => has().startsWith(want) && up(NAME)); console.log('on disk', has()); execFileSync('taskkill', ['/F', '/T', '/IM', NAME]); await wait(3000);
-  const next = await start(); s = await ask(next.page); console.log('after the button', s.version); assert.equal(s.version, want); await next.app.close(); srv.close(); console.log(`PASS ${was} became ${want}`); process.exit(0);
+  const next = await start(); s = await ask(next.page); console.log('after the button', s.version); assert.equal(s.version, want); assert.ok(told().join().includes('fetched,installing by button,installed')); await next.app.close(); srv.close(); console.log(`PASS ${was} became ${want}`); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
