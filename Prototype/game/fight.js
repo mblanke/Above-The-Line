@@ -33,7 +33,8 @@ export const CELL = { w: 480, h: 336, n: 12 };                                  
 export const MOST = 12, FLIGHTS = 3;                                            // aircraft on a side, you included, and different flights on a side
 
 export const START = { mine: 'camel', ours: [{ type: 'camel', n: 2, skill: '.6' }], theirs: [{ type: 'dr1', n: 3, skill: '.6' }], place: 'Arras', height: '2500', start: 'even', hour: 'noon', weather: 'cloud', waves: '1' };
-const has = (list, v) => list.some(q => q[0] === v), row = (list, v) => list.find(q => q[0] === v);
+const has = (list, v) => list.some(q => q[0] === v);
+export const row = (list, v) => list.find(q => q[0] === v);
 // Whatever was saved, by whatever version of the game, comes out as a fight that can be flown
 export function tidy(p) {
   const q = structuredClone(START); if (!p || typeof p !== 'object') return q; if (Object.hasOwn(MACHINES, p.mine)) q.mine = p.mine;

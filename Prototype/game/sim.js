@@ -1215,7 +1215,7 @@ export class Guns {
       b.v = b.v.map(k => k * (1 - 0.55 * dt));
       b.p = a.map((k, i) => k + (b.v[i] + (air.wind[i] || 0)) * dt);
       b.life -= dt;
-      for (const ac of planes) {
+      for (const ac of b.by.puppet ? [] : planes) {
         if (ac === b.by || ac.crashed || (ac.side && ac.side === b.by.side) || dist(a, ac.pos) > 34) continue;
         if (ac.struck) {
           const p = [ac.local(a), ac.local(b.p)],

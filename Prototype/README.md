@@ -108,6 +108,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
 | `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
 | `game/fight.js`, `fightdesk.js`, `fight.css` | Build a fight: any aircraft on either side, how many, how good, where, how high, hour, weather. The rules, the page, its look. A new hour or weather is one row in `HOURS` or `WEATHERS`; a new aircraft is one row in `MACHINES` (then run `test/ceiling.mjs` and `test/silhouettes.cjs`) |
+| `game/friendly.js`, `shared.js`, `friend.js`, `friend.css` | Flying with a friend: what the two games say to each other, one fight flown by both, the page. The line itself is in `App/shell`. See `docs/online.md` |
 | `game/challenges.js`, `arcade.js`, `fairground.js`, `arcade.css` | Challenges: waves of enemies, six balloons, the race down the Scarpe, toy balloons. The rules and what each medal takes (`CHALLENGES`), the page with the best scores and the board in flight, the gates and toy balloons as drawn. Invented games, not history, and the same at every difficulty. `node test/challenges.mjs <which> <tries>` shows what a stand-in scores, `test/arcade.cjs` photographs them |
 | `game/silhouettes.png` | The recognition chart, drawn from the models by `test/silhouettes.cjs` |
 | `test/fight.test.mjs`, `fight-flown.test.mjs`, `fight.cjs` | The fight builder's rules, whole fights flown by a stand-in, and the page used and photographed in a browser |
@@ -131,6 +132,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
 | `test/planning.test.mjs`, `test/planning-flow.cjs` | The rules of planning, and the planning map played through in a browser |
+| `test/shared.test.mjs`, `test/friend.cjs` | Two games in one fight on good and bad lines, and with a friend whose game sends rubbish; two real pages that meet, fly, pause, lose and leave |
 | `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
 | `test/longwar.test.mjs`, `test/longwar-flow.cjs` | The long war: 200 flights without an end, and whether choices matter; and played through the real pages, with pictures |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |
