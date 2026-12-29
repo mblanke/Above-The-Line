@@ -213,6 +213,7 @@ export function plain(body, men = []) {
   return {
     made: parts,
     map,
+    toJSON() {}, // it is kept in the model's userData, which three writes out as text and reads back for every copy of the model: a third of a second for each aircraft
     drop() {
       map.dispose();
       for (const [g, m] of parts) if (m.name === 'afar') (g.dispose(), m.dispose());

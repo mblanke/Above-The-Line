@@ -790,7 +790,7 @@ export function* buildLand(scene, low, stream) {
     town,
     near: (n, e, made, up = 0, ms) => {
       close?.update(n, e, made);
-      verge?.update(n, e, up, made, ms);
+      return verge ? verge.update(n, e, up, made, ms) : true;
     },
     tall: () => {
       const k = [grove?.id, streets?.id].join();
