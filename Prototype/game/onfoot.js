@@ -8,7 +8,7 @@ import { Clubroom } from './clubroom.js';
 import { Fittings } from './fittings.js';
 import { Figure, load } from './people.js';
 import { POSE, STRIDE, strike } from './crew.js';
-import { speak } from './talk.js';
+import { sir, speak } from './talk.js';
 import { ease } from './pieces.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z),
@@ -447,6 +447,7 @@ export class OnFoot {
       text = speak(m.m, role, { ...o.facts(), heard: (this.heard ||= new Set()) });
     const secs = 1.4 + text.length * 0.052;
     m.say(secs);
+    this.w.voice?.tell(role, text, sir(o.facts()), Math.abs(Math.round(m.m.n * 7 + m.m.e)));
     this.caption(own ? 'Your mechanic' : role === 'pilot' ? 'A pilot' : 'A mechanic', text, secs + 1.6);
   }
   caption(who, text, secs) {

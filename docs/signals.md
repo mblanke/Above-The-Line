@@ -42,3 +42,6 @@ With the smarter enemy pilots (pull request 30). Before them, "cover me" made no
 "Cover me" looked good, so it was flown again on 144 new flights, beside 144 with no order. Over all 216 of each, you were lost 18 times with it and 28 without.
 That points the right way but could still be chance. No order wins a fight by itself: they change what your men do, not how good they are.
 "Close up" is for leaving a fight or gathering before one. Nobody has given these orders by hand in a real fight yet.
+
+## Spoken calls
+Since December 2026 orders and calls are also spoken. That is made up, as a help to the player: see `docs/voices.md`.
