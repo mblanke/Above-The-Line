@@ -41,7 +41,7 @@ import { plan, reach, ruined } from './towns.js';
 import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
-import { ROOFED, roof } from './forest.js';
+import { ROOFED, roof, scrap } from './forest.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { facing, weathered } from './wet.js';
@@ -71,7 +71,20 @@ function offRails([n, e]) {
 }
 // and out of the water: a bend or a jitter can put a willow in the stream
 const planted = (n, e) => dryland(n, e, 12) && !(FL && seaward(n, e) > -150); // nothing grows on the beach
-const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
+// (is a river near at all? Asked once for every 200 m, or the forests of Verdun would ask every bend of the Meuse a hundred thousand times)
+const banks = new Map(),
+  river = (n, e) => {
+    const i = Math.round(n / 200),
+      j = Math.round(e / 200),
+      k = i * 8192 + j;
+    if (!banks.has(k))
+      banks.set(
+        k,
+        RIVERS.some(r => within(i * 200, j * 200, r.bank, 150 + r.w) < 150 + r.w),
+      );
+    return banks.get(k);
+  };
+const dry = ([n, e]) => !river(n, e) || !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
   free = q => offRails(q) && dry(q) && planted(q[0], q[1]);
 // Asks the painter in the background for the sharp pictures of a place. got: his answer, once it is there. Null where there is no painter
 let brush = null;
@@ -750,11 +763,13 @@ export function* buildLand(scene, low, stream) {
   let last = [],
     key = '';
   return {
+    // The same for the forests of Verdun, whose ground needs nothing new
+    woods: scrap,
     // A scrap of the ground of Flanders, never shown: only to have its graphics program built before that front is loaded
-    abroad: async line => {
+    abroad: async () => {
       const g = new THREE.PlaneGeometry(1, 1);
       g.setAttribute('mark', new THREE.BufferAttribute(new Float32Array(4), 1));
-      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad(line)));
+      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad()));
       o.receiveShadow = true;
       return o;
     },

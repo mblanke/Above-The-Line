@@ -80,7 +80,8 @@ Also ours: the skill of every pilot, all weather, which man flew with whom unles
 In `Prototype`: `node --test test/verdun.test.mjs` runs itself for all five lines; `WAR=n23 N=6 node test/campaign.test.mjs` flies the campaign. Pictures: `FRONT=verdun-july16 node test/views.cjs <folder> test/verdun.json`.
 
 ## Not there yet
-- The frame rate on a real graphics card. The closed forests add up to about half a million triangles.
+- The frame rate low over the closed forests, about 400,000 triangles. The first mission runs well on an RTX 4090 at 5120 x 1440 (0.1 % of pictures over 20 ms).
+- The starting time on a real graphics card since the ground shares its program with Arras. Before, it was 26 to 27 s on a first visit.
 - Trench maps; the narrow-gauge railway and the lorries of the road from Bar-le-Duc; the Nieuport 16 and its rockets; a two-seat Nieuport.
 - The Lafayette's four Verdun missions are still flown over Arras. They could move here.
 
