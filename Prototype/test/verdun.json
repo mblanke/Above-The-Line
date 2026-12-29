@@ -7,5 +7,7 @@
  "high": {"at": [-2500, -6500, 3000], "bearing": 40, "pitch": -26, "weather": {"cover": 0.15}},
  "woevre": {"at": [-7500, 500, 700], "bearing": 110, "pitch": -12, "weather": {"cover": 0.3}},
  "field": {"at": [2500, -15500, 500], "bearing": 300, "pitch": -18, "weather": {"cover": 0.3}},
- "forest": {"at": [12000, -14600, 480], "bearing": 330, "pitch": -14, "weather": {"cover": 0.3}}
+ "forest": {"at": [12000, -14600, 480], "bearing": 330, "pitch": -14, "weather": {"cover": 0.3}},
+ "snow": {"at": [-1800, 900, 620], "bearing": 50, "pitch": -14, "weather": {"weather": "snow"}},
+ "relief": {"at": [-3000, 1700, 520], "bearing": 40, "pitch": -16, "weather": {"cover": 0.5, "hour": "early"}}
 }

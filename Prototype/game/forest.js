@@ -3,6 +3,7 @@
 // Where the forests are: WOODS in country.js. How high a crown stands and what colour it has are made up by rule. land.js calls this
 import * as THREE from 'three';
 import { SIZE, WOODS, FL, hash, height, noise } from './country.js';
+import { weathered } from './wet.js';
 
 const STEP = 24; // metres from one point of the sheet to the next
 export const ROOFED = !!FL?.ROOF;
@@ -63,7 +64,8 @@ function material() {
       g.putImageData(d, 0, 0);
     });
   colour.colorSpace = THREE.SRGBColorSpace;
-  stuff = new THREE.MeshStandardMaterial({ map: colour, normalMap: bumps, vertexColors: true, roughness: 1, metalness: 0 });
+  // snow lies on the crowns and leaves the gaps between them dark
+  stuff = weathered(new THREE.MeshStandardMaterial({ map: colour, normalMap: bumps, vertexColors: true, roughness: 1, metalness: 0 }));
   stuff.name = 'forest roof';
   stuff.dispose = () => {}; // one for every wood there will be
   return stuff;
