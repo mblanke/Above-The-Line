@@ -3,6 +3,7 @@
 // #verdun-<line>/<flight> for Verdun in 1916.
 // Changing front loads the page again (travel). Without a line it is the one your campaign was last flown over, and for a new player the eve of the battle of Arras.
 // The workers get the same # on their own address; tests without a page set ATL_FRONT.
+import { quit } from './pieces.js';
 import { WHEN } from './flanders/when.js';
 import { FIRST, known } from './when.js';
 import { LINES, WHEN as THEN } from './somme/when.js';
@@ -73,8 +74,11 @@ export function travel(to, id = '', start = false) {
     } catch {} // no storage: the next visit begins with April 1917
   l.hash = [to, id, start ? 'go' : ''].filter(Boolean).join('/');
   keep(l.hash.slice(1));
-  l.reload();
+  quit();
+  l.reload(); // at once, inside the click: whatever waits even a moment waits for the next pictures and for the graphics card, which took 4 s. The new page puts up its own dark page (index.html)
 }
+// Is it a front with the fields of high summer, so that its trees are in leaf? The summer lines round Arras have the ground of April
+export const SUMMER = FLANDERS || ['somme-july16', 'somme-aug16', 'somme-sept16', 'somme-1918aug', 'verdun-july16'].includes(FRONT);
 // The order has been carried out: loading the page again must not start the flight again
 export function arrived() {
   const at = ABROAD ? FRONT + (asked ? '/' + asked : '') : '';

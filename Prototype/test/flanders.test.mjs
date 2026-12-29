@@ -201,3 +201,22 @@ test('flat ground is drawn with few triangles, close to the full heights, withou
       if (process.env.SAY) console.log(name, k, worst.toFixed(3), SLACK.height(k), tris);
     }
 });
+
+test('the Yser meets the sea where the ground’s program is told, and runs over the beach there', async () => {
+  const { crossing } = await import('../game/flanders/water.js'),
+    [mouth, turn] = crossing(),
+    p = c.RIVERS.find(r => r.name === 'Yser mouth').p;
+  for (const d of [0, 60, 120]) {
+    const e = mouth + turn * d,
+      n = c.FL.shore(e) - d;
+    let near = 1e9;
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]],
+        u = b[0] - a[0],
+        v = b[1] - a[1],
+        t = Math.max(0, Math.min(1, ((n - a[0]) * u + (e - a[1]) * v) / (u * u + v * v)));
+      near = Math.min(near, Math.hypot(a[0] + u * t - n, a[1] + v * t - e));
+    }
+    assert.ok(near < 12, `${d} m inland the program puts the river ${near.toFixed(0)} m beside its bed`);
+  }
+});
