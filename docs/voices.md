@@ -19,14 +19,15 @@ French squadrons (`french: true` in the campaign, except the Americans of the Es
 ## How it works
 - `game/voicelines.js`: every call, who says it, how pressing it is and how often it may be said. `aloud()` turns the words on the screen into the line that is spoken, without names, numbers or ranks, so each is recorded once.
 - `game/voice.js`: plays them, one at a time. Danger cuts in on small talk. In the menu, films, replays and lessons nobody speaks, and with a friend online no wingman does. The warning of an enemy behind you comes from `duel.js`; if no man of yours is near enough to give it, two cracks sound instead. A line without a recording is silent. Engines and guns go down to 55 % while somebody calls.
-- `game/voices/`: the recordings, and `list.json`, which says which file is which line.
+- `Tools/voices/recorded/`: the recordings, one file a line, and `list.json`, which says which file is which line.
+- `game/voices/`: the same recordings as one file for each language, and where each line lies in it. Made by `node Tools/voices/pack.mjs`; the game fetches only the language it needs.
 
 ## Recording them again
 A changed or new line needs a new recording; `test/voice.test.mjs` fails if a call has none.
 
 1. Put in one folder `model.onnx` (`onnx/model.onnx` of onnx-community/Kokoro-82M-v1.0-ONNX), a folder `voices` with the `.bin` voices named in `CAST` in `make.py`.
 2. `pip install kokoro-onnx numpy scipy`
-3. `python Tools/voices/make.py <models folder> Prototype/game/voices` (add `en`, `us`, `de` or `fr` for one side only)
+3. `python Tools/voices/make.py <models folder> Tools/voices/recorded`, then `node Tools/voices/pack.mjs` (add `en`, `us`, `de` or `fr` for one side only)
 
 Measured (rendered by the real mixing, full throttle, guns firing): between 1 and 4 kHz a call lies 2 to 8 dB above the engines and guns, 5.7 dB on average, and nothing clips.
 
