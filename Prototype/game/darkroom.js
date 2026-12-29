@@ -108,7 +108,7 @@ export class Darkroom {
         while (job.shots.length) {
           const shot = job.shots[0];
           if (!(await g.lay(job.tape, shot, film)) || !g.alive(film)) return;
-          film ||= g.begin(job.tape);
+          film ||= this.timed(() => g.begin(job.tape));
           if (!(await this.wind(film, shot))) return;
           g.aim(film, shot);
           await g.ground();

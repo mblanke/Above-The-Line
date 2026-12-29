@@ -693,7 +693,7 @@ function start(kind, make) {
   over = 0;
   flyby = null;
   paused = false;
-  if (kind !== 'menu') layOut(run);
+  if (kind !== 'menu' && run !== developing) layOut(run); // for photographs the ground is laid out in pieces, see dark.g.lay
   {
     const w = kind === 'film' ? conditions(run.def || {}) : (run.b.weather ||= new Weather(run.def || {})).now;
     sky.weather(w);
