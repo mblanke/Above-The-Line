@@ -22,7 +22,11 @@ The ceremony close-ups (29 December 2026), remade after a look at them on the 40
 - `cuffs()` in `sew.py` ends the cuff at the wrist, and `Work.narrow()` in `dress.py` tapers the sleeve inside it, so the cuff closes round the arm.
 - `ribbon()` and `buttonhole()` in `medals.js`: the Iron Cross, Second Class hangs from a stitched hole beside the button. The size of the hole and the width of the ribbon in it are UNSOURCED.
 - Pockets on the skirt of a coat end 145 mm from its middle (`pocket()` in `dress.py`): further out the coat turns away and they were torn over its folds. The seam of the sleeve is left out under the arm, and the armpits are not baked dark, since only a raised arm shows them.
-- `salute(k, true)` brings the elbow forward, for a man seen from behind. `soothe()` in `export.py` takes the clouds out of the skin pictures.
+- A salute passes a place in front of the shoulder (`via` in `arm()`): the elbow stays low, the hand follows the forearm and turns out only near the cap. Before, the hand went straight to the cap and the elbow stuck out behind. `salute(k, true)` brings the elbow a little forward, for a man seen from behind. `soothe()` in `export.py` takes the clouds out of the skin pictures.
+- `hang(o, bent)` lets an arm hang slightly bent, as in life; use it for everyone whose arms are at his sides.
+- In `dress.py` the cloth follows the bones in a narrower curve round the elbow (`tight`) than at the shoulder (`soft`): with one wide curve for both the arm bent like a hose. A very sharp bend still shows a small dark nick on the inside of the elbow.
+- Buttons cast no baked shade on the coat: in the middle grade it became a smudge as wide as a hand.
+- Look at whole movements in steps of about 0.1 s, not only at the poses they lead to.
 - German coats close left over right, with the red piping on that edge. This is from general knowledge: UNSOURCED.
 
 ## What is sourced

@@ -233,7 +233,7 @@ def share(src: list[dict], want: int, lod: int) -> list[dict]:
         open_ &= ~full_up
     made = []
     for q, g in zip(src, give):
-        p, t = thin(q["p"], q["t"], max(4 if lod == 2 else 90 if q["m"] in ("button", "brass") else 8, int(g)))
+        p, t = thin(q["p"], q["t"], max(4 if lod == 2 else 170 if q["m"] in ("button", "brass") else 8, int(g)))
         used = np.unique(t)
         at = np.full(len(p), -1)
         at[used] = np.arange(len(used))
@@ -285,11 +285,13 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     paint = PAINT[name]
     parts = [{**folds.refine(q, ("p", "w")), "m": q["m"]} if q["m"] == "puttee" and q.get("whole") else q for q in parts]
     P, T = [q["p"] for q in parts], [tris(q["f"]) for q in parts]
-    tree = tree_of(P + [face["p"]], T + [tris(face["f"])])
+    # A button shades a spot the size of a coin. The coat is too coarse for that, coarser still in the middle grade: there it became a smudge as wide as a hand
+    big = [i for i, q in enumerate(parts) if q["m"] != "button"]
+    tree = tree_of([P[i] for i in big] + [face["p"]], [T[i] for i in big] + [tris(face["f"])])
     # The arms move: what they shade on the trunk, and it on them, would stay behind like a stain when they are raised
     limb = [k for k, b in enumerate(man.rig.names) if b.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))]
     arm = [q["w"][:, limb].sum(1) > 0.5 for q in parts]
-    apart = [tree_of(P, [t[a[t].any(1) == side] for t, a in zip(T, arm)]) for side in (False, True)]
+    apart = [tree_of([P[i] for i in big], [T[i][arm[i][T[i]].any(1) == side] for i in big]) for side in (False, True)]
     full = []
     for q, p, t, a in zip(parts, P, T, arm):
         n = normals(p, t)

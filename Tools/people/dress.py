@@ -90,7 +90,15 @@ class Work:
         gone = (w[:, pull] * near[:, None]).sum(1)
         w[:, pull] *= 1 - near[:, None]
         w[:, names.index("spine01")] += gone
-        self.soft = smooth(w, self.f, 130)
+        # as wide a curve as at the shoulder would make a hose of the arm: at the elbow it bends within a hand's breadth
+        tight = smooth(w, self.f, 52)
+        self.soft = smooth(tight, self.f, 78)
+        for s in (".L", ".R"):
+            a, b = joint("upperarm01" + s), joint("lowerarm01" + s)
+            along = (self.p - a) @ (b - a) / ((b - a) @ (b - a))  # 0 at the shoulder, 1 at the elbow
+            k = np.clip((along - 0.42) / 0.3, 0, 1) * np.clip((t["sleeve"] - 0.6) / 0.3, 0, 1) * (self.p[:, 0] * a[0] > 0)
+            k = (k * k * (3 - 2 * k))[:, None]
+            self.soft = self.soft * (1 - k) + tight * k
         # a sleeve belongs to the forearm: pulled along by the hand, its end would gape on one side as soon as the wrist bends
         for s in (".L", ".R"):
             hand = np.array([n.startswith(("wrist", "finger", "meta")) and n.endswith(s) for n in names])
