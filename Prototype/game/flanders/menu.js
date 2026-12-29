@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 // These need the ground round Arras
 const ARRAS = ['school', 'famous', 'raids', 'jobs', 'friend'];
 
-// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of flanders or verdun
+// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of flanders
 export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   const away = (...to) => {
       leave(to[0].startsWith('somme') ? 'The Somme' : to[0].startsWith('verdun') ? 'Verdun' : to[0].startsWith('arras') ? 'Arras' : 'Flanders');
@@ -38,8 +38,6 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
     const to = b.dataset.go.split('/');
     b.onclick = () => (to[0] === FRONT ? free() : away(...to));
   }
-  // whoever opens this page may be on the way to Verdun
-  if (!VERDUN) for (const b of document.querySelectorAll('[data-sheet=flanders]')) b.addEventListener('click', () => ahead('verdun'));
   $('toarras').onclick = () => away('arras');
   $('toarras').hidden = !ABROAD;
   if (ABROAD) {
