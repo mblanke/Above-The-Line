@@ -97,7 +97,9 @@ const BUILD = {
 function ploughed(soil, hurt) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(soil.T, 3)); g.deleteAttribute('normal'); const m = mergeVertices(g, .01); m.computeVertexNormals(); const P = m.attributes.position, N = m.attributes.normal, c = [], grass = new THREE.Color(0x6b7044), mud = new THREE.Color(0x6d5a42), pale = new THREE.Color(0xa8977a), q = new THREE.Color();
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), v = noise(x / 23 + 7, z / 23) * .6 + noise(x / 7, z / 7 + 3) * .4; q.copy(grass).lerp(mud, Math.min(1, .15 + hurt * 1.1 * (.55 + v * .5))).lerp(pale, hurt * Math.max(0, Math.min(.85, (v - .42) * 2.6 + (1 - N.getY(i)) * .9)) + (1 - hurt) * .2 * v); q.multiplyScalar(.8 + .4 * hash(i, 3)); c.push(q.r, q.g, q.b); }
-  m.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return new THREE.Mesh(m, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  m.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); m.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.count * 2), 2));
+  // a white picture that shows nothing: with one, this is a graphics program the game has anyway, and without, one more to wait for at Verdun
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true; return new THREE.Mesh(m, new THREE.MeshStandardMaterial({ map: white, vertexColors: true, roughness: 1 }));
 }
 
 export function landmarks() {

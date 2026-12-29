@@ -41,12 +41,14 @@ import { plan, reach, ruined } from './towns.js';
 import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
-import { ROOFED, roof } from './forest.js';
+import { ROOFED, roof, scrap } from './forest.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { facing, weathered } from './wet.js';
 import { yards } from './yards.js';
 import { walls, roof as roofShape, wire, wallMap, roofMap } from './buildings.js';
+import { Settler } from './settle.js';
+import { sizeOf } from './tiles.js';
 import { house, ruin, churchRuin, ruinMaterial, ruinShadow, KINDS, Close } from './ruins.js';
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, ...o });
 
@@ -69,7 +71,20 @@ function offRails([n, e]) {
 }
 // and out of the water: a bend or a jitter can put a willow in the stream
 const planted = (n, e) => dryland(n, e, 12) && !(FL && seaward(n, e) > -150); // nothing grows on the beach
-const dry = ([n, e]) => !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
+// (is a river near at all? Asked once for every 200 m, or the forests of Verdun would ask every bend of the Meuse a hundred thousand times)
+const banks = new Map(),
+  river = (n, e) => {
+    const i = Math.round(n / 200),
+      j = Math.round(e / 200),
+      k = i * 8192 + j;
+    if (!banks.has(k))
+      banks.set(
+        k,
+        RIVERS.some(r => within(i * 200, j * 200, r.bank, 150 + r.w) < 150 + r.w),
+      );
+    return banks.get(k);
+  };
+const dry = ([n, e]) => !river(n, e) || !RIVERS.some(r => within(n, e, r.bank, Math.max(r.w, 9) / 2 + 2) < Math.max(r.w, 9) / 2 + 2),
   free = q => offRails(q) && dry(q) && planted(q[0], q[1]);
 // Asks the painter in the background for the sharp pictures of a place. got: his answer, once it is there. Null where there is no painter
 let brush = null;
@@ -171,12 +186,12 @@ export function* buildLand(scene, low, stream) {
   stream.pictured = (tex, west, south, size) =>
     make((size / 256) * stream.st, { photoTile: { value: tex }, tileBox: { value: new THREE.Vector3(west, south, size) } });
   let jobs = [],
-    at = [0, 0, false],
     fine = -1;
   let streets = null, // the houses and churches round the place that is laid out
     added = 0,
     next = null; // while new ground is being laid: what will stand on it, for refit
   const O = new THREE.Object3D(),
+    settler = new Settler(O, height),
     // Many of one thing. Yields 'shown' when much has come into the scene since the last time, so that work done in flight waits for the next picture and the graphics card gets it in portions
     inst = function* (home, geom, material, list, put, tint) {
       if (added > 3000) {
@@ -682,7 +697,6 @@ export function* buildLand(scene, low, stream) {
     yard.userData.yard = true;
     scene.add(yard);
     jobs = [...jobs.filter(j => j.stay), ...next];
-    at = [0, 0, false];
     fine = -1;
     half = next = null;
     const was = [U.near.value, U.over.value];
@@ -737,60 +751,25 @@ export function* buildLand(scene, low, stream) {
       if (value) return;
     } while (performance.now() - t < ms);
   }
-  // Finer ground arrives after the houses are up and as you come down, so walk through everything that stands on it, a little each frame, and set it on the ground as it is now.
+  // Finer ground arrives after the houses are up and as you come down: what stands where it came is set on the ground as it is now, a little each frame (settle.js).
   // made: how many tiles have come in so far; nothing is done while that stays the same. True once all of it is done
   function refit(made, ms = 0.7) {
-    if (at[0] === 0 && at[1] === 0) {
-      if (made === fine) return true;
-      fine = made;
-    }
-    const t0 = performance.now();
-    for (; at[0] < jobs.length; at = [at[0] + 1, 0, false]) {
-      const { I, list, put, yard: Y } = jobs[at[0]],
-        a = Y ? Y.geometry.attributes.position : I.instanceMatrix,
-        y = a.array,
-        n = Y ? a.count : list.length;
-      for (let i = at[1]; i < n; i++) {
-        if (i % 64 === 0 && performance.now() - t0 > ms) {
-          at[1] = i;
-          if (at[2]) {
-            a.addUpdateRange(at[2][0], at[2][1] - at[2][0] + 1);
-            a.needsUpdate = true;
-            at[2] = false;
-          }
-          return;
-        }
-        let o, h;
-        if (Y) {
-          o = i * 3 + 1;
-          h = height(-y[o + 1], y[o - 1]) + Y.userData.lift;
-        } else {
-          put(O, list[i]);
-          o = i * 16 + 13;
-          h = O.position.y;
-        }
-        if (Math.abs(h - y[o]) > 0.04) {
-          y[o] = h;
-          if (!at[2]) at[2] = [o, o];
-          at[2][1] = o;
-        }
-      }
-      if (at[2]) {
-        a.addUpdateRange(at[2][0], at[2][1] - at[2][0] + 1);
-        a.needsUpdate = true;
-      }
-    }
-    at = [0, 0, false];
+    if (made === fine) return true;
+    for (const t of stream.news.splice(0)) settler.came(sizeOf(t.k), t.i, t.j);
+    if (!settler.work(jobs, ms)) return false;
+    fine = made;
     return true;
   }
   let last = [],
     key = '';
   return {
+    // The same for the forests of Verdun, whose ground needs nothing new
+    woods: scrap,
     // A scrap of the ground of Flanders, never shown: only to have its graphics program built before that front is loaded
-    abroad: async line => {
+    abroad: async () => {
       const g = new THREE.PlaneGeometry(1, 1);
       g.setAttribute('mark', new THREE.BufferAttribute(new Float32Array(4), 1));
-      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad(line)));
+      const o = new THREE.Mesh(g, soil.dress(new THREE.MeshStandardMaterial({ map: far, roughness: 1 }), U, {}, await abroad()));
       o.receiveShadow = true;
       return o;
     },

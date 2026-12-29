@@ -1,7 +1,6 @@
 // The page of the menu with the other fronts, Flanders and the Somme, and what the rest of the menu does while one of them is loaded: everything that belongs to Arras goes back there first
 import { FLANDERS, SOMME, VERDUN, ABROAD, LINE, FLIGHT, GO, arrived, here, travel } from '../region.js';
 import { FLIGHTS, ORDER } from './flights.js';
-import { WHEN } from './when.js';
 import { SOMME as ON_SOMME, ORDER as SOMMES } from '../somme/flights.js';
 import { WHEN as THEN } from '../somme/when.js';
 
@@ -9,7 +8,7 @@ const $ = id => document.getElementById(id);
 // These need the ground round Arras
 const ARRAS = ['school', 'famous', 'raids', 'jobs', 'friend'];
 
-// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of that front, with its line of july or september
+// el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of flanders or verdun
 export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   const away = (...to) => {
       leave(to[0].startsWith('somme') ? 'The Somme' : to[0].startsWith('verdun') ? 'Verdun' : to[0].startsWith('arras') ? 'Arras' : 'Flanders');
@@ -28,7 +27,7 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
       id,
       FLIGHTS[id],
       () => {
-        if (!ABROAD) ahead(WHEN[id]);
+        if (!ABROAD) ahead('flanders');
         tell(id, () => fly(id));
       },
       'flights',
@@ -45,6 +44,8 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
     ['oververdun', 'july16'],
   ])
     $(id).onclick = () => (VERDUN && LINE === line ? free() : away('verdun-' + line, 'free', true));
+  // whoever opens this page may be on the way to Verdun
+  if (!VERDUN) for (const b of document.querySelectorAll('[data-sheet=flanders]')) b.addEventListener('click', () => ahead('verdun'));
   $('toarras').onclick = () => away('arras');
   $('toarras').hidden = !ABROAD;
   if (ABROAD) {

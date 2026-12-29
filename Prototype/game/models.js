@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { hash } from './country.js';
 import { buildCockpit } from './cockpits.js';
 import { flyer } from './people.js';
-import { Afar, plain } from './afar.js';
+import { Afar, SIMPLE, plain } from './afar.js';
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -99,7 +99,7 @@ export function dress(proto, spec) {
     .filter(q => q.userData.axis)
     .map(q => ({ q, axis: new THREE.Vector3(...q.userData.axis), now: 0, kind: q.name[0] }));
   const guns = arm(body);
-  const small = (proto.userData.afar ??= plain(body, men) || false), // false: tried, and it cannot be made
+  const small = (proto.userData.afar ??= (SIMPLE && plain(body, men)) || false), // false: tried, and it cannot be made
     afar = small && new Afar(small, g, body, props, guns);
   let pit;
   // Where a man on the grass stands to climb in, metres behind the pilot's eye: close behind him, or clear of a wing that is in the way there.
