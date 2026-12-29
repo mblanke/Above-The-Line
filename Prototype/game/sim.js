@@ -1223,7 +1223,7 @@ export class Guns {
           if (z) {
             b.life = 0;
             b.by.hitsMade++;
-            hit?.(ac, b.p, z !== 'wing', p, z);
+            hit?.(ac, b.p, z !== 'wing', p, z, b.by);
             break;
           }
           continue;
@@ -1249,7 +1249,7 @@ export class Guns {
             x = deep.length && this.rand() < 0.65 ? deep[(this.rand() * deep.length) | 0] : inside[(this.rand() * inside.length) | 0];
           if (!inside.length) ac.lean += Math.sign(wing);
           const zone = this.damage(ac, inside.length > 0, ac.t.pusher ? -0.3 - x : x, b.by);
-          hit?.(ac, b.p, inside.length > 0, [u, w], zone);
+          hit?.(ac, b.p, inside.length > 0, [u, w], zone, b.by);
         }
         if (b.life <= 0) break;
       }
@@ -1258,7 +1258,7 @@ export class Guns {
           b.life = 0;
           b.by.hitsMade++;
           if (q.burning && !q.by) q.by = b.by;
-          hit?.(q, b.p, true);
+          hit?.(q, b.p, true, null, null, b.by);
         }
     }
     this.list = this.list.filter(b => b.life > 0);

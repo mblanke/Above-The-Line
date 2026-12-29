@@ -15,7 +15,8 @@ import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
-import { KeyStick, mark as aimed } from './keys.js';
+import { Eye, KeyStick, mark as aimed } from './keys.js';
+import { Duel, ring, state as worn } from './duel.js';
 import { Lookout } from './lookout.js';
 import { brittle, drumming, felt } from './handling.js';
 import { begin, wrong } from './repair.js';
@@ -681,6 +682,7 @@ function start(kind, make) {
   me = run.me;
   mode = kind;
   foe = null;
+  duel.clear();
   seen = {};
   best = { g: 0, v: 0 };
   stick = [0, 0];
@@ -1162,18 +1164,19 @@ function steer(dt) {
     stick = [0, 0];
     return;
   }
-  const byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
-    [hx, hy, hz] = keyStick.step(
-      kx,
-      ky,
-      me,
-      aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
-      dt,
-      byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0,
-    );
+  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+    byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
+    [hx, hy, hz] = keyStick.step(kx, ky, me, target, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
+  // a stick, a mouse or a thumb gets the same help as the keys
+  if (!byKeys && !kx && !ky && me.assist && !me.dead) {
+    const [sx, sy, sz] = keyStick.steady(x, y, me, target, dt, run.lesson ? 1 : aim(opt));
+    x = sx;
+    y = sy;
+    if (!yaw) yaw = sz;
+  }
   [x, y] = lookout.hands(me, x, y, dt);
   const rate = Math.min(1, dt * 14);
   stick[0] += (x - stick[0]) * rate;
@@ -1220,6 +1223,8 @@ function discharge(a, swung, top) {
   );
 }
 
+const eye = new Eye(), // which enemy is marked for you
+  duel = new Duel(); // your hits, and whoever is behind you
 let hanging = [0, 0]; // under a parachute the keys turn your eyes
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
@@ -1249,6 +1254,10 @@ function tick(dt) {
   if (!film && tape) {
     tape.note(news);
     tape.step();
+  }
+  if (!film && !quiet && !run.lesson && duel.step(run.b, me, dt)) {
+    say('Behind you! Turn!', 2);
+    sound.alarm(clamp(P3(duel.tail.pos).sub(cam.position).normalize().dot(camRight), -0.7, 0.7));
   }
   for (const e of news) {
     if (e.kind === 'struck') {
@@ -1287,6 +1296,21 @@ function tick(dt) {
         });
       fx.splinters(p, P3(a.v || STILL), e.body ? 1 : 2, 0.25);
       if (!a.balloon) wounds.hit(a, e);
+      if (e.by === me && a !== me && me.forgive) {
+        // your own hits: dust and splinters large enough to see from where you are, and a sound you cannot miss
+        const d = far(p);
+        if (d > 60)
+          fx.add(p, 0xd8cbb0, {
+            size: 0.12 + d * 0.0028,
+            grow: 1.8,
+            life: 0.35,
+            alpha: 0.8,
+            vel: P3(a.v || STILL)
+              .multiplyScalar(0.85)
+              .toArray(),
+          });
+        if (!film && duel.struck(a) && !quiet) sound.home(e.body);
+      }
       if (a === me && !quiet) {
         sound.hit(e.zone, Math.max(-0.7, Math.min(0.7, a.local(e.p)[1] * 0.4)));
         music.hurt();
@@ -1693,7 +1717,7 @@ function camera(dt) {
 
 // ---------- readouts and markers ----------
 const proj = new THREE.Vector3(),
-  marks = Array.from({ length: 18 }, () => {
+  marks = Array.from({ length: 22 }, () => {
     const d = document.createElement('div'),
       b = document.createElement('b'),
       t = document.createElement('span');
@@ -1726,6 +1750,7 @@ function mark(d, pos, cls, text, edge) {
   d.className = `mark ${cls}${off ? ' off' : ''}`;
   d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
   d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
+  d.lastChild.style.transform = off ? `translateX(${Math.round(-x * 55)}px)` : ''; // at the edge of the picture the words move inwards, or half of them would be cut off
   set(d.lastChild, text);
 }
 function hud(dt) {
@@ -1785,24 +1810,25 @@ function hud(dt) {
   // the enemy you are looking at: the one nearest the middle of the view, unless you are holding Look
   const foes = run.b.planes.filter(p => p.side !== me.side && !p.crashed && dist(p.pos, me.pos) < 3200 && (!run.raid || run.sees(p)));
   if (!foe || foe.out || !foes.includes(foe) || !lookFoe) {
-    let low = 1e9,
-      f = null;
-    for (const p of foes) {
-      if (p.out) continue;
-      proj.copy(P3(p.pos)).project(cam);
-      const s = (proj.z < 1 ? Math.hypot(proj.x, proj.y) : 3) + dist(p.pos, me.pos) / 700;
-      if (s < low) {
-        low = s;
-        f = p;
-      }
-    }
-    foe = f;
+    eye.foe = foe;
+    foe = eye.pick(
+      me,
+      foes.filter(p => !p.out),
+      p => {
+        proj.copy(P3(p.pos)).project(cam);
+        return proj.z < 1 ? Math.min(3, Math.hypot(proj.x, proj.y)) : 3;
+      },
+      dt,
+    );
   }
   let i = 0;
   for (const p of foes) {
     const R = dist(p.pos, me.pos);
     if (p.out || i > 9) continue;
-    if (p === foe) R > 110 ? mark(marks[i++], p.pos, 'foe', (p.known ? p.pilot + ', ' : '') + Math.round(R) + ' m', true) : 0;
+    const how = me.forgive ? worn(p) : '';
+    if (p === duel.tail && duel.held > 0.5) mark(marks[i++], p.pos, 'foe tail', Math.round(R) + ' m', true);
+    else if (p === foe)
+      R > 110 ? mark(marks[i++], p.pos, 'foe', [p.known && p.pilot, Math.round(R) + ' m', how].filter(Boolean).join(', '), true) : 0;
     else if (R < 1600) mark(marks[i++], p.pos, 'foe dim', p.known ? p.pilot : '', false);
   }
   for (const p of run.b.planes)
@@ -1813,6 +1839,9 @@ function hud(dt) {
   room.draw(run.lesson ? run : null);
   arcade.draw(run);
   for (const q of (!second.down && run.marks) || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
+  const lead = run.lesson || second.down ? null : ring(me, foe);
+  if (lead) mark(marks[i++], lead.pos, `lead${duel.flash && duel.hit === foe ? ' struck' : ''}`, '', false);
+  if (duel.flash && duel.hit && !duel.hit.crashed && i < marks.length) mark(marks[i++], duel.hit.pos, 'struck', '', false);
   const T = run.target;
   if (T && run.order && !run.close && !(foe && T === foe.pos))
     mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);

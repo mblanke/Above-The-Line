@@ -4,13 +4,14 @@ import { Mission, SIXTY } from '../game/campaign.js'; import { Balloon, Battle }
 test('every level is made of settings that exist, and is recognised again', () => { for (const [id, L] of Object.entries(LEVELS)) { for (const k in PARTS) assert.ok(PARTS[k][L[k]], id + ' ' + k); assert.equal(levelOf(choose({}, id)), id); assert.equal(levelName(choose({}, id)), L.name); } });
 test('settings from before there were levels keep their meaning', () => {
   assert.equal(levelOf(tidy({})), 'normal'); assert.equal(levelOf(tidy({ foes: 'real', life: 'again' })), 'normal');
-  const old = tidy({ foes: 'easy', life: 'one' }); assert.equal(ease(old), .55); assert.equal(old.life, 'one'); assert.equal(old.harm, 'fair'); assert.equal(levelName(old), OWN);
+  const old = tidy({ foes: 'easy', life: 'one' }); assert.equal(ease(old), .55); assert.equal(old.life, 'one'); assert.equal(old.harm, 'fair'); assert.equal(levelName(old), OWN); assert.equal(levelOf(tidy({ ...LEVELS.brutal, harm: 'fair' })), 'brutal');
   assert.equal(levelOf(tidy({ foes: 'constructor', harm: 7, help: null, life: 'x' })), 'normal');
 });
 test('each level has better enemies than the one before, and nobody is better than perfect', () => {
   for (const s of [.2, .4, .6, .82, .98, 1]) { const l = Object.values(FOES).map(f => hone(s, f.ease)); for (let i = 1; i < l.length; i++) assert.ok(l[i] >= l[i - 1], `${s}: ${l}`); assert.ok(l.at(-1) <= 1); } assert.equal(hone(.47, 1), .47);
 });
-test('normal changes nothing in a flight', () => {
+// On purpose no longer true of your own hits and of enemies near you (29 December 2026); this flight ends before the first shot
+test('normal changes nothing in a flight before the fighting starts', () => {
   const fly = set => { const m = new Mission(SIXTY.missions[1], rng(5), {}, false, 1, SIXTY); if (set) apply(m, LEVELS.normal); for (let i = 0; i < 1800; i++) m.step(1 / 60); return m.b.planes.map(p => [...p.pos, ...Object.values(p.hp)]); }; assert.deepEqual(fly(true), fly(false));
 });
 // The same hits, in the same places, on two aircraft that differ only in the level
@@ -27,9 +28,9 @@ test('a famous fight takes its enemies from the level, not its friends', () => {
 test('help with aiming can be halved or left out', () => {
   const pull = help => { const me = new Aircraft('camel', [0, 0, -1000]), foe = new Aircraft('dr1', [150, 12, -1000]), k = new KeyStick(); let o; for (let i = 0; i < 5; i++) o = k.step(0, 0, me, foe, 1 / 60, help); return o; }; const [one, half, none] = [1, .5, 0].map(pull); assert.ok(one[0] > 0); assert.ok(half[0] > 0 && half[0] < one[0]); assert.deepEqual(none, [0, 0, 0]); assert.equal(aim(LEVELS.brutal), 0);
 });
-test('the kinder the level, the wider your rounds count and the sooner the keys help; hard and brutal have neither', () => {
+test('the kinder the level, the wider your rounds count and the sooner the help begins; brutal has neither', () => {
   const of = id => { const b = new Battle(rng(1)), me = b.add({ type: 'camel', side: 'A', player: true, at: [0, 0, 1000] }); apply({ b, me }, LEVELS[id]); return me; }, [easy, gentle, normal, hard, brutal] = Object.keys(LEVELS).map(of);
-  assert.deepEqual([easy, gentle, normal, hard, brutal].map(a => a.wide), [4, 3, 2, 1, 1]); assert.ok(normal.reach[0] > hard.reach[0]); assert.deepEqual(hard.reach, brutal.reach);
+  assert.deepEqual([easy, gentle, normal, hard, brutal].map(a => a.wide), [4, 3, 2, 1, 1]); assert.ok(normal.reach[0] > hard.reach[0]); assert.ok(hard.reach[0] >= brutal.reach[0]);
   // a round that passes 1.2 m beside the body
   const near = wide => { const by = new Aircraft('camel', [0, 0, -1000]), f = new Aircraft('dr1', [100, 0, -1000]), g = new Guns(() => .99); by.side = 'A'; f.side = 'C'; by.wide = wide; f.pos = [100, 0, -1000]; g.shoot([85, -1.2, -999.8], [745, 0, 0], by); for (let i = 0; i < 6; i++) g.step(1 / 60, [f], null); return by.hitsMade; }; assert.equal(near(1), 0); assert.equal(near(4), 1);
 });
