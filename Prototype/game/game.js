@@ -680,7 +680,7 @@ async function prepare(line, begin, where) {
     land.room(sky.renderer);
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     await sky.pictures(() => false); // one at a time, before the hidden picture asks for them all at once
-    sky.warm(wounds?.warm, [...run.b.planes.map(a => a.look3d.group), ...later, ...gas]);
+    sky.warm(wounds?.warm, [...run.b.planes.map(a => a.look3d.group), ...later, ...gas, stream.group]);
     behind = 2;
   } catch (e) {
     console.error(e);
@@ -4539,6 +4539,7 @@ async function reground() {
     s = await openGround(GROUND, +opt.detail);
   s.material = old.material;
   s.pictured = old.pictured;
+  s.give = old.give;
   scene.remove(old.group);
   scene.add(s.group);
   old.crew.forEach(w => w.terminate());
@@ -4767,6 +4768,7 @@ sky.movers = () => [
 ];
 sky.casters = () => (fields ? fields.casters(land.tall()) : []);
 stream = await openGround(GROUND, +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
+stream.give = t => renderer.initTexture(t); // an air photo, when it has come
 land = await unhurried(buildLand(scene, touch, stream));
 await breath();
 lines = new Warfront(scene, fx, sunDir, sky, touch);
