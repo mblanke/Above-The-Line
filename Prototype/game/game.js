@@ -34,6 +34,7 @@ import { SOMME as ON_SOMME, fly as somme } from './somme/flights.js';
 import { Navy } from './flanders/navy.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
+import { voice } from './voice.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
@@ -67,7 +68,7 @@ import { Arcade } from './arcade.js';
 import { Fairground } from './fairground.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
-import { Signals, ORDER_KEYS } from './signals.js';
+import { Signals, ORDERS, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
@@ -116,6 +117,7 @@ const store = { set: v => write('atl', v) },
       sound: '1',
       music: 'all',
       films: 'yes',
+      voices: 'yes',
     },
     read('atl', {}),
   );
@@ -728,6 +730,8 @@ function start(kind, make) {
         ? null
         : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
   signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
+  if (kind === 'menu') voice.hush();
+  else voice.side(kind === 'mission' ? camp().id : '', me.side === 'C');
   $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
@@ -858,6 +862,8 @@ const menu = () => {
   drawMenu();
   if (!touch) $('camp').focus({ preventScroll: true });
 };
+// Is a man of yours near enough to tell you anything?
+const company = () => !me.out && run.b.planes.some(p => p !== me && p.side === me.side && !p.out && dist(p.pos, me.pos) < 2500);
 function say(t, s = 3) {
   $('say').textContent = t;
   $('say').classList.add('on');
@@ -904,6 +910,7 @@ addEventListener('keydown', e => {
   if (signals && ORDER_KEYS[e.code]) {
     const t = signals.give(ORDER_KEYS[e.code], foe);
     if (t) say(t, 2.6);
+    if (t && t.startsWith(ORDERS[ORDER_KEYS[e.code]].tell)) voice.call('give ' + ORDER_KEYS[e.code]);
   }
   if (e.code === 'Enter') straightHome();
   if (e.code === 'KeyJ') clearJam();
@@ -1350,15 +1357,22 @@ function tick(dt) {
     else if (e.kind === 'down' && e.by === me && !film) music.won();
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
-    } else if (e.kind === 'word') say(e.text, e.s ?? 5);
-    else if (e.kind === 'contact!') say('Contact!', 1.2);
-    else if (e.kind === 'contact')
+    } else if (e.kind === 'word') {
+      say(e.text, e.s ?? 5);
+      if (e.call) voice.call(e.call, e.n);
+    } else if (e.kind === 'contact!') {
+      say('Contact!', 1.2);
+      voice.call('contact');
+    } else if (e.kind === 'contact') {
+      if (company() && run.def?.prey) voice.call('prey');
       run.story ||
         mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
-    else if (e.kind === 'petrol') say('Your petrol is getting low. Go home.', 5);
-    else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
-    else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
+    } else if (e.kind === 'petrol') say('Your petrol is getting low. Go home.', 5);
+    else if (e.kind === 'scouts') {
+      say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
+      if (company()) voice.call('scouts');
+    } else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
     else if (e.kind === 'up') {
       say(seen.up || mode !== 'free' ? 'Airborne' : 'You are flying. Land here whenever you like.', 3);
       seen.up = 1;
@@ -1369,10 +1383,14 @@ function tick(dt) {
       say('A bounce. Hold her off.', 1.5);
     } else if (e.kind === 'down safe')
       say(e.home ? 'Home, and in one piece. Throttle up to go again.' : 'Down safely. Throttle up to go again.', 6);
-    else if (e.kind === 'home') say(run.b.met || /balloon|strafe/.test(run.def.job) ? 'That will do. Home.' : 'Time to go home.', 4);
+    else if (e.kind === 'home') {
+      say(run.b.met || /balloon|strafe/.test(run.def.job) ? 'That will do. Home.' : 'Time to go home.', 4);
+      if (company()) voice.call('home');
+    }
     else if (e.kind === 'down' && a !== me) {
       const own = a.side === me.side,
         who = a.pilot || TYPES[a.type].name;
+      if (company()) voice.call(e.by === me ? 'got' : own && !a.landed ? 'lost' : '');
       if (e.by === me) say(`${a.pilot ? a.pilot + ', ' : ''}${TYPES[a.type].name} down. ${a.cause}.`, 5);
       else if (own && a.pilot && a.landed) say(`${who} is down in a field.`, 4);
       else if (own && a.pilot) say(`${who} is going down.`, 4);
@@ -3008,6 +3026,7 @@ function footLeave() {
   if (!foot) return;
   foot.close_();
   foot = null;
+  voice.hush();
   sky.close = false;
   sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
   sun.shadow.camera.right = sun.shadow.camera.top = 11;
@@ -3060,6 +3079,7 @@ function walkOut(o = {}) {
   prepare(name, () => {
     const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
     start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
+    voice.side(d ? C.id : '', theirs);
     stepOut({ ...o, d, C, theirs, french, name });
   });
 }
@@ -3107,6 +3127,7 @@ function stepOut(o) {
       fields,
       sound,
       music,
+      voice,
       flash,
       env: dress.light,
       stage: $('view'),
@@ -3584,7 +3605,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'films']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'voices', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -3598,6 +3619,10 @@ for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 
     if (id === 'detail') reground();
     if (id === 'sound') sound.setVolume(+opt.sound);
     if (id === 'music') music.setLevel(opt.music);
+    if (id === 'voices') {
+      voice.on = opt.voices === 'yes';
+      voice.hush();
+    }
     if (id === 'side') {
       war = read(SLOT[camp().id], null);
       delete $('newc').dataset.sure;
@@ -3608,6 +3633,7 @@ for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 
 }
 sound.setVolume(+opt.sound);
 music.level = opt.music;
+voice.on = opt.voices === 'yes';
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
 const WHERE = {
@@ -4481,6 +4507,7 @@ function picture(now) {
     });
     if (!film) {
       const near = Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5);
+      voice.watch(me, run.b.planes);
       music.fight(near, 0.08, { hot: me.trigger && near < 400, gone: me.out || me.crashed });
     }
   }
