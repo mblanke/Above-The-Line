@@ -6,9 +6,28 @@ import { FL } from '../country.js';
 const FROM = -72000,
   WIDE = 144000,
   POINTS = 1152;
+// Where the Yser runs over the beach: how far east it meets the sea, and how many metres farther east it lies for each metre inland
+export function crossing() {
+  const p = FL.RIVERS.find(r => r.name === 'Yser mouth').p,
+    at = d => {
+      for (let i = 1; i < p.length; i++) {
+        const [a, b] = [p[i - 1], p[i]],
+          [u, v] = [a, b].map(([n, e]) => FL.shore(e) - n);
+        if (u >= d && v < d) return a[1] + ((b[1] - a[1]) * (u - d)) / (u - v);
+      }
+      throw Error('The Yser does not reach the sea');
+    };
+  const e = at(0);
+  return [e, (at(100) - e) / 100];
+}
 export function uniforms() {
-  const d = new Float32Array(POINTS * 4);
-  for (let i = 0; i < POINTS; i++) d[i * 4] = FL.shore(FROM + (i / (POINTS - 1)) * WIDE);
+  const d = new Float32Array(POINTS * 4),
+    [mouth, turn] = crossing();
+  // for each distance east: how far north the shore lies, how far east of the river's mouth this is, and how much that shifts per metre inland
+  for (let i = 0; i < POINTS; i++) {
+    const e = FROM + (i / (POINTS - 1)) * WIDE;
+    d.set([FL.shore(e), e - mouth, turn, 0], i * 4);
+  }
   const t = new THREE.DataTexture(d, POINTS, 1, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   // the clock of the waves: asked anew for every picture
@@ -33,22 +52,26 @@ export const BRICK = /* glsl */ `{ float rub = smoothstep(.24, .32, (what.r - wh
     what = mix(what, heap, rub); } }`;
 // The words of the program. F: this front as flanders/land.js gives it, or as much of it as front.js tells beforehand
 export function words(F) {
-  const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5;`;
+  const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5, dune = 0.;`;
 
   // Runs before the light: beach and dunes over the painted ground, then the sea over everything
   const SHORE = /* glsl */ `{
     float sx = clamp((at.x - ${FROM.toFixed(1)}) / ${WIDE.toFixed(1)}, 0., .99999) * ${(POINTS - 1).toFixed(1)}; int si = int(sx);
-    out0 = at.y - mix(texelFetch(shoreMap, ivec2(si, 0), 0).x, texelFetch(shoreMap, ivec2(si + 1, 0), 0).x, fract(sx)); float d = -out0;
+    vec3 coast = mix(texelFetch(shoreMap, ivec2(si, 0), 0).xyz, texelFetch(shoreMap, ivec2(si + 1, 0), 0).xyz, fract(sx)); out0 = at.y - coast.x; float d = -out0;
     if (max(abs(at.x), abs(at.y)) > ${(F.SIZE / 2).toFixed(1)}) { wet = 0.; if (ground.b > ground.r) ground = vec3(.13, .14, .062); }          // past the edge of the map the picture is a mirror, and its water means nothing
     if (d < 1500. && d > -60.) {
       float dry = d + (m2 - .5) * 46. + (m3 - .5) * 16., belt = smoothstep(1500., 700., d) * (1. - wet), tuft = m2 * .34 + m3 * .34 + m4 * .32;
       vec3 sand = mix(vec3(.47, .4, .285), vec3(.56, .49, .36), m2 * .5 + m3 * .5), marram = mix(vec3(.15, .165, .085), vec3(.235, .235, .13), m3);
       ground = mix(ground, mix(sand, marram, smoothstep(.4, .58, tuft + (1. - smoothstep(.75, .97, vUp)) * -.3 + smoothstep(100., 700., d) * .16)), belt * (.92 - .45 * smoothstep(300., 1300., d)) * mix(1., bare, sharp));
+      if (px < 6.5) {          // grains, ripples and blown litter: a smooth slope of sand in the shade looks like water
+        vec3 grit = vec3(1.); if (px < .9) grit = close(at - box.xy, 4., vec2(.6, .8), dx, dy, belt * .8 * smoothstep(.9, .12, px)).rgb; grit *= above(at, 8., px, belt * .6 * smoothstep(6.5, 3., px)); ground *= mix(vec3(1.), grit, mix(1., bare, sharp)); }
+      dune = belt * smoothstep(.995, .9, vUp) * (1. - wet);
       if (cut > .01) {          // the side of a hollow in a village: grass and sandy earth, broken up, for a smooth pale slope in the shade looks like water
         vec3 side = mix(vec3(.2, .145, .085), marram * vec3(.85, .85, .7), smoothstep(.4, .6, m4 * .55 + m3 * .45)) * (.7 + .6 * ns(at / 1.3)); if (px < .9) side *= close(at - box.xy, 4., vec2(.6, .8), dx, dy, cut * smoothstep(.9, .12, px)).rgb; if (px < 6.5) side *= above(at, 8., px, .8 * smoothstep(6.5, 3., px));
         ground = mix(ground, side, cut * belt * (1. - mix(1., bare, sharp))); }
       float beach = smoothstep(105., 82., dry); ground = mix(ground, sand * (1. + (m4 - .5) * .12), beach);
       ground = mix(ground, vec3(.27, .225, .155), smoothstep(46., 22., d + (m2 - .5) * 20.) * .85); lean *= 1. - beach * .9;        // where the tide has been
+      float mouth = abs(coast.y - coast.z * d) + (m3 - .5) * 9.; wet = max(wet * (1. - beach), smoothstep(42., 37., mouth) * step(d, 130.));          // no water stands on the sand, neither the painted edge of the sea nor shell holes; only the Yser runs out over it
     }
     float swash = sin(tide * .42 + ns(at / 90.) * 9.) * 3.5; sea = smoothstep(-1.5, 1.5, out0 + swash * smoothstep(40., 0., abs(out0)) + (m3 - .5) * 5.); wet = max(wet * step(sea, .5), sea);
     if (sea > 0. && px < 26.) {
@@ -64,6 +87,7 @@ export function words(F) {
   // A shadow on the open sea is faint: most of what the eye gets from water never lay in the shade. So the water keeps part of its sunlight, sheen included. Without it the shade is a bright blue
   const SHADE = /* glsl */ `
     #if NUM_DIR_LIGHTS > 0
+      if (dune > .01) reflectedLight.indirectDiffuse += dune * .1 * vec3(1., .82, .58) * directionalLights[0].color * RECIPROCAL_PI * material.diffuseColor;          // sunlit sand all round throws warm light into the shade. How much is by eye
       if (sea > .01) {
         vec3 full = vec3(0.), sheen = vec3(0.), beam;
         beam = directionalLights[0].color * max(dot(normal, directionalLights[0].direction), 0.); full += beam; sheen += beam * BRDF_GGX(directionalLights[0].direction, geometryViewDir, normal, material);

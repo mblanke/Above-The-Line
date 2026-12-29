@@ -57,12 +57,17 @@ function seatMen(body, spec) {
 
 // Dresses a kit model for flying: centre of gravity at the origin, moving parts found, cockpit fitted.
 export function dress(proto, spec) {
+  // three.js copies userData by way of text, and the pictures in it (afar, paint) with it: that took a tenth of a second for each aircraft
+  const { userData } = proto;
+  proto.userData = {};
   const g = new THREE.Group(),
     body = proto.clone(),
     w = spec.wings,
     cg = w ? w.filter(q => !q.tailplane).reduce((s, q) => s + q.x + q.chord * 0.33, 0) / w.filter(q => !q.tailplane).length : 13,
     part = n => body.children.filter(c => c.name.startsWith(n)),
     pilot = (spec.cockpits || []).filter(q => q.faces !== 'aft').at(-1); // the observer behind faces aft; in front, as in the B.E.2c and F.E.2b, comes first
+  proto.userData = userData;
+  body.userData = { guns: structuredClone(userData.guns) };
   body.position.z = -cg;
   g.add(body);
   if (dress.light)

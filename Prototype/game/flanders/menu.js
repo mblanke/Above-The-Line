@@ -1,5 +1,5 @@
 // The page of the menu with the other fronts, Flanders and the Somme, and what the rest of the menu does while one of them is loaded: everything that belongs to Arras goes back there first
-import { FLANDERS, SOMME, VERDUN, ABROAD, LINE, FLIGHT, GO, arrived, here, travel } from '../region.js';
+import { FLANDERS, SOMME, VERDUN, ABROAD, LINE, FLIGHT, FRONT, GO, arrived, here, travel } from '../region.js';
 import { FLIGHTS, ORDER } from './flights.js';
 import { SOMME as ON_SOMME, ORDER as SOMMES } from '../somme/flights.js';
 import { WHEN as THEN } from '../somme/when.js';
@@ -12,7 +12,7 @@ const ARRAS = ['school', 'famous', 'raids', 'jobs', 'friend'];
 export function flandersMenu({ el, tell, go, free, leave, ahead }) {
   const away = (...to) => {
       leave(to[0].startsWith('somme') ? 'The Somme' : to[0].startsWith('verdun') ? 'Verdun' : to[0].startsWith('arras') ? 'Arras' : 'Flanders');
-      setTimeout(() => travel(...to), 60);
+      travel(...to);
     },
     fly = id => (here(id) ? go(id) : away('flanders', id, true)),
     somme = id => tell(id, () => (SOMME && THEN[id] === LINE ? go(id) : away('somme-' + THEN[id], id, true))),
@@ -33,17 +33,11 @@ export function flandersMenu({ el, tell, go, free, leave, ahead }) {
       'flights',
     );
   for (const id of SOMMES) card(id, ON_SOMME[id], () => somme(id), 'sommeflights');
-  $('overflanders').onclick = () => (FLANDERS ? free() : away('flanders', 'free', true));
-  for (const [id, line] of [
-    ['oversomme', 'july16'],
-    ['oversomme18', '1918'],
-  ])
-    $(id).onclick = () => (SOMME && LINE === line ? free() : away('somme-' + line, 'free', true));
-  for (const [id, line] of [
-    ['oververdun16', 'feb16'],
-    ['oververdun', 'july16'],
-  ])
-    $(id).onclick = () => (VERDUN && LINE === line ? free() : away('verdun-' + line, 'free', true));
+  // Where each button goes stands in index.html, because there one can be pressed before this file has come
+  for (const b of document.querySelectorAll('[data-go]')) {
+    const to = b.dataset.go.split('/');
+    b.onclick = () => (to[0] === FRONT ? free() : away(...to));
+  }
   // whoever opens this page may be on the way to Verdun
   if (!VERDUN) for (const b of document.querySelectorAll('[data-sheet=flanders]')) b.addEventListener('click', () => ahead('verdun'));
   $('toarras').onclick = () => away('arras');
