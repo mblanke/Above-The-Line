@@ -12,12 +12,15 @@ export async function openGround(base = GROUND, st = 1) {
   const s = new Stream(new URL(base, document.baseURI).href, index, st); await s.pin(5); live.height = (n, e) => s.height(n, e); return s;
 }
 
+// How many workers make ground. While the game starts everybody waits for them, so a processor with many cores gets more; in flight no more than three are kept busy (room)
+export const helpers = cores => Math.max(1, Math.min(cores >= 12 ? 8 : 3, cores - 1));
+
 export class Stream {
   constructor(base, index, st) {
     this.base = base; this.measured = !!index; this.photo = index?.photo || null; this.prints = new Map(); this.span = index ? index.levels : null; this.root = index ? index.root : 9; this.split = !!index?.split; this.low = index && !this.split ? Math.min(...Object.keys(index.levels).map(Number)) : 0; if (st > 1) this.low = Math.max(this.low, 1);
     this.tiles = new Map(); this.clock = 0; this.reach = 1.5; this.ink = []; this.st = st; this.news = []; this.group = new THREE.Group(); this.shown = []; this.busy = 0; this.calls = new Map(); this.stats = { shown: 0, made: 0 }; this.last = {};
     const m = 256 / st + 1, ix = [], rim = rimOf(m); for (let y = 0; y < m - 1; y++) for (let x = 0; x < m - 1; x++) { const a = y * m + x, b = a + m; ix.push(a, b, a + 1, b, b + 1, a + 1); } for (let r = 0; r < rim.length; r++) { const a = rim[r], b = rim[(r + 1) % rim.length], c = m * m + r, d = m * m + (r + 1) % rim.length; ix.push(a, b, c, b, d, c); } this.index = new THREE.BufferAttribute(new Uint32Array(ix), 1);
-    this.crew = []; try { for (let i = 0; i < Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)); i++) { const w = new Worker(new URL('./ground-worker.js' + HASH, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
+    this.crew = []; try { for (let i = 0; i < helpers(navigator.hardwareConcurrency || 2); i++) { const w = new Worker(new URL('./ground-worker.js' + HASH, import.meta.url), { type: 'module' }); w.onmessage = ({ data: d }) => { const f = this.calls.get(d.id); this.calls.delete(d.id); f?.(d); }; w.onerror = () => { this.crew = []; for (const [id, f] of this.calls) { this.calls.delete(id); f({ lost: true }); } }; if (!this.measured) w.postMessage({ grid: grid() }); this.crew.push(w); } } catch { this.crew = []; }
   }
   has(k, i, j) { if (k < this.low || k > this.root) return false; if (!this.span) { const R = 2 ** (this.root - k); return i >= -R && i < R && j >= -R && j < R && (k > 3 || rich(k + 1, i >> 1, j >> 1)); } if (!k && this.split) return this.has(1, i >> 1, j >> 1) && rich(1, i >> 1, j >> 1); const s = this.span[k]; return !!s && i >= s[0] && i < s[1] && j >= s[2] && j < s[3]; }
   tile(k, i, j) { const id = k + '/' + i + '/' + j; let t = this.tiles.get(id); if (!t) this.tiles.set(id, t = { id, k, i, j, h: null, g: null, mesh: null, used: this.clock, tries: 0 }); return t; }
@@ -28,7 +31,7 @@ export class Stream {
     if (d.h) { t.h = d.h; t.g = d.g; this.stats.made++; if (t.k < 6) this.news.push(t); } t.busy = false;
   }
   // Keep one whole level in memory, so there is always some ground under everything
-  async pin(k) { const R = Math.ceil(Math.max(26000, SIZE / 2 + 1000) / sizeOf(k)), all = []; for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) if (this.has(k, i, j)) { const t = this.tile(k, i, j); t.pinned = true; all.push(t); } let next = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (next < all.length) await this.make(all[next++], 0); })); }
+  async pin(k) { const R = Math.ceil(Math.max(26000, SIZE / 2 + 1000) / sizeOf(k)), all = []; for (let i = -R; i < R; i++) for (let j = -R; j < R; j++) if (this.has(k, i, j)) { const t = this.tile(k, i, j); t.pinned = true; all.push(t); } let next = 0; await Promise.all(Array.from({ length: Math.max(6, this.crew.length * 2) }, async () => { while (next < all.length) await this.make(all[next++], 0); })); }
   // Height from the finest tile in memory, on the same triangles the screen draws
   height(n, e) {
     // The question is mostly asked again a few metres on: the same tile answers until a new one has come
@@ -64,7 +67,7 @@ export class Stream {
     if (this.fresh) { const m = this.fresh.mesh; this.fresh = null; if (m) { m.visible = false; m.frustumCulled = true; m.geometry.setDrawRange(0, Infinity); } }
     this.clock++; this.show = []; this.want = []; for (const i of [-1, 0]) for (const j of [-1, 0]) { const t = this.tile(this.root, i, j); t.pinned = true; if (this.ready(t)) this.pick(t, n, e, alt); }
     for (const t of this.shown) if (t.mesh) t.mesh.visible = false; for (const t of this.show) t.mesh.visible = true; this.shown = this.show; this.stats.shown = this.show.length;
-    this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), room = this.crew.length ? this.crew.length * 2 : 1, calm = budget < 10; let left = 0, hung = 0;      // in flight, hand the graphics card little at a time: many tiles or photos in one picture are felt as a jerk
+    this.want.sort((a, b) => b.k - a.k || this.far(a, n, e, alt) - this.far(b, n, e, alt)); const t0 = performance.now(), calm = budget < 10, room = this.crew.length ? Math.min(this.crew.length, calm ? 3 : 8) * 2 : 1; let left = 0, hung = 0;      // in flight, hand the graphics card little at a time: many tiles or photos in one picture are felt as a jerk
     if (calm) this.ink.shift()?.(); else for (const f of this.ink.splice(0)) f();
     for (const t of this.want) { if (t.g) { left++; if (performance.now() - t0 < budget && !(calm && (hung || this.ink.length && this.clock % 2))) { this.hang(t); hung++; if (calm) { const m = (this.fresh = t).mesh; m.visible = true; m.frustumCulled = false; m.geometry.setDrawRange(0, 0); } } } else if (t.busy) left++; else if (t.tries < 4) { left++; if (this.busy < room) { this.busy++; this.make(t, this.st).finally(() => this.busy--); } } }
     if (this.clock % 120 === 0) for (const [id, t] of this.tiles) if (this.clock - t.used > 900 && !t.busy) { if (t.mesh) { if (t.print) this.unpicture(t); this.group.remove(t.mesh); if (t.mesh.geometry.index === this.index) t.mesh.geometry.index = null; t.mesh.geometry.dispose(); t.mesh = null; t.tries = 0; } if (!t.pinned) this.tiles.delete(id); } return left;
