@@ -66,6 +66,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
 | `game/gaze.js` | The little thumb stick of a flight stick swings the view |
 | `game/strike.js` | Takes the last flight off a career; `atl_before` keeps the file as it was before it |
+| `game/voice.js`, `voicelines.js`, `voices/` | What is said aloud: your orders, the wingmen's calls, the men on the airfield. The recordings are made by `Tools/voices/make.py`. See `docs/voices.md` |
 | `game/signals.js`, `lights.js` | Orders to the men you lead: who sees a signal, how he answers, what he then does; and the coloured lights. See `docs/signals.md` |
 | `test/signals.test.mjs`, `signals.cjs` | Checks every order without graphics; plays them in a browser and photographs them |
 | `game/recorder.js` | Keeps a whole flight as numbers, 30 times a second, and plays it back as if it were the flight itself |

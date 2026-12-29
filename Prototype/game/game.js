@@ -1386,8 +1386,7 @@ function tick(dt) {
     else if (e.kind === 'home') {
       say(run.b.met || /balloon|strafe/.test(run.def.job) ? 'That will do. Home.' : 'Time to go home.', 4);
       if (company()) voice.call('home');
-    }
-    else if (e.kind === 'down' && a !== me) {
+    } else if (e.kind === 'down' && a !== me) {
       const own = a.side === me.side,
         who = a.pilot || TYPES[a.type].name;
       if (company()) voice.call(e.by === me ? 'got' : own && !a.landed ? 'lost' : '');
@@ -4951,6 +4950,7 @@ async function look({
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
 window.atl = {
+  voice,
   openShop,
   shopFrame,
   walkOut: o => walkOut(o),

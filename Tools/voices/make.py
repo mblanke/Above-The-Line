@@ -19,7 +19,7 @@ RATE = 24000
 # who: voice, pace, how much higher or lower he speaks. In the air they call out (SHOUT); on the ground they talk
 CAST: dict[str, dict[str, tuple[str, float, float]]] = {
     "en": {"mechanic": ("bm_lewis", 0.95, 0.97), "mate1": ("bm_george", 1.0, 1.0), "mate2": ("bm_daniel", 1.0, 1.03), "you": ("bm_fable", 1.0, 1.0)},
-    "us": {"mechanic": ("am_michael", 0.95, 0.96), "mate1": ("am_fenrir", 1.0, 1.0), "mate2": ("am_puck", 1.0, 1.0), "you": ("am_eric", 1.0, 1.0)},
+    "us": {"mechanic": ("am_michael", 0.95, 0.96), "mate1": ("am_fenrir", 0.86, 1.0), "mate2": ("am_puck", 0.86, 1.0), "you": ("am_eric", 0.92, 1.0)},
     "de": {"mechanic": ("neutral", 0.9, 0.93), "mate1": ("angry", 0.82, 1.03), "mate2": ("angry", 0.82, 0.95), "you": ("angry", 0.82, 0.99)},
 }
 SHOUT = (1.1, 1.07)  # quicker, and higher, as anybody does who raises his voice
@@ -53,8 +53,8 @@ def shape(x: np.ndarray, higher: float, shout: bool) -> np.ndarray:
     """Pitch, silence cut off both ends, and for a shout a harder and thinner sound."""
     if higher != 1:
         x = resample_poly(x, 200, round(200 * higher))
-    loud = np.flatnonzero(np.abs(x) > 0.012 * np.abs(x).max())
-    x = x[max(0, loud[0] - 480) : loud[-1] + 2400]
+    loud = np.flatnonzero(np.abs(x) > 0.006 * np.abs(x).max())
+    x = x[max(0, loud[0] - 960) : loud[-1] + 2400]
     x = sosfilt(butter(2, 80, "high", fs=RATE, output="sos"), x)
     if shout:
         x = x + 0.8 * sosfilt(butter(1, [1200, 3800], "band", fs=RATE, output="sos"), x)
