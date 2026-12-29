@@ -668,7 +668,7 @@ async function prepare(line, begin, where) {
   run.b.t = 0;
   primeMarks();
   try {
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 140))); // until the dark page is really on the screen (it takes 0.12 s): a night raid holds up the graphics card for 2 s, and the old page would stand frozen
     await dark.work(); // photographs of the last flight that are still waiting
     if (where) await unhurried(land.laying(...where()), 12);
     begin();
