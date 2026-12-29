@@ -15,7 +15,8 @@ import { Weather, conditions } from './weather.js';
 import { Wet } from './wet.js';
 import { buildLand } from './land.js';
 import { openGround } from './stream.js';
-import { KeyStick, mark as aimed } from './keys.js';
+import { Eye, KeyStick, mark as aimed } from './keys.js';
+import { Duel, ring, state as worn } from './duel.js';
 import { Lookout } from './lookout.js';
 import { brittle, drumming, felt } from './handling.js';
 import { begin, wrong } from './repair.js';
@@ -28,7 +29,8 @@ import { FLANDERS, SOMME, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } fr
 import { frontFor } from './when.js';
 import { EAGLES } from './artois.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
-import { splash } from './flanders/splash.js';
+import { splash, spray } from './flanders/splash.js';
+import { moor } from './floats.js';
 import { flandersMenu } from './flanders/menu.js';
 import { SOMME as ON_SOMME, fly as somme } from './somme/flights.js';
 import { Navy } from './flanders/navy.js';
@@ -64,10 +66,13 @@ import { setupMenu } from './menu.js';
 import { aim, apply, ease, levelName, levelOf, levelPage, tidy } from './level.js';
 import { Fight, MACHINES } from './fight.js';
 import { setupDesk } from './fightdesk.js';
+import { setupFriend } from './friend.js';
 import { Arcade } from './arcade.js';
 import { Fairground } from './fairground.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
+import { ORDERS as TO_FLIGHT, curve, twist } from './buttons.js';
+import { jobsPage } from './stickpage.js';
 import { Signals, ORDERS, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
@@ -110,6 +115,7 @@ const store = { set: v => write('atl', v) },
       skill: '.6',
       control: touch ? 'touch' : 'keys',
       assist: 'yes',
+      feel: 'normal',
       detail: touch ? '4' : '2',
       axes: null,
       side: 'jasta',
@@ -675,13 +681,16 @@ function start(kind, make) {
   paths.hide();
   sky.steady = false;
   clear();
+  if (run?.shared && !run.done) run.abandon();
   run = make();
   if (kind !== 'menu' && kind !== 'film' && !run.story) wear(run.me);
   air.rough = kind === 'menu' ? 0 : 0.7;
   if (kind !== 'menu' && kind !== 'film' && !run.lesson && !run.arcade) apply(run, opt, kind === 'famous');
+  run.fair?.(); // two people in one fight fly by the same rules, whatever each has chosen
   me = run.me;
   mode = kind;
   foe = null;
+  duel.clear();
   seen = {};
   best = { g: 0, v: 0 };
   stick = [0, 0];
@@ -707,7 +716,7 @@ function start(kind, make) {
   traffic.begin(run);
   fields.near(me.pos[0], me.pos[1]);
   fields.begin();
-  if (kind !== 'film' && !run.raid && !run.arcade) Warfront.kites(run.b, Balloon);
+  if (kind !== 'film' && !run.raid && !run.arcade && !run.shared) Warfront.kites(run.b, Balloon);
   giants.begin(run);
   navy?.begin(run);
   fair.begin(run);
@@ -729,9 +738,8 @@ function start(kind, make) {
       kind === 'menu'
         ? null
         : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
-  signals = kind === 'mission' || kind === 'quick' ? new Signals(run) : null;
-  if (kind === 'menu') voice.hush();
-  else voice.side(kind === 'mission' ? camp().id : '', me.side === 'C');
+  signals = kind === 'mission' || (kind === 'quick' && !run.shared) ? new Signals(run) : null;
+  voice.side(kind === 'mission' ? camp().id : '', me.side === 'C', kind === 'menu' || kind === 'film' || !!run.lesson);
   $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
@@ -776,6 +784,7 @@ function start(kind, make) {
 // Where the wheels and the tail skid touch, measured from the model itself
 const legs = {};
 function stand(a) {
+  if (a.t.floats) return a.rolling && moor(a, ground(a.pos[0], a.pos[1]));
   a.gear = legs[a.type] ||= (() => {
     const g = a.look3d.group,
       v = new THREE.Vector3(),
@@ -863,7 +872,8 @@ const menu = () => {
   if (!touch) $('camp').focus({ preventScroll: true });
 };
 // Is a man of yours near enough to tell you anything?
-const company = () => !me.out && run.b.planes.some(p => p !== me && p.side === me.side && !p.out && dist(p.pos, me.pos) < 2500);
+const company = () =>
+  !run.shared && !me.out && run.b.planes.some(p => p !== me && p.side === me.side && !p.out && dist(p.pos, me.pos) < 2500);
 function say(t, s = 3) {
   $('say').textContent = t;
   $('say').classList.add('on');
@@ -907,11 +917,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
-  if (signals && ORDER_KEYS[e.code]) {
-    const t = signals.give(ORDER_KEYS[e.code], foe);
-    if (t) say(t, 2.6);
-    if (t && t.startsWith(ORDERS[ORDER_KEYS[e.code]].tell)) voice.call('give ' + ORDER_KEYS[e.code]);
-  }
+  if (ORDER_KEYS[e.code]) command(ORDER_KEYS[e.code]);
   if (e.code === 'Enter') straightHome();
   if (e.code === 'KeyJ') clearJam();
   if (e.code === 'Period') expose();
@@ -943,6 +949,11 @@ addEventListener('blur', () => {
   // Another window, or the other screen: the keys go there now, and nobody would be flying
   pause(true);
 });
+const command = id => {
+  const t = signals?.give(id, foe);
+  if (t) say(t, 2.6);
+  if (t?.startsWith(ORDERS[id].tell)) voice.call('give ' + id);
+};
 const swapSeat = () => {
     if (second.swap()) view = 0;
     headQ.identity();
@@ -962,6 +973,7 @@ const pause = on => {
   if (document.body.dataset.mode !== 'fly' || (behind && !on)) return;
   paused = on ?? !paused;
   $('pause').hidden = !paused;
+  run.hold?.(paused); // a friend in the same fight waits too
   sound.tick(me, paused);
   (paused ? $('resume') : $('view')).focus({ preventScroll: true });
 };
@@ -1060,6 +1072,17 @@ V.addEventListener(
 // Flight stick or gamepad: which control does what is in stick.js
 const sticks = new Sticks(opt.binds, opt.axes);
 let stickLook = 0;
+const BY_BUTTON = {
+  view: () => nextView(),
+  jam: () => clearJam(),
+  drop: () => second.work(),
+  gunner: () => swapSeat(),
+  sight: () => lookDown(),
+  photo: () => expose(),
+  pause: () => pause(),
+  leave: () => straightHome(),
+};
+const pressed = id => (TO_FLIGHT.includes(id) ? command(id) : BY_BUTTON[id]?.());
 const tellStick = t => {
   if (t) $('learnsay').textContent = t;
 };
@@ -1080,10 +1103,13 @@ const keepStick = () => {
   if (!sticks.learn && (opt.binds || null) !== sticks.saved) {
     opt.binds = sticks.saved;
     store.set(opt);
+    setTimeout(() => pages.board());
   }
 };
 function learning(dt) {
+  if (paused && opt.control === 'stick' && document.body.dataset.mode === 'fly' && sticks.tapped('pause')) pause();
   if (!$('stickset').hidden) {
+    jobs.step();
     const text = sticks.now();
     if ($('leverat').textContent !== text) $('leverat').textContent = text;
     $('unlearn').hidden = !sticks.saved;
@@ -1094,10 +1120,14 @@ function learning(dt) {
     keepStick();
   }
 }
+const jobs = jobsPage($('stickjobs'), sticks, () => {
+  keepStick();
+});
 keepStick(); // settings thrown away by stick.js are gone for good
 for (const k of ['gamepadconnected', 'gamepaddisconnected'])
   addEventListener(k, () => {
     if (!sticks.learn) tellStick(sticks.describe());
+    pages.board();
     if (sticks.known() && !opt.stickMet) {
       opt.stickMet = 1;
       $('control').querySelector('[value=stick]').click();
@@ -1112,24 +1142,28 @@ function steer(dt) {
     fire = pad.fire || keys.Space;
   const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
   if (me.man) {
-    gaze.step(dt, 0, 0);
+    if (opt.control !== 'stick') gaze.step(dt, 0, 0);
     hanging = [
       clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA') + pad.x),
       clamp(k('ArrowUp', 'ArrowDown') + k('KeyW', 'KeyS') - pad.y),
     ];
-    if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
+    const q = opt.control === 'stick' ? sticks.read(dt) : null;
+    if (q) {
+      hanging = [clamp(hanging[0] + curve(q.roll)), clamp(hanging[1] - curve(q.pitch))];
+      gaze.step(dt, ...q.gaze.slice(0, 2), true, q.gaze[2]);
+      if (q.view) canopies.look();
+      if (q.did.includes('pause')) pause();
+    }
+    if (fire || q?.fire) canopies.skip(run.b, me);
     return;
   }
-  if (!run.lesson && !run.arcade) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
+  let leap = keys.Backspace || pad.jump;
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
   const thr = k('KeyR', 'KeyF') || k('Equal', 'Minus');
   if (thr) me.throttle = clamp(me.throttle + thr * dt * 0.7, 0, 1);
-  const shape = v => {
-    const a = Math.max(0, Math.abs(v) - 0.05) / 0.95;
-    return Math.sign(v) * a * (0.45 + 0.55 * a);
-  };
+  const shape = v => curve(v);
   if (opt.control === 'mouse' && hand === 'mouse') {
     x = shape(mx);
     y = shape(my);
@@ -1138,18 +1172,19 @@ function steer(dt) {
     y = shape(pad.y);
   } else if (opt.control === 'stick') {
     const q = sticks.read(dt, me.throttle);
-    x = shape(q.roll);
-    y = shape(q.pitch);
-    yaw = clamp(yaw + shape(q.yaw));
+    x = curve(q.roll, opt.feel);
+    y = curve(q.pitch, opt.feel);
+    yaw = clamp(yaw + twist(q.yaw, q.roll, opt.feel));
     if (q.thr !== null) me.throttle = q.thr;
     if (q.nudge) me.throttle = clamp(me.throttle + q.nudge * dt * 0.7, 0, 1);
     fire ||= q.fire;
     lookFoe = !!(keys.KeyT || q.look);
     stickLook = q.glance;
     gaze.step(dt, ...q.gaze.slice(0, 2), view !== 1, q.gaze[2]);
-    if (q.view) nextView();
-    if (q.jam) clearJam();
+    leap ||= q.jump;
+    for (const id of q.did) pressed(id);
   }
+  if (!run.lesson && !run.arcade && !run.shared) canopies.hold(dt, leap, run.b, me, touch ? 'hold here' : jobs.jump(opt.control));
   if (me.crew?.on && !me.crashed) {
     // at the rear gun: arrows, mouse or stick swing it, the letters tell the pilot where to go
     const gx = k('ArrowRight', 'ArrowLeft'),
@@ -1167,20 +1202,21 @@ function steer(dt) {
     stick = [0, 0];
     return;
   }
-  const byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
-    [hx, hy, hz] = keyStick.step(
-      kx,
-      ky,
-      me,
-      aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
-      dt,
-      byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0,
-    );
+  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+    byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
+    [hx, hy, hz] = keyStick.step(kx, ky, me, target, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
   if (byKeys || kx) x = hx;
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
+  // a stick, a mouse or a thumb gets the same help as the keys
+  if (!byKeys && !kx && !ky && me.assist && !me.dead) {
+    const [sx, sy, sz] = keyStick.steady(x, y, me, target, dt, run.lesson ? 1 : aim(opt));
+    x = sx;
+    y = sy;
+    if (!yaw) yaw = sz;
+  }
   [x, y] = lookout.hands(me, x, y, dt);
-  const rate = Math.min(1, dt * 14);
+  const rate = Math.min(1, dt * (opt.control === 'stick' && !kx && !ky ? 30 : 14)); // a real stick has its own weight: hardly any more is added
   stick[0] += (x - stick[0]) * rate;
   stick[1] += (y - stick[1]) * rate;
   me.stick.roll = stick[0];
@@ -1225,27 +1261,42 @@ function discharge(a, swung, top) {
   );
 }
 
+const eye = new Eye(), // which enemy is marked for you
+  duel = new Duel(); // your hits, and whoever is behind you
 let hanging = [0, 0]; // under a parachute the keys turn your eyes
 const STILL = [0, 0, 0]; // a balloon does not fly anywhere
 // ---------- one step ----------
 function tick(dt) {
   const film = mode === 'film' || mode === 'cinema',
     quiet = mode === 'menu' || mute;
-  if (mode !== 'menu' && !film) steer(dt);
+  if (mode !== 'menu' && !film && !(run.shared && me !== run.me)) steer(dt);
   const aloft = !film && !quiet && me.man && !down(run.b, me.man); // under a parachute: the flight is not over until he is down
   if (aloft) canopies.step(run.b, me);
   else if (me.man && !me.crashed && !film) me.crashed = true; // wherever she went, he will never know
   if (run.done || aloft) run.b.step(dt);
   else run.step(dt);
-  if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) {
+  // a seaplane may lie on the water as long as you like, if she can still get off it
+  const stuck = me.hp.engine < 0.3 || me.dry;
+  if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed && (stuck || !me.t.floats)) {
     me.landed = me.crashed = true;
-    me.cause ||= me.hp.engine < 0.5 ? 'Engine gone, landed in a field' : 'Landed in a field';
+    me.cause ||= me.t.floats
+      ? me.dry
+        ? 'Out of petrol, came down on the water'
+        : 'Engine gone, came down on the water'
+      : me.hp.engine < 0.5
+        ? 'Engine gone, landed in a field'
+        : 'Landed in a field';
   }
   if (mode !== 'menu') run.b.events.push(...traffic.shoot(run.b.guns.list, film));
   const news = run.b.take();
   if (!film && tape) {
     tape.note(news);
     tape.step();
+  }
+  if (!film && !quiet && !run.lesson && duel.step(run.b, me, dt)) {
+    say('Behind you! Turn!', 2);
+    if (run.shared || !voice.warn(me, run.b.planes))
+      sound.alarm(clamp(P3(duel.tail.pos).sub(cam.position).normalize().dot(camRight), -0.7, 0.7));
   }
   for (const e of news) {
     if (e.kind === 'struck') {
@@ -1284,6 +1335,21 @@ function tick(dt) {
         });
       fx.splinters(p, P3(a.v || STILL), e.body ? 1 : 2, 0.25);
       if (!a.balloon) wounds.hit(a, e);
+      if (e.by === me && a !== me && me.forgive) {
+        // your own hits: dust and splinters large enough to see from where you are, and a sound you cannot miss
+        const d = far(p);
+        if (d > 60)
+          fx.add(p, 0xd8cbb0, {
+            size: 0.12 + d * 0.0028,
+            grow: 1.8,
+            life: 0.35,
+            alpha: 0.8,
+            vel: P3(a.v || STILL)
+              .multiplyScalar(0.85)
+              .toArray(),
+          });
+        if (!film && duel.struck(a) && !quiet) sound.home(e.body);
+      }
       if (a === me && !quiet) {
         sound.hit(e.zone, Math.max(-0.7, Math.min(0.7, a.local(e.p)[1] * 0.4)));
         music.hurt();
@@ -1327,7 +1393,7 @@ function tick(dt) {
       place(a, 0, false);
       wounds.over(a);
     } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
-      a.afloat = 0.01;
+      if (!a.t.floats) a.afloat = 0.01; // wheels sink, floats do not
       splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.35);
     } else if (e.kind === 'archie') {
       const p = P3(e.at),
@@ -1380,6 +1446,7 @@ function tick(dt) {
     else if (e.kind === 'bounce') {
       sound.bump();
       shake = 0.4;
+      if (e.wet) splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.3);
       say('A bounce. Hold her off.', 1.5);
     } else if (e.kind === 'down safe')
       say(e.home ? 'Home, and in one piece. Throttle up to go again.' : 'Down safely. Throttle up to go again.', 6);
@@ -1496,6 +1563,7 @@ function effects(dt, lean = false) {
     const p = P3(a.pos);
     if (!a.crashed) {
       a.was = a.v;
+      if (dt && a.rolling && a.t.floats) spray(fx, a, dt, P3, toW);
       if (dt && !a.dry) exhaust(a, dt);
       wounds.smoke(a, dt);
     } else if (!a.landed && a.burns) {
@@ -1698,7 +1766,7 @@ function camera(dt) {
 
 // ---------- readouts and markers ----------
 const proj = new THREE.Vector3(),
-  marks = Array.from({ length: 18 }, () => {
+  marks = Array.from({ length: 22 }, () => {
     const d = document.createElement('div'),
       b = document.createElement('b'),
       t = document.createElement('span');
@@ -1731,6 +1799,7 @@ function mark(d, pos, cls, text, edge) {
   d.className = `mark ${cls}${off ? ' off' : ''}`;
   d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
   d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
+  d.lastChild.style.transform = off ? `translateX(${Math.round(-x * 55)}px)` : ''; // at the edge of the picture the words move inwards, or half of them would be cut off
   set(d.lastChild, text);
 }
 function hud(dt) {
@@ -1773,7 +1842,7 @@ function hud(dt) {
         : `${me.crew.rounds} + ${me.crew.drums * me.crew.T.rounds}`
       : !me.t.rounds
         ? 'Observer'
-        : me.jam
+        : me.jam && !me.puppet
           ? 'Jammed'
           : me.reload
             ? 'Changing drum'
@@ -1782,7 +1851,9 @@ function hud(dt) {
   );
   $('amm').classList.toggle(
     'bad',
-    !!me.t.rounds && !me.crew?.on && (!!me.jam || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
+    !!me.t.rounds &&
+      !me.crew?.on &&
+      ((!!me.jam && !me.puppet) || me.rounds + me.drums * 90 + (me.top ? me.top.rounds + me.top.drums * 90 : 0) < 50),
   );
   $('strain').style.width = clamp(me.stress, 0, 1) * 100 + '%';
   $('strain').classList.toggle('bad', me.stress > 0.75);
@@ -1790,34 +1861,39 @@ function hud(dt) {
   // the enemy you are looking at: the one nearest the middle of the view, unless you are holding Look
   const foes = run.b.planes.filter(p => p.side !== me.side && !p.crashed && dist(p.pos, me.pos) < 3200 && (!run.raid || run.sees(p)));
   if (!foe || foe.out || !foes.includes(foe) || !lookFoe) {
-    let low = 1e9,
-      f = null;
-    for (const p of foes) {
-      if (p.out) continue;
-      proj.copy(P3(p.pos)).project(cam);
-      const s = (proj.z < 1 ? Math.hypot(proj.x, proj.y) : 3) + dist(p.pos, me.pos) / 700;
-      if (s < low) {
-        low = s;
-        f = p;
-      }
-    }
-    foe = f;
+    eye.foe = foe;
+    foe = eye.pick(
+      me,
+      foes.filter(p => !p.out),
+      p => {
+        proj.copy(P3(p.pos)).project(cam);
+        return proj.z < 1 ? Math.min(3, Math.hypot(proj.x, proj.y)) : 3;
+      },
+      dt,
+    );
   }
   let i = 0;
   for (const p of foes) {
     const R = dist(p.pos, me.pos);
     if (p.out || i > 9) continue;
-    if (p === foe) R > 110 ? mark(marks[i++], p.pos, 'foe', (p.known ? p.pilot + ', ' : '') + Math.round(R) + ' m', true) : 0;
+    const how = me.forgive ? worn(p) : '';
+    if (p === duel.tail && duel.held > 0.5) mark(marks[i++], p.pos, 'foe tail', Math.round(R) + ' m', true);
+    else if (p === foe)
+      R > 110 ? mark(marks[i++], p.pos, 'foe', [p.known && p.pilot, Math.round(R) + ' m', how].filter(Boolean).join(', '), true) : 0;
     else if (R < 1600) mark(marks[i++], p.pos, 'foe dim', p.known ? p.pilot : '', false);
   }
   for (const p of run.b.planes)
     if (p.side === me.side && p !== me && !p.out && i < 16) {
       const R = dist(p.pos, me.pos);
-      if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
+      if (p === run.friend) mark(marks[i++], p.pos, 'pal', p.pilot + (R > 900 ? `, ${(R / 1000).toFixed(1)} km` : ''), true);
+      else if (R < 900) mark(marks[i++], p.pos, 'pal', p.pilot || '', false);
     }
   room.draw(run.lesson ? run : null);
   arcade.draw(run);
   for (const q of (!second.down && run.marks) || []) if (i < marks.length - 1) mark(marks[i++], q.pos, 'aim', q.text, false);
+  const lead = run.lesson || second.down ? null : ring(me, foe);
+  if (lead) mark(marks[i++], lead.pos, `lead${duel.flash && duel.hit === foe ? ' struck' : ''}`, '', false);
+  if (duel.flash && duel.hit && !duel.hit.crashed && i < marks.length) mark(marks[i++], duel.hit.pos, 'struck', '', false);
   const T = run.target;
   if (T && run.order && !run.close && !(foe && T === foe.pos))
     mark(marks[i++], T, 'goal', (Math.hypot(T[0] - me.pos[0], T[1] - me.pos[1]) / 1000).toFixed(1) + ' km', true);
@@ -1848,7 +1924,7 @@ function hud(dt) {
     set($('order'), run.clear ? `Nobody is near. ${press} to be home at once, or fly ${me.side === 'A' ? 'west' : 'east'}` : run.order);
   $('order').classList.toggle('press', !!(run.clear || enough));
   const once = (k, c, t, s) => {
-    if (run.lesson && /spin|stall|jam|creak/.test(k)) return;
+    if ((run.lesson && /spin|stall|jam|creak/.test(k)) || (run.shared && me !== run.me)) return;
     if (c && !seen[k]) {
       seen[k] = 1;
       say(t, s);
@@ -1895,7 +1971,7 @@ function hud(dt) {
     if (/^(Spinning|Stalled)/.test($('say').textContent)) sayT = 0;
     seen.spin = seen.stall = 0;
   }
-  const fault = me.mending ? null : wrong(me);
+  const fault = me.mending || (run.shared && me !== run.me) ? null : wrong(me);
   if (fault && (seen.fault !== fault.id || run.b.t - seen.told > 20)) {
     seen.fault = fault.id;
     seen.told = run.b.t;
@@ -1929,6 +2005,7 @@ function hud(dt) {
   if (far < SIZE * 0.42) seen.edge = 0;
 }
 const SAY = {
+  Shared: () => run.opening,
   Fight: () => run.opening,
   Waves: () => run.opening,
   Burning: () => run.opening,
@@ -1950,6 +2027,10 @@ const SAY = {
       ball: 'Three Rolands ahead, above you. Get underneath.',
       bridges: 'They are coming from the west, below you. The bombers first.',
       voss17: 'Two S.E.5as below you. More are coming.',
+      monitors: 'Your two spotters are just ahead. Stay above them.',
+      babys: 'The Short is just ahead. Stay with her.',
+      graham: touch ? 'Open the throttle, wings level.' : 'You are on the water. Hold R to open the throttle.',
+      c27: 'There she is, ahead and below you. Come from the side.',
     })[run.id],
   Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
   Sortie: () =>
@@ -1998,6 +2079,7 @@ addEventListener('keydown', e => {
   const m = document.body.dataset.mode;
   if ((m === 'fly' && !paused) || m === 'film' || m === 'foot') return;
   const at = document.activeElement;
+  if (at.matches('select') && /^Arrow/.test(e.code)) return;
   if (/Space|Enter/.test(e.code) && at.matches('button') && (e.repeat || performance.now() - shownAt < 500)) return e.preventDefault(); // still holding the trigger from the fight
   if (m === 'shop') {
     if (e.code === 'Escape') shopOver();
@@ -2578,13 +2660,19 @@ const takeOff = plan => {
   );
 };
 // down in the sea: the report waits until the water has closed over her
-const sinking = () => mode !== 'menu' && mode !== 'film' && me.crashed && drowned(me.pos[0], me.pos[1]) && (me.soak || 0) < 7;
+const sinking = () =>
+  mode !== 'menu' && mode !== 'film' && me.crashed && !(me.landed && me.t.floats) && drowned(me.pos[0], me.pos[1]) && (me.soak || 0) < 7;
 function finish() {
   if (run.lesson) {
     music.card('end', '', run.result.passed);
     return room.report(run);
   }
   if (mode === 'mission') return debrief(run.done);
+  if (run.shared) {
+    me = run.me;
+    friend.over(run);
+  }
+  set($('again'), run.shared ? friend.next : 'Fly again');
   keepShots('', []);
   const tale = run.story,
     told = run.result;
@@ -2615,7 +2703,7 @@ function finish() {
   const glass = second.mosaic();
   $('endplates').replaceChildren(...(glass ? [glass] : []));
   const built = run.report?.();
-  $('change').hidden = !run.plan && !built?.label;
+  $('change').hidden = (!run.plan && !built?.label) || (run.shared && !run.hosting);
   set($('change'), built?.label || 'Change the fight');
   if (built?.head) {
     set($('endt'), built.head);
@@ -3604,7 +3692,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'voices', 'films']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'feel', 'sound', 'music', 'voices', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -3772,6 +3860,7 @@ const desk = setupDesk({
   specs: () => specs,
 });
 $('change').onclick = () => {
+  if (run.shared) return friendPage();
   const dared = run.arcade;
   menu();
   pages.open(dared ? 'challenges' : 'build');
@@ -3779,6 +3868,28 @@ $('change').onclick = () => {
   at.focus({ preventScroll: true });
   if (dared) at.scrollIntoView({ block: 'nearest' });
 };
+// Two people in one fight, over the internet or at home. The line is there only in the Windows app; the tests bring their own
+const friendPage = () => {
+  menu();
+  pages.open('friend');
+};
+const friend = setupFriend({
+  box: $('friend'),
+  tell: t => set($('say-friend'), t),
+  opt,
+  save: () => store.set(opt),
+  app: window.atlApp?.friend || window.atlFriend,
+  name: () => (war && named(war) ? war.name : draft),
+  free: () => !behind && (document.body.dataset.mode === 'menu' || !$('end').hidden),
+  fly: make => {
+    held = navigator.webdriver ? null : 'friend'; // the friend's button counts as pressed here too: this flight gets the same dark page while it is made ready
+    go('quick', make);
+    held = null;
+    again = () => friend.again();
+  },
+  page: friendPage,
+});
+friend.draw();
 // The challenges. Starting one over needs no dark page: everything is there already
 let dare = null;
 const arcade = new Arcade({
@@ -4433,6 +4544,11 @@ function picture(now) {
     acc -= DT;
     if (run.done && !sinking()) break;
   }
+  // down before your friend: you watch the rest of his flight
+  if (run.shared && mode === 'quick' && me !== run.watched) {
+    if (run.watched !== run.me) view = 1;
+    follow(run.watched);
+  }
   const real = between(acc / DT);
   second.hide(second.manned && view === 0 && !me.man);
   for (const a of run.b.planes) place(a, now3, a === me && mode !== 'menu' && seated() && !me.crashed && !me.man);
@@ -4506,7 +4622,6 @@ function picture(now) {
     });
     if (!film) {
       const near = Math.min(...run.b.planes.filter(p => p.side !== me.side && !p.out && !p.tame).map(p => dist(p.pos, me.pos)), 1e5);
-      voice.watch(me, run.b.planes);
       music.fight(near, 0.08, { hot: me.trigger && near < 400, gone: me.out || me.crashed });
     }
   }
@@ -4966,6 +5081,7 @@ window.atl = {
   desk,
   built: plan => go('quick', () => new Fight(plan)),
   arcade,
+  friend,
   get traffic() {
     return traffic;
   },

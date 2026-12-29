@@ -21,6 +21,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/circus.js` | The Flying Circus, March to August 1918: 22 missions, paint, sources, and the script of 21 April. See `docs/circus.md` |
 | `game/command.js` | Command, without graphics: who is fit to fly, orders, the second flight, losses |
 | `game/level.js` | Difficulty, easy to brutal: what each level sets, and its page in the menu. See `docs/difficulty.md` |
+| `game/duel.js` | What a dogfight tells you: the ring to aim at, your hits, how he is, who is behind you. See `docs/dogfights.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/logbook.js`, `logbook-page.js`, `logbook.css` | The pilot's logbook: what is entered after a flight, which moments are worth a photograph and what is written under them; the open book on screen. See `docs/logbook.md` |
 | `game/darkroom.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; keeps them on the player's computer (IndexedDB) and saves one as a file |
@@ -64,6 +65,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
 | `game/scars.js` | Furrows, craters and scorched grass where aircraft come down |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
+| `game/buttons.js`, `stickpage.js`, `stickpage.css` | What each stick button does and how the stick answers; the page that changes them. The parachute takes two buttons held together |
 | `game/gaze.js` | The little thumb stick of a flight stick swings the view |
 | `game/strike.js` | Takes the last flight off a career; `atl_before` keeps the file as it was before it |
 | `game/voice.js`, `voicelines.js`, `voices/` | What is said aloud: your orders, the wingmen's calls, the men on the airfield. The recordings are made by `Tools/voices/make.py`. See `docs/voices.md` |
@@ -107,6 +109,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/menu.js`, `paper.css`, `fonts/` | The first page and its sheets, and the look of every page: British buff, German grey-green. Fonts are local, open licences |
 | `game/controls.js` | Every key in one list. The Controls page, the pause screen and the strip at take-off are drawn from it: add a new key here |
 | `game/fight.js`, `fightdesk.js`, `fight.css` | Build a fight: any aircraft on either side, how many, how good, where, how high, hour, weather. The rules, the page, its look. A new hour or weather is one row in `HOURS` or `WEATHERS`; a new aircraft is one row in `MACHINES` (then run `test/ceiling.mjs` and `test/silhouettes.cjs`) |
+| `game/friendly.js`, `shared.js`, `friend.js`, `friend.css` | Flying with a friend: what the two games say to each other, one fight flown by both, the page. The line itself is in `App/shell`. See `docs/online.md` |
 | `game/challenges.js`, `arcade.js`, `fairground.js`, `arcade.css` | Challenges: waves of enemies, six balloons, the race down the Scarpe, toy balloons. The rules and what each medal takes (`CHALLENGES`), the page with the best scores and the board in flight, the gates and toy balloons as drawn. Invented games, not history, and the same at every difficulty. `node test/challenges.mjs <which> <tries>` shows what a stand-in scores, `test/arcade.cjs` photographs them |
 | `game/silhouettes.png` | The recognition chart, drawn from the models by `test/silhouettes.cjs` |
 | `test/fight.test.mjs`, `fight-flown.test.mjs`, `fight.cjs` | The fight builder's rules, whole fights flown by a stand-in, and the page used and photographed in a browser |
@@ -119,6 +122,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/fronts.test.mjs`, `test/lines-flow.cjs` | Who holds which village on each of the seven lines; the change of line played in the browser |
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
+| `test/dogfight.mjs` | How a dogfight goes for a person on the keys and on a stick: hits, waits, warnings. No graphics |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/tactics.test.mjs`, `test/pilots.mjs` | Tests what pilots see and choose; `npm run test:pilots` flies 100 even fights against the older, simpler pilot (3 minutes) |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
@@ -129,6 +133,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/campaign.test.mjs` | Flies every mission to an end, several times (15 minutes in one go). `WAR=jasta ONLY=fokker` flies one, so they can run side by side |
 | `test/named.test.mjs`, `test/name-flow.cjs` | Names typed, changed and handed on; and the same played through in a browser |
 | `test/planning.test.mjs`, `test/planning-flow.cjs` | The rules of planning, and the planning map played through in a browser |
+| `test/shared.test.mjs`, `test/friend.cjs` | Two games in one fight on good and bad lines, and with a friend whose game sends rubbish; two real pages that meet, fly, pause, lose and leave |
 | `test/ranks.test.mjs`, `test/syntax.test.mjs` | Promotions from the first mission to the last, old saved careers; and that every file parses |
 | `test/longwar.test.mjs`, `test/longwar-flow.cjs` | The long war: 200 flights without an end, and whether choices matter; and played through the real pages, with pictures |
 | `test/patrols.test.mjs`, `patrol-flow.cjs` | The rules of made-up patrols, wounds and old saved careers; and a career on patrols played through the real screens, with pictures |

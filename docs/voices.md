@@ -10,19 +10,20 @@ Your orders, your wingmen's calls and the mechanic are spoken. The words stay on
 ## Where the voices come from
 | Side | Model | Licence |
 |---|---|---|
-| British, American | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache 2.0. Its page says it was trained only on permissive or non-copyrighted sound and on computer-made speech |
-| German | [Piper, thorsten_emotional medium](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten_emotional/medium) | CC0. Thorsten Müller recorded his own voice and [gave it to everybody](https://github.com/thorstenMueller/Thorsten-Voice). Don't use the "high" version: it is built on a voice for research only |
+| All | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | Apache 2.0. Its page says it was trained only on permissive or non-copyrighted sound and on computer-made speech |
+
+The same model speaks for all three sides. The Germans speak English with a German accent, so that the player understands them (Marc-Andre's choice, 2026-12-29). The accent is made by changing the sounds, not the voices: v for w, z in the word "the", a rolled r (`accent()` in `make.py`). "Sir" is spoken as "Herr Leutnant". With every th changed, whole sentences could not be followed.
 
 ## How it works
 - `game/voicelines.js`: every call, who says it, how pressing it is and how often it may be said. `aloud()` turns the words on the screen into the line that is spoken, without names, numbers or ranks, so each is recorded once.
-- `game/voice.js`: plays them, one at a time. Danger cuts in on small talk. A line without a recording is silent. Engines and guns go down to 55 % while somebody calls.
+- `game/voice.js`: plays them, one at a time. Danger cuts in on small talk. In the menu, films, replays and lessons nobody speaks, and with a friend online no wingman does. The warning of an enemy behind you comes from `duel.js`; if no man of yours is near enough to give it, two cracks sound instead. A line without a recording is silent. Engines and guns go down to 55 % while somebody calls.
 - `game/voices/`: the recordings, and `list.json`, which says which file is which line.
 
 ## Recording them again
 A changed or new line needs a new recording; `test/voice.test.mjs` fails if a call has none.
 
-1. Put in one folder `model.onnx` (`onnx/model.onnx` of onnx-community/Kokoro-82M-v1.0-ONNX), a folder `voices` with the `.bin` voices named in `CAST` in `make.py`, and for German the thorsten_emotional medium `.onnx` and `.onnx.json`.
-2. `pip install kokoro-onnx piper-tts numpy scipy`
-3. `python Tools/voices/make.py <models folder> Prototype/game/voices en us`
+1. Put in one folder `model.onnx` (`onnx/model.onnx` of onnx-community/Kokoro-82M-v1.0-ONNX), a folder `voices` with the `.bin` voices named in `CAST` in `make.py`.
+2. `pip install kokoro-onnx numpy scipy`
+3. `python Tools/voices/make.py <models folder> Prototype/game/voices` (add `en`, `us` or `de` for one side only)
 
-Untested: nobody has judged them by ear in a flight. A speech recogniser read back 280 of the 290 English lines word for word, which shows that the words are clear, not that they sound natural. The other ten were single misheard words in short shouts, such as "Right!".
+Untested: nobody has judged them by ear in a flight. A speech recogniser read back 280 of the 290 British and American lines word for word, which shows that the words are clear, not that they sound natural.

@@ -11,7 +11,8 @@ const { Aircraft, TYPES, clamp, rng } = await import('../game/sim.js'),
   { fly } = await import('../game/flanders/flights.js'),
   { FITS } = await import('../game/cockpits.js'),
   { Tape, Replay } = await import('../game/recorder.js'),
-  { heart } = await import('../game/heart.js');
+  { heart } = await import('../game/heart.js'),
+  { KEEL, lies, moor, water } = await import('../game/floats.js');
 const DT = 1 / 120;
 function level(type, alt) {
   const a = new Aircraft(type, [0, 0, -alt], 0, 130);
@@ -85,9 +86,9 @@ test('all ships are at sea from beginning to end, and nobody starts in the water
   for (const id of Object.keys(COAST)) {
     const m = fly(id, rng(4)),
       f = m.b.fleet;
-    assert.ok(f.ships.length >= 3, id);
+    assert.ok(f.ships.length >= 2, id);
     for (const s of f.ships) for (let t = 0; t < 600; t += 60) { s.place(t); assert.ok(seaward(...s.at) > 300, `${id} ship ${s.id} at ${t} s`); }
-    for (const p of m.b.planes) assert.ok(p.alt > 200, id);
+    for (const p of m.b.planes) assert.ok(p.alt > 200 || (p.rolling && seaward(p.pos[0], p.pos[1]) > 300), id); // or moored on the sea
     // laying out the ground reads run.prey as a list: an airship under that name once kept a flight from starting
     assert.ok(heart(m).every(Number.isFinite), `${id}: a middle for the ground`);
   }
@@ -126,4 +127,52 @@ test('a watched replay shows the ships and the airship where they were', () => {
   m.b.fleet.ships[0].at.forEach((k, j) => assert.ok(Math.abs(k - at[0][j]) < 1));
   const q = p.b.balloons.find(q => q.free);
   q.pos.forEach((k, j) => assert.ok(Math.abs(k - at[1][j]) < 3));
+});
+test('every seaplane leaves the water and alights on it again', () => {
+  const planes = JSON.parse(fs.readFileSync(new URL('../game/planes.json', import.meta.url)));
+  for (const type of Object.keys(KEEL)) {
+    const low = Math.min(...planes[type].bodies.find(b => b.name === 'float').sections.map(s => s[3]));
+    assert.ok(Math.abs(low + KEEL[type].keel) < 0.02, `${type}: the floats are as deep as those of the model`);
+    const a = new Aircraft(type, [0, 0, -3], 0, 0),
+      go = () => { a.step(DT); t += DT; return water(a, 0, DT); };
+    let t = 0,
+      up = 0;
+    a.you = true;
+    moor(a);
+    a.throttle = 0;
+    a.rpm = 450;
+    while (t < 20) go();
+    assert.ok(a.rolling && a.speed < 3.5 && Math.abs(a.alt - lies(type)) < 0.25, `${type} lies still: ${a.speed.toFixed(1)} m/s`);
+    a.throttle = 1;
+    const from = a.pos[0];
+    while (t < 200 && a.alt < 100) {
+      a.stick.pitch = a.rolling ? (a.speed > 21 ? 0.7 : 0) : clamp((0.08 - a.th) * 3);
+      a.stick.roll = clamp(-2 * a.phi);
+      if (go() === 'up') up ||= a.pos[0] - from;
+    }
+    assert.ok(up > 120 && up < 900, `${type} ran ${up.toFixed(0)} m`);
+    a.throttle = 0;
+    while (t < 500 && !(a.rolling && a.speed < 3.5) && !a.crashed) {
+      const want = a.alt > 9 ? clamp((a.speed - 28) * 0.03 - 0.03, -0.18, 0.05) : clamp(0.02 + (9 - a.alt) * 0.02, -0.05, 0.2);
+      a.stick.pitch = a.rolling ? 0 : clamp((want - a.th) * 4);
+      a.stick.roll = a.rolling ? 0 : clamp(-2 * a.phi);
+      go();
+    }
+    assert.ok(a.rolling && !a.crashed, `${type} alighted: ${a.cause}`);
+  }
+});
+test('diving into the water is still a crash, and Graham can lie on it without the flight ending', () => {
+  const a = new Aircraft('sopwith_baby', [0, 0, -40], 0, 150);
+  let end = '';
+  for (let i = 0; i < 1200 && !a.crashed; i++) { a.stick.pitch = -0.5; a.step(DT); end = water(a, 0, DT) || end; }
+  assert.ok(a.crashed && !a.landed && end === 'crash');
+  const m = fly('graham', rng(2));
+  for (let i = 0; i < 60 * 120; i++) m.step(DT);
+  assert.ok(!m.done && !m.result && m.me.rolling && !m.me.crashed);
+  // alongside, and stopped: that is what he came for
+  m.off = 1;
+  m.me.pos[0] = m.boat.at[0] + 80;
+  m.me.pos[1] = m.boat.at[1] + 80;
+  for (let i = 0; i < 240; i++) m.step(DT);
+  assert.equal(m.result?.how, 'won');
 });

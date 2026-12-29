@@ -3,6 +3,7 @@ import { mend } from './repair.js';
 import { Aircraft, Guns, air, clamp, dist, toWorld } from './sim.js';
 import { ACES, Fighter, SUN, toward } from './tactics.js';
 import { drowned, ground, front, torn, SIZE } from './country.js';
+import { water } from './floats.js';
 import { Flak } from './flak.js';
 import { crew } from './gunseat.js';
 import { others } from './jump.js';
@@ -228,7 +229,7 @@ export class Battle {
         }
         b.foe = f;
         if (
-          a.hp.pilot < 0.5 ||
+          a.hp.pilot < (a.lastHit?.punch > 1 ? 0.3 : 0.5) || // one of your heavier hits does not send him home at once
           a.hp.engine < 0.45 ||
           (a.spent && !a.t.gunner?.front) ||
           (b.habits && !b.habits.stays && a.hp.spar < (a.weak ? 0.35 : 0.55))
@@ -440,7 +441,12 @@ export class Battle {
       }
       this.gunner(a, dt);
       if (!br && a.broken) this.events.push({ kind: 'snap', a, how: a.how });
-      if (a.gear && !(a.alt < 12 && drowned(a.pos[0], a.pos[1]))) {
+      if (a.you && a.t.floats && drowned(a.pos[0], a.pos[1])) {
+        const w = water(a, ground(a.pos[0], a.pos[1]), dt); // your own seaplane alights on the water and leaves it again (floats.js)
+        if (w === 'crash')
+          a.cause = a.cause.replace('hit the ground', 'fell into the water').replace('Flew into the ground', 'Hit the water too hard');
+        if (w) this.events.push({ kind: w, a, was, at: [...a.pos], wet: true });
+      } else if (a.gear && !a.t.floats && !(a.alt < 12 && drowned(a.pos[0], a.pos[1]))) {
         const w = a.wheels(ground, dt, torn(a.pos[0]) * Math.max(0, 1 - Math.abs(a.pos[1] - front(a.pos[0])) / 1500));
         if (w) this.events.push({ kind: w, a, over: w === 'landed' && a.cause.startsWith('Nosed'), was, at: [...a.pos] });
       } else if (a.ground(ground(a.pos[0], a.pos[1]))) {
@@ -471,9 +477,9 @@ export class Battle {
     this.guns.step(
       dt,
       this.planes,
-      (ac, p, body, path, zone) => {
+      (ac, p, body, path, zone, by) => {
         ac.hurt = this.t;
-        this.events.push({ kind: 'hit', a: ac, p, body, path, zone });
+        this.events.push({ kind: 'hit', a: ac, p, body, path, zone, by });
       },
       [...this.balloons, ...this.kites],
     );

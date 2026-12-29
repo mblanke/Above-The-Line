@@ -1,7 +1,7 @@
 """Records everything that is said aloud in the game: python Tools/voices/make.py <models folder> <out folder> [en us de] [--only TEXT ...]
 
-The voices are Kokoro-82M (Apache 2.0) for English and Piper's thorsten medium voices (CC0) for German. docs/voices.md says where to get them.
-Needs: pip install kokoro-onnx piper-tts numpy scipy, node, and ffmpeg.
+The voices are Kokoro-82M (Apache 2.0); docs/voices.md says where to get them. The Germans speak English with an accent (accent()).
+Needs: pip install kokoro-onnx numpy scipy, node, and ffmpeg.
 """
 from __future__ import annotations
 
@@ -20,33 +20,35 @@ RATE = 24000
 CAST: dict[str, dict[str, tuple[str, float, float]]] = {
     "en": {"mechanic": ("bm_lewis", 0.95, 0.97), "mate1": ("bm_george", 1.0, 1.0), "mate2": ("bm_daniel", 1.0, 1.03), "you": ("bm_fable", 1.0, 1.0)},
     "us": {"mechanic": ("am_michael", 0.95, 0.96), "mate1": ("am_fenrir", 0.86, 1.0), "mate2": ("am_puck", 0.86, 1.0), "you": ("am_eric", 0.92, 1.0)},
-    "de": {"mechanic": ("neutral", 0.9, 0.93), "mate1": ("angry", 0.82, 1.03), "mate2": ("angry", 0.82, 0.95), "you": ("angry", 0.82, 0.99)},
+    "de": {"mechanic": ("bm_lewis", 0.92, 0.95), "mate1": ("bm_george", 0.95, 1.0), "mate2": ("bm_daniel", 0.95, 1.02), "you": ("bm_fable", 0.95, 1.0)},
 }
 SHOUT = (1.1, 1.07)  # quicker, and higher, as anybody does who raises his voice
 
 
+def accent(sounds: str) -> str:
+    """English sounds as a German says them: v for w, z in the word the, a rolled r. Mild on purpose: it is no joke, and a call must be understood."""
+    sounds = re.sub(r"(?<=, )s[ˌˈ]?ɜː(?=[\s.,!?]|$)", "hˈɛr lˈɔɪtnant", sounds)  # sir: Herr Leutnant
+    sounds = re.sub(r"w(?=[ˈˌ]?[ʌɒ]n)", "W", sounds)  # one, not von
+    for a, b in {"w": "v", "W": "w", "æ": "ɛ", "ɒ": "ɔ", "eɪ": "eː", "ɹ": "r"}.items():
+        sounds = sounds.replace(a, b)
+    sounds = re.sub(r"ðə(?=\s?[^v\s])", "zə", sounds)  # only "the", and not before a v: with every th changed, a whole sentence is hard to follow
+    return re.sub(r"v(?=[\s.,!?]|$)", "f", sounds)
+
+
 class Speakers:
-    """The two models, loaded when first wanted."""
+    """The model, loaded when first wanted."""
 
     def __init__(self, models: Path) -> None:
-        self.models, self.kokoro, self.piper = models, None, None
+        from kokoro_onnx import Kokoro
+
+        packed = models / "voices.npz"
+        np.savez(packed, **{f.stem: np.fromfile(f, np.float32).reshape(-1, 1, 256) for f in (models / "voices").glob("*.bin")})
+        self.kokoro = Kokoro(str(models / "model.onnx"), str(packed))
 
     def say(self, lang: str, text: str, voice: str, pace: float) -> np.ndarray:
-        if lang != "de":
-            if not self.kokoro:
-                from kokoro_onnx import Kokoro
-
-                packed = self.models / "voices.npz"
-                np.savez(packed, **{f.stem: np.fromfile(f, np.float32).reshape(-1, 1, 256) for f in (self.models / "voices").glob("*.bin")})
-                self.kokoro = Kokoro(str(self.models / "model.onnx"), str(packed))
-            return self.kokoro.create(text, voice=voice, speed=pace, lang="en-gb" if lang == "en" else "en-us")[0]
-        from piper_tts import PiperVoice, SynthesisConfig
-
-        if not self.piper:
-            self.piper = PiperVoice.load(self.models / "de_DE-thorsten_emotional-medium.onnx")
-        kind = self.piper.config.speaker_id_map[voice]
-        parts = [c.audio_float_array for c in self.piper.synthesize(text, SynthesisConfig(speaker_id=kind, length_scale=1 / pace))]
-        return resample_poly(np.concatenate(parts), RATE, self.piper.config.sample_rate)
+        if lang == "de":
+            return self.kokoro.create(accent(self.kokoro.tokenizer.phonemize(text, "en-gb")), voice=voice, speed=pace, is_phonemes=True)[0]
+        return self.kokoro.create(text, voice=voice, speed=pace, lang="en-gb" if lang == "en" else "en-us")[0]
 
 
 def shape(x: np.ndarray, higher: float, shout: bool) -> np.ndarray:
@@ -71,25 +73,24 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("models", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("langs", nargs="*", default=["en", "us"])
+    p.add_argument("langs", nargs="*", default=["en", "us", "de"])
     p.add_argument("--only", nargs="*", help="record only the lines with these words in them")
     a = p.parse_args()
     lines = json.loads(subprocess.check_output(["node", str(HERE / "lines.mjs")]))
-    german = json.loads((HERE / "german.json").read_text("utf-8"))
-    speakers, index = Speakers(a.models), {}
+    speakers, old = Speakers(a.models), a.out / "list.json"
+    index = json.loads(old.read_text("utf-8")) if old.exists() else {}
     a.out.mkdir(parents=True, exist_ok=True)
     for lang in a.langs:
+        index[lang] = {}
         for line in lines:
             who, key, text = line["who"], line["key"], line["text"]
             if a.only and text not in a.only:
                 continue
-            if lang == "de" and text not in german:
-                raise SystemExit(f"No German for: {text}")
             shout = who != "mechanic" and key != text or key == "contact"
             voice, pace, higher = CAST[lang][who]
             if shout:
                 pace, higher = pace * SHOUT[0], higher * SHOUT[1]
-            x = shape(speakers.say(lang, german[text] if lang == "de" else text, voice, pace), higher, shout)
+            x = shape(speakers.say(lang, text, voice, pace), higher, shout)
             name = f"{lang}-{who}-{re.sub('[^a-z]+', '-', text.lower()).strip('-')[:60]}.mp3"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-b:a", "48k", str(a.out / name)], input=x.astype(np.float32).tobytes(), check=True)
             index.setdefault(lang, {}).setdefault(who, {}).setdefault(key, []).append(name)

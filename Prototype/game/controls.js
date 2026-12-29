@@ -42,7 +42,7 @@ export const STRIP = [['M', 'rear gun'], ['Y', 'look straight down'], ['N', 'dro
 const BY_MOUSE = { 'Arrows or WASD': ['Mouse', 'steer, down pulls up'], Space: ['Left button', 'fire'], 'R F or 1 to 0': ['Wheel', 'throttle'], T: ['Right button', 'watch the enemy'] };
 export const OTHERS = {
   mouse: ['Mouse', [['Move', 'Steer: the further from the middle of the screen, the harder she turns'], ['Left button', 'Fire'], ['Right button', 'Hold to keep your eyes on the enemy'], ['Wheel', 'Throttle'], ['Any flying key', 'Takes the stick back from the mouse until you click']]],
-  stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Trigger, button 1', 'Fire'], ['Button 2', 'Hold to keep your eyes on the enemy'], ['Buttons 3 and 4 (5 on an X56)', 'Camera, and clear a gun jam or make a small repair'], ['Hat', 'Look around'], ['Thumb stick', 'Swing the view round. Press it to look ahead again'], ['At the rear gun', 'The stick swings the gun, the trigger fires it. Change places with M on the keyboard'], ['The keyboard', 'Every key still works']]],
+  stick: ['Stick', [['Stick and pedals', 'Fly her'], ['Throttle lever', 'Throttle'], ['Hat', 'Look around'], ['Thumb stick', 'Swing the view round. Press it to look ahead again'], ['At the rear gun', 'The stick swings the gun, the trigger fires it'], ['The keyboard', 'Every key still works']]],
   touch: ['Touch', [['Left half of the screen', 'Drag to steer'], ['Fire, Look, View, Clear, Photo', 'The buttons on the right'], ['Slider', 'Throttle'], ['Gun, Sight, Drop', 'In a two-seater: the rear gun, the look straight down, and a bomb or a picture']]],
 };
 const ROWS = [['Escape', ...'1234567890', 'Backspace'].map(k => k.length > 1 ? k : 'Digit' + k), [...'QWERTYUIOP'].map(k => 'Key' + k), [...'ASDFGHJKL'].map(k => 'Key' + k), [...[...'ZXCVBNM'].map(k => 'Key' + k), 'Period'], ['Space']];
@@ -60,9 +60,11 @@ export function keyboard() {
   const pad = el('div', 'karrows'); pad.append(...ARROWS.map(draw)); const last = main.lastChild; last.append(pad); box.append(main);
   const key = el('div', 'klegend'); for (const [g, name] of Object.entries(GROUPS)) key.append(el('span', g, name)); box.append(key); return box;
 }
+// What the buttons of the stick do now, put here by stickpage.js, for the pause screen
+export const BUTTONS = { rows: () => [] };
 // The same thing as a list, for reading and for screen readers
-export function list(kind = 'keys') {
-  const dl = el('dl', 'left'); const rows = kind === 'keys' ? KEYS.map(k => [k.keys.length > 3 ? '1 to 0' : k.keys.map(c => ({ Space: 'Space', Backspace: '⌫', Period: 'Full stop' })[c] || cap(c)).join(' or '), k.does]) : OTHERS[kind][1];
+export function list(kind = 'keys', whole = false) {
+  const dl = el('dl', 'left'); const rows = kind === 'keys' ? KEYS.map(k => [k.keys.length > 3 ? '1 to 0' : k.keys.map(c => ({ Space: 'Space', Backspace: '⌫', Period: 'Full stop' })[c] || cap(c)).join(' or '), k.does]) : kind === 'stick' && whole ? [...OTHERS.stick[1], ...BUTTONS.rows()] : OTHERS[kind][1];
   for (const [a, b] of rows) { const row = el('div'); row.append(el('dt', '', a), el('dd', '', b)); dl.append(row); } return dl;
 }
 // Pressing a key lights it up on every picture of the keyboard that is showing

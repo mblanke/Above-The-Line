@@ -412,7 +412,7 @@ export function shake(a, b, s, t) {
   for (const f of [a, b]) {
     f.lean(-1 + 4 * k).look(0, -2 * k);
     f.handshake(m, s, 3, f === b);
-    f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, speak: f === b && s > 1.4 && s < 3.4 ? 0.28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 });
+    f.live(t + f.seed, { busy: 0.5, smile: f === a ? 0.3 * k : 0.5 * k, talk: f === b && s > 1.4 && s < 3.4 ? 0.9 : 0 });
     f.apply();
   }
 }

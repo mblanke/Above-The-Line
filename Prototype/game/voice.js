@@ -4,8 +4,8 @@ import { CALLS, aloud } from './voicelines.js';
 const GAP = .5, DUCK = .55;                                                   // seconds of quiet between two voices; what is left of the engines while somebody speaks
 export const voice = {
   on: true, lang: 'en', list: null, kept: new Map(), last: {}, now: null, asked: 0,
-  // Which people you fly with
-  side(id, theirs) { this.lang = theirs ? 'de' : id === 'lafayette' ? 'us' : 'en'; this.last = {}; this.hush(); this.load(); },
+  // Which people you fly with. quiet: nobody speaks in the menu, a film, a replay or a lesson
+  side(id, theirs, quiet = false) { this.quiet = quiet; this.lang = theirs ? 'de' : id === 'lafayette' ? 'us' : 'en'; this.last = {}; this.hush(); if (!quiet) this.load(); },
   async load() { if (this.list || this.none) return; try { const r = await fetch('voices/list.json'); if (!r.ok) throw Error(r.status); this.list = await r.json(); } catch { this.none = true; } },
   hush() { const n = this.now; this.now = null; this.asked++; if (n) { try { n.s.stop(); } catch { /* over already */ } this.duck(1); } },
   duck(k) { sound.out?.gain.setTargetAtTime(.62 * k, sound.ctx.currentTime, .12); },
@@ -13,7 +13,7 @@ export const voice = {
   takes(who, line) { const l = this.list?.[this.lang]?.[who]?.[line]; return l?.length ? l : null; },
   // One of the calls. n: which of the wingmen, so that each keeps his own voice
   call(key, n = 0) {
-    const C = CALLS[key], c = sound.ctx; if (!C || !this.on || !c) return false; const [who, weight, again] = C, t = c.currentTime;
+    const C = CALLS[key], c = sound.ctx; if (!C || !this.on || this.quiet || !c) return false; const [who, weight, again] = C, t = c.currentTime;
     if (t < (this.last[key] ?? -1e9) + again || this.now && (this.now.weight >= weight || t < this.now.at + .25)) return false;
     const by = who === 'mate' ? 'mate' + (n % 2 + 1) : who, all = this.takes(by, key); if (!all) return false; this.last[key] = t; this.play(all[Math.random() * all.length | 0], { weight, shout: who !== 'mechanic' }); return true;
   },
@@ -28,10 +28,6 @@ export const voice = {
       n.connect(g).connect(sound.end); s.start(); this.now = { s, weight, at: c.currentTime }; if (shout) this.duck(DUCK); const mine = this.now; s.onended = () => { if (this.now === mine) { this.duck(1); setTimeout(() => { if (this.now === mine) this.now = null; }, GAP * 1e3); } };
     } catch (e) { console.warn('No voice:', e.message); }
   },
-  // Watches your back, ten times a second: somebody behind you with his nose on you, while a man of yours is near enough to see it
-  watch(me, planes) {
-    if (!this.on || !this.list || me.out || me.rolling) return; const near = (a, b) => Math.hypot(...a.pos.map((k, i) => k - b.pos[i]));
-    const at = planes.findIndex(p => p !== me && p.side === me.side && !p.out && near(p, me) < 1200); if (at < 0) return;
-    if (planes.some(f => { if (f.side === me.side || f.out || f.tame || near(f, me) > 320) return false; const l = f.local(me.pos), m = me.local(f.pos); return l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * .3 && m[0] < 0 && Math.hypot(m[1], m[2]) < -m[0]; })) this.call('tail', at);
-  },
+  // An enemy sits behind you (duel.js says when): is a man of yours near enough to see it and tell you?
+  warn(me, planes) { const at = planes.findIndex(p => p !== me && p.side === me.side && !p.out && Math.hypot(...p.pos.map((k, i) => k - me.pos[i])) < 1200); return at >= 0 && this.call('tail', at); },
 };

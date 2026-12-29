@@ -492,7 +492,7 @@ export class Canopies {
     if (near) this.say(e.jumps[0].works ? 'He has jumped! There, a parachute.' : 'He has jumped. It is not opening.', 4);
   }
   // Every frame while you fly. down: the key is held now
-  hold(dt, down, b, me, touch) {
+  hold(dt, down, b, me, key = 'hold Backspace') {
     if (me.man) return;
     const may = able(me),
       mend = this.mends(me),
@@ -505,8 +505,7 @@ export class Canopies {
       this.say('You have no parachute. Nobody has given you one.', 4);
     }
     const need = lost ? HOLD.doomed : HOLD.sound,
-      show = has && may && (lost || either || this.held > 0.15),
-      key = touch ? 'hold here' : 'hold Backspace';
+      show = has && may && (lost || either || this.held > 0.15);
     this.box.hidden = !show;
     if (show) {
       const [word, bar] = this.box.children,
