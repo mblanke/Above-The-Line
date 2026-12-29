@@ -8,11 +8,12 @@ import { LAFAYETTE } from '../game/lafayette.js';
 import { DOUAI } from '../game/douai.js';
 import { HAWKER } from '../game/hawker.js';
 import { CIRCUS } from '../game/circus.js';
+import { N23 } from '../game/n23.js';
 import { OPENING } from '../game/opening.js';
 import { attitude, beside, circle, path } from '../game/flight-paths.js';
 import { scene, share } from '../game/scenes.js';
 
-const ALL = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER, circus: CIRCUS },
+const ALL = { sixty: SIXTY, jasta: JASTA, lafayette: LAFAYETTE, fa62: DOUAI, sq24: HAWKER, circus: CIRCUS, n23: N23 },
   tracks = JSON.parse(fs.readFileSync(new URL('../game/music/tracks.json', import.meta.url))),
   long = set => set.shots.reduce((t, s) => t + s.len, 0);
 const sound = film => {

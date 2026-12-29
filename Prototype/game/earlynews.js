@@ -16,6 +16,8 @@ const de = (paper, base) => (on, printed, file, head, en, text, more) => ({ on, 
 const rv = de('Rheinische Volkszeitung, Wiesbaden', HE), lt = de('Lahnsteiner Tageblatt', HE), kn = (on, printed, ...x) => de('Kurier für Niederbayern, Landshut', PA)(on, printed, printed.split('-').map(Number).join('/'), ...x);
 
 export const EARLY_A = [
+  sg('1916-02-29', '1916-03-02', 'Fight for Verdun. The battle still continues', 'Paris reports the guns busiest east of the Meuse. Night attacks on the village of Douaumont were renewed several times.'),
+  sg('1916-02-29', '1916-03-02', 'French withdraw three miles', 'The main battleground is now on the heights four to five miles north of the town: Douaumont, the Talou crest and the Poivre ridge.'),
   sg('1916-03-24', '1916-03-27', 'Still hammering at Verdun', 'Paris thinks still more furious assaults are coming. The British have now taken over the front from Souchez to north of Arras, opposite Vimy Ridge.'),
   sg('1916-03-25', '1916-03-27', 'A North Sea affair', 'The German raider Greif, disguised as a Norwegian merchantman, met the armed liner Alcantara on 29 February. Both ships were lost.'),
   sg('1916-03-26', '1916-03-27', 'Seaplanes attack airship sheds', 'They went for the sheds on the Schleswig coast, with cruisers and destroyers in support. “Three seaplanes are missing.”', { ours: true }),
@@ -32,6 +34,7 @@ export const EARLY_A = [
   sg('1916-06-17', '1916-06-19', 'Pays the penalty', '“The famous German airman Boelke has been brought down at Verdun,” by a Frenchman named Ribière. So says the French report.', { wrong: 'He had not. Boelcke lived until 28 October.' }),
   sg('1916-06-18', '1916-06-19', 'Russians take Czernowitz', 'The capital of the Bukovina fell after desperate fighting. It lies 420 miles east of Vienna.'),
   sg('1916-06-16', '1916-06-19', 'Successful mining', 'Sir Douglas Haig reports mines fired near the Souchez quarries and at Cuinchy. The enemy’s own, near Givenchy, did no damage.'),
+  sg('1916-06-27', '1916-06-29', 'Germans exhausted. French firmly established', 'A half-official French note explains the quiet at Verdun by the violent effort at Fleury on 21 and 24 June. The losses there, it says, were far beyond the gain.'),
   sg('1916-07-02', '1916-07-03', 'Fricourt is taken', 'Sir Douglas Haig reports 800 more prisoners between the Ancre and the Somme, which makes 3,500. Heavy fighting went on all day.', { ours: true }),
   sg('1916-06-30', '1916-07-03', 'Great offensive begun', 'The bombardment lasted a week. After the idle winter “the troops are in the highest spirits”.'),
   sg('1916-07-19', '1916-07-21', 'Ground regained', 'Most of what was lost at Longueval and in Delville Wood is ours again. Heavy fighting goes on at both.'),
@@ -40,11 +43,16 @@ export const EARLY_A = [
   sg('1916-08-10', '1916-08-11', 'Australians to the fore', 'North-west of Pozières they went forward 200 yards on a front of 600.'),
   sg('1916-08-09', '1916-08-11', 'Gorizia captured', '“The Italians have entered Gorizia.” They count about ten thousand prisoners so far.'),
   sg('1916-08-09', '1916-08-11', 'Airship sheds bombed at Evere', 'Naval aeroplanes went down to 200 feet over the sheds near Brussels. Eight bombs were seen to hit.', { ours: true }),
+  sg('1916-08-15', '1916-08-17', 'King George in the trenches', 'He went to the front with the Prince of Wales and watched the shelling of Pozières.'),
+  sg('1916-08-16', '1916-08-17', 'Lively bombardment at Verdun', 'Paris reports a calm night but for the guns at Thiaumont, Fleury and Vaux. Enemy aircraft bombed Belfort and hurt nobody.', { ours: true }),
   sg('1916-09-03', '1916-09-04', 'Huns send record fleet to England', 'Thirteen airships came over in the night, more than ever before. One was brought down in flames.'),
   sg('1916-09-02', '1916-09-04', 'Rumania’s offensive has begun', 'Vienna’s own reports, by way of Switzerland, put the Rumanians eighteen miles inside Hungary after two days.', { ours: true }),
   sg('1916-09-01', '1916-09-04', 'Fine artillery work', 'The guns of both sides were busy from the Ancre to Hébuterne, and north of Arras.'),
+  sg('1916-10-25', '1916-10-26', 'Great French success near Verdun', 'The attack came after intense artillery preparation. Paris says that it broke through the enemy.'),
   { on: '1916-10-27', head: 'Air fights in France', text: '“One British ’plane shatters ten enemy machines.” In one large air fight five machines fell, two of them British. In another, a single pilot scattered ten.', from: 'Cambria Daily Leader, Swansea, 28 October 1916', url: 'https://newspapers.library.wales/view/4102462' },
   { on: '1916-10-27', head: 'The Channel raid', text: 'Ten German destroyers tried to break into the cross-Channel transport service. Two of them were lost.', from: 'Cambria Daily Leader, Swansea, 28 October 1916', url: 'https://newspapers.library.wales/view/4102462' },
+  sg('1916-12-16', '1916-12-18', 'France’s reply to Germany', 'After several days of gunfire the French attacked north of Douaumont. London takes it as the answer to the German peace proposal.'),
+  sg('1916-12-17', '1916-12-18', 'Ten thousand prisoners', 'The French followed up their success on the right of the Meuse, in Caurières Wood, and took the village of Bezonvaux. A German attack on Pepper Hill was beaten off.'),
 ];
 
 // The German army reports of the day, and what else the home papers carried. The army report is always the enemy's own claim

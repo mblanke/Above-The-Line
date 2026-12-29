@@ -41,6 +41,7 @@ import { plan, reach, ruined } from './towns.js';
 import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
+import { ROOFED, roof } from './forest.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { facing, weathered } from './wet.js';
@@ -528,7 +529,7 @@ export function* buildLand(scene, low, stream) {
       const [a, b] = w.at;
       if (Math.abs(a - n) > H + w.l || Math.abs(b - e) > H + w.l) continue;
       r = dice(a, b);
-      const c = Math.min(low ? 500 : 5200, (w.l * w.w) / 55);
+      const c = Math.min(low ? 500 : ROOFED && !w.smashed ? 1500 : 5200, (w.l * w.w) / 55); // under a roof of crowns fewer are needed
       for (let i = 0; i < c; i++) {
         const t = r() * 6.3,
           q = Math.sqrt(r()),
@@ -631,6 +632,41 @@ export function* buildLand(scene, low, stream) {
         o.rotation.y = t;
         o.scale.set(L, 1.25, 7);
       });
+    }
+    if (ROOFED) {
+      // The crowns part over a road, a railway and water. (taken() is no help: the painting of the wood itself counts as something in the way)
+      const lanes = new Set(),
+        lane = (a, b) => Math.round(a / 12) * 8192 + Math.round(b / 12);
+      for (const p of [...ROADS, ...RAILS]) {
+        for (let i = 1; i < p.length; i++) {
+          const [a, b] = [p[i - 1], p[i]],
+            L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (let s = 0; s < L; s += 6) {
+            const x = a[0] + ((b[0] - a[0]) * s) / L,
+              y = a[1] + ((b[1] - a[1]) * s) / L;
+            if (inn(x, y)) lanes.add(lane(x, y));
+          }
+        }
+        yield;
+      }
+      trees.add(
+        yield* roof(
+          n,
+          e,
+          H,
+          (a, b) => {
+            for (const u of [-12, 0, 12]) for (const v of [-12, 0, 12]) if (lanes.has(lane(a + u, b + v))) return false;
+            return (
+              planted(a, b) &&
+              dry([a, b]) &&
+              belt(a, b) > 700 * torn(a) + 150 &&
+              waste(a, b) < 0.3 &&
+              !local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < reach(t) * 0.75)
+            );
+          },
+          low,
+        ),
+      );
     }
     yield* nursery(low);
     const stands = [[], []];

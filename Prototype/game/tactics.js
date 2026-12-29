@@ -2,6 +2,7 @@
 // He uses the same controls, engine and guns as you, and he can only fight what he has noticed.
 // The habits of named men come from the sources beside them. Every number is an ESTIMATE that turns the habit into flying.
 import { Pilot, TYPES, G, bite, clamp, dist } from './sim.js';
+import { TURN } from './region.js';
 
 export const HABITS = {
   height: .4,       // how much he wants to be above before he starts, 0 to 1
@@ -32,7 +33,7 @@ export const ACES = {
 export function match(a, b) { const A = TYPES[a], B = TYPES[b], v = t => Math.cbrt(t.hpPerRpm / (t.cd0 * t.S)); return { turn: (B.m / B.S) / (A.m / A.S), fast: v(A) / v(B) }; }
 // Where the sun stands at each hour, as sky.js draws it: north, east, down
 // The direction of the sun from a bearing in turns from north and a height in radians, as weather.js gives them
-export const toward = ([turn, up]) => { const a = turn * Math.PI * 2, c = Math.cos(up); return [c * Math.cos(a), c * Math.sin(a), -Math.sin(up)]; };
+export const toward = ([turn, up]) => { const a = turn * Math.PI * 2 + TURN, c = Math.cos(up); return [c * Math.cos(a), c * Math.sin(a), -Math.sin(up)]; };
 export const SUN = Object.fromEntries(Object.entries({ morning: [.32, .5], early: [.262, .24], noon: [.5, .87], evening: [.765, .2] }).map(([k, at]) => [k, toward(at)]));
 
 const cone = (l, w) => l[0] > 0 && Math.hypot(l[1], l[2]) < l[0] * w;

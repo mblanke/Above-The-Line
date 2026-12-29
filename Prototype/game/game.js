@@ -7,6 +7,7 @@ import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { DOUAI, LIVERIES as EARLY } from './douai.js';
 import { HAWKER } from './hawker.js';
 import { CIRCUS, COATS } from './circus.js';
+import { N23, LIVERIES as VERDUNOIS } from './n23.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { breath, ease as unhurried, pace as tempo, serve, turn } from './pieces.js';
@@ -25,7 +26,7 @@ import { Gaze } from './gaze.js';
 import { entry as remember, told as lastly, without } from './strike.js';
 import { setHouses } from './towns.js';
 import { FIELDS, FL, drowned, hash, seaward } from './country.js';
-import { FLANDERS, SOMME, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } from './region.js';
+import { FLANDERS, SOMME, VERDUN, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } from './region.js';
 import { frontFor } from './when.js';
 import { EAGLES } from './artois.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
@@ -139,6 +140,7 @@ const CAMPAIGNS = {
     lafayette: LAFAYETTE,
     fa62: DOUAI,
     sq24: HAWKER,
+    n23: N23,
     longA: LONG_A,
     longC: LONG_C,
   },
@@ -149,6 +151,7 @@ const CAMPAIGNS = {
     lafayette: 'atl_lafayette',
     fa62: 'atl_fa62',
     sq24: 'atl_sq24',
+    n23: 'atl_n23',
     longA: 'atl_longA',
     longC: 'atl_longC',
   },
@@ -267,7 +270,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS, FRENCH, EARLY);
+Object.assign(LIVERIES, PAINTS, FRENCH, EARLY, VERDUNOIS);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -592,7 +595,7 @@ async function handOver(t) {
   t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco, C.id).then(present),
+const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', !!C.french, rung?.nco, C.id).then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
 // A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
 // In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
@@ -604,7 +607,7 @@ const open = () => !behind && /^(menu|fly|foot)$/.test(document.body.dataset.mod
 tempo.gentle = () => rehearsing > 0 && open();
 async function rehearsal(C = camp()) {
   const theirs = C.side === 'C',
-    french = C.id === 'lafayette';
+    french = !!C.french;
   await (rehearsed[C.id] ||= (async () => {
     rehearsing++;
     try {
@@ -630,7 +633,13 @@ async function rehearsal(C = camp()) {
   })());
   if (open() || lined[C.id]) return;
   lined[C.id] = true;
-  for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+  for (const livery of C.id === 'jasta'
+    ? ['baron', 'lothar', 'wolff']
+    : french
+      ? C.id === 'n23'
+        ? ['n23_lenoir', 'n23_casale', 'n23']
+        : [C.livery?.Lufbery || '', 'thaw', 'lafayette']
+      : ['']) {
     await breath();
     if (open()) return void (lined[C.id] = false);
     proto(rideNow(C), livery);
@@ -671,7 +680,7 @@ const placeAll = () => {
 };
 function start(kind, make) {
   footLeave();
-  if (kind !== 'mission' || camp().id !== 'lafayette') for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
+  if (kind !== 'mission' || !camp().french) for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film') developing = null;
   if (kind !== 'film' && kind !== 'menu') sharpen();
@@ -2523,7 +2532,9 @@ function moved(d) {
   const to = frontFor(camp(), camp().missions[war.day] || d);
   if (to === FRONT) return false;
   save();
-  curtain(`${to.startsWith('somme') ? 'The Somme' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`);
+  curtain(
+    `${to.startsWith('somme') ? 'The Somme' : to.startsWith('verdun') ? 'Verdun' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`,
+  );
   setTimeout(() => travel(to, 'camp'), 60);
   return true;
 }
@@ -2959,12 +2970,12 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           at,
           award: a,
           theirs,
-          french: C.id === 'lafayette',
+          french: !!C.french,
           id: C.id,
           before,
           rung: L[on],
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
-          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
+          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || C.livery?.Lenoir || '',
           coats: C.coats,
         },
       );
@@ -3142,7 +3153,7 @@ function walkOut(o = {}) {
     d = o.campaign ? dressed(C, war, flight(C, war), s => locker.name(s)) : null,
     type = d ? rideNow(C) : opt.mine,
     theirs = d ? C.side === 'C' : german(type),
-    french = d ? C.id === 'lafayette' : false,
+    french = d ? !!C.french : false,
     name = fieldName(theirs, d && C);
   prepare(name, () => {
     const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
@@ -3954,24 +3965,30 @@ async function rate(frames = 90, only = null) {
     rows = [],
     wait = ms => new Promise(r => setTimeout(r, ms)),
     lines = [];
-  const SCENES = SOMME
+  const SCENES = VERDUN
     ? [
-        ['Low over Albert', [900, -900, 200], 1.2, () => new Free('nieuport', true)],
-        ['Low over the front', [5600, 3300, 190], 1.9, () => new Free('nieuport', true)],
-        ['Four against four', [3300, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+        ['Over the fort of Douaumont', [-2400, 2100, 330], 0.96, () => new Free('nieuport', true)],
+        ['Low over the forests', [12000, -14600, 250], 5.8, () => new Free('nieuport', true)],
+        ['Four against four', [-1200, 1500, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
       ]
-    : FLANDERS
+    : SOMME
       ? [
-          ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
-          ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
-          ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
-          ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+          ['Low over Albert', [900, -900, 200], 1.2, () => new Free('nieuport', true)],
+          ['Low over the front', [5600, 3300, 190], 1.9, () => new Free('nieuport', true)],
+          ['Four against four', [3300, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
         ]
-      : [
-          ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
-          ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
-          ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
-        ];
+      : FLANDERS
+        ? [
+            ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
+            ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
+            ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
+            ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+          ]
+        : [
+            ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
+            ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
+            ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
+          ];
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   size();
   start('free', SCENES[0][3]);
@@ -4686,7 +4703,13 @@ if (!still.poor) sky.warmLater().catch(() => {});
 const bound =
   ABROAD &&
   GO &&
-  (FLIGHT === 'free' ? new Free(opt.mine) : SOMME ? ON_SOMME[FLIGHT] && somme(FLIGHT) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+  (FLIGHT === 'free'
+    ? new Free(opt.mine)
+    : VERDUN
+      ? null
+      : SOMME
+        ? ON_SOMME[FLIGHT] && somme(FLIGHT)
+        : FLIGHTS[FLIGHT] && flanders(FLIGHT));
 await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));

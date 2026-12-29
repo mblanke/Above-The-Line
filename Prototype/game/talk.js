@@ -1,8 +1,9 @@
 // What the men on the airfield say to you. All of it is made up for the game: nobody here is a real person and no line is a quotation.
 // Every line is true of the flight you are about to make: the machine, the wind, the hour, what happened last time.
 // w: { type, spins, theirs, french, wind: [north, east] m/s, hour, title, rank, flights, victories, last, lost, foe, tired, side }
+import { TURN } from './region.js';
 const QUARTERS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-export const windFrom = ([n, e]) => QUARTERS[Math.round((Math.atan2(-e, -n) / (Math.PI * 2)) * 8 + 8) % 8];
+export const windFrom = ([n, e]) => QUARTERS[Math.round(((Math.atan2(-e, -n) - TURN) / (Math.PI * 2)) * 8 + 16) % 8];
 export function sir(w) {
   return w.call || (w.theirs ? 'Herr Leutnant' : w.french ? 'mon ami' : 'sir');
 }
@@ -51,7 +52,7 @@ export function lines(role, w) {
     out.push('Look behind you. Then look again. That is all the advice there is.');
     if (kmh > 15)
       out.push(
-        `The wind is in the ${from}. ${/west/.test(from) ? 'It will carry you east faster than you think, and it will be against you coming home.' : 'For once it will help some of us home.'}`,
+        `The wind is in the ${from}. ${/west/.test(from) ? `It will carry you ${TURN ? 'over the lines' : 'east'} faster than you think, and it will be against you coming home.` : 'For once it will help some of us home.'}`,
       );
     out.push('That gramophone has one record. We have asked for another.');
     if (w.victories >= 5) out.push(`${w.victories}${w.surname ? `, ${w.surname}` : ''}! They will be wanting your photograph.`);

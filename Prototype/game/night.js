@@ -1,9 +1,10 @@
 // What hangs in the sky at night: the real stars, where they stood over Arras at that hour, the Milky Way, and the moon with its own face.
 import * as THREE from 'three';
+import { TURN } from './region.js';
 
-const R = Math.PI / 180, LAT = 50.29 * R;
+const R = Math.PI / 180, LAT = 50.29 * R, CT = Math.cos(TURN), ST = Math.sin(TURN);
 // East, up, south from a place among the stars, by the sky's clock
-export function aloft(ra, dec, star) { const H = star - ra, c = Math.cos(dec), s = Math.sin(dec); return [-Math.sin(H) * c, Math.sin(LAT) * s + Math.cos(LAT) * c * Math.cos(H), -(s * Math.cos(LAT) - c * Math.cos(H) * Math.sin(LAT))]; }
+export function aloft(ra, dec, star) { const H = star - ra, c = Math.cos(dec), s = Math.sin(dec), x = -Math.sin(H) * c, z = -(s * Math.cos(LAT) - c * Math.cos(H) * Math.sin(LAT)); return [x * CT - z * ST, Math.sin(LAT) * s + Math.cos(LAT) * c * Math.cos(H), z * CT + x * ST]; }          // turned with the map (region.js)
 // Added on top of what is there, leaving alpha alone, because the clouds read smoke from it
 const ADD = { depthTest: false, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 // The dark seas of the moon, at their real places: longitude, latitude, half-widths in degrees, darkness

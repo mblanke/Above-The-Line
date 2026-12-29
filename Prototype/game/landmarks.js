@@ -5,7 +5,8 @@
 // Douai: belfry of 46 m, whole (Wikipedia, Hôtel de Ville, Douai). The detail on all four is drawn from their style, not from plans.
 import * as THREE from 'three';
 import { canvas } from './models.js';
-import { hash, height } from './country.js';
+import { hash, height, noise } from './country.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SIGHTS } from './towns.js';
 
 const stoneMap = () => { const t = canvas(256, 256, g => { g.fillStyle = '#e4dccb'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 13) for (let x = -(y / 13 % 2) * 16; x < 256; x += 32) { const v = 196 + hash(x + 300, y) * 50 | 0; g.fillStyle = `rgb(${v},${v - 8},${v - 24})`; g.fillRect(x, y, 31, 12); } for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(70,58,44,.10)'; g.fillRect(hash(i, 2) * 256, hash(i, 3) * 200, 2 + hash(i, 4) * 9, 20 + hash(i, 5) * 60); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -60,6 +61,31 @@ const BUILD = {
     for (const x of [5, 18]) for (const e of [-1, 1]) s.wall(x, e * 7, x, e * 25, { bay: 6, sill: 5, head: 13, thick: 1.8, top: jag(9, 20, x + e * 5 + 100) }); for (const z of [-25, 25]) s.wall(5, z, 18, z, { bay: 6.5, sill: 5, head: 14, thick: 2, top: jag(15, 25, z + 130) });
     s.rubble(-12, 0, 24, 8, 3, 50); s.rubble(12, 0, 9, 18, 3.4, 40); s.rubble(30, 0, 12, 8, 2.8, 26); s.rubble(0, 0, 46, 28, 1.2, 50);
   },
+  // A fort of the ring round Verdun: earth thrown up over concrete inside a dry ditch, barracks open to the south, low steel turrets on top. q.hurt: 0 as it was built, 1 churned into a hill of rubble; q.size: 1 for Douaumont, about 400 m wide.
+  // The shape follows photographs in general; the measures are estimates, not taken from plans
+  fort(s, steel, q) {
+    // lie(x, z): how much higher or lower the ground is there than in the middle
+    const k = q.size, w = q.hurt, [cn, ce] = q.at, c = Math.cos(q.turn), t = Math.sin(q.turn), mid = height(cn, ce), lie = (x, z) => height(cn + x * t - z * c, ce + x * c + z * t) - mid;
+    // The whole hill of earth as one sheet, 5 m between its points: the bank, the ditch behind it and the mound over the barracks. Shells have blurred all of it, by how much says `hurt`
+    const HX = 215 * k, HZ = 165 * k, D = 5, nx = Math.ceil(HX * 2 / D), nz = Math.ceil(HZ * 2 / D), rim = [[-150, 100], [-185, -20], [-105, -118], [105, -118], [185, -20], [150, 100]].map(p => p.map(v => v * k));
+    const edge = (x, z) => { let d = 1e9; for (let i = 0; i < 6; i++) { const [a, b] = [rim[i], rim[(i + 1) % 6]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); d = Math.min(d, ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / L); } return d; }, bell = (v, r) => Math.exp(-(v * v) / (r * r));          // metres inside the wall
+    const up = (x, z) => {
+      const d = edge(x, z), gate = z > 60 * k ? bell(x, 14) : 0; let y = 5.2 * bell(d + 2, 9) * (1 - gate) - 4.2 * bell(d - 17, 6) * (1 - .55 * w); if (z < 44 * k) y += 8.5 * Math.max(0, 1 - ((x / (128 * k)) ** 2 + ((z + 12 * k) / (66 * k)) ** 2)) ** .6; y *= 1 - .28 * w;
+      if (w) { const lump = (g, m) => { const i = Math.floor(x / g), j = Math.floor(z / g); let h = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const X = (i + a + hash(i + a + 60, j + b)) * g, Z = (j + b + hash(i + a, j + b + 60)) * g, r = g * (.3 + .3 * hash(i + a, j + b)), v = Math.hypot(x - X, z - Z) / r; if (v < 1.5) h += v < 1 ? -m * (1 - v * v) : m * .35 * (1 - Math.abs(v - 1.2) / .3 > 0 ? 1 - Math.abs(v - 1.2) / .3 : 0); } return h; }; const inn = d > -14 ? 1 : 0; y += w * inn * (lump(19, 2.6) + lump(34, 2)); }
+      return d < -30 ? -.6 : y;
+    };
+    const at = (i, j) => { const x = -HX + i * D, z = -HZ + j * D; return [x, lie(x, z) + up(x, z) + .1, z]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = -HX + i * D, z = -HZ + j * D; if (edge(x + D / 2, z + D / 2) < -24) continue; const A = at(i, j), B = at(i + 1, j), C = at(i + 1, j + 1), E = at(i, j + 1); s.soil.face(E, C, B, A); }
+    // the barracks' front, with its row of openings, towards the French side
+    const z0 = 45 * k, foot = Math.min(lie(-90 * k, z0), lie(0, z0), lie(90 * k, z0)), wall = new Mason(5); wall.wall(-92 * k, z0, 92 * k, z0, { bay: 7, sill: 1.6, head: 4.6, thick: 2.2, pier: .24, top: (f, i) => 8 - w * 5 * hash(i, 3.3) }); wall.box(-92 * k, 92 * k, -3, 6.6 - 3 * w, 28 * k, z0 - 1); if (w) wall.rubble(0, z0 + 8, 88 * k, 8, 2.4, 70 * w); for (let i = 0; i < wall.T.length; i += 3) s.T.push(wall.T[i], wall.T[i + 1] + foot, wall.T[i + 2]); s.U.push(...wall.U);
+    for (const [x, z, r] of [[-46, -22, 5.5], [38, -34, 4], [84, -6, 3.2]]) { const y = lie(x * k, z * k) + up(x * k, z * k) + 1; s.box(x * k - r - 2, x * k + r + 2, y - 6, y + .5, z * k - r - 2, z * k + r + 2); steel.cone(x * k, z * k, y + .5, y + 2.3, r, 14, 0); }
+  },
+  // Notre-Dame at Verdun: a long roofed nave between square ends, and two square towers with flat balustraded tops at the west. Drawn from its general shape, not from plans
+  verdun(s, slate, q) {
+    const w = q.hurt, jag = (h, k) => (f, i) => h - w * 5 * (hash(i + k, 5.5) < .3 ? 1 : 0); for (const z of [-9, 9]) s.wall(-34, z, 44, z, { bay: 7.8, sill: 5, head: 14, thick: 1.6, top: jag(19, z + 20) }); for (const x of [-34, 44]) s.wall(x, -9, x, 9, { bay: 6, sill: 5, head: 14, thick: 1.6, top: () => 19 });
+    for (const z of [-15, 15]) { s.wall(-32, z, 38, z, { bay: 7.8, sill: 3, head: 8, thick: 1.2, top: jag(10, z + 60) }); for (const e of [-32, 38]) s.wall(e, Math.min(z, Math.sign(z) * 9), e, Math.max(z, Math.sign(z) * 9), { bay: 6, sill: 3, head: 8, top: () => 10 }); }
+    slate.gable(-34, w ? -2 : 44, -9.8, 9.8, 19, 30); if (w) { slate.gable(16, 44, -9.8, 9.8, 19, 30); s.rubble(7, 0, 9, 8, 3, 30); }
+    for (const z of [-10, 10]) { let i = 0; s.tower(-39, z, 10.5, [[17, .35], [14, .28], [13, .3]], { thick: 1.7, pier: .3, top: () => 44 - w * 3 * hash(i++, z + 20) }); s.box(-44.6, -33.4, 43.6 - w * 2, 45.4 - w * 2, z - 5.6, z + 5.6); for (const a of [-1, 1]) for (const b of [-1, 1]) s.box(-39 + a * 5 - .7, -39 + a * 5 + .7, 43, 48 - w * 3 * hash(a + 3, b + z), z + b * 5 - .7, z + b * 5 + .7); }
+  },
   belfry(s, slate) {
     const y = s.tower(0, 0, 10, [[11, .4], [10, .3], [9, .3]], { thick: 1.8, pier: .32, top: () => 30 }); s.box(-6, 6, y - .6, y + 1.6, -6, 6);
     for (const x of [-1, 1]) for (const z of [-1, 1]) { s.box(x * 5.2 - 1.3, x * 5.2 + 1.3, y - 4, y + 4.5, z * 5.2 - 1.3, z * 5.2 + 1.3); slate.cone(x * 5.2, z * 5.2, y + 4.5, y + 10.5, 2.1, 8, 0); } slate.cone(0, 0, y + 1.6, y + 10, 6.4); s.box(-1.5, 1.5, y + 6, y + 10.6, -1.5, 1.5); slate.cone(0, 0, y + 10.6, y + 16, 2.4, 8, 0);
@@ -67,7 +93,14 @@ const BUILD = {
   },
 };
 
+// Shelled earth and dead grass, in the colours the ground round it has
+function ploughed(soil, hurt) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(soil.T, 3)); g.deleteAttribute('normal'); const m = mergeVertices(g, .01); m.computeVertexNormals(); const P = m.attributes.position, N = m.attributes.normal, c = [], grass = new THREE.Color(0x6b7044), mud = new THREE.Color(0x6d5a42), pale = new THREE.Color(0xa8977a), q = new THREE.Color();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), v = noise(x / 23 + 7, z / 23) * .6 + noise(x / 7, z / 7 + 3) * .4; q.copy(grass).lerp(mud, Math.min(1, .15 + hurt * 1.1 * (.55 + v * .5))).lerp(pale, hurt * Math.max(0, Math.min(.85, (v - .42) * 2.6 + (1 - N.getY(i)) * .9)) + (1 - hurt) * .2 * v); q.multiplyScalar(.8 + .4 * hash(i, 3)); c.push(q.r, q.g, q.b); }
+  m.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return new THREE.Mesh(m, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+}
+
 export function landmarks() {
   const map = stoneMap(), stone = c => new THREE.MeshStandardMaterial({ map, color: c, roughness: .95, side: THREE.DoubleSide }), roof = new THREE.MeshStandardMaterial({ color: 0x565a5f, roughness: .7, side: THREE.DoubleSide }), all = new THREE.Group();
-  SIGHTS.forEach(({ build, at: [n, e], turn, color }, i) => { const s = new Mason(i + 3), t = new Mason(i + 30), g = new THREE.Group(); BUILD[build](s, t); g.add(s.mesh(stone(color))); if (t.T.length) g.add(t.mesh(roof)); g.position.set(e, height(n, e), -n); g.rotation.y = turn; g.updateMatrixWorld(true); all.add(g); }); return all;
+  SIGHTS.forEach((q, i) => { const { build, at: [n, e], turn, color } = q; const s = new Mason(i + 3), soil = s.soil = new Mason(i + 60), t = new Mason(i + 30), g = new THREE.Group(); BUILD[build](s, t, q); g.add(s.mesh(stone(color))); if (t.T.length) g.add(t.mesh(roof)); if (soil.T.length) g.add(ploughed(soil, q.hurt)); g.position.set(e, height(n, e), -n); g.rotation.y = turn; g.updateMatrixWorld(true); all.add(g); }); return all;
 }

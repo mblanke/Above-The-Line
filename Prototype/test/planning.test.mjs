@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js';
+import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js'; import { N23 } from '../game/n23.js';
 import { place } from '../game/command.js'; import { HOURS, compile, expect, fixed, may, settleUp, situation, usual, verdict, way, weigh } from '../game/planning.js'; import { rng } from '../game/sim.js';
-const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS], chief = (war, k = 0) => { const s = fresh('Test'); s.rank = 3; s.day = place(war, war.vacancy); s.flights = 20 + k; s.sorties = k; return s; };
+const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS, N23], chief = (war, k = 0) => { const s = fresh('Test'); s.rank = 3; s.day = place(war, war.vacancy); s.flights = 20 + k; s.sorties = k; return s; };
 test('every campaign has five targets, inside the map, and the same ones each time you look', () => {
   for (const war of WARS) for (let k = 0; k < 6; k++) { const s = chief(war, k), a = situation(war, s), b = situation(war, s); assert.equal(a.targets.length, 5, war.id); assert.deepEqual(a.targets, b.targets); assert.ok(a.targets[a.wish]); assert.equal(a.beats.length, 3); for (const d of a.targets) for (const p of d.points) assert.ok(Math.abs(p[0] - a.mid) < 5600, `${war.id} ${d.kind} ${p[0] - a.mid}`); for (const h of a.beats) assert.equal(h.hours.length, 2); }
 });
