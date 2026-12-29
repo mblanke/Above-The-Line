@@ -59,6 +59,7 @@ After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leav
 - **French heights** read 0.75 m higher than the Belgian ones where the two surveys overlap (median of 4,051 places), so the tool takes that off them.
 - **It is today's ground.** Motorways, trunk roads, landfills, quarries and reservoirs are replaced by the ground round them. Within 250 m of a motorway, 150 m of a trunk road, and in works, shops, building sites and golf courses, any bank or cutting narrower than 200 m that stands out by a metre goes too (`Data/terrain/flanders-modern.json`; widths by eye). Sea walls are cut to a slope of 6 in 100. Railways, harbours, lakes and other banks made since are still in it, and something older than 1917 may be lost beside a big road.
 - **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
+- Away from the front and the trench lines the game draws every second metre, and only near by. Drawing every metre everywhere cost too much low over Ypres: on the 4090 at 5120 x 1440, Full, 95 % of pictures within 17.0 and 17.8 ms, against 15.7 and 16.1 without the finer ground.
 - Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
 
 ## Not there yet
