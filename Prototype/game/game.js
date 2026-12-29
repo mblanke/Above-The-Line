@@ -67,6 +67,8 @@ import { Arcade } from './arcade.js';
 import { Fairground } from './fairground.js';
 import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
+import { ORDERS as TO_FLIGHT, curve, twist } from './buttons.js';
+import { jobsPage } from './stickpage.js';
 import { Signals, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
@@ -109,6 +111,7 @@ const store = { set: v => write('atl', v) },
       skill: '.6',
       control: touch ? 'touch' : 'keys',
       assist: 'yes',
+      feel: 'normal',
       detail: touch ? '4' : '2',
       axes: null,
       side: 'jasta',
@@ -901,10 +904,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyC') nextView();
   if (e.code === 'KeyT') lookFoe = true;
-  if (signals && ORDER_KEYS[e.code]) {
-    const t = signals.give(ORDER_KEYS[e.code], foe);
-    if (t) say(t, 2.6);
-  }
+  if (ORDER_KEYS[e.code]) command(ORDER_KEYS[e.code]);
   if (e.code === 'Enter') straightHome();
   if (e.code === 'KeyJ') clearJam();
   if (e.code === 'Period') expose();
@@ -936,6 +936,10 @@ addEventListener('blur', () => {
   // Another window, or the other screen: the keys go there now, and nobody would be flying
   pause(true);
 });
+const command = id => {
+  const t = signals?.give(id, foe);
+  if (t) say(t, 2.6);
+};
 const swapSeat = () => {
     if (second.swap()) view = 0;
     headQ.identity();
@@ -1053,6 +1057,17 @@ V.addEventListener(
 // Flight stick or gamepad: which control does what is in stick.js
 const sticks = new Sticks(opt.binds, opt.axes);
 let stickLook = 0;
+const BY_BUTTON = {
+  view: () => nextView(),
+  jam: () => clearJam(),
+  drop: () => second.work(),
+  gunner: () => swapSeat(),
+  sight: () => lookDown(),
+  photo: () => expose(),
+  pause: () => pause(),
+  leave: () => straightHome(),
+};
+const pressed = id => (TO_FLIGHT.includes(id) ? command(id) : BY_BUTTON[id]?.());
 const tellStick = t => {
   if (t) $('learnsay').textContent = t;
 };
@@ -1073,10 +1088,13 @@ const keepStick = () => {
   if (!sticks.learn && (opt.binds || null) !== sticks.saved) {
     opt.binds = sticks.saved;
     store.set(opt);
+    setTimeout(() => pages.board());
   }
 };
 function learning(dt) {
+  if (paused && opt.control === 'stick' && document.body.dataset.mode === 'fly' && sticks.tapped('pause')) pause();
   if (!$('stickset').hidden) {
+    jobs.step();
     const text = sticks.now();
     if ($('leverat').textContent !== text) $('leverat').textContent = text;
     $('unlearn').hidden = !sticks.saved;
@@ -1087,10 +1105,14 @@ function learning(dt) {
     keepStick();
   }
 }
+const jobs = jobsPage($('stickjobs'), sticks, () => {
+  keepStick();
+});
 keepStick(); // settings thrown away by stick.js are gone for good
 for (const k of ['gamepadconnected', 'gamepaddisconnected'])
   addEventListener(k, () => {
     if (!sticks.learn) tellStick(sticks.describe());
+    pages.board();
     if (sticks.known() && !opt.stickMet) {
       opt.stickMet = 1;
       $('control').querySelector('[value=stick]').click();
@@ -1105,24 +1127,28 @@ function steer(dt) {
     fire = pad.fire || keys.Space;
   const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0);
   if (me.man) {
-    gaze.step(dt, 0, 0);
+    if (opt.control !== 'stick') gaze.step(dt, 0, 0);
     hanging = [
       clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA') + pad.x),
       clamp(k('ArrowUp', 'ArrowDown') + k('KeyW', 'KeyS') - pad.y),
     ];
-    if (fire || (opt.control === 'stick' && sticks.read().fire)) canopies.skip(run.b, me);
+    const q = opt.control === 'stick' ? sticks.read(dt) : null;
+    if (q) {
+      hanging = [clamp(hanging[0] + curve(q.roll)), clamp(hanging[1] - curve(q.pitch))];
+      gaze.step(dt, ...q.gaze.slice(0, 2), true, q.gaze[2]);
+      if (q.view) canopies.look();
+      if (q.did.includes('pause')) pause();
+    }
+    if (fire || q?.fire) canopies.skip(run.b, me);
     return;
   }
-  if (!run.lesson && !run.arcade) canopies.hold(dt, keys.Backspace || pad.jump, run.b, me, touch);
+  let leap = keys.Backspace || pad.jump;
   const kx = clamp(k('ArrowRight', 'ArrowLeft') + k('KeyD', 'KeyA')),
     ky = clamp(k('ArrowDown', 'ArrowUp') + k('KeyS', 'KeyW'));
   yaw = k('KeyE', 'KeyQ');
   const thr = k('KeyR', 'KeyF') || k('Equal', 'Minus');
   if (thr) me.throttle = clamp(me.throttle + thr * dt * 0.7, 0, 1);
-  const shape = v => {
-    const a = Math.max(0, Math.abs(v) - 0.05) / 0.95;
-    return Math.sign(v) * a * (0.45 + 0.55 * a);
-  };
+  const shape = v => curve(v);
   if (opt.control === 'mouse' && hand === 'mouse') {
     x = shape(mx);
     y = shape(my);
@@ -1131,18 +1157,19 @@ function steer(dt) {
     y = shape(pad.y);
   } else if (opt.control === 'stick') {
     const q = sticks.read(dt, me.throttle);
-    x = shape(q.roll);
-    y = shape(q.pitch);
-    yaw = clamp(yaw + shape(q.yaw));
+    x = curve(q.roll, opt.feel);
+    y = curve(q.pitch, opt.feel);
+    yaw = clamp(yaw + twist(q.yaw, q.roll, opt.feel));
     if (q.thr !== null) me.throttle = q.thr;
     if (q.nudge) me.throttle = clamp(me.throttle + q.nudge * dt * 0.7, 0, 1);
     fire ||= q.fire;
     lookFoe = !!(keys.KeyT || q.look);
     stickLook = q.glance;
     gaze.step(dt, ...q.gaze.slice(0, 2), view !== 1, q.gaze[2]);
-    if (q.view) nextView();
-    if (q.jam) clearJam();
+    leap ||= q.jump;
+    for (const id of q.did) pressed(id);
   }
+  if (!run.lesson && !run.arcade) canopies.hold(dt, leap, run.b, me, touch ? 'hold here' : jobs.jump(opt.control));
   if (me.crew?.on && !me.crashed) {
     // at the rear gun: arrows, mouse or stick swing it, the letters tell the pilot where to go
     const gx = k('ArrowRight', 'ArrowLeft'),
@@ -1173,7 +1200,7 @@ function steer(dt) {
   if (byKeys || ky) y = hy;
   if (!yaw) yaw = hz;
   [x, y] = lookout.hands(me, x, y, dt);
-  const rate = Math.min(1, dt * 14);
+  const rate = Math.min(1, dt * (opt.control === 'stick' && !kx && !ky ? 30 : 14)); // a real stick has its own weight: hardly any more is added
   stick[0] += (x - stick[0]) * rate;
   stick[1] += (y - stick[1]) * rate;
   me.stick.roll = stick[0];
@@ -3584,7 +3611,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'sound', 'music', 'films']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'feel', 'sound', 'music', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];

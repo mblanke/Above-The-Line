@@ -64,6 +64,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/scraps.js` | What flies off: torn linen, split spars, ribs, bits of wing, clods, cartridge cases |
 | `game/scars.js` | Furrows, craters and scorched grass where aircraft come down |
 | `game/stick.js`, `keys.js` | Flight sticks and gamepads (the X56 as two devices); flying with keys |
+| `game/buttons.js`, `stickpage.js`, `stickpage.css` | What each stick button does and how the stick answers; the page that changes them. The parachute takes two buttons held together |
 | `game/gaze.js` | The little thumb stick of a flight stick swings the view |
 | `game/strike.js` | Takes the last flight off a career; `atl_before` keeps the file as it was before it |
 | `game/signals.js`, `lights.js` | Orders to the men you lead: who sees a signal, how he answers, what he then does; and the coloured lights. See `docs/signals.md` |

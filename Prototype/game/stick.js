@@ -7,9 +7,10 @@
 // throttle 0738:a221 with X, Y, Z, Rx, Ry, Rz, slider, dial and 36 buttons, of which the browser hands on the first 32.
 // Its stick's buttons (github.com/marwatk/elite-dangerous-bindings, SaitekX56): 1 trigger, 2 A, 3 B, 4 pressing the little thumb stick, 5 D by the little finger,
 // 6 the lever, 7 to 14 the two four-way switches. Rx and Ry are the thumb stick.
-// EST: which way the X56 throttle runs, that its thumb stick counts up as down, and its throttle's buttons. Not yet flown with a real one; "Set up my stick" overrides all of it.
+// EST: which way the X56 throttle runs, that its thumb stick counts up as down. Which button does what is in buttons.js.
 
-const X56 = { stick: '0738:2221', throttle: '0738:a221' }, HAT = 9, resting = h => Math.abs(h) > 1.01, LEVERS = ['thr', 'thr2'];
+import { X56, JOBS, forX56, forGamepad, merge, assign, kept, usualButtons, called } from './buttons.js';
+const HAT = 9, resting = h => Math.abs(h) > 1.01, LEVERS = ['thr', 'thr2'];
 // The throttle lever. Its last 4 % at each end count as the stop, so idle and full power are always reached. WAKE: how far it must move before it takes over from
 // the keys. PLAY: a tremble smaller than this is not followed. GLIDE: seconds in which the engine follows the hand, so that no movement arrives in steps
 const STOP = .96, WAKE = .0075, PLAY = .003, GLIDE = .06, clamp = v => Math.min(1, Math.max(0, v));
@@ -27,9 +28,9 @@ const plain = id => id.replace(/\s*\(.*$/, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}
 
 function usual(pads) {
   const of = n => pads.find(p => nameOf(p.id) === n), s = of(X56.stick), t = of(X56.throttle);
-  if (s || t) return { ...s && { roll: [X56.stick, 0, 1], pitch: [X56.stick, 1, 1], yaw: [X56.stick, 5, 1], fire: [X56.stick, 0], look: [X56.stick, 1], view: [X56.stick, 2], jam: [X56.stick, 4], gx: [X56.stick, 3, 1], gy: [X56.stick, 4, -1], ahead: [X56.stick, 3] }, ...t && { thr: [X56.throttle, 0, -1], thr2: [X56.throttle, 1, -1] } };
+  if (s || t) return { ...s && { roll: [X56.stick, 0, 1], pitch: [X56.stick, 1, 1], yaw: [X56.stick, 5, 1], gx: [X56.stick, 3, 1], gy: [X56.stick, 4, -1], ...forX56() }, ...t && { thr: [X56.throttle, 0, -1], thr2: [X56.throttle, 1, -1] } };
   const p = pads.find(q => q.axes.length > 1); if (!p) return {}; const n = nameOf(p.id), all = { roll: [n, 0, 1], pitch: [n, 1, 1], yaw: [n, 2, 1], fire: [n, 0], look: [n, 1], view: [n, 3], jam: [n, 2] };
-  return p.mapping === 'standard' ? { ...all, fire2: [n, 7], look2: [n, 4], up: [n, 12], down: [n, 13], left: [n, 14], right: [n, 15], behind: [n, 11] } : all;
+  return p.mapping === 'standard' ? { ...all, ...forGamepad(n), fire2: [n, 7], look2: [n, 4], up: [n, 12], down: [n, 13], left: [n, 14], right: [n, 15], behind: [n, 11] } : all;
 }
 
 // Until 2026-12-28 the setup could take a throttle that had only now been heard for a stick being moved, and put flying on the X56's levers. Such settings are thrown away
@@ -39,13 +40,13 @@ const heard = p => p.mapping === 'standard' || p.axes.some(v => v !== 0);
 
 export class Sticks {
   // saved: what "Set up my stick" learned. old: the axes alone, as versions before this kept them, for the first device found
-  constructor(saved = null, old = null, pads = () => navigator.getGamepads()) { this.saved = muddled(saved) ? null : saved; this.old = old; this.get = pads; this.held = {}; this.lever = null; this.main = 'thr'; this.hats = new Set(); this.learn = null; this.before = null; }
+  constructor(saved = null, old = null, pads = () => navigator.getGamepads()) { this.saved = muddled(saved) ? null : saved; this.old = old; this.get = pads; this.held = {}; this.lever = null; this.main = 'thr'; this.hats = new Set(); this.learn = null; this.before = null; this.mute = new Set(); this.free = {}; this.want = null; }
   pads() { try { return [...this.get()].filter(p => p && p.connected !== false && (p.axes.length || p.buttons.length)); } catch { return []; } }
   known() { return this.pads().some(p => Object.values(X56).includes(nameOf(p.id))); }
   map(pads = this.pads()) {
     const here = new Set(pads.map(p => nameOf(p.id))), m = usual(pads);
     if (this.old && !this.saved && !this.known()) { const p = pads.find(q => q.axes.length > 1); if (p) for (const [k, [i, s]] of Object.entries(this.old)) m[k] = [nameOf(p.id), i, s]; }
-    for (const [k, b] of Object.entries(this.saved || {})) if (here.has(b[0])) { m[k] = b; delete m[k + '2']; } return m;
+    return merge(m, this.saved, n => here.has(n));
   }
   describe() {
     const pads = this.pads(), n = new Set(pads.map(p => nameOf(p.id))), s = n.has(X56.stick), t = n.has(X56.throttle);
@@ -53,7 +54,28 @@ export class Sticks {
     if (s || t) return s && t ? 'X56 stick and throttle found.' : s ? 'X56 stick found. Press a button on the throttle too.' : 'X56 throttle found. Press a button on the stick too.';
     return `${pads.map(p => plain(p.id)).join(' and ')} found.`;
   }
-  begin() { this.lever = null; this.held = {}; this.learn = null; this.late = false; }                               // a new flight: the lever's place counts at once
+  // a new flight: the lever's place counts at once, and a button or switch already down has not been pressed
+  begin() { this.lever = null; this.learn = this.want = null; this.late = false; this.free = {}; this.held = {}; for (const k of this.down()) this.held[k] = true; }
+  // The jobs whose button is down now
+  down() { const pads = this.pads(), m = this.map(pads); return JOBS.map(j => j.id).filter(k => m[k] && pads.find(p => nameOf(p.id) === m[k][0])?.buttons[m[k][1]]?.pressed); }
+  // The buttons and their jobs, for the page and the pause screen: { id, does, name }
+  jobs() { const m = this.map(); return JOBS.map(j => ({ ...j, name: called(m[j.id]) })); }
+  name(k) { return called(this.map()[k]); }
+  // Changing one: ask for it, then call wanted() every frame until it says what was pressed. Switches that are down already don't count
+  choose(k) { this.learn = null; this.want = k && this.pads().length ? { k, was: this.snap() } : null; return !!this.want; }
+  wanted() {
+    const W = this.want; if (!W) return null;
+    for (const p of this.snap()) {
+      const was = W.was.find(q => q.n === p.n); if (!was) { W.was.push(p); continue; }
+      const i = p.b.findIndex((d, j) => d && !was.b[j]); if (i < 0) { was.b = p.b; continue; }
+      const b = [p.n, i], { saved, taken } = assign(this.saved, this.map(), W.k, b); this.saved = saved; this.want = null; this.held[W.k] = true; return { k: W.k, name: called(b), taken };
+    }
+    return null;
+  }
+  clear(k) { this.saved = { ...this.saved, [k]: null }; this.want = null; }
+  reset() { this.saved = usualButtons(this.saved); this.want = null; }
+  // One press looked at outside a flight, as on the pause screen
+  tapped(k) { const d = this.down().includes(k), was = this.held[k]; this.held[k] = d; return d && !was; }
   // Where a lever stands, 0 to 1 and a little beyond at the stops. null: there is none, or nothing heard from it yet, which the browser gives as exactly 0
   place(k, m, by) { const raw = m[k] && by[m[k][0]]?.axes[m[k][1]]; return raw ? (raw * m[k][2] / STOP + 1) / 2 : null; }
   // Two levers, as on the X56: the one moved last is the throttle, linked together or not. have: where the throttle is now, perhaps set by a key
@@ -73,28 +95,32 @@ export class Sticks {
   }
   // In words, for checking it all before a flight
   now() {
-    const pads = this.pads(), by = {}; if (!pads.length) return ''; for (const p of pads) by[nameOf(p.id)] ||= p; const m = this.map(pads), pc = (k, less, more) => { const v = Math.round((m[k] && by[m[k][0]]?.axes[m[k][1]] || 0) * (m[k]?.[2] || 1) * 100); return Math.abs(v) < 5 ? 'in the middle' : `${Math.abs(v)} % ${v < 0 ? less : more}`; };
-    const v = this.power(), a = pc('roll', 'left', 'right'), b = pc('pitch', 'forward', 'back'); return `Now: stick ${a === b ? a : [a, b].filter(t => t !== 'in the middle').join(', ')}. Rudder ${pc('yaw', 'left', 'right')}. ${v === null ? 'Throttle not heard yet: move the lever.' : `Throttle ${Math.round(v * 100)} %.`}`;
+    const pads = this.pads(), by = {}; if (!pads.length) return ''; for (const p of pads) by[nameOf(p.id)] ||= p; const m = this.map(pads), pc = (k, less, more, play = 5) => { const v = Math.round((m[k] && by[m[k][0]]?.axes[m[k][1]] || 0) * (m[k]?.[2] || 1) * 100); return Math.abs(v) < play ? 'in the middle' : `${Math.abs(v)} % ${v < 0 ? less : more}`; };
+    const v = this.power(), a = pc('roll', 'left', 'right'), b = pc('pitch', 'forward', 'back'); return `Now: stick ${a === b ? a : [a, b].filter(t => t !== 'in the middle').join(', ')}. Rudder ${pc('yaw', 'left', 'right', 12)}. ${v === null ? 'Throttle not heard yet: move the lever.' : `Throttle ${Math.round(v * 100)} %.`}`;
   }
   power() { const pads = this.pads(), by = {}; for (const p of pads) by[nameOf(p.id)] ||= p; const m = this.map(pads), v = this.place(this.main, m, by) ?? this.place('thr', m, by); return v === null ? null : clamp(v); }
   // Where everything is now, called every frame. thr is null unless the lever is moving, so the number keys still work beside it
   read(dt = 1 / 60, have = null) {
     const pads = this.pads(), by = {}; for (const p of pads) by[nameOf(p.id)] ||= p; const m = this.map(pads);
     const axis = k => m[k] ? (by[m[k][0]]?.axes[m[k][1]] || 0) * m[k][2] : 0, down = k => !!(m[k] && by[m[k][0]]?.buttons[m[k][1]]?.pressed), press = k => { const d = down(k), was = this.held[k]; this.held[k] = d; return d && !was; };
-    const thr = this.follow(m, by, dt, have);
+    // A device first heard from now: what is down on it was down before
+    for (const [n, p] of Object.entries(by)) if (!heard(p)) this.mute.add(n); else if (this.mute.delete(n)) for (const { id } of JOBS) if (m[id]?.[0] === n && down(id)) this.held[id] = true;
+    // Half of the parachute counts only once it has been seen up in this flight, so that no switch left down can be one of the two
+    const armed = k => { if (m[k] && heard(by[m[k][0]]) && !down(k)) this.free[k] = m[k].join(); return !!m[k] && this.free[k] === m[k].join() && down(k); }, one = armed('chute'), two = armed('guard');
+    const did = JOBS.filter(j => j.press && press(j.id)).map(j => j.id), thr = this.follow(m, by, dt, have);
     let glance = down('behind') ? LOOKS[4] : down('left') ? LOOKS[6] : down('right') ? LOOKS[2] : 0;
     for (const [n, p] of Object.entries(by)) { const h = p.axes[HAT]; if (h === undefined) continue; if (resting(h)) this.hats.add(n); else if (this.hats.has(n)) glance = LOOKS[Math.round((h + 1) * 3.5) % 8]; }
-    return { roll: axis('roll'), pitch: axis('pitch'), yaw: axis('yaw'), thr, nudge: down('up') - down('down'), fire: down('fire') || down('fire2'), look: down('look') || down('look2'), view: press('view'), jam: press('jam'), glance, gaze: [axis('gx'), axis('gy'), down('ahead')] };
+    return { roll: axis('roll'), pitch: axis('pitch'), yaw: axis('yaw'), thr, nudge: down('up') - down('down'), fire: down('fire') || down('fire2'), look: down('look') || down('look2'), view: did.includes('view'), jam: did.includes('jam'), did, jump: one && two, glance, gaze: [axis('gx'), axis('gy'), down('ahead')] };
   }
 
   // Setting up: each control is found by using it once. teach() starts, lesson(dt) runs every frame, both return what to tell the player
   snap() { return this.pads().filter(heard).map(p => ({ n: nameOf(p.id), a: [...p.axes], b: p.buttons.map(q => q.pressed) })); }
-  teach() { if (!this.pads().length) return this.describe(); this.learn = { i: 0, out: {}, rest: this.snap(), was: this.snap(), wait: 0, back: null }; return this.ask(); }
+  teach() { this.want = null; if (!this.pads().length) return this.describe(); this.learn = { i: 0, out: {}, rest: this.snap(), was: this.snap(), wait: 0, back: null }; return this.ask(); }
   ask() { const [k, , text] = STEPS[this.learn.i]; return text + (/roll|pitch/.test(k) ? '' : ' (or Skip)'); }
   skip() { if (!this.learn) return null; if (STEPS[this.learn.i][0] === 'back') this.learn.i++; this.learn.back = null; return this.next(); }
   next() {
     const L = this.learn; L.i++; L.wait = 0; L.was = this.snap(); if (STEPS[L.i]?.[1] === 'hold') { L.wait = 2; L.still = 0; L.seen = this.snap(); } if (L.i < STEPS.length) return this.ask();
-    if (Object.keys(L.out).length) { this.before = this.saved; this.saved = L.out; } this.begin(); return 'Set. Move everything once and see below whether it is right. If not, press Undo the setup. ' + this.describe();
+    if (Object.keys(L.out).length) { this.before = this.saved; this.saved = { ...kept(this.saved, L.out, STEPS.map(q => q[0])), ...L.out }; } this.begin(); return 'Set. Move everything once and see below whether it is right. If not, press Undo the setup. ' + this.describe();
   }
   // Back to how it was before the last setup, and after that to the usual layout
   undo() { this.saved = this.before; this.before = null; this.begin(); return 'As it was before. ' + this.describe(); }
