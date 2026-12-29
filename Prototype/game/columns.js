@@ -1,9 +1,10 @@
 // Draws what traffic.js says is on the roads and railways, lets it be shot at, and keeps the engines smoking.
 // Nothing here is remembered from one frame to the next except the heights of the ground, so a watched replay needs no help.
+// (A column far off keeps its place for a few frames, until it could have moved by a point of the picture: see `held`.)
 import * as THREE from 'three';
 import { ground, hash } from './country.js';
 import { shape, track, rollingMaterial } from './rolling.js';
-import { columns, lanes, rails, trains, train, gone, hiding, along, halted, STRIDE, HALT } from './traffic.js';
+import { columns, lanes, rails, trains, train, gone, hiding, along, halted, STRIDE, HALT, PACE } from './traffic.js';
 
 const REACH = { foot: 4800, motor: 6500 }, TRAINS = 13000, FINE = 150, FAIR = 750, TRACK = 1700;
 const HORSES = /rider|pair|mule/, BURNS = /lorry|bus|car|ambulance/;
@@ -12,6 +13,13 @@ const TOUGH = { four: 1, rider: 2, pair: 3, mule: 2, wagon: 5, cooker: 5, cart: 
 const SHADE = { four: [2.9, 0.8, 0, 1.7], rider: [0.8, 2.6, 0, 2.2], pair: [2.1, 2.6, 0, 2.2], mule: [1.3, 3.4, 0, 1.6], wagon: [1.9, 7, -0.9, 2], cooker: [1.9, 6.8, -0.8, 1.7], cart: [1.8, 4.4, -0.5, 1.7], gun: [1.9, 14, -3, 1.5], lorry: [2.3, 6.6, 0.1, 2.6], bus: [2.2, 6.6, 0, 3.4], ambulance: [1.9, 4.8, 0, 2.3], car: [1.6, 4, 0, 1.4], engine: [2.8, 10.4, 0, 3.4], tender: [2.7, 6.4, 0, 2.9], van: [2.7, 7.8, 0, 3.3], open: [2.7, 7.2, 0, 2.2], coach: [2.8, 12.8, 0, 3.5], ward: [2.8, 16, 0, 3.5] };
 const M = new Float32Array(16);
 
+// A column at least AWAY metres off is worked out anew only when a man in it may have moved by SEEN of the distance, or after LAZY seconds
+const AWAY = 500, SEEN = 0.0003, LAZY = 0.5;
+class Held {
+  constructor(n) { this.M = new Float32Array(n * 16); this.a = new Float32Array(n * 3); this.lots = new Array(n); this.near = []; this.n = 0; }
+  begin(T, D, news) { this.T = T; this.D = D; this.news = news; this.n = 0; this.near.length = 0; }
+  good(T, D, news, pace) { return D > AWAY && this.news === news && T >= this.T && T - this.T < Math.min(LAZY, (D * SEEN) / pace) && Math.abs(D - this.D) < 60; }
+}
 // One mesh for each kind, side and distance, filled afresh every frame
 class Lot {
   constructor(scene, geometry, material, room) {
@@ -25,12 +33,21 @@ class Lot {
     this.I.visible = false;
     scene.add(this.I);
   }
-  add(went, tint, apart = 0) {
+  add(went, tint, apart = 0, held = null) {
+    if (held) { const i = held.n++; held.M.set(M, i * 16); held.a[i * 3] = went; held.a[i * 3 + 1] = tint; held.a[i * 3 + 2] = apart; held.lots[i] = this; }
     if (this.n >= this.room) return;
     this.I.instanceMatrix.array.set(M, this.n * 16);
     this.gone.array[this.n * 3] = went;
     this.gone.array[this.n * 3 + 1] = tint;
     this.gone.array[this.n * 3 + 2] = apart;
+    this.n++;
+  }
+  // The same again, from what a column has kept
+  again(h, i) {
+    if (this.n >= this.room) return;
+    const to = this.I.instanceMatrix.array, a = this.gone.array;
+    for (let k = 0, q = this.n * 16, o = i * 16; k < 16; k++) to[q + k] = h.M[o + k];
+    for (let k = 0, q = this.n * 3, o = i * 3; k < 3; k++) a[q + k] = h.a[o + k];
     this.n++;
   }
   send() {
@@ -86,13 +103,13 @@ export class Columns {
     for (const l of lanes) l.halts.length = 0;
     for (const c of columns) c.struck.length = 0;
     for (const q of trains) q.stop = Infinity;
-    this.hits.clear(); this.wrecks = []; this.down = new Map(); this.said = 0;
+    this.news = {}; this.leap = {}; this.hits.clear(); this.wrecks = []; this.down = new Map(); this.said = 0;
     if (run.tape) { this.late += run.tape.t0; for (const e of run.tape.events) if (e.kind === 'struck') this.suffer(e, e.t); }
   }
   get now() { return (this.run?.b?.t ?? 0) + (this.late ?? 5000); }
   // Something on the ground is hit at time t of the fight
   suffer(e, t) {
-    t += this.late;
+    t += this.late; this.news = {};
     if (e.train != null) { trains[e.train].stop = t; return; }
     const c = columns[e.col];
     if (e.halt) { c.lane.halts.push(t); c.struck.push(t); }
@@ -132,9 +149,19 @@ export class Columns {
     if (!this.run) return;
     this.made = made; this.budget = 2500; const T = this.now, x0 = cam.position.x, y0 = cam.position.y, z0 = cam.position.z, look = cam.getWorldDirection((this.dir ||= new THREE.Vector3())), p = {}, reach = this.low ? 0.45 : 1;
     this.near.length = 0; this.shades = 0;
+    // columns out of reach are left alone until the eye, at 120 m/s, could have come near them; a jump of the eye or of the clock asks them all again
+    const was = this.eye ||= [x0, z0, T]; if (Math.abs(x0 - was[0]) + Math.abs(z0 - was[1]) > 60 + 120 * Math.abs(T - was[2]) || T < was[2] || T - was[2] > 2) this.leap = {}; was[0] = x0; was[1] = z0; was[2] = T;
     for (const c of columns) {
+      if (c.leap === this.leap && T < c.idle) continue;
       const L = c.lane, went = gone(L, T), l = L.line, i = Math.min(l.count - 1, Math.floor(along(c, c.long / 2, went) / STRIDE)), dx = l.e[i] - x0, dz = -l.n[i] - z0, D = Math.hypot(dx, dz), R = REACH[L.sort] * reach;
+      if (D - c.long > R + 240) { c.idle = T + (D - c.long - R) / 120; c.leap = this.leap; }
       if (D - c.long > R || (D > c.long + 400 && dx * look.x + dz * look.z < -c.long - 300)) continue;
+      const away = D - c.long; let held = null;
+      if (away > AWAY) {
+        held = c.held ||= new Held(c.units.length);
+        if (held.good(T, away, this.news, PACE[L.sort])) { for (let q = 0; q < held.n; q++) held.lots[q].again(held, q); for (const q of held.near) this.near.push(q); continue; }
+        held.begin(T, away, this.news);
+      }
       const hide = hiding(c, T), still = halted(L, T);
       for (let u = 0; u < c.units.length; u++) {
         const [kind, back] = c.units[u], out = this.down.size ? this.down.get(c.id + ':' + u) : undefined, lost = out !== undefined && T >= out; this.where(c, back, lost ? gone(L, out) : went, p);
@@ -149,9 +176,9 @@ export class Columns {
           if (HORSES.test(kind)) { roll = side * 1.45 * s; y += 0.25 * s; } else { roll = 0.09 * side * s; t += 0.22 * side * s; }
           x += Math.cos(t) * 2.6 * off; z += Math.sin(t) * 2.6 * off;
         } else if (hide >= 0 && still) t += Math.sin(hide * 0.9 + u) * 0.05;
-        put(x, y, z, t, up, roll); this.lot(kind, L.side, fine).add(step, lost && BURNS.test(kind) ? 0.22 : tint, apart);
+        put(x, y, z, t, up, roll); this.lot(kind, L.side, fine).add(step, lost && BURNS.test(kind) ? 0.22 : tint, apart, held);
         if (d < 700 && fine && !(kind === 'four' && up < -0.5)) this.shadow(kind, x, y, z, t, p.up);
-        if (d < 1500 && !lost) this.near.push({ c, u, kind, x, y: y + 1, z, r: SHADE[kind][1] / 2 + 0.6, ct: Math.cos(t), st: Math.sin(t) });
+        if (d < 1500 && !lost) { const q = { c, u, kind, x, y: y + 1, z, r: SHADE[kind][1] / 2 + 0.6, ct: Math.cos(t), st: Math.sin(t) }; this.near.push(q); held?.near.push(q); }
       }
     }
     this.railway(dt, T, x0, y0, z0, me);
