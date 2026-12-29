@@ -3852,6 +3852,14 @@ const flyTale = () =>
             : new Famous(tale),
   );
 const abroad = {};
+// Makes ready what takes longest to make of another front, while the page about it is read. The ground of the Somme and of Verdun has the program of Arras
+const ahead = to =>
+  (abroad[to] ||= (async () => {
+    if (still.poor) return;
+    fetch(to + '/houses.json').then(r => r.blob());
+    while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
+    await sky.ahead(to === 'verdun' ? land.woods() : await land.abroad());
+  })().catch(e => console.warn('Not ready ahead of time', e)));
 const atFront = flandersMenu({
   el,
   tell: (id, fly) => tell(id, ON_SOMME[id] || FLIGHTS[id], fly),
@@ -3861,15 +3869,13 @@ const atFront = flandersMenu({
   },
   free: () => go('free', () => new Free(opt.mine)),
   leave: to => curtain(to),
-  // While the page about Flanders is read: what takes longest to make of that front
-  ahead: line =>
-    (abroad[line] ||= (async () => {
-      if (still.poor) return;
-      fetch('flanders/houses.json').then(r => r.blob());
-      while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
-      await sky.ahead(await land.abroad(line));
-    })().catch(e => console.warn('Not ready ahead of time', e))),
+  ahead,
 });
+if (!VERDUN) {
+  const bound = () => camp().id === 'n23' && ahead('verdun');
+  $('side').addEventListener('change', bound);
+  bound();
+}
 $('duel').onclick = () => go('quick', () => new Quick(opt.mine, +opt.size, +opt.skill));
 $('stroll').onclick = () => walkOut({});
 $('free').onclick = () => go('free', () => new Free(opt.mine));

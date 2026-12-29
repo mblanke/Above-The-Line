@@ -21,11 +21,18 @@ export function uniforms() {
     },
   };
 }
+// The plots of the shelled towns, known by the brick red the painter gave them (rubble.js): loose bricks, lumps of plaster, dust between them. what: the painted colour, px: metres to a point of the screen
+export const BRICK = /* glsl */ `{ float rub = smoothstep(.24, .32, (what.r - what.g) / max(what.r, .01)) * smoothstep(.09, .13, what.r) * smoothstep(.15, .5, on.a) * (1. - wet) * smoothstep(3., 1.2, px); if (rub > .01) {
+    float drift = ns(at / 5.3 + 2.) * .6 + ns(at / 1.7) * .4, thick = smoothstep(.36, .62, drift); vec3 heap = what * mix(.62, 1.12, drift);
+    for (int i = 0; i < 2; i++) { float s = i == 0 ? 1.1 : .42, seen = smoothstep(s * .9, s * .35, px); if (seen < .01) continue;
+      vec2 g = mat2(.8, .6, -.6, .8) * at / s + float(i) * 17.3, c = floor(g), f = fract(g) - .5; float id = hs(c), a = id * 6.283; if (hs(c + 31.) > thick * .85) continue;
+      f -= (vec2(hs(c + 7.), hs(c + 13.)) - .5) * .4; vec2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * f, h = vec2(.3, .17) * (.7 + hs(c + 19.) * .6); float w = px / s, in1 = (1. - smoothstep(h.x - w, h.x + w, abs(r.x))) * (1. - smoothstep(h.y - w, h.y + w, abs(r.y)));
+      vec2 r2 = r + vec2(.07, .05); float dark = (1. - smoothstep(h.x, h.x + .1 + w, abs(r2.x))) * (1. - smoothstep(h.y, h.y + .1 + w, abs(r2.y)));
+      float kind = hs(c + 23.); vec3 own = kind < .62 ? vec3(.27, .14, .095) : kind < .86 ? vec3(.43, .385, .31) : vec3(.085, .07, .06); own *= .75 + id * .5;
+      heap = mix(heap, heap * .45, dark * seen * .8); heap = mix(heap, own, in1 * seen); lean += (vec2(id, hs(c + 5.)) - .5) * .7 * in1 * seen * rub; }
+    what = mix(what, heap, rub); } }`;
 // The words of the program. F: this front as flanders/land.js gives it, or as much of it as front.js tells beforehand
 export function words(F) {
-  // After six weeks of battle and rain there is hardly a weed left between the holes
-  const CHURNED = F.POUNDED > 2 ? '1.35' : '1.05',
-    WEEDS = F.POUNDED > 2 ? '.62, .74' : '.52, .62';
   const HEAD = `uniform sampler2D shoreMap; uniform float tide; float sea = 0., foam = 0., out0 = -1e5;`;
 
   // Runs before the light: beach and dunes over the painted ground, then the sea over everything
@@ -68,15 +75,5 @@ export function words(F) {
     #endif`;
   // Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
   const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
-  // The plots of the shelled towns, known by the brick red the painter gave them (rubble.js): loose bricks, lumps of plaster, dust between them. what: the painted colour, px: metres to a point of the screen
-  const BRICK = /* glsl */ `{ float rub = smoothstep(.24, .32, (what.r - what.g) / max(what.r, .01)) * smoothstep(.09, .13, what.r) * smoothstep(.15, .5, on.a) * (1. - wet) * smoothstep(3., 1.2, px); if (rub > .01) {
-      float drift = ns(at / 5.3 + 2.) * .6 + ns(at / 1.7) * .4, thick = smoothstep(.36, .62, drift); vec3 heap = what * mix(.62, 1.12, drift);
-      for (int i = 0; i < 2; i++) { float s = i == 0 ? 1.1 : .42, seen = smoothstep(s * .9, s * .35, px); if (seen < .01) continue;
-        vec2 g = mat2(.8, .6, -.6, .8) * at / s + float(i) * 17.3, c = floor(g), f = fract(g) - .5; float id = hs(c), a = id * 6.283; if (hs(c + 31.) > thick * .85) continue;
-        f -= (vec2(hs(c + 7.), hs(c + 13.)) - .5) * .4; vec2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * f, h = vec2(.3, .17) * (.7 + hs(c + 19.) * .6); float w = px / s, in1 = (1. - smoothstep(h.x - w, h.x + w, abs(r.x))) * (1. - smoothstep(h.y - w, h.y + w, abs(r.y)));
-        vec2 r2 = r + vec2(.07, .05); float dark = (1. - smoothstep(h.x, h.x + .1 + w, abs(r2.x))) * (1. - smoothstep(h.y, h.y + .1 + w, abs(r2.y)));
-        float kind = hs(c + 23.); vec3 own = kind < .62 ? vec3(.27, .14, .095) : kind < .86 ? vec3(.43, .385, .31) : vec3(.085, .07, .06); own *= .75 + id * .5;
-        heap = mix(heap, heap * .45, dark * seen * .8); heap = mix(heap, own, in1 * seen); lean += (vec2(id, hs(c + 5.)) - .5) * .7 * in1 * seen * rub; }
-      what = mix(what, heap, rub); } }`;
-  return { BRICK, CHURNED, WEEDS, HEAD, SHORE, SEA, SHADE, WAVES };
+  return { HEAD, SHORE, SEA, SHADE, WAVES };
 }
