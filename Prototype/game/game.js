@@ -2612,7 +2612,7 @@ function moved(d) {
   curtain(
     `${to.startsWith('somme') ? 'The Somme' : to.startsWith('verdun') ? 'Verdun' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`,
   );
-  setTimeout(() => travel(to, 'camp'), 60);
+  travel(to, 'camp');
   return true;
 }
 function brief(started = false) {
@@ -4587,6 +4587,7 @@ function count(ms) {
   if (line) window.atlApp?.smooth?.(line);
 }
 function frame(now) {
+  if (tempo.left) return; // the page is leaving for another front
   requestAnimationFrame(frame);
   count(now - last);
   const from = performance.now();
@@ -4807,6 +4808,18 @@ const bound =
       : SOMME
         ? ON_SOMME[FLIGHT] && somme(FLIGHT)
         : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+// Its aircraft are built before the land, so that the graphics card makes their programs beside that work and not after it
+if (bound && !still.poor) {
+  const types = new Map(bound.b.planes.map(p => [p.type + (p.livery || ''), p]));
+  for (const { type, livery } of types.values()) {
+    const a = { type, livery: livery || '' },
+      m = body(a);
+    seat(a);
+    m.used = m.group.visible = false;
+    await breath();
+  }
+  sky.warmLater().catch(() => {});
+}
 await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
