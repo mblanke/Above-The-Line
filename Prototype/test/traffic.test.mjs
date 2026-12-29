@@ -53,3 +53,17 @@ test('a watched replay stops the same column at the same moment', () => {
 test('drawing the traffic is quick', () => {
   const { w, over } = stage(); for (let i = 0; i < 20; i++) over(w); const t0 = performance.now(); for (let i = 0; i < 200; i++) over(w); const ms = (performance.now() - t0) / 200; console.log('ms a frame on this machine:', ms.toFixed(2)); assert.ok(ms < 6);
 });
+
+// Columns far off are not worked out anew for every picture. Against a second one that forgets everything, nothing may be missing or visibly out of place
+test('columns far off keep their places for a moment, by less than a point of the picture', () => {
+  const { cam, w, b, over } = stage(), plain = new Columns(new THREE.Scene(), { add() {} }, new THREE.Vector3(0.4, 0.7, 0.3), false); plain.begin(w.run); over(w);
+  const read = v => Object.entries(v.lots).filter(([, l]) => l.I.count).map(([id, l]) => [id, l.I.count, l.I.instanceMatrix.array.slice(0, l.I.count * 16)]); let worst = 0, drawn = 0, odd = 0, even = 0;
+  for (let f = 0; f < 240; f++) {
+    b.t += 1 / 60; cam.position.x += f === 120 ? 2500 : 0.8; cam.updateMatrixWorld();      // half way the picture cuts to another place
+    w.update(1 / 60, cam, 0); const a = read(w); for (const c of columns) { c.kept = c.held; c.held = null; c.rest = [c.idle, c.leap]; c.idle = -1; } plain.update(1 / 60, cam, 0); const p = read(plain); for (const c of columns) { c.held = c.kept; [c.idle, c.leap] = c.rest; }
+    // at the edge of sight one may come or go a moment late
+    const P = new Map(p.map(q => [q[0], q])), sum = v => v.reduce((k, q) => k + q[1], 0); assert.ok(Math.abs(sum(a) - sum(p)) <= 0.02 * sum(p) + 1, `${sum(a)} drawn, not ${sum(p)}, in picture ${f}`);
+    for (const [id, n, A] of a) { const B = P.get(id)?.[2]; if (B?.length !== A.length) { odd++; continue; } even++; drawn = Math.max(drawn, n); for (let i = 0; i < n * 16; i += 16) worst = Math.max(worst, Math.hypot(A[i + 12] - B[i + 12], A[i + 13] - B[i + 13], A[i + 14] - B[i + 14]) / Math.hypot(B[i + 12] - cam.position.x, B[i + 14] - cam.position.z)); }
+  }
+  console.log(`columns: up to ${drawn} of a kind, at most ${(worst * 1000).toFixed(2)} thousandths of the distance out of place`); assert.ok(even > odd * 5, `${odd} of ${odd + even} lists differ`); assert.ok(drawn > 50 && worst < 0.0006);
+});
