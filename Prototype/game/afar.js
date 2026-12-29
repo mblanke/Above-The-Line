@@ -4,6 +4,9 @@
 // so that a single surface, with the graphics program the wings already have, does for the lot.
 import * as THREE from 'three';
 
+// Off: on an RTX 4090 at 5120 x 1440 a fight of twelve against twelve ran no smoother with it (1 % late pictures against 0.25 %),
+// and close to, the underside of the tail turned dark and the edges of the wings showed pale dots. It may still help a weaker card
+export const SIMPLE = false;
 const DOT = 0.15, // metres of aircraft in one dot of the screen: with fewer dots than this the simple one takes over. A 9 m machine is then 60 dots across
   V = new THREE.Vector3(),
   N = new THREE.Matrix3();
