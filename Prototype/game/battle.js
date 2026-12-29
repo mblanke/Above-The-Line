@@ -230,7 +230,7 @@ export class Battle {
         if (
           a.hp.pilot < 0.5 ||
           a.hp.engine < 0.45 ||
-          (a.spent && !a.t.gunner?.front) ||
+          (a.spent && a.t.rounds && !a.t.gunner?.front) ||
           (b.habits && !b.habits.stays && a.hp.spar < (a.weak ? 0.35 : 0.55))
         )
           b.quit = true;

@@ -19,6 +19,8 @@ export class Clumsy {
     while (this.seen.length > 1 && this.seen[1].t <= this.t - this.late) this.seen.shift();
     const s = this.seen[0]; let kx = 0, ky = 0; this.fire = false;
     if (s && s.up < 170 && s.sink > 4) { kx = Math.abs(s.phi) > .5 ? -Math.sign(s.phi) : 0; ky = Math.abs(s.phi) < 1.2 ? 1 : 0; }      // the ground, seen far too late
+    // something on the ground: nobody rolls on his back for that. He banks towards it, pushes or pulls, and overdoes both
+    else if (s?.foe && foe?.smoke) { const f = s.foe, side = Math.atan2(f.right * Math.cos(s.phi) - f.up * Math.sin(s.phi), 1), high = f.up * Math.cos(s.phi) + f.right * Math.sin(s.phi), want = Math.abs(side) > .06 ? Math.sign(side) * .6 : 0; kx = Math.abs(want - s.phi) > .25 ? Math.sign(want - s.phi) : 0; ky = Math.abs(high) > .05 ? Math.sign(high) : 0; this.fire = f.R < 700 && f.aim < .14; }
     else if (s?.foe) { const f = s.foe, lean = Math.atan2(f.right, f.up); if (f.off > .2) { kx = Math.abs(lean) > .5 ? Math.sign(lean) : 0; ky = Math.abs(lean) < 1.1 ? 1 : 0; } else { kx = Math.abs(f.right) > .05 ? Math.sign(f.right) : 0; ky = Math.abs(f.up) > .05 ? Math.sign(f.up) : 0; } this.fire = f.R < 450 && f.aim < .14; }
     else if (s?.mark) { const m = s.mark, want = Math.abs(m.turn) > .25 ? Math.sign(m.turn) * .9 : 0; kx = Math.abs(want - s.phi) > .35 ? Math.sign(want - s.phi) : 0; ky = want && Math.abs(s.phi) > .5 ? 1 : m.above > 120 && s.th < .12 ? 1 : m.above < -200 && s.th > -.15 ? -1 : 0; }
     // a key goes down for at least a moment, and stays down
@@ -30,12 +32,20 @@ export class Clumsy {
 // A balloon he has been sent to burn hangs still
 const gas = q => ({ q, pos: q.pos, v: [0, 0, 0], phi: 0, nz: 1, get out() { return q.out; } });
 export const pick = m => { const q = !m.home && m.b.balloons.find(q => !q.out && dist(q.pos, m.me.pos) < 1100), f = fighter(m); return q && !(f && dist(f.pos, m.me.pos) < 350) ? gas(q) : f; };
+// The smoke he has to fire into: he points the nose at it from a kilometre away, and flies on for a while after each pass
+const smoking = q => Object.assign(gas(q), { smoke: true });
+export const smoke = m => {
+  const g = m.def.job === 'strafe' && !m.home && m.goals.find(g => !g.seen), me = m.me; if (!g) return null; const R = Math.hypot(g.at[0] - me.pos[0], g.at[1] - me.pos[1]), up = me.alt - ground(me.pos[0], me.pos[1]);
+  if (g.off ? R > 1300 : R < 170 || up < 120) g.off = !g.off; return g.off ? null : R < 1900 ? smoking({ pos: [g.at[0], g.at[1], -ground(g.at[0], g.at[1])], out: false }) : null;
+};
+// Where he flies when nobody is about: straight on after a pass, low, and else to the marker
+export const course = m => { const g = m.goals?.find(g => !g.seen), me = m.me; if (m.def.job !== 'strafe' || !g || m.home) return m.target; const h = -(ground(g.at[0], g.at[1]) + 400); return g.off ? [me.pos[0] + me.v[0] * 40, me.pos[1] + me.v[1] * 40, h] : [g.at[0], g.at[1], h]; };
 const fighter = m => m.foesLeft.filter(f => dist(f.pos, m.me.pos) < (m.home ? 400 : 1100)).sort((a, b) => dist(a.pos, m.me.pos) - dist(b.pos, m.me.pos))[0];
 export function fly(war, def, id, seed, opt) {
   const o = LEVELS[id], m = new Mission(def, rng(seed), {}, false, ease(o), war), me = m.me; me.assist = true; apply(m, o); me.assist = true;
   const p = new Clumsy(me, rng(seed + 5), opt), log = { first: 0, quiet: 0, stall: 0, hit: 0, far: 0, home: 0, goal: 0 }; let foe = null, look = 0, calm = 0, T = 0;
   while (!m.done && m.b.t < 920) {
-    if ((look -= DT) < 0) { look = .5; foe = pick(m); } p.step(foe?.out ? null : foe, m.target, DT, aim(o)); m.step(DT); m.b.take(); T = m.b.t;
+    if ((look -= DT) < 0) { look = .5; foe = pick(m); const g = !(foe && dist(foe.pos, me.pos) < 300) && smoke(m); if (g) foe = g; else if (foe && m.goals.some(g => g.off)) foe = dist(foe.pos, me.pos) < 300 ? foe : null; } p.step(foe?.out ? null : foe, course(m), DT, aim(o)); m.step(DT); m.b.take(); T = m.b.t;
     if (foe) { log.first ||= T; calm = 0; } else log.quiet = Math.max(log.quiet, calm += DT); if (me.gone > .6) log.stall += DT; if (m.home) log.home ||= T; if (me.crashed) log.down ??= T;
   }
   const d = m.done, by = me.lastHit; return { war: war.id, mission: def.id, job: def.job || 'patrol', level: id, seed, fate: d?.fate || 'stuck', ok: !!d?.ok, cause: me.cause || (me.crashed ? '?' : ''), T, claims: d?.claims.length || 0, broke: !!me.broken, hp: { ...me.hp }, mine: me.hitsMade, fired: d?.fired, by: by?.type, ...log };

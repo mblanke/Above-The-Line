@@ -342,7 +342,10 @@ export const ROSTER = [
 ];
 
 const SKILLS = { Binnie: 0.7, Molesworth: 0.7, Knowles: 0.6, Pidcock: 0.65, Bower: 0.6, Hervey: 0.55, Young: 0.5, Penny: 0.55, Ross: 0.55 };
-const HITS = 30;
+const HITS = [20, 30],
+  TURNS = 0.9,
+  CHASE = 60,
+  COME = 1100;
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export class Mission {
   // plan: what a leader decided in the office, see command.js. war: the campaign it belongs to. side A flies from the west, C from the east; `dir` is the way to the enemy
@@ -468,11 +471,15 @@ export class Mission {
     this.meetings = new Meetings(this);
     this.goals = def.job === 'look' || def.job === 'strafe' ? route.map(p => ({ at: p, seen: false, hits: 0 })) : [];
   }
-  enemies() {
+  // near: the place they come to. Those who turn up late come from their own side, but never from so far off that you are home before they reach you
+  enemies(near) {
     const d = this.def,
       B = this.b,
       dir = this.dir,
-      packs = {};
+      packs = {},
+      from = [d.foeAt[0], E(d.foeAt[0], d.foeAt[1])],
+      far = near ? dist2(near, from) : 0;
+    if (far > COME) from.forEach((k, i) => (from[i] = near[i] + ((k - near[i]) * COME) / far));
     let row = {};
     d.foes.forEach(([type, pilot, skill, job, who], n) => {
       const key = d.form && job ? 'form' : job ? 'alone' + n : 'pack',
@@ -480,11 +487,7 @@ export class Mission {
         lead = key[0] === 'a' ? null : packs[key],
         s = VEE[i % 8],
         h = key === 'pack' && d.form ? [260, 330] : [0, 0],
-        at = [
-          d.foeAt[0] + s[1] * dir + h[0],
-          E(d.foeAt[0], d.foeAt[1]) - s[0] * dir,
-          (job ? 1250 : 1450) + (d.high || 0) + (h[1] && !d.high ? 200 : 0),
-        ];
+        at = [from[0] + s[1] * dir + h[0], from[1] - s[0] * dir, (job ? 1250 : 1450) + (d.high || 0) + (h[1] && !d.high ? 200 : 0)];
       const a = B.add({
         type: have(type),
         side: this.foe,
@@ -499,8 +502,16 @@ export class Mission {
         slot: s,
         sees: Math.min(this.def.sees || 2600, this.above < 0 ? 1500 : 2600),
         route: [
-          [d.points[0][0], d.form ? E(d.points[0][0], d.points[0][1] + 700) : E(d.points[0][0], job ? -900 : 500), at[2]],
-          [d.foeAt[0], E(d.foeAt[0], d.foeAt[1]), at[2]],
+          [
+            near ? near[0] : d.points[0][0],
+            near
+              ? near[1]
+              : d.form
+                ? E(d.points[0][0], d.points[0][1] + 700)
+                : E(d.points[0][0], job ? -900 : dir > 0 ? Math.min(500, d.points[0][1] + 700) : 500),
+            at[2],
+          ],
+          [...from, at[2]],
         ],
       });
       if (who) {
@@ -560,6 +571,26 @@ export class Mission {
       if (q) q.met = true;
     }
   }
+  // A two-seater that has been hit hard goes home, and its work is not done: that counts as stopped, as well as one that fell. TURNS: how much of it is gone, all parts added up
+  turnBack() {
+    for (const f of this.prey) {
+      if (f.out || f.turned || !f.lastHit || f.lastHit.side !== this.side) continue;
+      if (Object.values(f.hp).reduce((s, h) => s + 1 - Math.max(0, h), 0) < TURNS) continue;
+      f.turned = true;
+      f.brain.route = [[f.pos[0], f.pos[1] + 9000 * this.dir, Math.max(500, f.alt - 150)]];
+      this.b.events.push({ kind: 'word', text: 'He has had enough. One of them is going home.' });
+    }
+  }
+  // They do not chase you all the way home. From a minute after the work is done one after the other turns back, the farthest first. On Hard and Brutal they stay
+  letGo(T) {
+    if (T < this.homeAt + CHASE + 12 * (this.gave || 0)) return;
+    const me = this.me,
+      f = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit).sort((a, b) => dist(b.pos, me.pos) - dist(a.pos, me.pos))[0];
+    if (!f) return;
+    this.gave = (this.gave || 0) + 1;
+    f.brain.quit = true;
+    f.brain.foe = null;
+  }
   get foesLeft() {
     return this.b.planes.filter(p => p.side === this.foe && !p.out);
   }
@@ -595,7 +626,9 @@ export class Mission {
     if (this.def.call)
       return (
         this.def.call +
-        (this.def.job === 'strafe' ? `: ${this.goals.reduce((s, g) => s + Math.min(HITS, g.hits), 0)} of ${HITS} rounds home` : '')
+        (this.def.job === 'strafe'
+          ? `: ${this.goals.reduce((s, g) => s + Math.min(this.need, g.hits), 0)} of ${this.need} rounds home`
+          : '')
       );
     const j = this.def.job,
       n = this.goals.filter(g => !g.seen).length;
@@ -625,7 +658,7 @@ export class Mission {
     if (q) return q.pos;
     if (this.def.job === 'escort') return this.wards.find(w => !w.out)?.pos;
     if (this.def.job === 'intercept') {
-      const f = this.prey.find(f => !f.out);
+      const f = this.prey.find(f => !f.out && !f.turned) || this.prey.find(f => !f.out);
       if (f) return f.pos;
     }
     const r = this.def.points[0];
@@ -646,11 +679,11 @@ export class Mission {
       if (dist2(me.pos, p) < 650 || dist2(me.pos, q) < dist2(p, q) * 0.9) this.way.shift(); // there, or past it
     }
     def.act?.(this, dt); // a day with a story of its own, see circus.js
-    if (this.late > 1e8 && this.goals.some(g => g.hits > HITS / 2)) this.late = T + 8;
+    if (this.late > 1e8 && this.goals.some(g => g.hits > this.need / 4)) this.late = T + 4;
     if (this.late && b.balloons.some(q => q.winch || q.burning) && this.late > 1e8) this.late = T + 14;
     if (this.late && T > this.late) {
       this.late = 0;
-      this.enemies();
+      this.enemies(me.pos);
       b.events.push({ kind: 'scouts' });
     }
     if (def.job === 'strafe') this.strafe();
@@ -666,8 +699,9 @@ export class Mission {
     const j = def.job,
       more = this.extra,
       fighters = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit && (!f.roams || dist(f.pos, me.pos) < 2200)); // a patrol far off is none of your business
+    if (j === 'intercept') this.turnBack();
     if (j === 'intercept' && !this.home && this.lead?.brain && this.lead !== me && !this.lead.brain.foe) {
-      const f = this.prey.find(f => !f.out);
+      const f = this.prey.find(f => !f.out && !f.turned);
       if (f && T > 40) this.lead.brain.route = [[f.pos[0], f.pos[1], Math.max(500, f.alt + 40)]];
     } // the leader goes after them again
     if (!this.home) {
@@ -677,7 +711,10 @@ export class Mission {
       } else if (j === 'intercept')
         this.home =
           this.prey.every(
-            f => f.out || ((f.pos[1] - E(f.pos[0], dir > 0 ? Math.max(2600, def.points[0][1] + 2600) : -2600)) * dir > 0 && T > 60),
+            f =>
+              f.out ||
+              f.turned ||
+              ((f.pos[1] - E(f.pos[0], dir > 0 ? Math.max(2600, def.points[0][1] + 2600) : -2600)) * dir > 0 && T > 60),
           ) || T > (this.def.until || 560) + more;
       else if (j === 'escort') this.home = (!fighters.length && T > 60 + more) || T > 270 + more;
       else this.home = (b.met && !fighters.length && !this.way.length) || this.timer > 170 + more || T > 330 + more;
@@ -687,6 +724,7 @@ export class Mission {
         b.events.push({ kind: 'petrol' });
       }
       if (this.home) {
+        this.homeAt = T;
         b.events.push({ kind: 'home' });
         for (const x of b.brains) {
           if (x.ac.side === this.side) {
@@ -697,6 +735,7 @@ export class Mission {
         for (const w of this.wards) w.brain.route = [[w.pos[0], front(w.pos[0]) - 4500 * dir, 900]];
       }
     }
+    if (this.home && this.ease <= 1) this.letGo(T);
     if (me.crashed) {
       this.wait = (this.wait || 0) + dt;
       if (this.wait > 3) this.finish();
@@ -713,6 +752,16 @@ export class Mission {
       this.finish(); // well inside our side: they won't follow
     else if (T > 900) this.finish();
   }
+  // How many rounds hold them, more on Hard and Brutal
+  get need() {
+    return HITS[+(this.ease > 1)];
+  }
+  // What hangs or lies still and may be aimed at: the hands get the same help with the smoke as with a balloon (keys.js)
+  get still() {
+    const g = this.def.job === 'strafe' && !this.home && this.goals.find(g => !g.seen);
+    if (g) g.pos ||= [g.at[0], g.at[1], -ground(g.at[0], g.at[1])];
+    return g ? [g] : [];
+  }
   // Rounds of yours that reach the ground near the target. The men down there fire back, and the lower you are the better they shoot
   strafe() {
     const { b, me } = this,
@@ -723,14 +772,14 @@ export class Mission {
       if (
         q.by === me &&
         !q.down &&
-        Math.abs(q.p[0] - g.at[0]) < 160 &&
-        Math.abs(q.p[1] - g.at[1]) < 160 &&
+        Math.abs(q.p[0] - g.at[0]) < 190 &&
+        Math.abs(q.p[1] - g.at[1]) < 190 &&
         -q.p[2] < ground(q.p[0], q.p[1]) + 1
       ) {
         q.down = true;
         q.life = 0;
         b.events.push({ kind: 'splash', at: [q.p[0], q.p[1], -ground(q.p[0], q.p[1])] });
-        if (Math.hypot(q.p[0] - g.at[0], q.p[1] - g.at[1]) < 110 && ++g.hits >= HITS) {
+        if (Math.hypot(q.p[0] - g.at[0], q.p[1] - g.at[1]) < (this.ease > 1 ? 110 : 150) && ++g.hits >= this.need) {
           g.seen = true;
           b.events.push({ kind: 'seen' });
         }
@@ -777,7 +826,7 @@ export class Mission {
           : def.job === 'escort'
             ? safe > 0
             : def.job === 'intercept'
-              ? this.prey.some(f => f.out)
+              ? this.prey.some(f => f.out || f.turned)
               : def.duel
                 ? b.planes.some(p => p.who && (p.out || p.brain.quit))
                 : this.home;

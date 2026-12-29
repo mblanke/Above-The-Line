@@ -1165,7 +1165,7 @@ function steer(dt) {
       kx,
       ky,
       me,
-      aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+      aimed(me, foe, run.b.balloons.concat(run.b.kites || [], run.still || [])),
       dt,
       byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0,
     );
