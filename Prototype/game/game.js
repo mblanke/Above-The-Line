@@ -28,7 +28,8 @@ import { FLANDERS, SOMME, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } fr
 import { frontFor } from './when.js';
 import { EAGLES } from './artois.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
-import { splash } from './flanders/splash.js';
+import { splash, spray } from './flanders/splash.js';
+import { moor } from './floats.js';
 import { flandersMenu } from './flanders/menu.js';
 import { SOMME as ON_SOMME, fly as somme } from './somme/flights.js';
 import { Navy } from './flanders/navy.js';
@@ -772,6 +773,7 @@ function start(kind, make) {
 // Where the wheels and the tail skid touch, measured from the model itself
 const legs = {};
 function stand(a) {
+  if (a.t.floats) return a.rolling && moor(a, ground(a.pos[0], a.pos[1]));
   a.gear = legs[a.type] ||= (() => {
     const g = a.look3d.group,
       v = new THREE.Vector3(),
@@ -1230,9 +1232,17 @@ function tick(dt) {
   else if (me.man && !me.crashed && !film) me.crashed = true; // wherever she went, he will never know
   if (run.done || aloft) run.b.step(dt);
   else run.step(dt);
-  if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed) {
+  // a seaplane may lie on the water as long as you like, if she can still get off it
+  const stuck = me.hp.engine < 0.3 || me.dry;
+  if (me.rolling && !run.home && !film && me.speed < 1.5 && !me.crashed && (stuck || !me.t.floats)) {
     me.landed = me.crashed = true;
-    me.cause ||= me.hp.engine < 0.5 ? 'Engine gone, landed in a field' : 'Landed in a field';
+    me.cause ||= me.t.floats
+      ? me.dry
+        ? 'Out of petrol, came down on the water'
+        : 'Engine gone, came down on the water'
+      : me.hp.engine < 0.5
+        ? 'Engine gone, landed in a field'
+        : 'Landed in a field';
   }
   if (mode !== 'menu') run.b.events.push(...traffic.shoot(run.b.guns.list, film));
   const news = run.b.take();
@@ -1320,7 +1330,7 @@ function tick(dt) {
       place(a, 0, false);
       wounds.over(a);
     } else if (e.kind === 'landed' && drowned(a.pos[0], a.pos[1])) {
-      a.afloat = 0.01;
+      if (!a.t.floats) a.afloat = 0.01; // wheels sink, floats do not
       splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.35);
     } else if (e.kind === 'archie') {
       const p = P3(e.at),
@@ -1366,6 +1376,7 @@ function tick(dt) {
     else if (e.kind === 'bounce') {
       sound.bump();
       shake = 0.4;
+      if (e.wet) splash(fx, P3(a.pos), ground(a.pos[0], a.pos[1]), 0.3);
       say('A bounce. Hold her off.', 1.5);
     } else if (e.kind === 'down safe')
       say(e.home ? 'Home, and in one piece. Throttle up to go again.' : 'Down safely. Throttle up to go again.', 6);
@@ -1479,6 +1490,7 @@ function effects(dt, lean = false) {
     const p = P3(a.pos);
     if (!a.crashed) {
       a.was = a.v;
+      if (dt && a.rolling && a.t.floats) spray(fx, a, dt, P3, toW);
       if (dt && !a.dry) exhaust(a, dt);
       wounds.smoke(a, dt);
     } else if (!a.landed && a.burns) {
@@ -1933,6 +1945,10 @@ const SAY = {
       ball: 'Three Rolands ahead, above you. Get underneath.',
       bridges: 'They are coming from the west, below you. The bombers first.',
       voss17: 'Two S.E.5as below you. More are coming.',
+      monitors: 'Your two spotters are just ahead. Stay above them.',
+      babys: 'The Short is just ahead. Stay with her.',
+      graham: touch ? 'Open the throttle, wings level.' : 'You are on the water. Hold R to open the throttle.',
+      c27: 'There she is, ahead and below you. Come from the side.',
     })[run.id],
   Raid: () => (run.her ? 'Your gun points up over your head. Get under her.' : 'No lights but theirs. Watch the beams.'),
   Sortie: () =>
@@ -2561,7 +2577,8 @@ const takeOff = plan => {
   );
 };
 // down in the sea: the report waits until the water has closed over her
-const sinking = () => mode !== 'menu' && mode !== 'film' && me.crashed && drowned(me.pos[0], me.pos[1]) && (me.soak || 0) < 7;
+const sinking = () =>
+  mode !== 'menu' && mode !== 'film' && me.crashed && !(me.landed && me.t.floats) && drowned(me.pos[0], me.pos[1]) && (me.soak || 0) < 7;
 function finish() {
   if (run.lesson) {
     music.card('end', '', run.result.passed);
