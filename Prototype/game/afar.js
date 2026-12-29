@@ -1,7 +1,7 @@
-// An aircraft seen from far off, drawn as three things instead of forty or more: its cloth, everything else, and its wires.
+// An aircraft seen from far off, drawn as two things instead of forty or more: its wires, and everything else.
 // A fight of twelve against twelve used to hand the graphics card about a thousand separate pieces for every picture, most of them parts of machines
-// too far away to tell one strut from the next. All pictures on one machine are drawn small into one, and its plain colours become spots in that same picture,
-// so that a single surface, with the graphics program the wings already have, does for the lot.
+// too far away to tell one strut from the next. All pictures on one machine are drawn small into one, and the plain colours go with the corners of each part,
+// so that a single surface does for the lot. What each part is made of (skin() in kit.js) goes with its corners: how shiny, how worn, how much sun comes through, where the ribs are.
 import * as THREE from 'three';
 
 // On an RTX 4090 at 5120 x 1440 a fight of twelve against twelve has 1 % late pictures with it and 10 to 15 % without. False draws every aircraft in full, to compare
@@ -9,62 +9,61 @@ export const SIMPLE = true;
 const DOT = 0.15, // metres of aircraft in one dot of the screen: with fewer dots than this the simple one takes over. A 9 m machine is then 60 dots across
   V = new THREE.Vector3(),
   N = new THREE.Matrix3();
-const SKY = new THREE.Color(0.32, 0.4, 0.52);
 const SKIP = /^(wires|crank|belt)/;
 
-// The cells of the common picture: one for every picture and one for every plain colour
+// The common picture, and where each picture lies in it. Things without one get a white spot
 function atlas(items) {
-  const keys = new Map();
-  for (const { m, tone } of items) {
-    const k = m.map ? m.map.uuid : tone;
-    if (!keys.has(k)) keys.set(k, { map: m.map, tone, at: null });
+  const pics = new Map();
+  for (const { m } of items) if (m.map && !pics.has(m.map.uuid)) pics.set(m.map.uuid, { map: m.map, at: null });
+  // every picture shrinks by the same amount, so that none is blurred more than another, and they are set in rows, the tallest first
+  const c = document.createElement('canvas'),
+    WIDE = 1024,
+    PAD = 12, // each picture runs on past its own edge, because from far off the graphics card mixes dots that lie side by side
+    SPOT = 64,
+    order = [...pics.values()].sort((a, b) => b.map.image.height - a.map.image.height),
+    rows = f => {
+      let x = 0,
+        y = 0,
+        h = 0;
+      for (const q of order) {
+        const a = Math.max(4, Math.floor(q.map.image.width * f)),
+          b = Math.max(4, Math.floor(q.map.image.height * f));
+        if (a + 2 * PAD > WIDE) return false;
+        if (x + a + 2 * PAD > WIDE) [x, y, h] = [0, y + h, 0];
+        q.at = [x + PAD, y + PAD, a, b];
+        x += a + 2 * PAD;
+        h = Math.max(h, b + 2 * PAD);
+      }
+      return y + h + SPOT <= WIDE;
+    };
+  c.width = c.height = WIDE;
+  let f = 1;
+  while (!rows(f)) f *= 0.96;
+  const g = c.getContext('2d');
+  for (const q of order) {
+    const [x, y, a, b] = q.at,
+      { image } = q.map,
+      { width: w, height: h } = image,
+      edge = [
+        [0, 1, x - PAD, PAD],
+        [0, w, x, a],
+        [w - 1, 1, x + a, PAD],
+      ];
+    for (const [sx, sw, dx, dw] of edge)
+      for (const [sy, sh, dy, dh] of [
+        [0, 1, y - PAD, PAD],
+        [0, h, y, b],
+        [h - 1, 1, y + b, PAD],
+      ])
+        g.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
   }
-  const pics = [...keys.values()].filter(q => q.map),
-    plain = [...keys.values()].filter(q => !q.map);
-  // the wings' program takes the lowest and highest rows of a picture for a wing's thin edges and leaves them out: nothing lies there
-  const across = Math.ceil(Math.sqrt(pics.length + 1)),
-    top = 16,
-    tall = 936,
-    c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const size = Math.min(512, Math.floor(tall / across)),
-    g = c.getContext('2d'),
-    pad = 8;
-  pics.forEach((q, i) => {
-    const x = (i % across) * size,
-      y = top + Math.floor(i / across) * size;
-    // once over the whole cell, so that nothing foreign lies next to its edges, then where it belongs
-    g.drawImage(q.map.image, x, y, size, size);
-    g.drawImage(q.map.image, x + pad, y + pad, size - 2 * pad, size - 2 * pad);
-    q.at = [x + pad, y + pad, size - 2 * pad];
-  });
-  const x0 = (pics.length % across) * size,
-    y0 = top + Math.floor(pics.length / across) * size,
-    n = Math.ceil(Math.sqrt(plain.length)),
-    s = Math.floor(size / n);
-  plain.forEach((q, i) => {
-    const x = x0 + (i % n) * s,
-      y = y0 + Math.floor(i / n) * s;
-    g.fillStyle = q.tone;
-    g.fillRect(x, y, s, s);
-    q.at = [x + s / 2, y + s / 2, 0];
-  });
+  g.fillStyle = '#fff';
+  g.fillRect(0, WIDE - SPOT, SPOT, SPOT);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  return { map, cell: ({ m, tone }) => keys.get(m.map ? m.map.uuid : tone).at };
+  return { map, cell: ({ m }) => (m.map ? pics.get(m.map.uuid).at : [SPOT / 2, WIDE - SPOT / 2, 0, 0]) };
 }
-
-const mean = g => {
-  const c = g.attributes.color,
-    s = [0, 0, 0];
-  for (let i = 0; i < c.count; i++) {
-    s[0] += c.getX(i);
-    s[1] += c.getY(i);
-    s[2] += c.getZ(i);
-  }
-  return new THREE.Color(...s.map(v => v / c.count));
-};
 
 // One surface out of many. at: where each lies in the aircraft's own frame
 function join(list, cell) {
@@ -76,14 +75,19 @@ function join(list, cell) {
   }
   const P = new Float32Array(n * 3),
     U = new Float32Array(n * 2),
+    O = new Float32Array(n * 2),
+    A = new Float32Array(n * 4),
+    B = new Float32Array(n * 3),
     D = new Int8Array(n * 4),
+    C = new Uint16Array(n * 4).fill(65535),
     I = new Uint32Array(k);
   let v = 0,
     j = 0;
   for (const q of list) {
-    const { position: p, normal, uv } = q.o.geometry.attributes,
+    const { position: p, normal, uv, color } = q.o.geometry.attributes,
       ix = q.o.geometry.index,
-      [x, y, s] = cell(q),
+      [x, y, w, h] = cell(q),
+      { wear, rib } = made(q.m),
       E = q.at.elements;
     N.getNormalMatrix(q.at);
     const from = v,
@@ -99,10 +103,18 @@ function join(list, cell) {
       D[v * 4] = V.x * 127;
       D[v * 4 + 1] = V.y * 127;
       D[v * 4 + 2] = V.z * 127;
-      const tu = s && uv ? wrap(uv.getX(i)) : 0,
-        tv = s && uv ? wrap(uv.getY(i)) : 0;
-      U[v * 2] = (x + tu * s) / 1024;
-      U[v * 2 + 1] = 1 - (y + (1 - tv) * s) / 1024;
+      const tu = uv ? uv.getX(i) : 0,
+        tv = uv ? uv.getY(i) : 0;
+      U[v * 2] = (x + wrap(tu) * w) / 1024;
+      U[v * 2 + 1] = 1 - (y + (w ? 1 - wrap(tv) : 0) * h) / 1024;
+      const t = q.m.vertexColors && color,
+        own = q.m.color;
+      C[v * 4] = Math.min(1, own.r * (t ? t.getX(i) : 1)) * 65535;
+      C[v * 4 + 1] = Math.min(1, own.g * (t ? t.getY(i) : 1)) * 65535;
+      C[v * 4 + 2] = Math.min(1, own.b * (t ? t.getZ(i) : 1)) * 65535;
+      O.set([tu, tv], v * 2);
+      A.set([wear.x, wear.y, wear.z, q.m.roughness], v * 4);
+      B.set([rib.x, rib.y, q.m.metalness], v * 3);
     }
     const m = ix ? ix.count : p.count;
     for (let i = 0; i < m; i += 3) {
@@ -118,24 +130,50 @@ function join(list, cell) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(D, 4, true));
   g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
+  g.setAttribute('own', new THREE.BufferAttribute(O, 2)); // where it lay in its own picture: the wings' edges and spars go by that
+  g.setAttribute('worn', new THREE.BufferAttribute(A, 4));
+  g.setAttribute('ribs', new THREE.BufferAttribute(B, 3));
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(I) : I, 1));
   g.computeBoundingSphere();
   return g;
 }
 const wrap = t => (t < -0.001 || t > 1.001 ? t - Math.floor(t) : Math.min(1, Math.max(0, t)));
 
-// The wings' own program, with this picture on it
-function surface(base, map, wear, ribs) {
+// What skin() in kit.js knows about a material. Things that have no skin (guns, engine) get one that shows no wear
+const BARE = { wear: new THREE.Vector3(0, 0, 0), rib: new THREE.Vector2(0, 0) };
+function made(m) {
+  if (!m.userData.made) {
+    const s = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    if (m.customProgramCacheKey() === 'skin') m.onBeforeCompile(s);
+    m.userData.made = s.uniforms.wear ? { wear: s.uniforms.wear.value, rib: s.uniforms.rib.value } : BARE;
+  }
+  return m.userData.made;
+}
+// The skin's own program, but what was one number for a whole material now comes with each corner
+function surface(base, map) {
   const m = base.clone();
   m.name = 'afar';
   m.map = map;
   m.color.set(0xffffff);
-  m.onBeforeCompile = (s, r) => {
-    base.onBeforeCompile(s, r);
-    if (!ribs) s.uniforms.rib = { value: new THREE.Vector2(0, 0) };
-    s.uniforms.wear = { value: new THREE.Vector3(...wear) };
+  m.vertexColors = true;
+  m.onBeforeCompile = s => {
+    base.onBeforeCompile(s);
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec2 own; attribute vec4 worn; attribute vec3 ribs; varying vec4 vWorn; varying vec3 vRibs;',
+      )
+      .replace('vOn = uv;', 'vOn = own; vWorn = worn; vRibs = ribs;');
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        'uniform vec2 rib; uniform vec3 wear;',
+        'varying vec4 vWorn; varying vec3 vRibs;\n#define rib vRibs.xy\n#define wear vWorn.xyz\n',
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vWorn.w;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRibs.z;');
   };
-  m.customProgramCacheKey = base.customProgramCacheKey;
+  m.customProgramCacheKey = () => 'skin afar';
   return m;
 }
 
@@ -163,28 +201,21 @@ export function plain(body, men = []) {
       )
         sound = false;
       if (!base && /^linen_wing/.test(m.name) && m.map) base = m;
-      const c = m.vertexColors ? mean(o.geometry) : m.color.clone();
-      if (m.metalness > 0.5) c.multiply(SKY); // bright metal shows the sky in it, and is darker than its own colour
-      const tone = c.getStyle();
-      all.push({ o, m, tone, at: home.clone().multiply(o.matrixWorld) });
+      all.push({ o, m, at: home.clone().multiply(o.matrixWorld) });
     }
     for (const c of o.children) walk(c, blade);
   };
   walk(body);
   if (!sound || !base || !all.length) return null;
   const { map, cell } = atlas(all),
-    cloth = all.filter(q => /^linen_wing/.test(q.m.name)),
-    rest = all.filter(q => !/^linen_wing/.test(q.m.name)),
-    made = [];
-  if (cloth.length) made.push([join(cloth, cell), surface(base, map, [1, 0.5, 0], true)]);
-  if (rest.length) made.push([join(rest, cell), surface(base, map, [0.85, 0, 0], false)]);
-  if (wires) made.push([wires.geometry, wires.material]);
+    parts = [[join(all, cell), surface(base, map)]];
+  if (wires) parts.push([wires.geometry, wires.material]);
   return {
-    made,
+    made: parts,
     map,
     drop() {
       map.dispose();
-      for (const [g, m] of made) if (m.name === 'afar') (g.dispose(), m.dispose());
+      for (const [g, m] of parts) if (m.name === 'afar') (g.dispose(), m.dispose());
     },
   };
 }

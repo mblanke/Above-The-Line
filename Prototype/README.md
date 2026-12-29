@@ -39,7 +39,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/artois.js`, `game/when.js` | The front line near Arras at seven dates, and which day belongs to which |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
-| `game/afar.js` | An aircraft seen from far off, drawn as three pieces instead of forty or more |
+| `game/afar.js` | An aircraft seen from far off, drawn as two pieces instead of forty or more |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |
