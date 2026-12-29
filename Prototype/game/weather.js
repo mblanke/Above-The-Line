@@ -2,6 +2,7 @@
 // A mission says { hour, weather, date, time, moon, moonAt, cloud, sky, haze, grey, wind }; conditions() turns that into numbers that sky.js, wet.js and the fight share.
 // ESTIMATES: how far a man sees an aircraft at night or in rain, how fast ice builds and what it costs, and how often a wet magneto misses. No measurement of these machines has been used.
 import { clamp } from './sim.js';
+import { TURN } from './region.js';
 
 const R = Math.PI / 180, ARRAS = { lat: 50.29 * R, lon: 2.78 };
 // cover: 0 to 1, over 1 for an unbroken layer. base: height of the cloud's foot in metres. deep: how thick the layer is. mist: 0 to 15, fog lying on the ground, up to 20 + 12.5 x mist metres above the sea.
@@ -51,6 +52,7 @@ export function conditions(d = {}) {
     cover: d.cover ?? d.cloud ?? (P.name ? P.cover : { grey: .8 }[d.sky] ?? .42), haze: d.haze ?? P.haze, grey: d.grey ?? P.grey, base: d.base ?? P.base ?? 0, deep: d.deep ?? P.deep ?? 0, mist: P.mist || 0, lid: 40 + 8 * (P.mist || 0),
     rain: P.rain || 0, snow: P.snow || 0, lying: d.lying ?? P.lying ?? 0, wet: P.wet || 0, bolts: P.bolts || 0, temp: (P.temp ?? 8) - (night > .5 ? 4 : 0), rough: P.rough, gloom: P.gloom || 1, wind: d.wind ?? P.wind ?? 0,
   };
+  if (TURN) { const map = ([a, h]) => [(a + TURN / (2 * Math.PI)) % 1, h]; W.sun = map(sun); W.moonAt = map(moonAt); }          // where up on the map is not north
   if (d.sky === 'grey') W.cover = d.cloud ?? .8; W.foot = W.base || 1650 + W.grey * 60; W.top = W.foot + (W.deep || 750 + Math.min(W.cover, 1) * 700 - W.grey * 60);
   // How far a man picks out an aircraft that shows no light. By day the haze decides; at night the moon does, and even a full one gives only a few hundred metres
   W.day = Math.min(2.4e4, 23000 / W.haze); const dark = 110 + 420 * light; W.sees = night < .05 ? W.day : Math.min(W.day, dark + (6000 - dark) * (1 - Math.min(1, night / .7)) ** 2);

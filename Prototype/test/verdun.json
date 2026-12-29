@@ -1,0 +1,11 @@
+{
+ "douaumont": {"at": [-2400, 2100, 620], "bearing": 55, "pitch": -14, "weather": {"cover": 0.3}},
+ "fort": {"at": [-1650, 3420, 440], "bearing": 60, "pitch": -22, "weather": {"cover": 0.3}},
+ "verdun": {"at": [-1900, -5400, 520], "bearing": 40, "pitch": -14, "weather": {"cover": 0.3}},
+ "meuse": {"at": [2500, -1500, 700], "bearing": 40, "pitch": -14, "weather": {"cover": 0.3}},
+ "morthomme": {"at": [9000, -1800, 600], "bearing": 40, "pitch": -14, "weather": {"cover": 0.3}},
+ "high": {"at": [-2500, -6500, 3000], "bearing": 40, "pitch": -26, "weather": {"cover": 0.15}},
+ "woevre": {"at": [-7500, 500, 700], "bearing": 110, "pitch": -12, "weather": {"cover": 0.3}},
+ "field": {"at": [2500, -15500, 500], "bearing": 300, "pitch": -18, "weather": {"cover": 0.3}},
+ "forest": {"at": [12000, -14600, 480], "bearing": 330, "pitch": -14, "weather": {"cover": 0.3}}
+}

@@ -1,8 +1,8 @@
 // The made-up patrols: they count for rank, never move the date, kill no real man, stay on the map and can be won. Old saved careers go on.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js';
+import { Mission, SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js'; import { N23 } from '../game/n23.js';
 import { board, patrol, today } from '../game/patrols.js'; import { ahead } from '../game/ranks.js'; import { flown, muster, tally } from '../game/command.js'; import { front } from '../game/country.js';
-const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS], win = (sortie, more = {}) => ({ fate: 'home', ok: true, claims: [{ what: 'Albatros D.III', ok: true }], lost: [], wards: null, sortie, ...more });
+const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS, N23], win = (sortie, more = {}) => ({ fate: 'home', ok: true, claims: [{ what: 'Albatros D.III', ok: true }], lost: [], wards: null, sortie, ...more });
 
 test('three patrols a day, the same until one is flown, all labelled as made up and on the map', () => {
   for (const war of WARS) for (let day = 0; day <= war.missions.length; day++) for (const rank of [0, 2, 3]) {

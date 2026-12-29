@@ -41,6 +41,7 @@ import { plan, reach, ruined } from './towns.js';
 import { abroad, buildSoil } from './soil.js';
 import { NEAR, dice, paint, pair as painted, seeded } from './painting.js';
 import { forest, grown, nursery } from './trees.js';
+import { ROOFED, roof } from './forest.js';
 import { Verge, hedges, willows } from './verge.js';
 import { landmarks } from './landmarks.js';
 import { facing, weathered } from './wet.js';
@@ -528,7 +529,7 @@ export function* buildLand(scene, low, stream) {
       const [a, b] = w.at;
       if (Math.abs(a - n) > H + w.l || Math.abs(b - e) > H + w.l) continue;
       r = dice(a, b);
-      const c = Math.min(low ? 500 : 5200, (w.l * w.w) / 55);
+      const c = Math.min(low ? 500 : ROOFED && !w.smashed ? 1500 : 5200, (w.l * w.w) / 55); // under a roof of crowns fewer are needed
       for (let i = 0; i < c; i++) {
         const t = r() * 6.3,
           q = Math.sqrt(r()),
@@ -632,6 +633,21 @@ export function* buildLand(scene, low, stream) {
         o.scale.set(L, 1.25, 7);
       });
     }
+    if (ROOFED)
+      trees.add(
+        yield* roof(
+          n,
+          e,
+          H,
+          (a, b) =>
+            planted(a, b) &&
+            !taken(a, b, cover, [n, e]) &&
+            belt(a, b) > 700 * torn(a) + 150 &&
+            waste(a, b) < 0.3 &&
+            !local.some(t => Math.hypot(t.at[0] - a, t.at[1] - b) < reach(t) * 0.75),
+          low,
+        ),
+      );
     yield* nursery(low);
     const stands = [[], []];
     for (const [k, list] of [live, dead].entries())

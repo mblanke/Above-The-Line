@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash } from './country.js';
 import { PANEL } from './wet.js';
+import { TURN } from './region.js';
 
 // ---------- what was fitted ----------
 // tag: documented (a period report lists the fit), reconstructed (a secondary account, or a sister aircraft), generated (typical of its air force).
@@ -218,7 +219,7 @@ export function buildCockpit(type, spec, seat, { group, body, eye, cg, light, su
     for (const q of moves) {
       if (q.kind === 'dial') { const to = swing(q.d, now); q.at = go(q.at ?? to, to, q.rate); q.pin.rotation.z = -(q.at + quiver(q.seed, 21 + q.seed * 3) * q.shiver + (q.d.of === 'spd' ? (Math.abs(ac.nz) - 1) * .012 : 0)); }
       else if (q.kind === 'hour') q.pin.rotation.z = -h / 12 * 6.283; else if (q.kind === 'minute') q.pin.rotation.z = -(h % 1) * 6.283;
-      else if (q.kind === 'card') { let d = now.psi - (q.at ??= now.psi); d = Math.atan2(Math.sin(d), Math.cos(d)); q.at += d * Math.min(1, dt * 2.2); q.face.rotation.z = q.at + quiver(4, 13) * .02; }   // the card stays with north while the aircraft turns round it
+      else if (q.kind === 'card') { const psi = now.psi - TURN; let d = psi - (q.at ??= psi); d = Math.atan2(Math.sin(d), Math.cos(d)); q.at += d * Math.min(1, dt * 2.2); q.face.rotation.z = q.at + quiver(4, 13) * .02; }   // the card stays with north while the aircraft turns round it
       else if (q.kind === 'level') { slip = go(slip, now.slip, 4); q.hub.rotation.z = -Math.max(-1, Math.min(1, slip / .3)) * q.span; }
       else if (q.kind === 'pulse') { q.t = (q.t || 0) + dt * ac.rpm / 1200 * 1.6; q.oil.scale.y = .3 + .55 * Math.min(1, ac.rpm / 500) * (.5 + .5 * Math.sin(q.t * 6.283)) ** 2 * (ac.hp.engine > .3 ? 1 : .3); }
     }

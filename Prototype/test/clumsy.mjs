@@ -2,10 +2,10 @@
 // His keys go through KeyStick and the same smoothing as in game.js, so he feels what the keys really do. No graphics.
 // node test/clumsy.mjs [flights of each, 4] [levels, easy,gentle,normal]   WAR=sixty,fa62 and FIRST=5 (missions of each campaign) narrow it down. ALONE=1 leaves out the lookout (lookout.js). WHY=1 prints every flight that went wrong
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import { availableParallelism } from 'node:os';
-import { Mission, SIXTY } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js';
+import { Mission, SIXTY } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js'; import { N23 } from '../game/n23.js';
 import { ground } from '../game/battle.js'; import { KeyStick, aimAt } from '../game/keys.js'; import { Lookout } from '../game/lookout.js'; import { LEVELS, aim, apply, ease } from '../game/level.js'; import { clamp, dist, rng } from '../game/sim.js';
 
-export const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS];
+export const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS, N23];
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Clumsy {
   // late: seconds before he answers what he sees. hold: the shortest time a key stays down

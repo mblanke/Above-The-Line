@@ -1,8 +1,8 @@
 // The ladder: promotions from the first missions to the last ones without a single patrol, no long wait, and careers saved before it keep what they had
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js';
+import { SIXTY, fresh, settle } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { LAFAYETTE } from '../game/lafayette.js'; import { DOUAI } from '../game/douai.js'; import { HAWKER } from '../game/hawker.js'; import { CIRCUS } from '../game/circus.js'; import { N23 } from '../game/n23.js';
 import { ahead, grade, missing, title } from '../game/ranks.js'; import { rng } from '../game/sim.js';
-const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS], day = (ok, wins = 0) => ({ fate: 'home', ok, claims: Array.from({ length: wins }, () => ({ what: 'x', ok: true })), lost: [], wards: null });
+const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS, N23], day = (ok, wins = 0) => ({ fate: 'home', ok, claims: Array.from({ length: wins }, () => ({ what: 'x', ok: true })), lost: [], wards: null });
 // chance: that he does the job; down: that he brings somebody down
 const career = (war, chance, down, seed) => { const s = fresh('Test'), r = rng(seed), at = []; war.missions.forEach((_, i) => { const n = settle(s, day(r() < chance, r() < down ? 1 : 0), war); for (const q of n.won) if (war.ladder.includes(q)) at.push(i + 1); }); return { s, at }; };
 test('every ladder is whole', () => {

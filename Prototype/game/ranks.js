@@ -52,6 +52,13 @@ export const LADDER = {
     r('galon3', 3, 3, 2, 'Sous-lieutenant, leading the escadrille in the air', 'Sous-lieutenant, leading in the air', 'You are made Sous-lieutenant. In the air, the escadrille is yours.', 'An officer\'s single gold stripe. Captain Thenault keeps the command, as he really did until January 1918. But in the air they follow you.', { was: 3, post: true, stripes: 'officer', look: true }),
     r('galon5', 3, 3, 2, 'Lieutenant, leading the escadrille in the air', 'Lieutenant', 'You are promoted to Lieutenant.', 'Two gold stripes.', { stripes: 'lieutenant', look: true }),
     r('galon6', 3, 3, 2, 'Capitaine, leading the escadrille in the air', 'Capitaine', 'You are promoted to Capitaine.', 'Three gold stripes, as many as Captain Thenault. That two captains flew in one escadrille is our addition.', { stripes: 'captain', look: true })],
+  n23: [{ id: 'start', level: 0, rank: 'Caporal', was: 0, stripes: 'caporal' },
+    r('galon1', 1, 2, 1, 'Sergent', '', 'You are promoted to Sergent.', 'One gold stripe on the cuff. Most French fighter pilots were corporals and sergeants. Maxime Lenoir began in the cavalry.', { was: 1, stripes: 'sergent', look: true }),
+    r('galon2', 2, 3, 2, 'Adjudant', '', 'You are promoted to Adjudant. A patrol of your own follows you now.', 'From now on a patrol follows you. In most escadrilles the best pilots were adjudants and not officers.', { was: 2, stripes: 'adjudant', look: true }),
+    r('galon4', 2, 3, 2, 'Adjudant-chef', '', 'You are promoted to Adjudant-chef.', 'The highest rank below an officer. The stripe is gold now, with a red line in it.', { stripes: 'adjudantchef', look: true }),
+    r('galon3', 3, 3, 2, 'Sous-lieutenant, leading the escadrille in the air', 'Sous-lieutenant, leading in the air', 'You are made Sous-lieutenant. In the air, the escadrille is yours.', 'An officer\'s single gold stripe. Captain de Beauchamp keeps the command, as he really did until his death. But in the air they follow you.', { was: 3, post: true, stripes: 'officer', look: true }),
+    r('galon5', 3, 3, 2, 'Lieutenant, leading the escadrille in the air', 'Lieutenant', 'You are promoted to Lieutenant.', 'Two gold stripes.', { stripes: 'lieutenant', look: true }),
+    r('galon6', 3, 3, 2, 'Capitaine, leading the escadrille in the air', 'Capitaine', 'You are promoted to Capitaine.', 'Three gold stripes, as many as Captain de Beauchamp. That two captains flew in one escadrille is our addition.', { stripes: 'captain', look: true })],
 };
 
 const place = war => war.missions.findIndex(m => m.id === war.vacancy);
@@ -65,7 +72,7 @@ export function grade(s, war) {
 export const step = (s, war) => war.ladder[grade(s, war)];
 export const title = (s, war) => step(s, war).rank;
 // What the men on the airfield call you
-export const called = (s, war) => { const q = step(s, war), w = q.rank.split(',')[0]; return war.id === 'lafayette' ? 'mon ami' : war.side === 'C' ? `Herr ${w === 'Vizefeldwebel' ? 'Feldwebel' : w}` : q.nco ? 'Sergeant' : 'sir'; };
+export const called = (s, war) => { const q = step(s, war), w = q.rank.split(',')[0]; return war.french ? 'mon ami' : war.side === 'C' ? `Herr ${w === 'Vizefeldwebel' ? 'Feldwebel' : w}` : q.nco ? 'Sergeant' : 'sir'; };
 // What is still missing for the next rung: null at the top
 export function missing(s, war) {
   const g = grade(s, war), next = war.ladder[g + 1]; if (!next) return null; const f = Math.min(next.flights, s.flights - s.mark.flights), w = Math.min(next.wins, good(s) - s.mark.good), at = place(war);
