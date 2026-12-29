@@ -2451,7 +2451,16 @@ const dark = new Darkroom({
     for (const id of ['order', 'flight']) $(id).hidden = true;
     return film;
   },
-  back: (film, t) => still1(film, () => seek(t, false)),
+  *back(film, t) {
+    still1(film, () => wind(t));
+    const work = wounds.rebuilding(film, a => place(a, 0, false), film.wind);
+    try {
+      while (!still1(film, () => work.next().done)) yield;
+    } finally {
+      work.return();
+    }
+    still1(film, rewound);
+  },
   run: (film, dt) =>
     still1(film, () => {
       tick(dt);
@@ -2495,9 +2504,10 @@ const dark = new Darkroom({
     const at = [-cam.position.z, cam.position.x, cam.position.y];
     await stream.settle(...at, 4000);
     for (let i = 0; i < 300 && !land.refit(stream.stats.made, 7); i++) await breath();
-    land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 40);
+    for (let i = 0; i < 40 && !land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 1.5); i++) await breath(); // the plants by the roadside
     await sky.warmLater(); // no program is built while the page is being read
     await sky.pictures(() => !dark.g.alive()); // and no paint is sent to the graphics card all at once
+    await sky.sips(() => !dark.g.alive()); // nor any shapes
   },
   dry: () => sky.done(),
   take: (...at) => sky.take(...at),
@@ -2531,7 +2541,7 @@ const still1 = (film, f) => {
   air.wind = film.wind;
   mute = true;
   try {
-    f();
+    return f();
   } finally {
     mute = false;
     film.wind = air.wind;
@@ -3859,12 +3869,23 @@ const flyTale = () =>
             : new Famous(tale),
   );
 const abroad = {};
-// Makes ready what takes longest to make of another front, while the page about it is read. The ground of the Somme and of Verdun has the program of Arras
-const ahead = to =>
+// Makes ready what takes longest to make of another front. The ground of the Somme and of Verdun has the program of Arras.
+// While the graphics card is at it a click has to wait, up to 5 s on the 4090, so it begins only when nobody has touched anything for a while. For whoever goes before that, the new page makes it beside its other work
+let touched = 0;
+for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown'])
+  addEventListener(e, () => (touched = performance.now()), { capture: true, passive: true });
+const QUIET = 5000,
+  quiet = () => document.body.classList.contains('ready') && mode === 'menu' && performance.now() - touched > QUIET;
+// wanted: whether it still makes sense when the quiet has come
+const ahead = (to, wanted = () => true) =>
   (abroad[to] ||= (async () => {
     if (still.poor) return;
+    while (!quiet()) {
+      if (!document.body.classList.contains('ready')) touched = performance.now(); // the quiet counts from when the game is ready
+      await new Promise(r => setTimeout(r, 500));
+    }
+    if (!wanted()) return void delete abroad[to];
     fetch(to + '/houses.json').then(r => r.blob());
-    while (!document.body.classList.contains('ready')) await new Promise(r => setTimeout(r, 200));
     await sky.ahead(to === 'verdun' ? land.woods() : await land.abroad());
   })().catch(e => console.warn('Not ready ahead of time', e)));
 const atFront = flandersMenu({
@@ -3879,7 +3900,8 @@ const atFront = flandersMenu({
   ahead,
 });
 if (!VERDUN) {
-  const bound = () => camp().id === 'n23' && ahead('verdun');
+  const going = () => camp().id === 'n23',
+    bound = () => going() && ahead('verdun', going);
   $('side').addEventListener('change', bound);
   bound();
 }
@@ -4234,10 +4256,7 @@ function watch(card) {
 // Jumps to a moment, then plays the seconds before it without sound, so that smoke already hangs where it should
 function seek(t, whole = true) {
   t = clamp(t, 0, run.length);
-  fx.clear();
-  flyby = null;
-  acc = 0;
-  run.seek(whole ? t - 3 : t);
+  wind(whole ? t - 3 : t);
   wounds.rebuild(run, a => place(a, 0, false), air.wind);
   if (whole) {
     mute = true;
@@ -4249,6 +4268,16 @@ function seek(t, whole = true) {
     }
     mute = false;
   }
+  rewound();
+}
+// The two ends of a jump. The damage in between can be done again all at once, or in pieces (dark.g.back)
+function wind(t) {
+  fx.clear();
+  flyby = null;
+  acc = 0;
+  run.seek(clamp(t, 0, run.length));
+}
+function rewound() {
   settled();
   camPos.setScalar(1e7); // far off, so the chase camera is put straight where it belongs
   reel.cut = null;

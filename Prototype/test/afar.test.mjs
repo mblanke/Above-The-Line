@@ -14,6 +14,9 @@ test('everything lies where it lay, in two pieces, without the blades, and each 
   assert.ok(Math.abs(g.boundingBox.max.x - 2) < 1e-5); assert.ok(Math.abs(g.boundingBox.min.z + 2.5) < 1e-5); for (const v of uv.array) assert.ok(v >= 0 && v <= 1);
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} ${b}`); near(worn.getY(0), .5); near(worn.getW(0), .8); near(ribs.getY(0), .3); near(worn.getY(30), 0); near(ribs.getY(30), 0); near(color.getX(0), 1); near(color.getX(30), .25); near(color.getY(30), .5);
 });
+test('a copy of the model does not copy it: three would write every corner of it out as text', () => {
+  const { body } = make(new Paper()); body.userData.afar = plain(body); assert.ok(body.userData.afar.made); assert.equal(JSON.stringify(body.userData), '{}');
+});
 test('a coat that cannot be copied is always drawn in full', () => assert.equal(plain(make({ width: 4 }).body), null));
 test('it changes over by size on the screen, not back and forth, and never when broken', () => {
   const { body, prop } = make(new Paper()), group = new THREE.Group(); group.add(body); const a = new Afar(plain(body), group, body, [prop], []), full = () => body.visible && !a.far.visible, small = () => !body.visible && a.far.visible;

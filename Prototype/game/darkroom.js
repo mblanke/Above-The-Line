@@ -132,14 +132,14 @@ export async function snap(canvas, wide, take) {
 }
 
 export class Darkroom {
-  // g: what the game lends: begin(tape) puts the film on, alive() says whether we still have the stage, lay(film, shot), back(film, t) winds it, run(film, s) plays it,
+  // g: what the game lends: begin(tape) puts the film on, alive() says whether we still have the stage, lay(film, shot), back(film, t) winds it (a generator, in pieces), run(film, s) plays it,
   //    aim(film, shot) places the camera, ground() waits for the land, draw() returns the canvas, dry() waits until the graphics card has finished what it was given, take() fetches part of the picture back from it, end() gives the stage back; done(shot, picture)
   constructor(g) {
     this.g = g;
     this.queue = [];
     this.busy = null;
     this.renders = 12; // the clouds are drawn a little at a time and need several pictures to come clear
-    this.stats = { made: 0, longest: 0, first: 0, drawing: 0, print: 0 }; // the longest the page was held up, in ms: by the work, by the first picture of a place, by one of those after it, and by the last, which is printed
+    this.stats = { made: 0, longest: 0, loading: 0, winding: 0, playing: 0, first: 0, drawing: 0, print: 0 }; // the longest the page was held up, in ms: by placing the camera, by putting the film on, by winding it back, by playing it, by the first picture of a place, by one of those after it, and by the last, which is printed
   }
   // shots: [{ t, kind, ... }]
   add(tape, shots, more = {}) {
@@ -172,7 +172,7 @@ export class Darkroom {
         while (job.shots.length) {
           const shot = job.shots[0];
           if (!(await g.lay(job.tape, shot, film)) || !g.alive(film)) return;
-          film ||= this.timed(() => g.begin(job.tape));
+          film ||= this.timed(() => g.begin(job.tape), 'loading');
           if (!(await this.wind(film, shot))) return;
           g.aim(film, shot);
           await g.ground();
@@ -193,7 +193,20 @@ export class Darkroom {
   // The four seconds before the moment are played without sound, so that the smoke hangs where it should
   async wind(film, shot) {
     const from = Math.max(0, shot.t - 4);
-    this.timed(() => this.g.back(film, from));
+    const back = this.g.back(film, from);
+    try {
+      for (let on = true; on; ) {
+        on = this.timed(() => {
+          const t = performance.now();
+          while (performance.now() - t < 7) if (back.next().done) return false;
+          return true;
+        }, 'winding');
+        await breath();
+        if (!this.g.alive(film)) return false;
+      }
+    } finally {
+      back.return();
+    }
     let left = Math.round((shot.t - from) * 30);
     const step = (shot.t - from) / Math.max(1, left);
     while (left > 0) {
@@ -203,7 +216,7 @@ export class Darkroom {
         const t = performance.now();
         do this.g.run(film, step);
         while (--left > 0 && performance.now() - t < 7);
-      });
+      }, 'playing');
     }
     return true;
   }

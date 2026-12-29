@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, clamp } from './sim.js';
 import { Scars } from './scars.js';
+import { whole } from './pieces.js';
 
 const HOLES = 20, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), AX = V(1, 0, 0), AZ = V(0, 0, 1);
 const smooth = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -169,7 +170,7 @@ export class Wounds {
     this.scene.add(g); const p = { g, a, w, at, hides, parts, t: 0, spin: V(), v: V(), hinge: null, down: false, ...o }; this.pieces.push(p); this.carry(p); return p;
   }
   // While it still hangs on, a piece goes where the aircraft goes
-  carry(p) { const g = p.w.m.group; g.updateMatrixWorld(true); p.g.quaternion.copy(g.quaternion); if (p.hinge) p.g.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(p.hinge.axis, p.hinge.to * p.hinge.k)); p.g.position.copy(p.at).add(p.w.body.position).applyMatrix4(g.matrixWorld); }
+  carry(p) { const g = p.w.m.group; g.updateWorldMatrix(true, false); p.g.quaternion.copy(g.quaternion); if (p.hinge) p.g.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(p.hinge.axis, p.hinge.to * p.hinge.k)); p.g.position.copy(p.at).add(p.w.body.position).applyMatrix4(g.matrixWorld); }
   // One side of the wings, or only the lower one, gone from `d` metres out
   shed(a, w, side, d, how, low) {
     const S = side > 0 ? 'R' : 'L', n = V(side, 0, 0), lower = w.wings.reduce((p, q) => (q.z < p.z ? q : p), w.wings[0]), upper = w.wings.reduce((p, q) => (q.z > p.z ? q : p), w.wings[0]), mine = low ? [lower] : low === false ? w.wings.filter(q => q !== lower) : w.wings, name = q => `wing_${q.name}_${S}`, flap = q => `aileron_${q.name}_${S}`; if (!lower) return null;
@@ -280,11 +281,15 @@ export class Wounds {
   }
   clear() { for (const p of this.pieces.splice(0)) { this.scene.remove(p.g); p.g.traverse(q => q.isMesh && q.material.userData.hurt && (q.material.userData.shade.dispose(), q.material.dispose())); } this.scars.clear(); for (const m of [...this.hurt]) this.heal(m); }
   // The recorder has jumped to another moment: do again, without smoke or noise, all that happened before it. place: puts an aircraft where the film has it
-  rebuild(film, place, wind) {
-    this.clear(); this.quiet = true; const now = film.b.t, list = film.tape.events.filter(e => e.t <= now && /^(hit|torn|snap|crash|landed)$/.test(e.kind)); let t = 0;
-    const pass = to => { while (t < to - 1e-6) { const dt = Math.min(1 / 20, to - t); t += dt; for (const p of this.pieces) if (!p.free || !p.down) { this.step(dt, wind); break; } for (const m of this.hurt) if (m.pilotOf) this.update(m.pilotOf, dt); } };
-    for (const e of list) { const a = film.who(e.a); if (!a || a.balloon) continue; const moves = /snap|crash|landed/.test(e.kind); if (moves) { film.seek(e.t); for (const m of this.hurt) if (m.pilotOf) place(m.pilotOf); } pass(e.t); if (!a.look3d) continue; a.look3d.pilotOf = a; if (moves) place(a); this.apply(a, e, a.v); }
-    film.seek(now); for (const m of this.hurt) if (m.pilotOf) place(m.pilotOf); pass(now); this.quiet = false;
+  rebuild(...a) { whole(this.rebuilding(...a)); }
+  // The same in pieces (pieces.js): a long flight with many wrecks takes a third of a second. Whoever gives up on the way must call return() on it
+  *rebuilding(film, place, wind) {
+    this.clear(); this.quiet = true; try { const now = film.b.t, list = film.tape.events.filter(e => e.t <= now && /^(hit|torn|snap|crash|landed)$/.test(e.kind)); let t = 0;
+    // a wreck that has come to rest is not moved again at each step: the time that went by is added up, and it gets all of it at once, but for the last step: how far it has burnt goes by the time before a step
+    const owed = new Map(), pay = m => { const dt = owed.get(m); owed.delete(m); if (dt && m.pilotOf) for (const q of [Math.max(0, dt - 1 / 20), Math.min(dt, 1 / 20)]) this.update(m.pilotOf, q); }, lies = c => c && c.t > Math.max(c.time, 1.2) && (!c.wet || c.t > 11);
+    const pass = function* (to) { while (t < to - 1e-6) { const dt = Math.min(1 / 20, to - t); t += dt; for (const p of this.pieces) if (!p.free || !p.down) { this.step(dt, wind); break; } for (const m of this.hurt) if (!m.pilotOf) continue; else if (lies(m.wound?.crash)) owed.set(m, (owed.get(m) || 0) + dt); else this.update(m.pilotOf, dt); yield; } }.bind(this);
+    for (const e of list) { const a = film.who(e.a); if (!a || a.balloon) continue; const moves = /snap|crash|landed/.test(e.kind); if (moves) { film.seek(e.t); for (const m of this.hurt) if (m.pilotOf) place(m.pilotOf); } yield* pass(e.t); if (!a.look3d) continue; pay(a.look3d); a.look3d.pilotOf = a; if (moves) place(a); this.apply(a, e, a.v); yield; }
+    film.seek(now); for (const m of this.hurt) if (m.pilotOf) place(m.pilotOf); yield* pass(now); for (const m of [...owed.keys()]) if (this.hurt.has(m)) pay(m); } finally { this.quiet = false; }
   }
   apply(a, e, v) {
     if (e.kind === 'hit') this.hit(a, e); else if (e.kind === 'torn') this.torn(a, e); else if (e.kind === 'snap') this.snap(a, e, this.speed({ v })); else if (e.kind === 'landed') { if (e.over) this.over(a); } else if (e.kind === 'crash') { const u = this.speed({ v: e.was || a.was || v }); this.crash(a, u, !!a.fire || u.length() > 38, e.at); }
