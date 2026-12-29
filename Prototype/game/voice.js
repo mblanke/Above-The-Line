@@ -4,8 +4,8 @@ import { CALLS, aloud } from './voicelines.js';
 const GAP = .5, DUCK = .55;                                                   // seconds of quiet between two voices; what is left of the engines while somebody speaks
 export const voice = {
   on: true, lang: 'en', list: null, kept: new Map(), last: {}, now: null, asked: 0,
-  // Which people you fly with. quiet: nobody speaks in the menu, a film, a replay or a lesson
-  side(id, theirs, quiet = false) { this.quiet = quiet; this.lang = theirs ? 'de' : id === 'lafayette' ? 'us' : 'en'; this.last = {}; this.hush(); if (!quiet) this.load(); },
+  // Which people you fly with. C: the campaign, if there is one. Lafayette's pilots were Americans in a French squadron. quiet: nobody speaks in the menu, a film, a replay or a lesson
+  side(C, theirs, quiet = false) { this.quiet = quiet; this.lang = theirs ? 'de' : C?.id === 'lafayette' ? 'us' : C?.french ? 'fr' : 'en'; this.last = {}; this.hush(); if (!quiet) this.load(); },
   async load() { if (this.list || this.none) return; try { const r = await fetch('voices/list.json'); if (!r.ok) throw Error(r.status); this.list = await r.json(); } catch { this.none = true; } },
   hush() { const n = this.now; this.now = null; this.asked++; if (n) { try { n.s.stop(); } catch { /* over already */ } this.duck(1); } },
   duck(k) { sound.out?.gain.setTargetAtTime(.62 * k, sound.ctx.currentTime, .12); },
@@ -18,7 +18,7 @@ export const voice = {
     const by = who === 'mate' ? 'mate' + (n % 2 + 1) : who, all = this.takes(by, key); if (!all) return false; this.last[key] = t; this.play(all[Math.random() * all.length | 0], { weight, shout: who !== 'mechanic' }); return true;
   },
   // Somebody on the ground, by the words on the screen
-  tell(role, text, address, n = 0) { const c = sound.ctx; if (!this.on || !c) return false; const by = role === 'pilot' ? 'mate' + (n % 2 + 1) : 'mechanic', all = this.takes(by, aloud(text, address)); this.hush(); if (!all) return false; this.play(all[0], { weight: 5 }); return true; },
+  tell(role, text, address, n = 0) { const c = sound.ctx; if (!this.on || !c) return false; const by = role === 'pilot' ? 'mate' + (n % 2 + 1) : 'mechanic', all = this.takes(by, aloud(text, address, this.lang === 'fr')); this.hush(); if (!all) return false; this.play(all[0], { weight: 5 }); return true; },
   async play(file, { weight, shout = false, vol = 1 }) {
     const c = sound.ctx, me = ++this.asked;
     try {

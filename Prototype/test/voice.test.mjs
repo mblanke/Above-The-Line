@@ -18,9 +18,14 @@ test('one voice at a time, the pressing one first, and nobody repeats himself', 
     voice.on = false; voice.now = null; assert.ok(!voice.call('scouts')); voice.on = true; voice.quiet = true; assert.ok(!voice.call('scouts'), 'a lesson'); voice.quiet = false; voice.lang = 'xx'; assert.ok(!voice.call('scouts'), 'no recording: silence');
   } finally { Object.assign(voice, { play: keep.play, now: null, list: null, last: {}, on: true, lang: 'en' }); sound.ctx = keep.ctx; }
 });
+test('each squadron has its own voices', async () => {
+  const { LAFAYETTE } = await import('../game/lafayette.js'), { N23 } = await import('../game/n23.js'), of = (...a) => { voice.side(...a, true); return voice.lang; };
+  assert.deepEqual([of(null, false), of({ id: 'sixty' }, false), of(LAFAYETTE, false), of(N23, false), of({ id: 'jasta' }, true)], ['en', 'en', 'us', 'fr', 'de']); of(null, false); voice.quiet = false;
+  assert.equal(aloud('Up since three, mon ami. They fly better if you warm the oil first.', 'mon ami', true), 'Up since three, sir. They fly better if you warm the oil first.');
+});
 test('a wingman near you warns you, one far away or an enemy does not', () => {
   const said = [], call = voice.call, at = (n, side, more) => ({ pos: [n, 0, 0], side, ...more }), me = at(0, 'A'); voice.call = (k, n) => { said.push([k, n]); return true; };
   try { assert.ok(!voice.warn(me, [me, at(100, 'C')])); assert.ok(!voice.warn(me, [me, at(1300, 'A'), at(50, 'A', { out: true })])); assert.ok(voice.warn(me, [me, at(100, 'C'), at(600, 'A')])); assert.deepEqual(said, [['tail', 2]]); } finally { voice.call = call; }
 });
 test('every recording on the list is there', () => { const at = new URL('../game/voices/', import.meta.url), f = new URL('list.json', at); if (!fs.existsSync(f)) return; for (const people of Object.values(JSON.parse(fs.readFileSync(f)))) for (const l of Object.values(people)) for (const files of Object.values(l)) for (const n of files) assert.ok(fs.statSync(new URL(n, at)).size > 800, n);
-  const L = JSON.parse(fs.readFileSync(f)); for (const lang of ['en', 'us', 'de']) for (const { who, key } of JSON.parse(execFileSync('node', [new URL('../../Tools/voices/lines.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')]))) assert.ok(L[lang][who]?.[key]?.length, `${lang} ${who} ${key}: record it (docs/voices.md)`); });
+  const L = JSON.parse(fs.readFileSync(f)); for (const lang of ['en', 'us', 'de', 'fr']) for (const { who, key } of JSON.parse(execFileSync('node', [new URL('../../Tools/voices/lines.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1')]))) assert.ok(L[lang][who]?.[key]?.length, `${lang} ${who} ${key}: record it (docs/voices.md)`); });
