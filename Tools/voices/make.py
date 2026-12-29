@@ -1,6 +1,6 @@
 """Records everything that is said aloud in the game: python Tools/voices/make.py <models folder> <out folder> [en us de] [--only TEXT ...]
 
-The voices are Kokoro-82M (Apache 2.0); docs/voices.md says where to get them. The Germans speak English with an accent (accent()).
+The voices are Kokoro-82M (Apache 2.0); docs/voices.md says where to get them. The Germans and the French speak English with an accent (accent(), french()).
 Needs: pip install kokoro-onnx numpy scipy, node, and ffmpeg.
 """
 from __future__ import annotations
@@ -21,6 +21,7 @@ CAST: dict[str, dict[str, tuple[str, float, float]]] = {
     "en": {"mechanic": ("bm_lewis", 0.95, 0.97), "mate1": ("bm_george", 1.0, 1.0), "mate2": ("bm_daniel", 1.0, 1.03), "you": ("bm_fable", 1.0, 1.0)},
     "us": {"mechanic": ("am_michael", 0.95, 0.96), "mate1": ("am_fenrir", 0.86, 1.0), "mate2": ("am_puck", 0.86, 1.0), "you": ("am_eric", 0.92, 1.0)},
     "de": {"mechanic": ("bm_lewis", 0.92, 0.95), "mate1": ("bm_george", 0.95, 1.0), "mate2": ("bm_daniel", 0.95, 1.02), "you": ("bm_fable", 0.95, 1.0)},
+    "fr": {"mechanic": ("bm_lewis", 0.92, 0.95), "mate1": ("bm_george", 0.95, 1.0), "mate2": ("bm_daniel", 0.95, 1.02), "you": ("bm_fable", 0.95, 1.0)},
 }
 SHOUT = (1.1, 1.07)  # quicker, and higher, as anybody does who raises his voice
 
@@ -35,6 +36,17 @@ def accent(sounds: str) -> str:
     return re.sub(r"v(?=[\s.,!?]|$)", "f", sounds)
 
 
+def french(sounds: str) -> str:
+    """English sounds as a Frenchman says them: z in the word the, ee for the short i, sh and zh for ch and j, a flat e. As mild as the German."""
+    sounds = re.sub(r"(?<=, )s[ˌˈ]?ɜː(?=[\s.,!?]|$)", "mɔn amˈi", sounds)  # sir: mon ami
+    for a, b in {"tʃ": "ʃ", "dʒ": "ʒ", "ɪə": "iə", "aɪ": "AI", "eɪ": "eː", "ɔɪ": "OI", "ɪ": "i", "AI": "aɪ", "OI": "ɔɪ", "əʊ": "OU", "aʊ": "AU", "æ": "a", "ɒ": "ɔ", "ʊ": "u", "OU": "oʊ", "AU": "aʊ", "ɹ": "r"}.items():
+        sounds = sounds.replace(a, b)
+    return sounds.replace("ðə", "zə")
+
+
+ACCENTS = {"de": accent, "fr": french}
+
+
 class Speakers:
     """The model, loaded when first wanted."""
 
@@ -46,8 +58,8 @@ class Speakers:
         self.kokoro = Kokoro(str(models / "model.onnx"), str(packed))
 
     def say(self, lang: str, text: str, voice: str, pace: float) -> np.ndarray:
-        if lang == "de":
-            return self.kokoro.create(accent(self.kokoro.tokenizer.phonemize(text, "en-gb")), voice=voice, speed=pace, is_phonemes=True)[0]
+        if lang in ACCENTS:
+            return self.kokoro.create(ACCENTS[lang](self.kokoro.tokenizer.phonemize(text, "en-gb")), voice=voice, speed=pace, is_phonemes=True)[0]
         return self.kokoro.create(text, voice=voice, speed=pace, lang="en-gb" if lang == "en" else "en-us")[0]
 
 
@@ -73,7 +85,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("models", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("langs", nargs="*", default=["en", "us", "de"])
+    p.add_argument("langs", nargs="*", default=["en", "us", "de", "fr"])
     p.add_argument("--only", nargs="*", help="record only the lines with these words in them")
     a = p.parse_args()
     lines = json.loads(subprocess.check_output(["node", str(HERE / "lines.mjs")]))

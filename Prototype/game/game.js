@@ -748,7 +748,7 @@ function start(kind, make) {
         ? null
         : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
   signals = kind === 'mission' || (kind === 'quick' && !run.shared) ? new Signals(run) : null;
-  voice.side(kind === 'mission' ? camp().id : '', me.side === 'C', kind === 'menu' || kind === 'film' || !!run.lesson);
+  voice.side(kind === 'mission' ? camp() : null, me.side === 'C', kind === 'menu' || kind === 'film' || !!run.lesson);
   $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
@@ -3177,7 +3177,7 @@ function walkOut(o = {}) {
   prepare(name, () => {
     const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
     start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
-    voice.side(d ? C.id : '', theirs);
+    voice.side(d ? C : null, theirs);
     stepOut({ ...o, d, C, theirs, french, name });
   });
 }

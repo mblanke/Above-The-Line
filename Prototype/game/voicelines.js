@@ -22,9 +22,9 @@ export const CALLS = {
   'give home': ['you', 3, 1, ['Home! Go home!']],
   contact: ['mechanic', 3, 5, ['Contact!']],
 };
-// The words on the screen name the aircraft, the ace, the numbers and your rank. What is heard is the same line without them, so that each line is recorded once. A German mechanic's sir is recorded as Herr Leutnant
-export function aloud(text, address = 'sir') {
-  let t = text.split(', ' + address).join(address === 'sir' || address === 'Herr Leutnant' ? ', sir' : '');
+// The words on the screen name the aircraft, the ace, the numbers and your rank. What is heard is the same line without them, so that each line is recorded once. A German mechanic's sir is recorded as Herr Leutnant, a French one's as mon ami
+export function aloud(text, address = 'sir', french = false) {
+  let t = text.split(', ' + address).join(address === 'sir' || address === 'Herr Leutnant' || (french && address === 'mon ami') ? ', sir' : '');
   for (const [a, b] of [
     [/^The .+? is ready\b/, 'She is ready'], [/, \d+ kilometres an hour/, ''], [/^So it is ".*?" for you.*?\. /, 'So you are next. '], [/^.+ has been seen about\. If you meet him, do/, 'One of their aces has been seen about. If you meet him, do'],
     [/^That is \d+ now/, 'That is another one'], [/^\d+.*! They will/, 'Look at you! They will'],

@@ -1249,5 +1249,422 @@
     "de-mechanic-let-the-engine-warm-she-does-not-like-to-be-hurried-when-the.mp3"
    ]
   }
+ },
+ "fr": {
+  "mate1": {
+   "enemy ahead": [
+    "fr-mate1-enemy-dead-ahead.mp3"
+   ],
+   "enemy ahead, above": [
+    "fr-mate1-enemy-dead-ahead-high.mp3"
+   ],
+   "enemy ahead, below": [
+    "fr-mate1-enemy-dead-ahead-low.mp3"
+   ],
+   "enemy behind": [
+    "fr-mate1-enemy-behind-us.mp3"
+   ],
+   "enemy behind, above": [
+    "fr-mate1-enemy-behind-us-high.mp3"
+   ],
+   "enemy behind, below": [
+    "fr-mate1-enemy-behind-us-low.mp3"
+   ],
+   "enemy to the right": [
+    "fr-mate1-enemy-on-the-right.mp3"
+   ],
+   "enemy to the right, above": [
+    "fr-mate1-enemy-on-the-right-high.mp3"
+   ],
+   "enemy to the right, below": [
+    "fr-mate1-enemy-on-the-right-low.mp3"
+   ],
+   "enemy to the left": [
+    "fr-mate1-enemy-on-the-left.mp3"
+   ],
+   "enemy to the left, above": [
+    "fr-mate1-enemy-on-the-left-high.mp3"
+   ],
+   "enemy to the left, below": [
+    "fr-mate1-enemy-on-the-left-low.mp3"
+   ],
+   "prey": [
+    "fr-mate1-there-they-are-ahead-of-us.mp3"
+   ],
+   "scouts": [
+    "fr-mate1-scouts-coming-down-on-us.mp3"
+   ],
+   "tail": [
+    "fr-mate1-behind-you-break.mp3",
+    "fr-mate1-look-out-on-your-tail.mp3",
+    "fr-mate1-he-is-right-behind-you.mp3"
+   ],
+   "got": [
+    "fr-mate1-you-got-him.mp3",
+    "fr-mate1-he-is-going-down.mp3",
+    "fr-mate1-good-shooting.mp3"
+   ],
+   "lost": [
+    "fr-mate1-we-have-lost-one.mp3",
+    "fr-mate1-one-of-ours-is-going-down.mp3"
+   ],
+   "hurt": [
+    "fr-mate1-i-am-hit-going-home.mp3"
+   ],
+   "engine": [
+    "fr-mate1-my-engine-is-going-i-am-turning-back.mp3"
+   ],
+   "empty": [
+    "fr-mate1-out-of-rounds-going-home.mp3"
+   ],
+   "yes": [
+    "fr-mate1-right.mp3",
+    "fr-mate1-with-you.mp3",
+    "fr-mate1-understood.mp3"
+   ],
+   "home": [
+    "fr-mate1-that-will-do-home.mp3"
+   ],
+   "Nothing on the board for you today. Take her up anyway, it is a pity to waste the light.": [
+    "fr-mate1-nothing-on-the-board-for-you-today-take-her-up-anyway-it-is-.mp3"
+   ],
+   "One of their aces has been seen about. If you meet him, do not try to turn with him alone.": [
+    "fr-mate1-one-of-their-aces-has-been-seen-about-if-you-meet-him-do-not.mp3"
+   ],
+   "Sit anywhere. Nobody minds which chair, only do not ask whose it was.": [
+    "fr-mate1-sit-anywhere-nobody-minds-which-chair-only-do-not-ask-whose-.mp3"
+   ],
+   "Look behind you. Then look again. That is all the advice there is.": [
+    "fr-mate1-look-behind-you-then-look-again-that-is-all-the-advice-there.mp3"
+   ],
+   "That gramophone has one record. We have asked for another.": [
+    "fr-mate1-that-gramophone-has-one-record-we-have-asked-for-another.mp3"
+   ],
+   "Look at you! They will be wanting your photograph.": [
+    "fr-mate1-look-at-you-they-will-be-wanting-your-photograph.mp3"
+   ],
+   "So you are next. Come and have something hot when you are back.": [
+    "fr-mate1-so-you-are-next-come-and-have-something-hot-when-you-are-bac.mp3"
+   ],
+   "That was well done, the last one. Do not let it go to your head.": [
+    "fr-mate1-that-was-well-done-the-last-one-do-not-let-it-go-to-your-hea.mp3"
+   ],
+   "We all have days like your last. Look behind you more often, that is all I know.": [
+    "fr-mate1-we-all-have-days-like-your-last-look-behind-you-more-often-t.mp3"
+   ],
+   "The wind is in the south. For once it will help some of us home.": [
+    "fr-mate1-the-wind-is-in-the-south-for-once-it-will-help-some-of-us-ho.mp3"
+   ],
+   "The wind is in the south-west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate1-the-wind-is-in-the-south-west-it-will-carry-you-east-faster-.mp3"
+   ],
+   "The wind is in the west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate1-the-wind-is-in-the-west-it-will-carry-you-east-faster-than-y.mp3"
+   ],
+   "The wind is in the north-west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate1-the-wind-is-in-the-north-west-it-will-carry-you-east-faster-.mp3"
+   ],
+   "The wind is in the north. For once it will help some of us home.": [
+    "fr-mate1-the-wind-is-in-the-north-for-once-it-will-help-some-of-us-ho.mp3"
+   ],
+   "The wind is in the north-east. For once it will help some of us home.": [
+    "fr-mate1-the-wind-is-in-the-north-east-for-once-it-will-help-some-of-.mp3"
+   ],
+   "The wind is in the east. For once it will help some of us home.": [
+    "fr-mate1-the-wind-is-in-the-east-for-once-it-will-help-some-of-us-hom.mp3"
+   ],
+   "The wind is in the south-east. For once it will help some of us home.": [
+    "fr-mate1-the-wind-is-in-the-south-east-for-once-it-will-help-some-of-.mp3"
+   ]
+  },
+  "mate2": {
+   "enemy ahead": [
+    "fr-mate2-enemy-dead-ahead.mp3"
+   ],
+   "enemy ahead, above": [
+    "fr-mate2-enemy-dead-ahead-high.mp3"
+   ],
+   "enemy ahead, below": [
+    "fr-mate2-enemy-dead-ahead-low.mp3"
+   ],
+   "enemy behind": [
+    "fr-mate2-enemy-behind-us.mp3"
+   ],
+   "enemy behind, above": [
+    "fr-mate2-enemy-behind-us-high.mp3"
+   ],
+   "enemy behind, below": [
+    "fr-mate2-enemy-behind-us-low.mp3"
+   ],
+   "enemy to the right": [
+    "fr-mate2-enemy-on-the-right.mp3"
+   ],
+   "enemy to the right, above": [
+    "fr-mate2-enemy-on-the-right-high.mp3"
+   ],
+   "enemy to the right, below": [
+    "fr-mate2-enemy-on-the-right-low.mp3"
+   ],
+   "enemy to the left": [
+    "fr-mate2-enemy-on-the-left.mp3"
+   ],
+   "enemy to the left, above": [
+    "fr-mate2-enemy-on-the-left-high.mp3"
+   ],
+   "enemy to the left, below": [
+    "fr-mate2-enemy-on-the-left-low.mp3"
+   ],
+   "prey": [
+    "fr-mate2-there-they-are-ahead-of-us.mp3"
+   ],
+   "scouts": [
+    "fr-mate2-scouts-coming-down-on-us.mp3"
+   ],
+   "tail": [
+    "fr-mate2-behind-you-break.mp3",
+    "fr-mate2-look-out-on-your-tail.mp3",
+    "fr-mate2-he-is-right-behind-you.mp3"
+   ],
+   "got": [
+    "fr-mate2-you-got-him.mp3",
+    "fr-mate2-he-is-going-down.mp3",
+    "fr-mate2-good-shooting.mp3"
+   ],
+   "lost": [
+    "fr-mate2-we-have-lost-one.mp3",
+    "fr-mate2-one-of-ours-is-going-down.mp3"
+   ],
+   "hurt": [
+    "fr-mate2-i-am-hit-going-home.mp3"
+   ],
+   "engine": [
+    "fr-mate2-my-engine-is-going-i-am-turning-back.mp3"
+   ],
+   "empty": [
+    "fr-mate2-out-of-rounds-going-home.mp3"
+   ],
+   "yes": [
+    "fr-mate2-right.mp3",
+    "fr-mate2-with-you.mp3",
+    "fr-mate2-understood.mp3"
+   ],
+   "home": [
+    "fr-mate2-that-will-do-home.mp3"
+   ],
+   "Nothing on the board for you today. Take her up anyway, it is a pity to waste the light.": [
+    "fr-mate2-nothing-on-the-board-for-you-today-take-her-up-anyway-it-is-.mp3"
+   ],
+   "One of their aces has been seen about. If you meet him, do not try to turn with him alone.": [
+    "fr-mate2-one-of-their-aces-has-been-seen-about-if-you-meet-him-do-not.mp3"
+   ],
+   "Sit anywhere. Nobody minds which chair, only do not ask whose it was.": [
+    "fr-mate2-sit-anywhere-nobody-minds-which-chair-only-do-not-ask-whose-.mp3"
+   ],
+   "Look behind you. Then look again. That is all the advice there is.": [
+    "fr-mate2-look-behind-you-then-look-again-that-is-all-the-advice-there.mp3"
+   ],
+   "That gramophone has one record. We have asked for another.": [
+    "fr-mate2-that-gramophone-has-one-record-we-have-asked-for-another.mp3"
+   ],
+   "Look at you! They will be wanting your photograph.": [
+    "fr-mate2-look-at-you-they-will-be-wanting-your-photograph.mp3"
+   ],
+   "So you are next. Come and have something hot when you are back.": [
+    "fr-mate2-so-you-are-next-come-and-have-something-hot-when-you-are-bac.mp3"
+   ],
+   "That was well done, the last one. Do not let it go to your head.": [
+    "fr-mate2-that-was-well-done-the-last-one-do-not-let-it-go-to-your-hea.mp3"
+   ],
+   "We all have days like your last. Look behind you more often, that is all I know.": [
+    "fr-mate2-we-all-have-days-like-your-last-look-behind-you-more-often-t.mp3"
+   ],
+   "The wind is in the south. For once it will help some of us home.": [
+    "fr-mate2-the-wind-is-in-the-south-for-once-it-will-help-some-of-us-ho.mp3"
+   ],
+   "The wind is in the south-west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate2-the-wind-is-in-the-south-west-it-will-carry-you-east-faster-.mp3"
+   ],
+   "The wind is in the west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate2-the-wind-is-in-the-west-it-will-carry-you-east-faster-than-y.mp3"
+   ],
+   "The wind is in the north-west. It will carry you east faster than you think, and it will be against you coming home.": [
+    "fr-mate2-the-wind-is-in-the-north-west-it-will-carry-you-east-faster-.mp3"
+   ],
+   "The wind is in the north. For once it will help some of us home.": [
+    "fr-mate2-the-wind-is-in-the-north-for-once-it-will-help-some-of-us-ho.mp3"
+   ],
+   "The wind is in the north-east. For once it will help some of us home.": [
+    "fr-mate2-the-wind-is-in-the-north-east-for-once-it-will-help-some-of-.mp3"
+   ],
+   "The wind is in the east. For once it will help some of us home.": [
+    "fr-mate2-the-wind-is-in-the-east-for-once-it-will-help-some-of-us-hom.mp3"
+   ],
+   "The wind is in the south-east. For once it will help some of us home.": [
+    "fr-mate2-the-wind-is-in-the-south-east-for-once-it-will-help-some-of-.mp3"
+   ]
+  },
+  "you": {
+   "give attack": [
+    "fr-you-get-that-one.mp3"
+   ],
+   "give free": [
+    "fr-you-at-them-lads.mp3"
+   ],
+   "give cover": [
+    "fr-you-cover-me.mp3"
+   ],
+   "give close": [
+    "fr-you-close-up-on-me.mp3"
+   ],
+   "give home": [
+    "fr-you-home-go-home.mp3"
+   ]
+  },
+  "mechanic": {
+   "contact": [
+    "fr-mechanic-contact.mp3"
+   ],
+   "She is ready, sir. Tanks full, guns loaded. Climb in when you like.": [
+    "fr-mechanic-she-is-ready-sir-tanks-full-guns-loaded-climb-in-when-you-li.mp3"
+   ],
+   "She is ready. Tanks full, guns loaded. Climb in when you like.": [
+    "fr-mechanic-she-is-ready-tanks-full-guns-loaded-climb-in-when-you-like.mp3"
+   ],
+   "Hardly a breath of wind, sir. She will want a longer run to get off.": [
+    "fr-mechanic-hardly-a-breath-of-wind-sir-she-will-want-a-longer-run-to-ge.mp3"
+   ],
+   "Hardly a breath of wind. She will want a longer run to get off.": [
+    "fr-mechanic-hardly-a-breath-of-wind-she-will-want-a-longer-run-to-get-of.mp3"
+   ],
+   "The whole engine goes round with the propeller, sir, so she pulls to one side. Give her time before you turn.": [
+    "fr-mechanic-the-whole-engine-goes-round-with-the-propeller-sir-so-she-pu.mp3"
+   ],
+   "The whole engine goes round with the propeller, so she pulls to one side. Give her time before you turn.": [
+    "fr-mechanic-the-whole-engine-goes-round-with-the-propeller-so-she-pulls-.mp3"
+   ],
+   "One flight behind you, sir. The next is easier. So they tell me.": [
+    "fr-mechanic-one-flight-behind-you-sir-the-next-is-easier-so-they-tell-me.mp3"
+   ],
+   "One flight behind you. The next is easier. So they tell me.": [
+    "fr-mechanic-one-flight-behind-you-the-next-is-easier-so-they-tell-me.mp3"
+   ],
+   "I will swing her for you. Shout when the switch is on, sir.": [
+    "fr-mechanic-i-will-swing-her-for-you-shout-when-the-switch-is-on-sir.mp3"
+   ],
+   "I will swing her for you. Shout when the switch is on.": [
+    "fr-mechanic-i-will-swing-her-for-you-shout-when-the-switch-is-on.mp3"
+   ],
+   "Morning or evening, there is always one of them in pieces, sir.": [
+    "fr-mechanic-morning-or-evening-there-is-always-one-of-them-in-pieces-sir.mp3"
+   ],
+   "Morning or evening, there is always one of them in pieces.": [
+    "fr-mechanic-morning-or-evening-there-is-always-one-of-them-in-pieces.mp3"
+   ],
+   "Castor oil, sir. It gets into everything, and it never comes out of your clothes.": [
+    "fr-mechanic-castor-oil-sir-it-gets-into-everything-and-it-never-comes-ou.mp3"
+   ],
+   "Castor oil. It gets into everything, and it never comes out of your clothes.": [
+    "fr-mechanic-castor-oil-it-gets-into-everything-and-it-never-comes-out-of.mp3"
+   ],
+   "A wire that hums is a good wire, sir. It is the quiet ones I go over twice.": [
+    "fr-mechanic-a-wire-that-hums-is-a-good-wire-sir-it-is-the-quiet-ones-i-g.mp3"
+   ],
+   "A wire that hums is a good wire. It is the quiet ones I go over twice.": [
+    "fr-mechanic-a-wire-that-hums-is-a-good-wire-it-is-the-quiet-ones-i-go-ov.mp3"
+   ],
+   "Yours is the one standing out in front, sir.": [
+    "fr-mechanic-yours-is-the-one-standing-out-in-front-sir.mp3"
+   ],
+   "Yours is the one standing out in front.": [
+    "fr-mechanic-yours-is-the-one-standing-out-in-front.mp3"
+   ],
+   "There is room in the shed that there was not last week. Nobody says much about it.": [
+    "fr-mechanic-there-is-room-in-the-shed-that-there-was-not-last-week-nobod.mp3"
+   ],
+   "Up since three, sir. They fly better if you warm the oil first.": [
+    "fr-mechanic-up-since-three-sir-they-fly-better-if-you-warm-the-oil-first.mp3"
+   ],
+   "Up since three. They fly better if you warm the oil first.": [
+    "fr-mechanic-up-since-three-they-fly-better-if-you-warm-the-oil-first.mp3"
+   ],
+   "We heard about your first, sir. The whole shed did.": [
+    "fr-mechanic-we-heard-about-your-first-sir-the-whole-shed-did.mp3"
+   ],
+   "We heard about your first. The whole shed did.": [
+    "fr-mechanic-we-heard-about-your-first-the-whole-shed-did.mp3"
+   ],
+   "That is another one, sir. We are keeping count in here.": [
+    "fr-mechanic-that-is-another-one-sir-we-are-keeping-count-in-here.mp3"
+   ],
+   "That is another one. We are keeping count in here.": [
+    "fr-mechanic-that-is-another-one-we-are-keeping-count-in-here.mp3"
+   ],
+   "Never mind last time, sir. You came back, and so did she.": [
+    "fr-mechanic-never-mind-last-time-sir-you-came-back-and-so-did-she.mp3"
+   ],
+   "Never mind last time. You came back, and so did she.": [
+    "fr-mechanic-never-mind-last-time-you-came-back-and-so-did-she.mp3"
+   ],
+   "The wind is in the south. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-south-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the south. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-south-mind-it-when-you-turn.mp3"
+   ],
+   "Too much wind to leave a door open today, sir.": [
+    "fr-mechanic-too-much-wind-to-leave-a-door-open-today-sir.mp3"
+   ],
+   "Too much wind to leave a door open today.": [
+    "fr-mechanic-too-much-wind-to-leave-a-door-open-today.mp3"
+   ],
+   "The wind is in the south-west. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-south-west-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the south-west. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-south-west-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the west. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-west-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the west. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-west-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the north-west. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-north-west-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the north-west. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-north-west-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the north. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-north-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the north. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-north-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the north-east. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-north-east-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the north-east. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-north-east-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the east. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-east-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the east. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-east-mind-it-when-you-turn.mp3"
+   ],
+   "The wind is in the south-east. Mind it when you turn, sir.": [
+    "fr-mechanic-the-wind-is-in-the-south-east-mind-it-when-you-turn-sir.mp3"
+   ],
+   "The wind is in the south-east. Mind it when you turn.": [
+    "fr-mechanic-the-wind-is-in-the-south-east-mind-it-when-you-turn.mp3"
+   ],
+   "Let the engine warm, sir. She does not like to be hurried when the water is cold.": [
+    "fr-mechanic-let-the-engine-warm-sir-she-does-not-like-to-be-hurried-when.mp3"
+   ],
+   "Let the engine warm. She does not like to be hurried when the water is cold.": [
+    "fr-mechanic-let-the-engine-warm-she-does-not-like-to-be-hurried-when-the.mp3"
+   ]
+  }
  }
 }
