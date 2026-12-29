@@ -51,7 +51,9 @@ export const RAIDS = {
     tick(r, dt) {
       while (r.due.length && r.b.t >= r.due[0][0]) r.come(r.due.shift()[1]); const down = r.prey.filter(p => p.out).length, home = r.prey.filter(p => gone(p)).length; for (const p of r.prey) if (gone(p)) p.left = true;
       const over = !r.due.length && down + home >= r.total && r.prey.every(p => p.left || p.crashed || p.out && r.b.t - (p.t0 ??= r.b.t) > 12), dry = r.me.spent && r.b.t - (r.empty ??= r.b.t) > 25;
-      r.order = r.me.spent ? 'Out of ammunition' : `Raiders down: ${down} of ${r.total}`; if (over || dry) { const mine = r.prey.filter(p => p.creditTo === r.me).length; r.end(down >= 2 ? 'won' : 'lost', down === r.total ? 'Not one got home' : `${down} of ${r.total} brought down`, `${mine} of them ${mine === 1 ? 'was' : 'were'} yours. ${r.b.fell ? r.b.fell + ' bombs fell.' : 'Not one bomb fell.'}`); }
+      // As in chase(): once the last bomb is gone and you have seen none of them for two minutes, or it has gone on far too long, the rest have slipped away. A shot-up one can wander over our side for a quarter of an hour
+      const up = r.prey.filter(p => !p.out && !p.left); if (r.due.length || !up.length || up.some(p => p.load > 0 || p.brain.route[0]?.[3] === 'bombs' || r.b.sees(r.me, p))) r.lastSeen = r.b.t; const lost = r.b.t - (r.lastSeen ??= r.b.t) > 120 || !r.due.length && r.b.t > 1000;
+      r.order = r.me.spent ? 'Out of ammunition' : `Raiders down: ${down} of ${r.total}`; if (over || dry || lost) { const mine = r.prey.filter(p => p.creditTo === r.me).length; r.end(down >= 2 ? 'won' : 'lost', down === r.total ? 'Not one got home' : `${down} of ${r.total} brought down`, `${mine} of them ${mine === 1 ? 'was' : 'were'} yours. ${lost && !over && !dry ? 'The dark has the rest. ' : ''}${r.b.fell ? r.b.fell + ' bombs fell.' : 'Not one bomb fell.'}`); }
     },
   },
 };
@@ -81,6 +83,6 @@ export class Raid {
   get close() { const s = this.her, m = this.me; return !!s && s.gap(m.pos) < 900 && m.alt < s.alt; }    // near enough to need no pointer, and not hidden under your own nose
   sees(p) { return p.crashed || this.b.sees(this.me, p); }
   end(how, head, text) { this.result ||= { how, head, text }; }
-  step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', ending(this.me), ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 4) this.done = true; if (this.me.crashed) { if (this.result.how === 'dead') this.result.head = ending(this.me); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
+  step(dt) { this.b.step(dt); if (this.me.out && !this.result) { this.end('dead', ending(this.me), ''); this.order = this.me.broken && this.me.forgive ? 'Bring her down' : ''; } if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 4) this.done = true; if (this.me.crashed) { if (this.result.how === 'dead') this.result.head = ending(this.me); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
 }
 export { TOWN };

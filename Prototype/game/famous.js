@@ -59,6 +59,6 @@ export class Famous {
   constructor(id, rand = Math.random, story = FAMOUS[id]) { const s = this.story = story; this.id = id; this.def = { hour: s.hour, cloud: s.cloud, haze: s.haze, foes: s.foes, prey: 'S.E.5as' }; this.late = 1; this.b = new Battle(rand); this.b.flak = () => {}; this.b.sun = SUN[s.hour]; air.wind = [0, s.wind]; s.set(this); }
   get foesLeft() { return this.b.planes.filter(p => p.side !== this.me.side && !p.out); }
   end(how, head, text) { this.result ||= { how, head, text }; }
-  step(dt) { this.b.step(dt); if (this.me.out && !this.result) this.end('dead', ending(this.me), ''); if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 5) this.done = true; if (this.me.crashed) { if (this.result.how === 'dead') this.result.head = ending(this.me); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
+  step(dt) { this.b.step(dt); if (this.me.out && !this.result) { this.end('dead', ending(this.me), ''); this.order = this.me.broken && this.me.forgive ? 'Bring her down' : ''; } if (!this.result) this.story.tick(this, dt); else if (!this.me.crashed && this.result.how !== 'dead' && this.b.t - (this.at ??= this.b.t) > 5) this.done = true; if (this.me.crashed) { if (this.result.how === 'dead') this.result.head = ending(this.me); this.wait = (this.wait || 0) + dt; if (this.wait > 3) this.done = true; } }
 }
 export const PAINTS = { triplane_red: { all: '#a81a14', tail: '#a81a14', rudder: '#e9e5d8', wings: '#a81a14' } };

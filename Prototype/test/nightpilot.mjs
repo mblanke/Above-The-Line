@@ -4,7 +4,9 @@ export class NightPilot {
   // where: which part of an airship to shoot at, as a share of her half length from the middle; null sprays the whole ship
   constructor(raid, rand, { where = -.55, skill = .8 } = {}) { this.r = raid; this.p = new Pilot(raid.me, skill, rand); this.where = where; this.t = 0; }
   step(dt) {
-    const r = this.r, a = r.me, fl = ground(a.pos[0], a.pos[1]), s = r.her; this.t += dt; if (a.dead || a.crashed) return; if (a.jam && Math.random() < dt * .5) a.jam = 0;
+    const r = this.r, a = r.me, fl = ground(a.pos[0], a.pos[1]), s = r.her; this.t += dt; if (a.dead || a.crashed) return;
+    if (a.broken) return this.hold(a.psi, a.alt - 40, .1, dt);                 // a wing is gone: throttle back, keep her level and let her sink, as the screen says. With the engine on she stays up for a quarter of an hour
+    if (a.jam && Math.random() < dt * .5) a.jam = 0;
     if (!s) { const T = r.target; if (!T) { const f = r.foesLeft[0]; return this.p.go(f ? [f.pos[0], f.pos[1], f.pos[2] + 100] : [a.pos[0], a.pos[1] + 2000, a.pos[2]], dt, fl); } const foe = r.b.planes.find(p => p.pos === T); this.p.think(foe, dt, fl); if (Math.hypot(...foe.pos.map((k, i) => k - a.pos[i])) > 50 * foe.t.big) a.trigger = false; return; }        // goes in close, as the briefing tells the player to
     if (s.burning) return this.hold(s.psi + 1.57, a.alt, .9, dt);
     // fly along under her, with the slanting line of the gun meeting the chosen part of the hull. The aeroplane is a little the faster: when it has run too far forward it swings from side to side until it has dropped back

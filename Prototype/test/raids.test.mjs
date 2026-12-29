@@ -19,3 +19,12 @@ test('a raid plays back as it was flown, with its airship, its lights and its fi
 test('a bomber that nobody attacks bombs, turns and flies home', () => {
   for (const id of ['wickford', 'giant']) { const m = new Raid(id, rng(4)), a = m.prey[0]; m.b.planes = [a]; m.b.batteries = []; const low = Math.min(a.alt, ...a.brain.route.map(p => p[2])); let t = 0; for (; t < 1500 && a.pos[1] < front(a.pos[0]) + 700; t += DT) m.b.step(DT); console.log(`${id}: home after ${Math.round(t)} s at ${Math.round(a.alt)} m, meant to be no lower than ${Math.round(low)} m`); assert.ok(t < 1500 && !a.crashed, `${id} never got home`); assert.ok(a.alt > low - 250, `${id} sank to ${Math.round(a.alt)} m`); }
 });
+test('a night flier who has lost a wing comes down and the raid ends', () => {
+  const r = rng(7), m = new Raid('night', r), p = new NightPilot(m, r), a = m.me; for (let t = 0; t < 20; t += DT) { p.step(DT); m.step(DT); } a.snap(1, 'Collided in the air', 'cut'); let t = 0; for (; t < 1200 && !m.done; t += DT) { p.step(DT); m.step(DT); }
+  console.log(`down after ${Math.round(t)} s: ${m.result.head}`); assert.ok(m.done && a.crashed, `still up at ${Math.round(a.alt)} m`); assert.equal(m.order, 'Bring her down'); assert.ok(t < 300, 'flown on with the engine running, instead of brought down');
+});
+test('a crippled raider that wanders about in the dark does not hold up the night', () => {
+  const r = rng(5), m = new Raid('night', r), p = m.me; let t = 0, bombed = 0; m.b.batteries = []; m.b.brains.filter(b => b.ac.side === 'A').forEach(b => b.ac.crashed = true);
+  for (; t < 1300 && !m.done; t += DT) { m.step(DT); p.pos = [-9000, -9000, -2500]; p.v = [40, 0, 0]; p.q = [1, 0, 0, 0]; p.w = [0, 0, 0]; for (const a of m.prey) if (!a.brain.route.some(k => k[3] === 'bombs') && !a.load) { bombed ||= t; a.brain.route = [[a.pos[0] - 3000, a.pos[1] - 100, a.alt]]; } }
+  console.log(`last word after ${Math.round(t)} s, first bombs gone at ${Math.round(bombed)} s: ${m.result?.head}, ${m.result?.text}`); assert.ok(bombed && m.done, 'the night did not end'); assert.match(m.result.text, /dark has the rest/);
+});
