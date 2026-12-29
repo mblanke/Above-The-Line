@@ -9,10 +9,10 @@ if (process.env.JOB) {
   const got = [], o = LEVELS[level], DT = 1 / 60; for (let s = from + 1; s <= from + N; s++) for (const who of ['careful', 'clumsy']) {
     const r = rng(s * 31 + 7), m = make(id, r), me = m.me; if (who === 'clumsy') me.assist = true; apply(m, o, true); const p = who === 'careful' ? new Pilot(me, .7, r) : new Clumsy(me, rng(s)); let foe = null, look = 0, late = 0;
     for (let t = 0; t < 1500 && !m.done; t += DT) {
-      if ((look -= DT) < 0) { look = 1; foe = m.foesLeft.sort((a, b) => dist(a.pos, me.pos) - dist(b.pos, me.pos))[0]; } const far = foe ? dist(foe.pos, me.pos) : 1e9, busy = (m.rack || m.camera) && !m.left, floor = ground(me.pos[0], me.pos[1]), way = m.left && m.goal, home = way ? [way[0], way[1], -Math.max(700, floor + 400)] : [me.pos[0], me.pos[1] - 3000 * (me.side === 'A' ? 1 : -1), -Math.max(900, floor + 400)];
-      const to = busy ? [m.course[0], m.course[1], -Math.max(m.course[2], floor + 100)] : home, chase = foe && !foe.out && !busy && !((m.left || m.him?.out) && far > 500);
+      if ((look -= DT) < 0) { look = 1; foe = m.foesLeft.sort((a, b) => dist(a.pos, me.pos) - dist(b.pos, me.pos))[0]; } const far = foe ? dist(foe.pos, me.pos) : 1e9, busy = (m.rack || m.camera) && !m.left, floor = ground(me.pos[0], me.pos[1]), way = m.left && m.goal, ward = m.watch?.find(q => !q.out) || m.ward, home = way ? [way[0], way[1], -Math.max(700, floor + 400)] : ward && !ward.out ? [ward.pos[0], ward.pos[1], ward.pos[2] - 150] : [me.pos[0], me.pos[1] - 3000 * (me.side === 'A' ? 1 : -1), -Math.max(900, floor + 400)];
+      const to = busy ? [m.course[0], m.course[1], -Math.max(m.course[2], floor + 100)] : home, chase = foe && !foe.out && !busy && !((m.left || m.got || m.him?.out) && far > 500);
       late = busy && m.ready ? late + DT : 0; if (late > (who === 'careful' ? 0 : .4)) { m.work(); late = 0; }
-      if (who === 'clumsy') p.step(chase && far < 1500 ? foe : null, busy ? to : chase ? foe.pos : to, DT, aim(o)); else if (!chase) p.go(to, DT, floor); else { p.think(foe, DT, floor); if (foe.raider && far > 130) me.trigger = false; }
+      p.fine = busy; if (who === 'clumsy') p.step(chase && far < 1500 ? foe : null, busy ? to : chase ? foe.pos : to, DT, aim(o)); else if (!chase) p.go(to, DT, floor); else { p.think(foe, DT, floor); if (foe.raider && far > 130) me.trigger = false; }
       m.step(DT); m.b.take();
     }
     got.push({ who, how: m.result?.how || 'stuck', head: m.result?.head, down: !!me.crashed, T: m.b.t, claims: m.b.planes.filter(q => q.side !== me.side && q.creditTo === me).length });

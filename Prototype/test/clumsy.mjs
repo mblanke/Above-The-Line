@@ -9,6 +9,7 @@ export const WARS = [SIXTY, JASTA, LAFAYETTE, DOUAI, HAWKER, CIRCUS];
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Clumsy {
   // late: seconds before he answers what he sees. hold: the shortest time a key stays down
+  // fine: he is over a sight and tries to fly gently (balance-single.mjs)
   constructor(me, rand, { late = .45, hold = .3 } = {}) { Object.assign(this, { me, rand, late, hold, seen: [], next: 0, t: 0, kx: 0, ky: 0, until: [0, 0], fire: false, stick: [0, 0], keys: new KeyStick(), lookout: process.env.ALONE ? null : new Lookout() }); }
   // Where a point is from the seat: to the right, up, and how far off the nose
   look(at) { const l = this.me.local(at), L = Math.hypot(...l) || 1; return { right: l[1] / L, up: -l[2] / L, off: Math.acos(clamp(l[0] / L)), R: L }; }
@@ -18,11 +19,11 @@ export class Clumsy {
     if ((this.next -= dt) < 0) { this.next = .1; const up = me.alt - ground(me.pos[0], me.pos[1]); this.seen.push({ t: this.t, phi: me.phi, th: me.th, up, sink: me.v[2], foe: foe && { ...this.look(foe.pos), aim: aimAt(me, foe).off }, mark: mark && { ...this.look(mark), turn: wrap(Math.atan2(mark[1] - me.pos[1], mark[0] - me.pos[0]) - me.psi), above: -mark[2] - me.alt } }); }
     while (this.seen.length > 1 && this.seen[1].t <= this.t - this.late) this.seen.shift();
     const s = this.seen[0]; let kx = 0, ky = 0; this.fire = false;
-    if (s && s.up < 170 && s.sink > 4) { kx = Math.abs(s.phi) > .5 ? -Math.sign(s.phi) : 0; ky = Math.abs(s.phi) < 1.2 ? 1 : 0; }      // the ground, seen far too late
-    // something on the ground: nobody rolls on his back for that. He banks towards it, pushes or pulls, and overdoes both
-    else if (s?.foe && foe?.smoke) { const f = s.foe, side = Math.atan2(f.right * Math.cos(s.phi) - f.up * Math.sin(s.phi), 1), high = f.up * Math.cos(s.phi) + f.right * Math.sin(s.phi), want = Math.abs(side) > .06 ? Math.sign(side) * .6 : 0; kx = Math.abs(want - s.phi) > .25 ? Math.sign(want - s.phi) : 0; ky = Math.abs(high) > .05 ? Math.sign(high) : 0; this.fire = f.R < 700 && f.aim < .14; }
+    if (s && s.up < (this.fine ? 90 : 170) && s.sink > 4) { kx = Math.abs(s.phi) > .5 ? -Math.sign(s.phi) : 0; ky = Math.abs(s.phi) < 1.2 ? 1 : 0; }      // the ground, seen far too late
+    // something on the ground, or somebody ahead who flies straight on: nobody rolls on his back for that. He banks towards it, pushes or pulls, and overdoes both
+    else if (s?.foe && foe && (foe.smoke || s.foe.off < .9 && Math.abs(foe.phi) < .45 && foe.nz < 1.4)) { const f = s.foe, side = Math.atan2(f.right * Math.cos(s.phi) - f.up * Math.sin(s.phi), 1), high = f.up * Math.cos(s.phi) + f.right * Math.sin(s.phi), want = Math.abs(side) > .06 ? Math.sign(side) * .6 : 0; kx = Math.abs(want - s.phi) > .25 ? Math.sign(want - s.phi) : 0; ky = Math.abs(high) > .05 ? Math.sign(high) : 0; this.fire = f.R < (foe.smoke ? 700 : 450) && f.aim < .14; }
     else if (s?.foe) { const f = s.foe, lean = Math.atan2(f.right, f.up); if (f.off > .2) { kx = Math.abs(lean) > .5 ? Math.sign(lean) : 0; ky = Math.abs(lean) < 1.1 ? 1 : 0; } else { kx = Math.abs(f.right) > .05 ? Math.sign(f.right) : 0; ky = Math.abs(f.up) > .05 ? Math.sign(f.up) : 0; } this.fire = f.R < 450 && f.aim < .14; }
-    else if (s?.mark) { const m = s.mark, want = Math.abs(m.turn) > .25 ? Math.sign(m.turn) * .9 : 0; kx = Math.abs(want - s.phi) > .35 ? Math.sign(want - s.phi) : 0; ky = want && Math.abs(s.phi) > .5 ? 1 : m.above > 120 && s.th < .12 ? 1 : m.above < -200 && s.th > -.15 ? -1 : 0; }
+    else if (s?.mark) { const m = s.mark, [slack, bank, near] = this.fine ? [.04, .3, .12] : [.25, .9, .35], want = Math.abs(m.turn) > slack ? Math.sign(m.turn) * bank : 0; kx = Math.abs(want - s.phi) > near ? Math.sign(want - s.phi) : 0; ky = want && Math.abs(s.phi) > .5 ? 1 : m.above > 120 && s.th < .12 ? 1 : m.above < -200 && s.th > -.15 ? -1 : 0; }
     // a key goes down for at least a moment, and stays down
     if (this.t > this.until[0] && kx !== this.kx) { this.kx = kx; this.until[0] = this.t + this.hold * (.7 + this.rand() * .6); } if (this.t > this.until[1] && ky !== this.ky) { this.ky = ky; this.until[1] = this.t + this.hold * (.7 + this.rand() * .6); }
     let [x, y, z] = this.keys.step(this.kx, this.ky, me, foe, dt, me.assist && !me.dead ? help : 0); const k = Math.min(1, dt * 14); if (this.lookout) [x, y] = this.lookout.hands(me, x, y, dt); this.stick[0] += (x - this.stick[0]) * k; this.stick[1] += (y - this.stick[1]) * k; me.stick.roll = this.stick[0]; me.stick.pitch = this.stick[1]; me.stick.yaw += (z - me.stick.yaw) * Math.min(1, dt * 6); me.trigger = this.fire; if (me.jam) me.clearJam?.();

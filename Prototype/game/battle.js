@@ -372,7 +372,7 @@ export class Battle {
       t = R / 700,
       aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)),
       L = Math.hypot(...aim),
-      j = () => (this.rand() - 0.5) * 2 * g.spread * 745;
+      j = () => (this.rand() - 0.5) * 2 * g.spread * (a.wild || 1) * 745;
     this.guns.shoot(
       m,
       aim.map((k, i) => (k / L) * 745 + a.v[i] + j()),

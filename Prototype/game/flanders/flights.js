@@ -23,6 +23,15 @@ class DayRaid extends NightBattle {
   sees() {
     return true;
   }
+  // By day the fighters come from every side at once, and the gunners share themselves out: they spray more than at night (for play)
+  gunner(a, dt) {
+    if (!a.raider) return super.gunner(a, dt);
+    a.shots = Math.max(0, (a.shots || 0) - dt);
+    const R = q => Math.hypot(...q.pos.map((k, i) => k - this.player.pos[i])),
+      mine = R(a);
+    if (this.planes.filter(q => q !== a && q.raider && !q.out && R(q) < mine).length > 1) return; // the two nearest of them, not all eighteen guns
+    for (const p of a.posts) this.man(a, p, dt, 0.3);
+  }
 }
 
 export const FLIGHTS = {
@@ -49,7 +58,7 @@ export const FLIGHTS = {
           type: 'fe2b',
           side: 'A',
           pilot: i ? '' : 'Cunnell',
-          skill: i ? 0.42 : 0.6,
+          skill: i ? 0.34 : 0.48,
           at: [n - 45 * i, e - 700 + 55 * (i % 2 ? i : -i) * 0.5, 2550 + 15 * i],
           heading: E,
           lead,
@@ -57,6 +66,7 @@ export const FLIGHTS = {
           sees: 5000,
           kmh: 130,
         });
+        a.wild = 1.5; // twelve guns in one ring: each shoots wider than one man alone would
         lead ||= a;
       }
       for (const i of [1, 2]) r.b.add({ type: 'albatros', side: 'C', pilot: '', skill: 0.5, at: [n + 900 + 50 * i, e + 1560 + 60 * i, 3040], heading: -2.4, kmh: 165, lead: r.me, slot: [-60 * i, 60 * (i % 2 ? 1 : -1), -15], sees: 5000 });
@@ -110,9 +120,11 @@ export const FLIGHTS = {
       }
       const n = mine(r),
         left = r.b.planes.filter(p => p.side === 'C' && !p.out && !p.brain.quit).length;
-      r.order = `Yours: ${n} of 3`;
+      const all = r.b.planes.filter(p => p.side === 'C' && (p.out || p.brain.quit)).length;
+      r.order = `Yours: ${n} of 3. All five of you: ${all} of 3 beaten`;
       if (n >= 3) return r.end('won', 'Three, like Collishaw', `He claimed three out of control that evening. The five of you brought down ${out(r, 'C')}.`);
-      if ((r.more && !left) || r.b.t > 720) r.end('won', 'The ridge is yours', `${count(r)} The five of you brought down ${out(r, 'C')}.`);
+      // the ridge has to be taken: by the clock alone nobody wins it
+      if ((r.more && !left) || r.b.t > 480) r.end(all >= 3 ? 'won' : 'lost', all >= 3 ? 'The ridge is yours' : 'They still hold the ridge', `${count(r)} The five of you beat ${all} of them.`);
     },
   },
   gothas: {

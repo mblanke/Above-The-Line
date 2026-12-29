@@ -5,6 +5,7 @@ import '../seaplanes.js';
 import { count } from '../famous.js';
 import { bombard } from '../twoseat.js';
 import { ground } from '../country.js';
+import { clamp } from '../sim.js';
 import { miss } from '../stores.js';
 import { Blimp, Fleet } from './ships.js';
 
@@ -126,8 +127,10 @@ export const COAST = {
         skills.forEach((skill, i) => {
           const a = b.add({ type: 'albatros_d3', side: 'C', pilot: '', skill, at: [q.pos[0] + from[0] - 50 * i, q.pos[1] + from[1] + 60 * i, q.alt + from[2]], heading: Math.atan2(-from[1], -from[0]), kmh: 165, lead, slot: [-50 * i, 55 * i, -10], sees: 4500, route: [[q.pos[0], q.pos[1], q.alt + 100]] });
           lead ||= a;
+          // half of them have come for the men who watch the shells, and leave them to nobody else
+          if (i < 2) a.brain.grudge = r.watch[i].out ? q : r.watch[i];
         });
-        say(r, 'Albatros scouts, from the land!');
+        say(r, 'Albatros scouts, going for the spotters!');
       };
       r.hits = r.shots = r.near = 0;
       r.next = [16, 23];
@@ -141,14 +144,16 @@ export const COAST = {
       const b = r.b,
         t = b.t,
         f = b.fleet,
-        up = r.watch.filter(p => !p.out).length;
+        up = r.watch.filter(p => !p.out).length,
+        // a man with an Albatros behind him watches the Albatros and not the shells
+        free = r.watch.filter(p => !p.out && !b.planes.some(q => q.side === 'C' && !q.out && !q.brain.quit && Math.hypot(...q.pos.map((k, i) => k - p.pos[i])) < 700)).length;
       // one gun of each ship at a time. The shells walk on to the yard while somebody watches them fall
       r.big.forEach((s, i) => {
         if (t < r.next[i] || r.over || (!up && r.shots > 4)) return;
         r.next[i] = t + 13 + b.rand() * 3;
         r.shots++;
-        r.near = Math.min(1, r.near + (up ? 0.09 : -0.2));
-        const good = b.rand() < 0.15 + [0, 0.32, 0.5][up] * r.near,
+        r.near = clamp(r.near + (free ? 0.09 : up ? -0.12 : -0.2), 0, 1);
+        const good = b.rand() < 0.06 + [0, 0.36, 0.56][free] * r.near,
           off = good ? 150 : 420 + 700 * (1 - r.near),
           a = b.rand() * 6.3,
           k = good ? b.rand() : 0.7 + b.rand() * 0.5,
@@ -162,12 +167,12 @@ export const COAST = {
         const s = r.big[b.rand() < 0.5 ? 0 : 1];
         f.heavy([25400, 3200, -ground(25400, 3200) - 4], [s.at[0] + (b.rand() - 0.5) * 520, s.at[1] + (b.rand() - 0.5) * 520], 20, 1);
       }
-      if (!r.w1 && t > 55) { r.w1 = 1; r.come([0.5, 0.42, 0.36, 0.3], [-1900, 1700, 450]); }
-      if (!r.w2 && (t > 190 || (t > 90 && !busy(r, 'C').length))) { r.w2 = 1; r.come([0.5, 0.42, 0.34], [-1300, -2100, 550]); }
-      r.order = up ? `Hits on the dockyard: ${r.hits} of 20` : `The ships are blind. Hits: ${r.hits} of 20`;
+      if (!r.w1 && t > 55) { r.w1 = 1; r.come([0.58, 0.5, 0.42, 0.36], [-1900, 1700, 450]); }
+      if (!r.w2 && (t > 190 || (t > 90 && !busy(r, 'C').length))) { r.w2 = 1; r.come([0.58, 0.5, 0.42], [-1300, -2100, 550]); }
+      r.order = up ? `Hits on the dockyard: ${r.hits} of 20${free ? '' : '. Clear their tails!'}` : `The ships are blind. Hits: ${r.hits} of 20`;
       if (r.hits >= 20 && !r.over) { r.over = true; return r.end('won', 'About twenty hits', `Terror and Erebus turn for home behind their smoke, with ${r.shots} rounds gone. ${up === 2 ? 'Both spotters are' : up ? 'One spotter is' : 'Neither spotter is'} still up. ${count(r)}`); }
-      if (!up && !f.shells.length && t > 60) { r.over = true; r.end(r.hits >= 12 ? 'won' : 'lost', r.hits >= 12 ? 'Enough for one morning' : 'Shooting in the dark', `Both spotters are gone, and the ships cease fire after ${r.hits} hits. ${count(r)}`); }
-      if (t > 480) { r.over = true; r.end(r.hits >= 12 ? 'won' : 'lost', 'Smoke over the town', `Nobody can see where they fall any more. ${r.hits} hits. ${count(r)}`); }
+      if (!up && !f.shells.length && t > 60) { r.over = true; r.end(r.hits >= 10 ? 'won' : 'lost', r.hits >= 10 ? 'Enough for one morning' : 'Shooting in the dark', `Both spotters are gone, and the ships cease fire after ${r.hits} hits. ${count(r)}`); }
+      if (t > 480) { r.over = true; r.end(r.hits >= 10 ? 'won' : 'lost', 'Smoke over the town', `Nobody can see where they fall any more. ${r.hits} hits. ${count(r)}`); }
     },
   },
   babys: {
@@ -194,19 +199,20 @@ export const COAST = {
         at = (x, y, h) => [o[0] + c * x - s * y, o[1] + s * x + c * y, h];
       f.add({ kind: 'destroyer', side: 'A', name: '', path: course([29200, -7800], 0.75, 22000), kmh: 26 });
       for (const [i, [n, e]] of [[25900, -6500], [26500, -5400], [27000, -4200]].entries()) f.add({ kind: 'drifter', side: 'A', name: '', path: course([n, e], 0.95 + i * 0.05, 8000), kmh: 7 });
-      const beat = [at(5200, 0, 620), at(9000, -900, 650), at(7600, -3600, 650), at(1500, -2600, 600), at(-4000, 0, 500), at(-12000, -2500, 400)];
-      r.ward = b.add({ type: 'short_184', side: 'A', pilot: 'Paine', job: 'run', skill: 0.45, at: at(0, 0, 600), heading: psi, kmh: 120, route: beat });
-      r.me = b.add({ type: 'sopwith_baby', side: 'A', player: true, pilot: 'You', at: at(-160, 170, 780), heading: psi, kmh: 135 });
-      r.mate = b.add({ type: 'sopwith_baby', side: 'A', pilot: 'Potvin', skill: 0.5, at: at(-180, -190, 800), heading: psi, kmh: 135, lead: r.me, slot: [-30, -340, -20], sees: 2600 });
+      const beat = [at(5200, 0, 330), at(9000, -900, 330), at(7600, -3600, 330), at(1500, -2600, 320), at(-4000, 0, 300), at(-12000, -2500, 300)];
+      r.ward = b.add({ type: 'short_184', side: 'A', pilot: 'Paine', job: 'run', skill: 0.45, at: at(0, 0, 330), heading: psi, kmh: 120, route: beat });
+      r.me = b.add({ type: 'sopwith_baby', side: 'A', player: true, pilot: 'You', at: at(-160, 170, 560), heading: psi, kmh: 135 });
+      r.mate = b.add({ type: 'sopwith_baby', side: 'A', pilot: 'Potvin', skill: 0.5, at: at(-180, -190, 580), heading: psi, kmh: 135, lead: r.me, slot: [-30, -340, -20], sees: 2600 });
       r.at = null;
       r.come = () => {
         const w = r.ward.out ? r.me : r.ward;
         let lead = null;
-        [0.52, 0.42, 0.34].forEach((skill, i) => {
-          const a = b.add({ type: 'albatros_w4', side: 'C', pilot: i ? '' : 'Dyck', skill, at: [w.pos[0] + 1500 - 60 * i, w.pos[1] + 2100 + 55 * i, 1150 + 20 * i], heading: -2.2, kmh: 150, lead, slot: [-50 * i, 60 * (i % 2 ? 1 : -1), -10], sees: 5000, route: [[w.pos[0], w.pos[1], 700]] });
+        [0.64, 0.56, 0.46].forEach((skill, i) => {
+          const a = b.add({ type: 'albatros_w4', side: 'C', pilot: i ? '' : 'Dyck', skill, at: [w.pos[0] + 1500 - 60 * i, w.pos[1] + 2100 + 55 * i, 900 + 20 * i], heading: -2.2, kmh: 150, lead, slot: [-50 * i, 60 * (i % 2 ? 1 : -1), -10], sees: 5000, route: [[w.pos[0], w.pos[1], 700]] });
           lead ||= a;
+          if (i < 2) a.brain.grudge = w;
         });
-        say(r, 'Three seaplanes, to the east!');
+        say(r, 'Three seaplanes, to the east, making for the Short!');
       };
     },
     tick(r) {
@@ -271,7 +277,7 @@ export const COAST = {
             T = R / 700,
             v = near.pos.map((k, j) => k + near.v[j] * T - from[j] - (j === 2 ? 4.9 * T * T : 0)),
             L = Math.hypot(...v) || 1;
-          b.guns.shoot(from, v.map(k => (k / L) * 745 + (b.rand() - 0.5) * 46), b.fleet.crew.A, b.rand() < 0.4);
+          b.guns.shoot(from, v.map(k => (k / L) * 745 + (b.rand() - 0.5) * 95), b.fleet.crew.A, b.rand() < 0.4);
         }
       }
       r.order = q.out ? 'Home, south-east' : `Get close and fire at the gas. Hits: ${q.hits}`;

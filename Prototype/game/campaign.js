@@ -514,6 +514,9 @@ export class Mission {
           [...from, at[2]],
         ],
       });
+      // five or six rear guns at once are more than one man on Normal can fly into: the more of them, the wider each one shoots (for play)
+      if (a.t.gunner && this.ease <= 1)
+        a.wild = 1 + 0.2 * Math.max(0, d.foes.filter(q => have(q[0]) && TYPES[have(q[0])].gunner).length - 2);
       if (who) {
         a.who = who; // one of those who know you, see rivals.js
         a.brain.grudge = this.me;
@@ -583,7 +586,7 @@ export class Mission {
   }
   // They do not chase you all the way home. From a minute after the work is done one after the other turns back, the farthest first. On Hard and Brutal they stay
   letGo(T) {
-    if (T < this.homeAt + CHASE + 12 * (this.gave || 0)) return;
+    if (T < (this.homeAt ??= T) + CHASE + 12 * (this.gave || 0)) return;
     const me = this.me,
       f = this.foesLeft.filter(f => f.job === 'fight' && !f.brain.quit).sort((a, b) => dist(b.pos, me.pos) - dist(a.pos, me.pos))[0];
     if (!f) return;

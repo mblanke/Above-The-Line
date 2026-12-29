@@ -22,9 +22,9 @@ export const FAMOUS = {
       r.wave = [[24, [['McCudden', .62], ['Muspratt', .42]], 500], [42, [['Rhys-Davids', .58], ['Cronyn', .38]], -600], [95, [['Hoidge', .56], ['Maybery', .52], ['Bowman', .52]], 300]]; r.come = se;
     },
     tick(r) {
-      const t = r.b.t, m = r.me; while (r.wave.length && t > r.wave[0][0]) { const [, men, side] = r.wave.shift(); men.forEach(([who, skill], i) => r.come(who, skill, [m.pos[0] + side + i * 60, m.pos[1] - 1150 - i * 50, m.alt + 480 + i * 25])); r.b.events.push({ kind: 'scouts' }); }
-      // they came at him in turns: two at a time, while the others climb and wait above
-      if (t > (r.turn ?? 0)) { r.turn = t + 22; r.go = ((r.go ?? -1) + 1); const l = r.b.brains.filter(b => b.ac.side === 'A' && !b.ac.out && !b.quit); l.forEach((b, i) => { const on = l.length < 3 || (i - r.go % l.length + l.length) % l.length < 2; b.sees = on ? 9e3 : 0; if (!on) { b.foe = null; const c = m.pos; b.route = [0, 1, 2, 3].map(k => [c[0] + 900 * Math.cos(k * 1.57 + i), c[1] + 900 * Math.sin(k * 1.57 + i), Math.max(m.alt + 450, 900)]); } }); }
+      const t = r.b.t, m = r.me; if (!r.many) { r.many = true; r.b.gang++; } while (r.wave.length && t > r.wave[0][0]) { const [, men, side] = r.wave.shift(); men.forEach(([who, skill], i) => r.come(who, skill, [m.pos[0] + side + i * 60, m.pos[1] - 1150 - i * 50, m.alt + 480 + i * 25])); r.b.events.push({ kind: 'scouts' }); }
+      // they came at him in turns: three at a time, while the others climb and wait above
+      if (t > (r.turn ?? 0)) { r.turn = t + 22; r.go = ((r.go ?? -1) + 1); const l = r.b.brains.filter(b => b.ac.side === 'A' && !b.ac.out && !b.quit); l.forEach((b, i) => { const on = l.length < 4 || (i - r.go % l.length + l.length) % l.length < 3; b.sees = on ? 9e3 : 0; if (!on) { b.foe = null; const c = m.pos; b.route = [0, 1, 2, 3].map(k => [c[0] + 900 * Math.cos(k * 1.57 + i), c[1] + 900 * Math.sin(k * 1.57 + i), Math.max(m.alt + 450, 900)]); } }); }
       for (const b of r.b.brains) if (b.ac.side === 'A' && (b.ac.hp.engine < .5 || b.ac.hp.pilot < .5)) b.quit = true;
       const left = Math.ceil(480 - t); r.order = left > 0 ? `Hold out: ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : ''; const up = r.b.planes.filter(p => p.side === 'A' && !p.out && Math.hypot(p.pos[0] - m.pos[0], p.pos[1] - m.pos[1]) < 6000);
       if (left <= 0) r.end('won', 'Eight minutes', `You are still in the air. Voss was not. ${count(r)}`); else if (!r.wave.length && !up.length) r.end('won', 'The sky is empty', `Nobody has ever done that. ${count(r)}`);
@@ -45,6 +45,9 @@ export const FAMOUS = {
       if (a.out && !r.got) { r.got = true; r.order = 'Eighty-one. Now get home, east'; } if (!r.got && a.pos[1] < front(a.pos[0]) - 6500) { r.got = 'away'; r.order = 'He is gone. Get home, east'; }
       if (r.got && !m.out && m.pos[1] > f + 500) return r.end(r.got === true ? 'won' : 'lost', r.got === true ? 'Eighty-one, and home' : 'Home without him', r.got === true ? 'You did what he could not: caught his man and got back.' : 'He lives, and so do you. That was the better trade.');
       if (!r.got && r.b.t > 25 && m.pos[1] > f + 1800) return r.end('won', 'You let him go', 'That is your own rule: never follow a man down over his own side. Had he kept it that morning, he would have lived.');
+      // the others have fuel for ten minutes, and so has the story
+      if (r.got && r.b.t > (r.till ??= r.b.t + 60)) for (const b of r.b.brains) if (b.ac.side === 'A') b.quit = true;
+      if (r.b.t > 600 && !m.out) return r.end(r.got === true ? 'won' : 'lost', r.got === true ? 'Eighty-one' : 'Home without him', r.got === true ? 'You caught your man, and nobody has caught you.' : 'He lives, and so do you. That was the better trade.');
       // every rifle and machine gun on the ground, once you are low over the English side
       if (!m.out && up < 330 && m.pos[1] < f - 200 && (r.heat -= dt) < 0) { r.heat = .16 + r.b.rand() * (r.b.rand() < .1 ? 2.2 : .08); if (!r.nest || r.b.rand() < .04) r.nest = [m.pos[0] + (r.b.rand() - .5) * 500, m.pos[1] - r.b.rand() * 350]; const p = [...r.nest, -(ground(...r.nest) + 1.5)], R = Math.hypot(...p.map((k, i) => k - m.pos[i])), T = R / 700, w = () => (r.b.rand() - .5) * 120, aim = m.pos.map((k, i) => k + m.v[i] * T - p[i] - (i === 2 ? 4.9 * T * T : 0)), L = Math.hypot(...aim) || 1; r.b.guns.shoot(p, aim.map(k => k / L * 745 + w()), r.gunners, r.b.rand() < .4); }
     },
