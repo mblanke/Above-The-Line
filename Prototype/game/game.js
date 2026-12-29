@@ -2448,7 +2448,16 @@ const dark = new Darkroom({
     for (const id of ['order', 'flight']) $(id).hidden = true;
     return film;
   },
-  back: (film, t) => still1(film, () => seek(t, false)),
+  *back(film, t) {
+    still1(film, () => wind(t));
+    const work = wounds.rebuilding(film, a => place(a, 0, false), film.wind);
+    try {
+      while (!still1(film, () => work.next().done)) yield;
+    } finally {
+      work.return();
+    }
+    still1(film, rewound);
+  },
   run: (film, dt) =>
     still1(film, () => {
       tick(dt);
@@ -2492,9 +2501,10 @@ const dark = new Darkroom({
     const at = [-cam.position.z, cam.position.x, cam.position.y];
     await stream.settle(...at, 4000);
     for (let i = 0; i < 300 && !land.refit(stream.stats.made, 7); i++) await breath();
-    land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 40);
+    for (let i = 0; i < 40 && !land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 1.5); i++) await breath(); // the plants by the roadside
     await sky.warmLater(); // no program is built while the page is being read
     await sky.pictures(() => !dark.g.alive()); // and no paint is sent to the graphics card all at once
+    await sky.sips(() => !dark.g.alive()); // nor any shapes
   },
   dry: () => sky.done(),
   take: (...at) => sky.take(...at),
@@ -2528,7 +2538,7 @@ const still1 = (film, f) => {
   air.wind = film.wind;
   mute = true;
   try {
-    f();
+    return f();
   } finally {
     mute = false;
     film.wind = air.wind;
@@ -4231,10 +4241,7 @@ function watch(card) {
 // Jumps to a moment, then plays the seconds before it without sound, so that smoke already hangs where it should
 function seek(t, whole = true) {
   t = clamp(t, 0, run.length);
-  fx.clear();
-  flyby = null;
-  acc = 0;
-  run.seek(whole ? t - 3 : t);
+  wind(whole ? t - 3 : t);
   wounds.rebuild(run, a => place(a, 0, false), air.wind);
   if (whole) {
     mute = true;
@@ -4246,6 +4253,16 @@ function seek(t, whole = true) {
     }
     mute = false;
   }
+  rewound();
+}
+// The two ends of a jump. The damage in between can be done again all at once, or in pieces (dark.g.back)
+function wind(t) {
+  fx.clear();
+  flyby = null;
+  acc = 0;
+  run.seek(clamp(t, 0, run.length));
+}
+function rewound() {
   settled();
   camPos.setScalar(1e7); // far off, so the chase camera is put straight where it belongs
   reel.cut = null;

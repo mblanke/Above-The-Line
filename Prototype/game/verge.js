@@ -108,9 +108,9 @@ export class Verge {
     M.fill(0, o * 16, end * 16); this.touch(slot);
   }
   touch(slot) { const I = this.mesh; for (const [x, k] of [[I.instanceMatrix, 16], [this.kind, 1], [I.instanceColor, 3]]) { x.addUpdateRange(slot * MOST * k, MOST * k); x.needsUpdate = true; } }
-  // Called every frame. Plants the nearest missing cell first, for at most ms
+  // Called every frame. Plants the nearest missing cell first, for at most ms. True once nothing is missing
   update(n, e, up, made, ms = 1) {
-    const show = up < this.reach * .85; this.mesh.visible = show; if (!show) return;
+    const show = up < this.reach * .85; this.mesh.visible = show; if (!show) return true;
     if (made !== this.made && !this.stale.length) { this.made = made; this.forget(); }
     const R = this.reach, a = Math.floor(n / CELL), b = Math.floor(e / CELL), D = Math.ceil(R / CELL), off = (i, j) => Math.hypot((i + .5) * CELL - n, (j + .5) * CELL - e);
     for (const [id, s] of this.slots) if (off(s.i, s.j) > R + CELL * 1.2) { this.free.push(s.slot); this.slots.delete(id); this.mesh.instanceMatrix.array.fill(0, s.slot * MOST * 16, (s.slot + 1) * MOST * 16); this.touch(s.slot); }
@@ -120,6 +120,6 @@ export class Verge {
     const t0 = performance.now(), until = t0 + ms * (this.slots.size < 40 ? 5 : 1); if (this.blocks.size > 60) for (const [id, B] of this.blocks) if (Math.hypot((B.j + .5) * F - n, (B.i + .5) * F - e) > R + F * 3) this.blocks.delete(id);
     for (const [, i, j] of want) { if (!this.ready((i + .5) * CELL, (j + .5) * CELL, F, until)) return; if (!this.free.length) break; const slot = this.free.pop(); this.slots.set(key(i, j), { i, j, slot }); this.plant(i, j, slot); this.mesh.count = Math.max(this.mesh.count, (slot + 1) * MOST); if (performance.now() > until) return; }
     while (this.stale.length) { const s = this.slots.get(this.stale.pop()); if (s) this.plant(s.i, s.j, s.slot); if (performance.now() > until) return; }
-    this.ready(n, e, R + F * 1.5, until);
+    return this.ready(n, e, R + F * 1.5, until);
   }
 }

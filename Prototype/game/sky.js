@@ -513,13 +513,16 @@ export class Sky {
   async pictures(stop) {
     const R = this.renderer,
       all = new Set(),
+      met = new Set(), // most things share what they are made of
       look = q => {
         for (const v of [].concat(q))
           if (v?.isTexture && v.version && v.image && v.image.complete !== false && !v.isRenderTargetTexture && !v.isDepthTexture)
             all.add(v);
       };
     this.scene.traverse(o => {
-      for (const m of [].concat(o.material || [])) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m || met.has(m)) continue;
+        met.add(m);
         for (const k in m) if (m[k]?.isTexture) look(m[k]);
         const U = R.properties.get(m).uniforms || m.uniforms;
         for (const k in U) look(U[k]?.value);
@@ -531,6 +534,40 @@ export class Sky {
       if (stop()) return;
       R.initTexture(t);
       await breath();
+    }
+  }
+  // Draws what the camera sees a few things at a time, each lot in a corner of the picture, so that the first real one does not have to hand over every new shape and start every program at once.
+  // Only for when nobody is flying: the lots are drawn between the pictures. ms: how long the page may be held up by one lot
+  async sips(stop, ms = 6) {
+    const { scene, cam, renderer: R } = this,
+      LOT = 30, // the layer the present lot is on
+      all = [],
+      lamps = [],
+      { viewport } = this.A,
+      { autoUpdate } = R.shadowMap;
+    scene.traverseVisible(o => (o.isLight ? lamps : o.isMesh || o.isLine || o.isPoints || o.isSprite ? all : []).push(o));
+    let size = 8;
+    while (all.length && !stop()) {
+      const t = performance.now(),
+        lot = all.splice(-size),
+        seen = cam.layers.mask;
+      for (const o of [...lamps, ...lot]) o.layers.enable(LOT);
+      cam.layers.set(LOT);
+      R.shadowMap.autoUpdate = false;
+      viewport.set(0, 0, 8, 8);
+      R.setRenderTarget(this.A);
+      try {
+        R.render(scene, cam);
+      } finally {
+        R.setRenderTarget(null);
+        viewport.set(0, 0, this.A.width, this.A.height);
+        R.shadowMap.autoUpdate = autoUpdate;
+        cam.layers.mask = seen;
+        for (const o of [...lamps, ...lot]) o.layers.disable(LOT);
+      }
+      await this.done();
+      const took = performance.now() - t;
+      size = took > ms * 2 ? Math.max(16, size >> 1) : took < ms ? Math.min(256, size * 2) : size;
     }
   }
   // mark: remembers what the graphics card has been given so far. through: whether it has finished that, or two seconds have gone by
