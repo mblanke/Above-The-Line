@@ -11,6 +11,8 @@
  "snow": {"at": [-1800, 900, 620], "bearing": 50, "pitch": -14, "weather": {"weather": "snow"}},
  "snowwood": {"at": [12000, -14600, 480], "bearing": 330, "pitch": -14, "weather": {"weather": "snow"}},
  "nearwood": {"at": [12700, -16500, 330], "bearing": 40, "pitch": -14, "weather": {"weather": "snow"}},
+ "nearwooddry": {"at": [12700, -16500, 330], "bearing": 40, "pitch": -14, "weather": {"cover": 0.3}},
+ "woods": {"at": [-9000, 6500, 420], "bearing": 40, "pitch": -14, "weather": {"cover": 0.3}},
  "relief": {"at": [-3000, 1700, 520], "bearing": 40, "pitch": -16, "weather": {"cover": 0.5, "hour": "early"}},
  "lenoir": {"at": [-1700, 2300, 900], "bearing": 60, "pitch": -4, "near": 9, "type": "nieuport11", "livery": "n23_lenoir", "turn": 80, "bank": -12, "weather": {"cover": 0.4}},
  "casale": {"at": [2500, -1500, 900], "bearing": 40, "pitch": -4, "near": 9, "type": "nieuport_fr", "livery": "n23_casale", "turn": 75, "bank": -14, "weather": {"cover": 0.4}}
