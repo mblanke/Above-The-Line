@@ -39,6 +39,9 @@ export const REAL = {
     { id: 'Udet', full: 'Ernst Udet, Jasta 15', from: 'rockwell', to: 'chaulnes', type: 'fokker_e3', skill: .6, look: 'A Fokker, and well flown', left: 'You have left him behind in Alsace.', fact: 'He was in Alsace in the autumn of 1916, and on the day of the Oberndorf raid he forced down a French bomber. He had 62 victories by the end. He took his own life in 1941.', src: src('Ernst Udet', 'Ernst_Udet') },
     { id: 'Gontermann', full: 'Heinrich Gontermann, Jasta 15', from: 'hall', to: 'last', type: 'albatros', skill: .78, habits: { height: .7, close: 70 }, look: 'An Albatros that shoots very well', style: 'Creeps into the place you cannot see and fires at arm\'s length.', left: 'He has not been seen since October.', fact: 'He led Jasta 15 from the end of April 1917. On 30 October 1917 the upper wing of his new triplane came off, and he died that evening. He had 39 victories. That he was opposite this squadron is our assumption.', src: src('Heinrich Gontermann', 'Heinrich_Gontermann') },
   ],
+  n23: [
+    { id: 'Boelcke', full: 'Oswald Boelcke', from: 'dun', to: 'garet', type: 'fokker_e4', skill: .78, habits: { height: 1, close: 60, eyes: 1.5 }, look: 'A Fokker that waits above', style: 'Fires only when he is on top of you.', left: 'He has been sent away from the front, by order of the Kaiser.', fact: 'He flew from a field at Sivry, on the Meuse, from 11 March to late June 1916, and shot down eight or nine in that time. On 28 October 1916 he touched a friend\'s wheels in a fight and was killed. He had 40 victories.', src: src('Oswald Boelcke', 'Oswald_Boelcke') },
+  ],
   fa62: [
     { id: 'Rees', full: 'Lionel Rees, 11 Squadron', to: 'valenciennes', type: 'fb5', skill: .62, noDuel: true, habits: { height: 0, stays: 1 }, look: 'A Gunbus that attacks', style: 'Flies straight at you, whatever you are, and lets his gunner do the work.', left: 'He has gone home to England.', fact: 'He took a flight of Gunbuses to France in July 1915 with Hargreaves as his gunner. He came back in June 1916 leading 32 Squadron, and won the Victoria Cross on 1 July. That he went home just before this date is our estimate.', src: src('Lionel Rees', 'Lionel_Rees') },
     { id: 'Insall', full: 'Gilbert Insall, 11 Squadron', from: 'ecoust', to: 'valenciennes', type: 'fb5', skill: .58, noDuel: true, look: 'A Gunbus, well over on our side', left: 'He has been captured.', fact: 'He won the Victoria Cross on 7 November 1915, was brought down wounded on 14 December and escaped from Germany at the third attempt, in August 1917. He died in 1972.', src: src('Gilbert Insall', 'Gilbert_Insall') },
@@ -82,6 +85,7 @@ export const NICKNAMES = {
   circus: ['der Lange', 'Spatz', 'der Professor', 'Floh', 'der Kleine', 'Pastor', 'Blondie', 'Mücke', 'Schorsch', 'der Stille', 'Fritzchen', 'Bubi', 'der Doktor', 'Brummer'],
   lafayette: ['Slim', 'Tex', 'Doc', 'Lefty', 'the Deacon', 'Stretch', 'Yank', 'Buster', 'Pops', 'the Kid', 'Banjo', 'Skinny', 'Dixie', 'Freckles'],
 };
+NICKNAMES.n23 = ['le Grand', 'Papa', 'le Curé', 'Tintin', 'le Professeur', 'Moustache', 'le Petit', 'Bébé', 'le Marin', 'Fil de fer', 'l\'Ange', 'Gavroche', 'le Notaire', 'Pinard'];
 NICKNAMES.fa62 = NICKNAMES.jasta; NICKNAMES.sq24 = NICKNAMES.sixty;
 
 const all = s => s.rivals ||= {}, last = war => war.missions.length - 1, at = (s, war) => Math.min(s.day, last(war));

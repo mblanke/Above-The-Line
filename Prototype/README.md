@@ -55,6 +55,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/region.js`, `flanders/` | The second front, Flanders 1917: which front is loaded, its ground, water, flights and menu page. Loaded only when chosen. See `docs/flanders.md` |
 | `game/seaplanes.js`, `flanders/coast.js`, `ships.js`, `navy.js` | Life off the Flemish coast: four aircraft on floats, ships and an airship, four flights, and how the ships are drawn. See `docs/coast.md` |
 | `game/somme/` | The third front, the Somme in 1916 and 1918: ground, six front lines (`front.js`), ponds, flights, and where the missions of 24 Squadron and the Flying Circus go (`when.js`, `moves.js`). See `docs/somme.md` |
+| `game/verdun/`, `game/n23.js`, `game/forest.js` | The fourth front, Verdun in 1916: ground, five front lines (`front.js`), woods and forts, the campaign with Escadrille N 23, and the closed roof of crowns over the forests. See `docs/verdun.md` |
 | `game/country.js`, `places.js` | The real Arras front: towns, rivers, roads, front line, heights |
 | `game/tiles.js`, `ground-worker.js`, `stream.js` | Ground tiles: made or read from disk, trenches and shell holes dug in, shown fine near you and coarse far off |
 | `game/batteries.js` | Where guns, flak and balloons stand, and how heavy the shelling was each day. No graphics |
@@ -68,6 +69,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/buttons.js`, `stickpage.js`, `stickpage.css` | What each stick button does and how the stick answers; the page that changes them. The parachute takes two buttons held together |
 | `game/gaze.js` | The little thumb stick of a flight stick swings the view |
 | `game/strike.js` | Takes the last flight off a career; `atl_before` keeps the file as it was before it |
+| `game/voice.js`, `voicelines.js`, `voices/` | What is said aloud: your orders, the wingmen's calls, the men on the airfield. The recordings are made by `Tools/voices/make.py`. See `docs/voices.md` |
 | `game/signals.js`, `lights.js` | Orders to the men you lead: who sees a signal, how he answers, what he then does; and the coloured lights. See `docs/signals.md` |
 | `test/signals.test.mjs`, `signals.cjs` | Checks every order without graphics; plays them in a browser and photographs them |
 | `game/recorder.js` | Keeps a whole flight as numbers, 30 times a second, and plays it back as if it were the flight itself |
@@ -122,6 +124,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/dogfight.mjs` | How a dogfight goes for a person on the keys and on a stick: hits, waits, warnings. No graphics |
+| `test/balance.mjs`, `test/balance-single.mjs` | Which missions are too hard or too easy: every one flown by a careful and by a clumsy test pilot. See `docs/difficulty.md`. No graphics, some minutes |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/tactics.test.mjs`, `test/pilots.mjs` | Tests what pilots see and choose; `npm run test:pilots` flies 100 even fights against the older, simpler pilot (3 minutes) |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |

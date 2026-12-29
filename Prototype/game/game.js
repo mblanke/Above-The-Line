@@ -7,6 +7,7 @@ import { LAFAYETTE, LIVERIES as FRENCH } from './lafayette.js';
 import { DOUAI, LIVERIES as EARLY } from './douai.js';
 import { HAWKER } from './hawker.js';
 import { CIRCUS, COATS } from './circus.js';
+import { N23, LIVERIES as VERDUNOIS } from './n23.js';
 import { build } from './kit.js';
 import { dress, canvas } from './models.js';
 import { breath, ease as unhurried, pace as tempo, serve, turn } from './pieces.js';
@@ -25,7 +26,7 @@ import { Gaze } from './gaze.js';
 import { entry as remember, told as lastly, without } from './strike.js';
 import { setHouses } from './towns.js';
 import { FIELDS, FL, drowned, hash, seaward } from './country.js';
-import { FLANDERS, SOMME, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } from './region.js';
+import { FLANDERS, SOMME, VERDUN, ABROAD, FLIGHT, FRONT, GO, GROUND, HOUSES, travel } from './region.js';
 import { frontFor } from './when.js';
 import { EAGLES } from './artois.js';
 import { FLIGHTS, fly as flanders } from './flanders/flights.js';
@@ -36,6 +37,7 @@ import { SOMME as ON_SOMME, fly as somme } from './somme/flights.js';
 import { Navy } from './flanders/navy.js';
 import { sound } from './sound.js';
 import { music } from './music.js';
+import { voice } from './voice.js';
 import { Effects } from './fx.js';
 import { Wounds } from './wounds.js';
 import { Tape, Replay } from './recorder.js';
@@ -72,7 +74,7 @@ import { School } from './school.js';
 import { Classroom } from './schoolroom.js';
 import { ORDERS as TO_FLIGHT, curve, twist } from './buttons.js';
 import { jobsPage } from './stickpage.js';
-import { Signals, ORDER_KEYS } from './signals.js';
+import { Signals, ORDERS, ORDER_KEYS } from './signals.js';
 import { Lights } from './lights.js';
 import { Lockers, PaintShop } from './paintshop.js';
 import { JOBS, Sortie } from './twoseat.js';
@@ -122,6 +124,7 @@ const store = { set: v => write('atl', v) },
       sound: '1',
       music: 'all',
       films: 'yes',
+      voices: 'yes',
     },
     read('atl', {}),
   );
@@ -139,6 +142,7 @@ const CAMPAIGNS = {
     lafayette: LAFAYETTE,
     fa62: DOUAI,
     sq24: HAWKER,
+    n23: N23,
     longA: LONG_A,
     longC: LONG_C,
   },
@@ -149,6 +153,7 @@ const CAMPAIGNS = {
     lafayette: 'atl_lafayette',
     fa62: 'atl_fa62',
     sq24: 'atl_sq24',
+    n23: 'atl_n23',
     longA: 'atl_longA',
     longC: 'atl_longC',
   },
@@ -267,7 +272,7 @@ function painted(spec, v) {
   s.props = s.props.map(q => (q.spinner ? { ...q, spinner: { ...q.spinner, color: v.spinner || v.all } } : q));
   return s;
 }
-Object.assign(LIVERIES, PAINTS, FRENCH, EARLY);
+Object.assign(LIVERIES, PAINTS, FRENCH, EARLY, VERDUNOIS);
 const proto = (k, v = '') =>
   (protos[k + v] ||= locker.has(v) ? locker.build(specs[k], v) : build(v ? painted(specs[k], LIVERIES[v]) : specs[k]).root);
 // Your own colours, from the paint shop. Old coats are thrown away once nothing wears them
@@ -592,7 +597,7 @@ async function handOver(t) {
   t.source.dataReady = true;
 }
 // The men of a parade. Called early, while something else is on the screen, it takes nearly all of the wait away
-const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', C.id === 'lafayette', rung?.nco, C.id).then(present),
+const muster = (C = camp(), rung = war && step(war, C)) => ready(C.side === 'C', !!C.french, rung?.nco, C.id).then(present),
   early = () => still.poor || rehearsal().catch(e => console.warn('No rehearsal', e));
 // A parade is made of men, medals and aircraft that nothing else in the game uses. They are built once while you read, and the graphics card gets their programs then, not when the medal is due.
 // In the menu the picture behind it moves, so there each picture gets one small piece of the work. The aircraft can't be cut up: they are left until a page covers everything
@@ -604,7 +609,7 @@ const open = () => !behind && /^(menu|fly|foot)$/.test(document.body.dataset.mod
 tempo.gentle = () => rehearsing > 0 && open();
 async function rehearsal(C = camp()) {
   const theirs = C.side === 'C',
-    french = C.id === 'lafayette';
+    french = !!C.french;
   await (rehearsed[C.id] ||= (async () => {
     rehearsing++;
     try {
@@ -630,7 +635,13 @@ async function rehearsal(C = camp()) {
   })());
   if (open() || lined[C.id]) return;
   lined[C.id] = true;
-  for (const livery of C.id === 'jasta' ? ['baron', 'lothar', 'wolff'] : french ? [C.livery?.Lufbery || '', 'thaw', 'lafayette'] : ['']) {
+  for (const livery of C.id === 'jasta'
+    ? ['baron', 'lothar', 'wolff']
+    : french
+      ? C.id === 'n23'
+        ? ['n23_lenoir', 'n23_casale', 'n23']
+        : [C.livery?.Lufbery || '', 'thaw', 'lafayette']
+      : ['']) {
     await breath();
     if (open()) return void (lined[C.id] = false);
     proto(rideNow(C), livery);
@@ -643,6 +654,7 @@ async function prepare(line, begin, where) {
   behind = 1;
   curtain(line);
   run.b.t = 0;
+  primeMarks();
   try {
     await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
     await dark.work(); // photographs of the last flight that are still waiting
@@ -671,7 +683,7 @@ const placeAll = () => {
 };
 function start(kind, make) {
   footLeave();
-  if (kind !== 'mission' || camp().id !== 'lafayette') for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
+  if (kind !== 'mission' || !camp().french) for (const f of Object.values(fields?.made || {})) f.crew.asWas(); // French clothes are for French flights
   if (kind === 'menu' && !behind) curtain();
   if (kind !== 'film') developing = null;
   if (kind !== 'film' && kind !== 'menu') sharpen();
@@ -737,6 +749,7 @@ function start(kind, make) {
         ? null
         : Object.assign(new Tape(run), { hour: traffic.late, who: kind === 'mission' && named(war) ? full(war, camp()) : '' });
   signals = kind === 'mission' || (kind === 'quick' && !run.shared) ? new Signals(run) : null;
+  voice.side(kind === 'mission' ? camp() : null, me.side === 'C', kind === 'menu' || kind === 'film' || !!run.lesson);
   $('flight').hidden = !signals?.leading;
   if (run.late) {
     const more = run.def.foes.map(([type, , , , who]) => body({ type, livery: who?.livery || '' }));
@@ -868,6 +881,9 @@ const menu = () => {
   drawMenu();
   if (!touch) $('camp').focus({ preventScroll: true });
 };
+// Is a man of yours near enough to tell you anything?
+const company = () =>
+  !run.shared && !me.out && run.b.planes.some(p => p !== me && p.side === me.side && !p.out && dist(p.pos, me.pos) < 2500);
 function say(t, s = 3) {
   $('say').textContent = t;
   $('say').classList.add('on');
@@ -946,6 +962,7 @@ addEventListener('blur', () => {
 const command = id => {
   const t = signals?.give(id, foe);
   if (t) say(t, 2.6);
+  if (t?.startsWith(ORDERS[id].tell)) voice.call('give ' + id);
 };
 const swapSeat = () => {
     if (second.swap()) view = 0;
@@ -1195,7 +1212,7 @@ function steer(dt) {
     stick = [0, 0];
     return;
   }
-  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [], run.still || [])),
     byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
     [hx, hy, hz] = keyStick.step(kx, ky, me, target, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
   if (byKeys || kx) x = hx;
@@ -1288,7 +1305,8 @@ function tick(dt) {
   }
   if (!film && !quiet && !run.lesson && duel.step(run.b, me, dt)) {
     say('Behind you! Turn!', 2);
-    sound.alarm(clamp(P3(duel.tail.pos).sub(cam.position).normalize().dot(camRight), -0.7, 0.7));
+    if (run.shared || !voice.warn(me, run.b.planes))
+      sound.alarm(clamp(P3(duel.tail.pos).sub(cam.position).normalize().dot(camRight), -0.7, 0.7));
   }
   for (const e of news) {
     if (e.kind === 'struck') {
@@ -1415,15 +1433,22 @@ function tick(dt) {
     else if (e.kind === 'down' && e.by === me && !film) music.won();
     else if (film) {
       if (e.kind === 'down') say(`${a === run.you ? 'You are' : `${a.pilot || 'The ' + TYPES[a.type].name} is`} going down.`, 3);
-    } else if (e.kind === 'word') say(e.text, e.s ?? 5);
-    else if (e.kind === 'contact!') say('Contact!', 1.2);
-    else if (e.kind === 'contact')
+    } else if (e.kind === 'word') {
+      say(e.text, e.s ?? 5);
+      if (e.call) voice.call(e.call, e.n);
+    } else if (e.kind === 'contact!') {
+      say('Contact!', 1.2);
+      voice.call('contact');
+    } else if (e.kind === 'contact') {
+      if (company() && run.def?.prey) voice.call('prey');
       run.story ||
         mode === 'quick' ||
         say(run.def?.prey ? `${run.def.prey[0].toUpperCase() + run.def.prey.slice(1)} ahead.` : 'Enemy scouts. Watch above you.', 3.5);
-    else if (e.kind === 'petrol') say('Your petrol is getting low. Go home.', 5);
-    else if (e.kind === 'scouts') say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
-    else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
+    } else if (e.kind === 'petrol') say('Your petrol is getting low. Go home.', 5);
+    else if (e.kind === 'scouts') {
+      say(run.story ? 'More S.E.5as, coming down on you!' : 'Scouts coming down on you!', 4);
+      if (company()) voice.call('scouts');
+    } else if (e.kind === 'seen') say(run.def.job === 'strafe' ? 'That will hold them.' : 'Seen and noted.', 2.5);
     else if (e.kind === 'up') {
       say(seen.up || mode !== 'free' ? 'Airborne' : 'You are flying. Land here whenever you like.', 3);
       seen.up = 1;
@@ -1435,10 +1460,13 @@ function tick(dt) {
       say('A bounce. Hold her off.', 1.5);
     } else if (e.kind === 'down safe')
       say(e.home ? 'Home, and in one piece. Throttle up to go again.' : 'Down safely. Throttle up to go again.', 6);
-    else if (e.kind === 'home') say(run.b.met || /balloon|strafe/.test(run.def.job) ? 'That will do. Home.' : 'Time to go home.', 4);
-    else if (e.kind === 'down' && a !== me) {
+    else if (e.kind === 'home') {
+      say(run.b.met || /balloon|strafe/.test(run.def.job) ? 'That will do. Home.' : 'Time to go home.', 4);
+      if (company()) voice.call('home');
+    } else if (e.kind === 'down' && a !== me) {
       const own = a.side === me.side,
         who = a.pilot || TYPES[a.type].name;
+      if (company()) voice.call(e.by === me ? 'got' : own && !a.landed ? 'lost' : '');
       if (e.by === me) say(`${a.pilot ? a.pilot + ', ' : ''}${TYPES[a.type].name} down. ${a.cause}.`, 5);
       else if (own && a.pilot && a.landed) say(`${who} is down in a field.`, 4);
       else if (own && a.pilot) say(`${who} is going down.`, 4);
@@ -1763,6 +1791,29 @@ const proj = new THREE.Vector3(),
   set = (e, v) => {
     if (e.textContent !== v) e.textContent = v;
   };
+const sides = {};
+// The graphics card takes 0.1 s to learn to draw each kind of mark, and used to do so in the middle of a fight. All kinds are drawn beforehand, too faint to see
+function primeMarks() {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:50%;top:50%;z-index:99;pointer-events:none';
+  box.setAttribute('aria-hidden', 'true');
+  ['lead', 'lead struck', 'struck', 'foe', 'foe off', 'foe tail', 'foe tail off', 'foe dim', 'pal', 'goal', 'goal off'].forEach(
+    (cls, i) => {
+      const d = document.createElement('div'),
+        b = document.createElement('b'),
+        t = document.createElement('span');
+      d.className = `mark ${cls}`;
+      d.style.transform = `translate(${(i % 4) * 70 - 105}px,${(i >> 2) * 70}px)`;
+      if (/off/.test(cls)) b.style.transform = 'rotate(.6rad)';
+      t.textContent = '320 m';
+      b.style.opacity = t.style.opacity = 0.02;
+      d.append(b, t);
+      box.append(d);
+    },
+  );
+  document.body.append(box);
+  setTimeout(() => box.remove(), 1500);
+}
 function mark(d, pos, cls, text, edge) {
   proj.copy(P3(pos)).project(cam);
   const [W, H] = wide,
@@ -1779,10 +1830,17 @@ function mark(d, pos, cls, text, edge) {
     x /= k;
     y /= k;
   }
+  const way = Math.atan2(x * W, y * H);
+  // from the seat an arrow at the lower edge would lie on the dials: it goes to the side he is on, and changes sides only when he clearly has
+  if (off && y < -0.3 && seated()) {
+    const side = (sides[cls] = Math.abs(x) > 0.1 || !sides[cls] ? (x < 0 ? -1 : 1) : sides[cls]);
+    x = side * 0.92;
+    y = -0.3;
+  }
   d.hidden = false;
   d.className = `mark ${cls}${off ? ' off' : ''}`;
   d.style.transform = `translate(${((x + 1) / 2) * W}px,${Math.max(((1 - y) / 2) * H, off ? 116 * ui : 0)}px)`;
-  d.firstChild.style.transform = off ? `rotate(${Math.atan2(x * W, y * H)}rad)` : '';
+  d.firstChild.style.transform = off ? `rotate(${way}rad)` : '';
   d.lastChild.style.transform = off ? `translateX(${Math.round(-x * 55)}px)` : ''; // at the edge of the picture the words move inwards, or half of them would be cut off
   set(d.lastChild, text);
 }
@@ -2525,7 +2583,9 @@ function moved(d) {
   const to = frontFor(camp(), camp().missions[war.day] || d);
   if (to === FRONT) return false;
   save();
-  curtain(`${to.startsWith('somme') ? 'The Somme' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`);
+  curtain(
+    `${to.startsWith('somme') ? 'The Somme' : to.startsWith('verdun') ? 'Verdun' : 'The front'}, ${d.date.replace(/^(Before|After) /, '')}`,
+  );
   setTimeout(() => travel(to, 'camp'), 60);
   return true;
 }
@@ -2961,12 +3021,12 @@ function honour(list, then, { trial = false, i = 0 } = {}) {
           at,
           award: a,
           theirs,
-          french: C.id === 'lafayette',
+          french: !!C.french,
           id: C.id,
           before,
           rung: L[on],
           mine: { type: rideNow(C), livery: locker.livery(rideNow(C)) || myPaint(C) },
-          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || '',
+          lead: C.coats ? '' : theirs ? 'baron' : C.livery?.Lufbery || C.livery?.Lenoir || '',
           coats: C.coats,
         },
       );
@@ -3097,6 +3157,7 @@ function footLeave() {
   if (!foot) return;
   foot.close_();
   foot = null;
+  voice.hush();
   sky.close = false;
   sun.shadow.camera.left = sun.shadow.camera.bottom = -11;
   sun.shadow.camera.right = sun.shadow.camera.top = 11;
@@ -3144,11 +3205,12 @@ function walkOut(o = {}) {
     d = o.campaign ? dressed(C, war, flight(C, war), s => locker.name(s)) : null,
     type = d ? rideNow(C) : opt.mine,
     theirs = d ? C.side === 'C' : german(type),
-    french = d ? C.id === 'lafayette' : false,
+    french = d ? !!C.french : false,
     name = fieldName(theirs, d && C);
   prepare(name, () => {
     const sort = d && { hour: d.hour, weather: d.weather, wind: d.wind };
     start('free', () => new Parked(type, theirs ? 'C' : 'A', sort || {}, d ? myPaint(C) : ''));
+    voice.side(d ? C : null, theirs);
     stepOut({ ...o, d, C, theirs, french, name });
   });
 }
@@ -3196,6 +3258,7 @@ function stepOut(o) {
       fields,
       sound,
       music,
+      voice,
       flash,
       env: dress.light,
       stage: $('view'),
@@ -3673,7 +3736,7 @@ $('newc').onclick = () => {
     set($('newc'), 'Sure? This erases your career');
   }
 };
-for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'feel', 'sound', 'music', 'films']) {
+for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'assist', 'feel', 'sound', 'music', 'voices', 'films']) {
   const box = $(id),
     sync = () => {
       for (const i of box.querySelectorAll('input')) i.checked = i.value === opt[id];
@@ -3687,6 +3750,10 @@ for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 
     if (id === 'detail') reground();
     if (id === 'sound') sound.setVolume(+opt.sound);
     if (id === 'music') music.setLevel(opt.music);
+    if (id === 'voices') {
+      voice.on = opt.voices === 'yes';
+      voice.hush();
+    }
     if (id === 'side') {
       war = read(SLOT[camp().id], null);
       delete $('newc').dataset.sure;
@@ -3697,6 +3764,7 @@ for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 
 }
 sound.setVolume(+opt.sound);
 music.level = opt.music;
+voice.on = opt.voices === 'yes';
 for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => music.wake(), { once: true });
 let again = null;
 const WHERE = {
@@ -3956,24 +4024,30 @@ async function rate(frames = 90, only = null) {
     rows = [],
     wait = ms => new Promise(r => setTimeout(r, ms)),
     lines = [];
-  const SCENES = SOMME
+  const SCENES = VERDUN
     ? [
-        ['Low over Albert', [900, -900, 200], 1.2, () => new Free('nieuport', true)],
-        ['Low over the front', [5600, 3300, 190], 1.9, () => new Free('nieuport', true)],
-        ['Four against four', [3300, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+        ['Over the fort of Douaumont', [-2400, 2100, 330], 0.96, () => new Free('nieuport', true)],
+        ['Low over the forests', [12000, -14600, 250], 5.8, () => new Free('nieuport', true)],
+        ['Four against four', [-1200, 1500, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
       ]
-    : FLANDERS
+    : SOMME
       ? [
-          ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
-          ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
-          ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
-          ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+          ['Low over Albert', [900, -900, 200], 1.2, () => new Free('nieuport', true)],
+          ['Low over the front', [5600, 3300, 190], 1.9, () => new Free('nieuport', true)],
+          ['Four against four', [3300, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
         ]
-      : [
-          ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
-          ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
-          ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
-        ];
+      : FLANDERS
+        ? [
+            ['Along the coast', [17300, -8300, 330], 0.7, () => new Free('nieuport', true)],
+            ['Low over Ypres', [-15180, 4300, 190], 4.1, () => new Free('nieuport', true)],
+            ['Low over the Salient', [-13500, 5200, 190], 1.2, () => new Free('nieuport', true)],
+            ['Four against four', [-13500, 5200, 700], 1.2, () => new Quick('nieuport', 4, 0.6)],
+          ]
+        : [
+            ['Over Arras', [-3400, -900, 330], 4.6, () => new Free('nieuport', true)],
+            ['Low over Vimy', [6500, -2700, 190], 0.9, () => new Free('nieuport', true)],
+            ['Four against four', [6200, -2500, 700], 0.6, () => new Quick('nieuport', 4, 0.6)],
+          ];
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   size();
   start('free', SCENES[0][3]);
@@ -4692,7 +4766,13 @@ if (!still.poor) sky.warmLater().catch(() => {});
 const bound =
   ABROAD &&
   GO &&
-  (FLIGHT === 'free' ? new Free(opt.mine) : SOMME ? ON_SOMME[FLIGHT] && somme(FLIGHT) : FLIGHTS[FLIGHT] && flanders(FLIGHT));
+  (FLIGHT === 'free'
+    ? new Free(opt.mine)
+    : VERDUN
+      ? null
+      : SOMME
+        ? ON_SOMME[FLIGHT] && somme(FLIGHT)
+        : FLIGHTS[FLIGHT] && flanders(FLIGHT));
 await stream.settle(...(bound ? heart(bound) : [0, 0]), 900);
 while (!land.refit(stream.stats.made, 25)) await breath();
 new ResizeObserver(size).observe($('view'));
@@ -4741,6 +4821,7 @@ if (!still.poor) {
   if (mode === 'menu' && !behind) sky.warm(wounds?.warm);
 }
 document.body.classList.add('ready');
+primeMarks();
 setTimeout(() => sound.prepare(), 300);
 setTimeout(() => mode === 'menu' && !behind && early(), 4000);
 requestAnimationFrame(frame);
@@ -5045,6 +5126,7 @@ async function look({
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 }
 window.atl = {
+  voice,
   openShop,
   shopFrame,
   walkOut: o => walkOut(o),

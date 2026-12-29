@@ -39,6 +39,8 @@ Lengths and beams of the monitors, destroyers, torpedo boats, launches and drift
 
 ## How hard they are
 
-A stand-in pilot flew each: destroyers won 10 of 10, monitors 10 of 10, Babys 9 of 10, C.27 8 of 10. The stand-in aims bombs perfectly, so this says the first two can be won, not that they are easy for a person. Five of the ten Baby flights ended because the Germans turned for home, not because all three were down. Rerun: `N=10 IDS=monitors ATL_FRONT=flanders node --test --test-name-pattern="every flight ends" test/flanders.test.mjs`; C.27 needs `ATL_FRONT=flanders/voss17`.
+On Normal, 8 flights each (29 December 2026, `IDS=monitors node test/balance-single.mjs 8`), won by a careful test pilot and by a clumsy one on the keys: destroyers 7 and 6, monitors 6 and 7, Babys 8 and 6, C.27 8 and 5. Both can be beaten; nobody has flown them by hand.
+
+For play, and ours: a spotter with an Albatros within 700 m of him does not see where the shells fall, so the hits stop until you clear his tail, and ten hits at the end are enough. Half of the attackers at Ostend and off Nieuport go for the machines you guard. The Short flies at 330 m, because higher up the German floatplanes stayed below her and never fired. The airship's gunners spray wider and she burns sooner than at first.
 
 Pictures: `node test/coast.cjs out [names]`.

@@ -76,7 +76,7 @@ export class Ceremony {
     shine(g, w.env);
     // aircraft: yours behind you, the others along the line
     const place = (type, livery, a, b, turn) => { const p = this.O.clone().addScaledVector(this.F, a).addScaledVector(this.L, b), d = FACING + turn; return w.park(type, livery, [-p.z, p.x], Math.atan2(Math.sin(d), -Math.cos(d))); };
-    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, coats ? coats[0] : theirs ? 'lothar' : french ? 'thaw' : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, coats ? coats[1] : 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
+    this.planes = [place(mine.type, mine.livery, -9.5, 2.6, .42), place(mine.type, lead, -11, -8.8, .3), place(mine.type, coats ? coats[0] : theirs ? 'lothar' : french ? (war === 'n23' ? 'n23_casale' : 'thaw') : '', -12.5, 14.4, .36), ...(theirs ? [place(mine.type, coats ? coats[1] : 'wolff', -14, -20, .3)] : [place(mine.type, french ? 'lafayette' : '', -14, -20, .3)])];
     w.scene.add(g); LIFT.value = 2.3; this.lamp = { box: 0, normal: w.sun.shadow.normalBias, bias: w.sun.shadow.bias }; this.shot = -1; this.pose(0); g.updateMatrixWorld(true);
     this.length = 23; this.look = !!(rung.look && this.worn); this.role = /^(role|command|galon)/.test(id);
   }

@@ -56,6 +56,6 @@ export const music = {
   hurt() { if (this.close > 0) this.fury = Math.min(6, this.fury + 1.2); },
   won() { this.cry('down'); },
   // Which piece belongs to which screen
-  own: ['sixty', 'jasta', 'circus', 'lafayette', 'fa62', 'sq24'], // campaigns with a piece of their own; any other keeps the theme
+  own: ['sixty', 'jasta', 'circus', 'lafayette', 'fa62', 'sq24', 'n23'], // campaigns with a piece of their own; any other keeps the theme
   card(id, side, won) { const to = { brief: this.own.includes(side) ? side : 'theme', tale: 'theme', debrief: won ? 'home' : 'lost', end: won ? 'home' : 'lost', ending: 'theme' }[id]; if (to) this.scene(to); },
 };

@@ -249,12 +249,14 @@ export class Blimp {
       s = Math.sin(this.psi);
     return [n * c + e * s, -n * s + e * c, p[2] - this.pos[2]];
   }
-  hit(p, rand) {
-    const [x, y, z] = this.local(p);
-    if ((x / (this.L / 2)) ** 2 + (y / this.R) ** 2 + (z / this.R) ** 2 > 1 || this.burning > 8) return false;
+  // ease: the level is generous to the player here as well, as with a balloon (battle.js)
+  hit(p, rand, ease = 1) {
+    const [x, y, z] = this.local(p),
+      R = this.R * Math.min(1.6, Math.max(1, ease));
+    if ((x / (this.L / 2)) ** 2 + (y / R) ** 2 + (z / R) ** 2 > 1 || this.burning > 8) return false;
     this.hits++;
     // it takes the gas time to mix with air; then any tracer will do (ESTIMATE)
-    if (!this.burning && rand() < this.hits * 0.0004) this.burning = 0.01;
+    if (!this.burning && rand() < (0.005 + this.hits * 0.0014) * ease) this.burning = 0.01;
     return true;
   }
   step(dt) {

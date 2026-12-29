@@ -333,6 +333,9 @@ const PICK = {
   'lafayette/rockwell': ['grave', 'machine', 'walk'],
   'lafayette/mcconnell': ['chairs', 'machine', 'fly'],
   'lafayette/hall': ['grave', 'machine', 'fly'],
+  'n23/balloons': ['chairs', 'wait', 'walk'],
+  'n23/etain': ['grave', 'machine', 'fly'],
+  'n23/fort': ['wait', 'walk', 'fly'],
   'fa62/longfight': ['wait', 'walk', 'fly'],
   'fa62/somain': ['chairs', 'machine', 'fly'],
   'sq24/firstday': ['wait', 'walk', 'fly'],
@@ -344,6 +347,10 @@ const PICK = {
 };
 // Campaigns whose last mission is the day itself: it is shown before the end, with these words
 const LAST = {
+  n23: [
+    ['dusk', 'The evening of 17 December 1916, at Souilly. The captain has gone back once more, over the wood of Vaux.'],
+    ['fall', 'There were four of them, and he did not wait for anybody. The forts are French again. He was twenty-nine.'],
+  ],
   fa62: [
     ['dusk', 'The evening of 18 June 1916, over Lens. Immelmann has gone ahead.'],
     ['fall', 'The English say they shot him down. Our own gunners are blamed, and so is his gun. He was twenty-five.'],
@@ -358,7 +365,7 @@ const SEASON = { 'circus/weiss': 'April' };
 // The machines beside yours, where they were not all alike: [when you arrive, later on the triplane, on the D.VII]
 const COATS = { circus: { arrival: ['j1_baron', 'j1_lothar', 'circus_blue'], dr1: ['circus_yellow', 'circus_green', 'circus_blue'], d7: ['circus_black', 'j1_stripes', 'circus_green'] } };
 const NEW = { fa62: 'You are the new man. Nobody here can teach you this. Nobody has done it before.' };
-const PLACE = { sq24: 'Bertangles', circus: 'Avesnes-le-Sec' },
+const PLACE = { sq24: 'Bertangles', circus: 'Avesnes-le-Sec', n23: 'Vadelaincourt' },
   UNIT = { circus: 'Jasta 11' };
 // Whole sentences, shared out over n pictures as evenly as they go
 export function share(text, n) {
@@ -386,7 +393,7 @@ const an = name => (/^[AEIOU]/.test(name) || /^S\.?E|^SPAD/.test(name) ? (/^SPAD
  */
 export function story(C, what, { ride = C.type, livery = '', date = '', alive = true, boss = false, tune = 'theme', who: you = '', rung = {} } = {}) {
   const theirs = C.side === 'C',
-    french = C.id === 'lafayette' || !!C.french,
+    french = !!C.french,
     base = FIELDS[C.base] ? C.base : theirs ? 'brayelle' : 'filescamp',
     f = FIELDS[base],
     part = typeof what === 'number' ? C.parts[what] : null,
@@ -483,7 +490,7 @@ export function story(C, what, { ride = C.type, livery = '', date = '', alive = 
 // For the tests: a scene by its name, campaign/part. part: arrival, end, dead, or the number of the part
 export async function scene(name, campaigns) {
   const [id, what] = name.split('/');
-  campaigns ||= { sixty: (await import('./campaign.js')).SIXTY, jasta: (await import('./jasta.js')).JASTA, lafayette: (await import('./lafayette.js')).LAFAYETTE, fa62: (await import('./douai.js')).DOUAI, sq24: (await import('./hawker.js')).HAWKER, circus: (await import('./circus.js')).CIRCUS };
+  campaigns ||= { sixty: (await import('./campaign.js')).SIXTY, jasta: (await import('./jasta.js')).JASTA, lafayette: (await import('./lafayette.js')).LAFAYETTE, fa62: (await import('./douai.js')).DOUAI, sq24: (await import('./hawker.js')).HAWKER, circus: (await import('./circus.js')).CIRCUS, n23: (await import('./n23.js')).N23 };
   const C = campaigns[id],
     k = /^\d+$/.test(what) ? +what : what === 'dead' ? 'end' : what,
     day = typeof k === 'number' ? C.missions.findIndex(m => m.id === C.parts[k].start) : k === 'end' ? C.missions.length - 1 : 0;

@@ -1352,7 +1352,10 @@ export class Pilot {
     if (foe !== this.on || R > 330) {
       this.close = false;
       this.on = foe;
-    } else if (R < 155 && rel[0] > 0) this.close = true; // below it and near enough: now pull up and shoot
+      this.lurk = 0;
+    } else if (R < 155 && rel[0] > 0)
+      this.close = true; // below it and near enough: now pull up and shoot
+    else if (foe.t?.gunner && rel[0] > 0 && (this.lurk = (this.lurk || 0) + dt) > 12) this.close = true; // his machine will not climb the last bit: enough waiting, shoot from where he is
     this.turn = foe.v.map((k, i) => clamp((k - (this.was?.[i] ?? k)) / dt, -40, 40));
     this.was = [...foe.v];
     let roll, pull;
@@ -1390,15 +1393,16 @@ export class Pilot {
           (k, i) => k + (foe.v[i] - a.v[i]) * tof - (i === 2 ? 4.9 * tof * tof : 0) + this.skill * 0.5 * this.turn[i] * tof * tof,
         );
       // from far off, cut the corner; close in, point the guns
-      const t2 = clamp((R - 200) / 60, 0, 6),
-        goal = R > 260 ? foe.pos.map((k, i) => k + foe.v[i] * t2 * 0.7) : lead,
+      const near = this.lurk > 12 ? 340 : 260,
+        t2 = clamp((R - 200) / 60, 0, 6),
+        goal = R > near ? foe.pos.map((k, i) => k + foe.v[i] * t2 * 0.7) : lead,
         under = foe.t?.gunner && !this.close && R < 380 && g > 250 ? R * 0.38 : 0,
         d = a.local(under ? [goal[0], goal[1], goal[2] + under] : goal),
         m = Math.hypot(...d); // two-seaters: come up from below, out of the observer's sight
       const yb = d[1] / m + this.aim[0],
         zb = -d[2] / m + this.aim[1] + muzzle,
         off = Math.acos(clamp(d[0] / m));
-      if (a.t.slow && (off > 0.14 || R > 260)) {
+      if (a.t.slow && (off > 0.14 || R > near)) {
         // too little engine to be hauled round on a wingtip: a flat, patient turn, first to a place behind and a little below
         const back = R > 110 && foe.speed > 5 ? Math.min(70, R * 0.4) / foe.speed : 0,
           to = foe.pos.map((k, i) => k - a.pos[i] + foe.v[i] * (t2 * 0.7 - back)),
@@ -1420,7 +1424,7 @@ export class Pilot {
         s.yaw = clamp(yb * 6 * f);
       }
       if (a.speed < this.slow + 3 && pull > 0.35) pull = 0.35;
-      const range = 140 + 160 * this.skill,
+      const range = 140 + 160 * this.skill + (this.lurk > 12 ? 110 : 0), // no nearer after all that time: long shots are better than none
         g2 = a.local(lead);
       a.trigger = R < range && g2[0] > 0 && Math.hypot(g2[1], g2[2] - 0.5) < 2.6 + (1 - this.skill) * 2 + R * 0.006;
       if (off > 0.14) s.yaw = 0;

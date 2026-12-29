@@ -71,20 +71,20 @@ export class Signals {
     if (light) this.b.events.push({ kind: 'light', by: m.ac, color: light }); if (!this.pressed(m)) nod(m);
   }
   step(dt) {
-    this.t += dt; this.load -= dt; const me = this.me, say = (text, s = 3) => this.b.events.push({ kind: 'word', text, s });
+    this.t += dt; this.load -= dt; const me = this.me, say = (text, s = 3, call, n) => this.b.events.push({ kind: 'word', text, s, call, n });      // call: the same thing spoken (voicelines.js), by man n
     // your own wings rock only while your hands are still: the stick is yours the moment you touch it
     if (this.rock > 0) { this.rock -= dt; const s = me.stick; if (Math.abs(s.roll) > .12 || Math.abs(s.pitch) > .3 || me.trigger || me.rolling || me.dead) this.rock = 0; else s.roll = sway(this); }
     for (const m of this.men) {
       if (m.next && (m.wait -= dt) <= 0) { const n = m.next; m.next = null; if (!m.ac.out && !m.q.quit) this.obey(m, n); }
       if (m.order === 'attack' && m.target) m.q.seen?.set(m.target, this.b.t);       // he has had him pointed out
       if (m.order === 'attack' && m.target?.out) { m.order = 'usual'; m.target = null; m.q.look = 0; }
-      if (m.q.quit && !m.left && !m.ac.out) { m.left = true; say(`${m.name} ${m.ac.hp.pilot < .5 ? 'is hit and' : m.ac.hp.engine < .45 ? 'has engine trouble and' : 'is out of rounds and'} turning for home.`, 4); }
+      if (m.q.quit && !m.left && !m.ac.out) { m.left = true; say(`${m.name} ${m.ac.hp.pilot < .5 ? 'is hit and' : m.ac.hp.engine < .45 ? 'has engine trouble and' : 'is out of rounds and'} turning for home.`, 4, m.ac.hp.pilot < .5 ? 'hurt' : m.ac.hp.engine < .45 ? 'engine' : 'empty', this.men.indexOf(m)); }
       // the first to see them says so
-      if (!this.warned && m.q.foe && !this.b.planes.some(p => p !== m.ac && p.side !== m.ac.side && dist(p.pos, me.pos) < 700)) { this.warned = true; nod(m); say(`${m.name} rocks his wings: enemy ${where(me, m.q.foe)}.`, 4); }
+      if (!this.warned && m.q.foe && !this.b.planes.some(p => p !== m.ac && p.side !== m.ac.side && dist(p.pos, me.pos) < 700)) { this.warned = true; nod(m); say(`${m.name} rocks his wings: enemy ${where(me, m.q.foe)}.`, 4, 'enemy ' + where(me, m.q.foe), this.men.indexOf(m)); }
     }
     // the same aircraft cannot catch you while you fly flat out: a leader throttles back
     if (this.gather && this.t > this.gather) { this.gather = 0; if (me.throttle > .75 && this.men.some(m => /close|cover/.test(m.order) && !m.ac.out && !m.q.quit && !m.q.foe && dist(m.ac.pos, me.pos) > 300)) say('They cannot catch you at full throttle. Ease back or circle.', 4); }
-    const s = this.sent; if (s && this.t - s.at > 2.8) { this.sent = null; const live = s.men.filter(o => !o.m.ac.out), yes = live.filter(o => o.saw).map(o => o.m.name), no = live.filter(o => !o.saw).map(o => o.m.name); if (live.length) say([yes.length ? yes.length === live.length && yes.length > 2 ? 'They all answer.' : `${list(yes)} ${yes.length > 1 ? 'answer' : 'answers'}.` : '', no.length ? `${list(no)} ${no.length > 1 ? 'have' : 'has'} not seen you.` : ''].filter(Boolean).join(' '), 3); }
+    const s = this.sent; if (s && this.t - s.at > 2.8) { this.sent = null; const live = s.men.filter(o => !o.m.ac.out), yes = live.filter(o => o.saw).map(o => o.m.name), no = live.filter(o => !o.saw).map(o => o.m.name); if (live.length) say([yes.length ? yes.length === live.length && yes.length > 2 ? 'They all answer.' : `${list(yes)} ${yes.length > 1 ? 'answer' : 'answers'}.` : '', no.length ? `${list(no)} ${no.length > 1 ? 'have' : 'has'} not seen you.` : ''].filter(Boolean).join(' '), 3, yes.length && 'yes', this.men.indexOf(s.men.find(o => o.saw)?.m)); }
   }
   // One line for each man, for the list on the screen
   roll() { return this.men.map(m => ({ name: m.name, state: m.ac.out ? 'down' : m.q.quit ? 'hurt, going home' : m.order === 'usual' ? m.q.foe ? 'fighting' : 'with you' : m.order === 'close' && dist(m.ac.pos, this.me.pos) < 200 ? 'with you' : ORDERS[m.order].now, gone: m.ac.out })); }

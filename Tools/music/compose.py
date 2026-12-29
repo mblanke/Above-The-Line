@@ -424,6 +424,41 @@ def sq24() -> tuple[Score, int]:
     return s, 36
 
 
+def n23() -> tuple[Score, int]:
+    """Verdun, 1916: lorries on one road, all day and all night. A tread that never stops, and a tune over it that will not be put down."""
+    s = Score(84)
+    a = "D4:3 F4 | A4:3 G4 | F4:1.5 E4:.5 D4 F4 | E4:4 | D4:2 G4 Bb4 | A4:3 F4 | G4:1.5 F4:.5 E4 C#4 | D4:4"
+    b = "F4:1.5 G4:.5 A4 C5 | D5:3 C5 | Bb4:1.5 A4:.5 G4 Bb4 | A4:4 | G4:1.5 A4:.5 Bb4 D5 | C5:2 A4 F4 | E4:2 G4 Bb4 | A4:4"
+    z = "D5:3 F5 | E5:2 C#5 A4 | B4:1.5 C#5:.5 D5 F#5 | E5:4 | G5:3 E5 | F#5:2 D5 A4 | B4:2 E5 C#5 | D5:4"
+    ca, cb, cz = "Dm Dm Bb A Gm Dm/F A7 Dm", "F Bb Gm F Gm F C7 A", "Dm A Bm A G D/F# Em,A7 D"
+    for bar in range(26):
+        for k in range(8):
+            s.add("pizz", bar * 4 + k / 2, 0.3, 45 if k % 2 else 38, (62 if k % 4 == 0 else 46) + (8 if bar >= 18 else 0))
+    s.hits("timpani", 0, 26, "X---x---", 38, 40)
+    s.hits("drums", 0, 26, "x--.x.xx", SNARE, 28, 8)
+    s.pads(["celli", "violas", "violas"], 2, ca, 42, 54, "basses", 38)
+    s.tune("clarinet", 2, a, 72)
+    s.pads(["celli", "violas", "violas"], 10, ca, 52, 56, "basses", 38)
+    s.tune("horns", 10, a, 82)
+    s.tune("bassoon", 10, a, 58, -12, lead=False)
+    s.pads(STR, 18, cb, 58, 58, "basses", 38)
+    s.tune("violins", 18, b, 84, 12)
+    s.tune("oboe", 18, b, 62, lead=False)
+    s.rolls("drums", 100, 4, SNARE, 20, 74)
+    s.rolls("timpani", 100, 4, 45, 26, 80)
+    s.pads(STR, 26, cz, 78, 60, "basses", 38)
+    s.pads(BRASS, 26, cz, 72, 55, "tuba", 38)
+    s.tune("trumpet", 26, z, 92)
+    s.tune("violins", 26, z, 88, 12, lead=False)
+    s.hits("drums", 26, 1, "X-------", CYMBAL, 56)
+    s.hits("drums", 26, 8, "X-.xx.xx", SNARE, 46, -8)
+    s.hits("timpani", 26, 8, "X---x---", 45, 62)
+    s.pads(["celli", "violas", "violas"], 34, "D Bb Gm A", 44, 56, "basses", 38)
+    s.tune("horns", 34, "F#4:4 | F4:4 | D4:2 G4:2 | E4:4", 58, lead=False)
+    s.hits("drums", 34, 4, "x--.x.xx", SNARE, 30, -6)
+    return s, 38
+
+
 def circus() -> tuple[Score, int]:
     """The Flying Circus, 1918: a dark waltz, turning and turning."""
     s = Score(150, 3)
@@ -673,7 +708,7 @@ def film_evening() -> tuple[Score, int]:
     return s, 7
 
 
-PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "lafayette": (lafayette, True), "fa62": (fa62, True), "sq24": (sq24, True), "circus": (circus, True), "stalk": (stalk, True), "fight": (fight, True), "blaze": (blaze, True), "down": (down, False), "clear": (clear, False), "home": (home, True), "lost": (lost, False), "honour": (honour, False), "film_dawn": (film_dawn, False), "film_lines": (film_lines, False), "film_evening": (film_evening, False)}
+PIECES = {"theme": (theme, True), "sixty": (sixty, True), "jasta": (jasta, True), "lafayette": (lafayette, True), "fa62": (fa62, True), "sq24": (sq24, True), "n23": (n23, True), "circus": (circus, True), "stalk": (stalk, True), "fight": (fight, True), "blaze": (blaze, True), "down": (down, False), "clear": (clear, False), "home": (home, True), "lost": (lost, False), "honour": (honour, False), "film_dawn": (film_dawn, False), "film_lines": (film_lines, False), "film_evening": (film_evening, False)}
 
 LOUD = {"stalk": -23, "blaze": -20}  # LUFS; all others are at -18
 

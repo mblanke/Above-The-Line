@@ -62,7 +62,8 @@ export function direct(tape) {
     from = Math.max(0, from);
     to = Math.min(L, to);
     if (to - from < 2 || !free(from, to)) return false;
-    list = list.filter(c => c.end > from && c.t < to).map(c => ({ ...c, t: Math.max(from, c.t), end: Math.min(to, c.end) }));
+    // a sliver left over at either end goes to its neighbour, or the picture flickers
+    list = list.filter(c => Math.min(to, c.end) - Math.max(from, c.t) > 0.5).map(c => ({ ...c, t: Math.max(from, c.t), end: Math.min(to, c.end) }));
     if (!list.length) return false;
     list[0].t = from;
     list.forEach((c, i) => (c.end = list[i + 1]?.t ?? to));

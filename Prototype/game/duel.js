@@ -2,7 +2,7 @@
 import { dist } from './sim.js';
 
 // The point to put your sight on, so that the bullets and he get there together: ahead of him, and a little above for the fall of the bullets. Only when he is before you and near enough to hit
-export function ring(me, foe, far = 450) {
+export function ring(me, foe, far = 400) {
   if (!me.ring || !foe || foe.out || !foe.v || !me.t.rounds || me.crew?.on || me.dead || me.broken) return null;
   const R = dist(me.pos, foe.pos); if (R > far || R < 25 || me.local(foe.pos)[0] < R * .5) return null;
   const t = R / 745 * (1 + .3 * R / 745); return { R, pos: foe.pos.map((k, i) => k + (foe.v[i] - me.v[i]) * t - (i === 2 ? 4.9 * t * t : 0)) };

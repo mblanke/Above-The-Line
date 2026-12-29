@@ -6,12 +6,14 @@ import { POSTS } from './batteries.js';
 import { KINDS, patrol } from './patrols.js';
 import { COMMAND, hq, partOf } from './command.js';
 import { SUN } from './tactics.js';
+import { TURN } from './region.js';
 import { clamp, rng } from './sim.js';
 
 export const WIDE = 13000, REACH = 2500;                    // metres across the planning map; how far off your way a patrol still finds you (our choice)
 const SPEED = 40, PETROL = 660, LIGHT = 1.9, HARD = 2.6;    // cruising, m/s; seconds of petrol for the flight on the map: ours, so that a long way round costs something; battery distance, km
 export const HOURS = { early: ['Early', 'The sun is low in the east. Few are up, and pictures come out dark.'], '': ['Morning', 'The usual hour, and everybody else thinks so too.'], noon: ['Noon', 'The sun is high. Best light for pictures, and the most company.'], evening: ['Evening', 'The sun is low in the west. Pictures come out dark.'] };
-export const ROUTES = { straight: ['Straight in', 'The short way. You come from where they expect you.'], north: ['North about', 'Round to the north and in from behind.'], south: ['South about', 'Round to the south and in from behind.'], own: ['Drawn by you', 'Pull the crosses on the map to where you want to fly.'] };
+const [LEFT, RIGHT] = TURN ? ['West', 'East'] : ['North', 'South'];          // up on the map, and down it
+export const ROUTES = { straight: ['Straight in', 'The short way. You come from where they expect you.'], north: [`${LEFT} about`, `Round to the ${LEFT.toLowerCase()} and in from behind.`], south: [`${RIGHT} about`, `Round to the ${RIGHT.toLowerCase()} and in from behind.`], own: ['Drawn by you', 'Pull the crosses on the map to where you want to fly.'] };
 export const LEVELS = { low: ['Low, 800 m', 'They notice you late, but whoever is above you stays above you.'], as: ['1,250 m', 'The usual height.'], high: ['High, 1,700 m', 'You start above them. Their guns have longer to find you.'] };
 const GAIN = {
   look: 'You will know for two plans exactly where they fly.', escort: 'With their pictures you know for two plans exactly where they fly.',

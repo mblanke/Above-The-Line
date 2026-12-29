@@ -49,8 +49,21 @@ THEMES = {
 }
 
 
+TURN = 0.0  # degrees: how far the map is turned, for a front that runs from west to east (verdun.py). A bearing on the map plus this is the true one
+
+
 def place(lat, lon):
-    return (lat - ORIGIN[0]) * KN, (lon - ORIGIN[1]) * KE
+    n, e = (lat - ORIGIN[0]) * KN, (lon - ORIGIN[1]) * KE
+    if not TURN:
+        return n, e
+    c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
+    return n * c + e * s, e * c - n * s
+
+
+def metres(c):
+    """Points of longitude and latitude as metres east and north on the map."""
+    n, e = place(c[:, 1], c[:, 0])
+    return np.column_stack([e, n])
 
 
 # ---------- download ----------
@@ -360,6 +373,15 @@ def heights(db, towns):
     z = np.full((m, m), np.nan, "f4")
     for f in sorted(DATA.glob("Copernicus*.tif")):
         with rasterio.open(f) as t:
+            if TURN:  # rows and columns of the map are not those of the survey
+                e, n = np.meshgrid(E, N)
+                c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
+                gy = (ORIGIN[0] + (n * c - e * s) / KN - t.transform.f) / t.transform.e - 0.5
+                gx = (ORIGIN[1] + (n * s + e * c) / KE - t.transform.c) / t.transform.a - 0.5
+                here = (gy > -1) & (gy < t.height) & (gx > -1) & (gx < t.width)
+                if here.any():
+                    z[here] = nd.map_coordinates(t.read(1), [np.clip(gy[here], 0, t.height - 1), np.clip(gx[here], 0, t.width - 1)], order=1)
+                continue
             r = [(lat - t.transform.f) / t.transform.e - 0.5, (lon - t.transform.c) / t.transform.a - 0.5]
             iy, ix = np.where((r[0] > -1) & (r[0] < t.height))[0], np.where((r[1] > -1) & (r[1] < t.width))[0]
             if not len(iy) or not len(ix):
@@ -374,7 +396,7 @@ def heights(db, towns):
         g = g[np.isin(shapely.get_type_id(g), (3, 6))]
         if not len(g):
             return np.zeros((m, m), bool)
-        g = shapely.transform(g, lambda c: np.column_stack([(c[:, 0] - ORIGIN[1]) * KE, (c[:, 1] - ORIGIN[0]) * KN]))
+        g = shapely.transform(g, metres)
         a = rasterize(g, (m, m), transform=grid, all_touched=True).astype(bool)
         return nd.binary_dilation(a, iterations=grow) if grow else a
 
@@ -424,12 +446,12 @@ def houses(db, towns):
 
     rows = db.execute(f"select geometry, height, subtype, class from '{DATA}/building.parquet'").fetchall()
     shape = shapely.from_wkb([bytes(r[0]) for r in rows])
-    shape = shapely.transform(shape, lambda c: np.column_stack([(c[:, 0] - ORIGIN[1]) * KE, (c[:, 1] - ORIGIN[0]) * KN]))
+    shape = shapely.transform(shape, metres)
     area, mid = shapely.area(shape), shapely.get_coordinates(shapely.centroid(shape))
     church = np.array([r[2] == "religious" or r[3] in ("church", "cathedral", "chapel") for r in rows])
     use = np.where((area > 28) & (area < 420) & ~church)[0]
     tree, holy = cKDTree(mid[use]), np.where(church & (area > 150))[0]
-    streets = [(shapely.transform(shapely.from_wkb(bytes(g)), lambda c: np.column_stack([(c[:, 0] - ORIGIN[1]) * KE, (c[:, 1] - ORIGIN[0]) * KN])))
+    streets = [(shapely.transform(shapely.from_wkb(bytes(g)), metres))
                for (g,) in db.execute(f"select geometry from '{DATA}/segment.parquet' where class in ('primary','secondary','tertiary','residential','living_street','unclassified','pedestrian')").fetchall()]  # fmt: skip
     index = shapely.STRtree(streets)
     out, total, taken = {}, 0, set()

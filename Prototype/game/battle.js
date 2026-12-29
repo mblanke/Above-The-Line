@@ -231,7 +231,7 @@ export class Battle {
         if (
           a.hp.pilot < (a.lastHit?.punch > 1 ? 0.3 : 0.5) || // one of your heavier hits does not send him home at once
           a.hp.engine < 0.45 ||
-          (a.spent && !a.t.gunner?.front) ||
+          (a.spent && a.t.rounds && !a.t.gunner?.front) ||
           (b.habits && !b.habits.stays && a.hp.spar < (a.weak ? 0.35 : 0.55))
         )
           b.quit = true;
@@ -373,7 +373,7 @@ export class Battle {
       t = R / 700,
       aim = f.pos.map((k, i) => k + (f.v[i] - a.v[i]) * t - m[i] - (i === 2 ? 4.9 * t * t : 0)),
       L = Math.hypot(...aim),
-      j = () => (this.rand() - 0.5) * 2 * g.spread * 745;
+      j = () => (this.rand() - 0.5) * 2 * g.spread * (a.wild || 1) * 745;
     this.guns.shoot(
       m,
       aim.map((k, i) => (k / L) * 745 + a.v[i] + j()),

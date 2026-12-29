@@ -2,18 +2,21 @@
 // Positions are real (places.js). The front line is traced past villages each side is known to have held, good to a few hundred metres.
 // Heights are a model, not a survey: Vimy Ridge's 145 m and La Brayelle's 30 m are published, the rest are estimates until IGN heights are built (Tools/terrain/arras.py); then stream.js answers instead.
 import { PLACES as ARTOIS } from './places.js';
-import { FLANDERS, SOMME } from './region.js';
+import { FLANDERS, SOMME, VERDUN, TURN } from './region.js';
 import * as AR from './artois.js';
 import { whole } from './pieces.js';
 import { REAL, FADE, MOTORWAY } from './lines.js';
-// The other fronts, Flanders 1917 and the Somme (region.js): the same questions, answered from flanders/land.js or somme/land.js. Null over Arras
-export const FL = FLANDERS ? await import('./flanders/land.js') : SOMME ? await import('./somme/land.js') : null;
+// The other fronts, Flanders 1917, the Somme and Verdun (region.js): the same questions, answered from flanders/land.js, somme/land.js or verdun/land.js. Null over Arras
+export const FL = FLANDERS ? await import('./flanders/land.js') : SOMME ? await import('./somme/land.js') : VERDUN ? await import('./verdun/land.js') : null;
 const PLACES = FL ? FL.PLACES : ARTOIS, HERE = FL || AR;
 export const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; };
 export const SIZE = FL ? FL.SIZE : 50000, CELL = 125, ORIGIN = FL ? FL.ORIGIN : [50.32, 2.8];
-const KN = 111230, KE = 111320 * Math.cos(ORIGIN[0] * Math.PI / 180);
-export const placed = (from, lat, lon) => [(lat - from[0]) * KN, (lon - from[1]) * (111320 * Math.cos(from[0] * Math.PI / 180))], place = (lat, lon) => placed(ORIGIN, lat, lon);      // metres north and east of a point just north-east of Arras
+export const KN = 111230; const KE = 111320 * Math.cos(ORIGIN[0] * Math.PI / 180);
+export const placed = (from, lat, lon) => [(lat - from[0]) * KN, (lon - from[1]) * (111320 * Math.cos(from[0] * Math.PI / 180))];      // metres north and east of a point, as at Arras
+// The same on the map that is loaded, whose up is not always north (TURN in region.js)
+const CT = Math.cos(TURN), ST = Math.sin(TURN);
+export const place = TURN ? (lat, lon) => { const [n, e] = placed(ORIGIN, lat, lon); return [n * CT - e * ST, e * CT + n * ST]; } : (lat, lon) => placed(ORIGIN, lat, lon);
 export const TOWNS = PLACES.map(([name, a, b, size]) => ({ name, at: place(a, b), size })), town = name => { const t = TOWNS.find(t => t.name === name); if (!t) { if (FL) return [0, 0]; throw Error('No such place: ' + name); } return t.at; };          // the Arras campaigns are read but not flown over Flanders
 export const FIELDS = FL ? Object.fromEntries(Object.entries(FL.FIELDS).map(([k, p]) => [k, place(...p)])) : { filescamp: place(50.3156, 2.5471), brayelle: place(50.3656, 3.0353), roucourt: place(50.3345, 3.14) };
 
@@ -101,7 +104,7 @@ export const works = (o, n0, n1) => { if (BEND) return bends(o, n0, n1); const p
 export const saps = (n0, n1) => BEND ? [Math.floor(stretch(n0 - 1100) / 230), stretch(n1 + 1100) / 230] : [Math.floor((n0 - 700) / 230), (n1 + 700) / 230];          // which communication trenches may cross this stretch
 export const sap = c => { const out = [], side = c & 1 ? -1 : 1; if (BEND) { let s = c * 230 + hash(c, 3) * 150; for (let o = 95; o < 1140; o += 45) { out.push(beside(norths(s), side * o)); s += (hash(c * 7.3, o + 45) - .5) * 64; } return out; } let n = c * 230 + hash(c, 3) * 150, o = 95; out.push([n, front(n) + side * o]); while (o < 1100) { o += 45; n += (hash(c * 7.3, o) - .5) * 64; out.push([n, front(n) + side * o]); } return out; };  // communication trenches
 export const PIT = 15, pit = (i, j) => {                                                 // the shell hole in one 15 m square, if there is one
-  const n = (i + hash(i + 5, j)) * PIT, x = (j + hash(i, j + 5)) * PIT, was = Math.abs(x - scar(n)) < Math.abs(x - front(n)), m = Math.min(1.1, was ? scarred(n) : torn(n)), d = belt(n, x), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0) + (OLD ? .34 * waste(n, x) : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? .72 : .3) };
+  const n = (i + hash(i + 5, j)) * PIT, x = (j + hash(i, j + 5)) * PIT, was = Math.abs(x - scar(n)) < Math.abs(x - front(n)), m = Math.min(1.1, was ? scarred(n) : torn(n)), d = belt(n, x), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0) + (OLD ? .34 * waste(n, x) : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? FL.PUDDLES ?? .72 : .3) };
 };
 export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.length; i++) { const [a, b] = [t.p[i - 1], t.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(L / 32); for (let s = 0; s < m; s++) { const q = s / m, z = s % 2 ? 6 : -6, w = (noise((a[0] + (b[0] - a[0]) * q) / 500, 8) - .5) * 160; p.push([a[0] + (b[0] - a[0]) * q + z, a[1] + (b[1] - a[1]) * q + z + w]); } } return { wide: t.name === 'Hindenburg Line', lines: (t.name === 'Hindenburg Line' ? [0, 170] : [0, 110]).map(o => p.map(([n, e]) => [n, e + o])) }; });
 

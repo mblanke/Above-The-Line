@@ -12,7 +12,7 @@ const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 't
   await p.goto(`http://localhost:${srv.address().port}/`);
   const sides = await p.evaluate(async () => {
     document.documentElement.style.setProperty('--ui', Math.max(1, Math.min(2.4, Math.min(innerHeight / 950, innerWidth / 1500))).toFixed(2)); document.querySelector('#menu').hidden = true; document.querySelector('#menu').style.display = 'none'; document.querySelector('#paper').hidden = false;
-    window.paper = await import('/paper.js'); window.camps = Object.fromEntries((await Promise.all([['campaign', 'SIXTY'], ['jasta', 'JASTA'], ['lafayette', 'LAFAYETTE'], ['circus', 'CIRCUS'], ['douai', 'DOUAI'], ['hawker', 'HAWKER']].map(async ([f, k]) => (await import(`/${f}.js`))[k]))).map(c => [c.id, c])); await document.fonts.ready;
+    window.paper = await import('/paper.js'); window.camps = Object.fromEntries((await Promise.all([['campaign', 'SIXTY'], ['jasta', 'JASTA'], ['lafayette', 'LAFAYETTE'], ['circus', 'CIRCUS'], ['douai', 'DOUAI'], ['hawker', 'HAWKER'], ['n23', 'N23']].map(async ([f, k]) => (await import(`/${f}.js`))[k]))).map(c => [c.id, c])); await document.fonts.ready;
     return Object.values(window.camps).map(c => [c.id, c.missions.length]);
   });
   for (const [id, count] of sides) for (let i = 0; i < count; i++) {
