@@ -681,6 +681,7 @@ async function prepare(line, begin, where) {
     await Promise.all([sky.warmLater(), stream.settle(-cam.position.z, cam.position.x, cam.position.y, 2500)]);
     await sky.pictures(() => false); // one at a time, before the hidden picture asks for them all at once
     sky.warm(wounds?.warm, [...run.b.planes.map(a => a.look3d.group), ...later, ...gas, stream.group]);
+    primeMarks($('marks'));
     behind = 2;
   } catch (e) {
     console.error(e);
@@ -1817,7 +1818,9 @@ const proj = new THREE.Vector3(),
   };
 const sides = {};
 // The graphics card takes 0.1 s to learn to draw each kind of mark, and used to do so in the middle of a fight. All kinds are drawn beforehand, too faint to see
-function primeMarks() {
+// They are drawn over the page and, once a flight is ready, also among the real ones: Chrome makes some things anew for every layer.
+// The hit cross is two plain bars and not a colour gradient, because its first showing stopped a fight for a quarter of a second (RTX 4090)
+function primeMarks(into = document.body) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:50%;top:50%;z-index:99;pointer-events:none';
   box.setAttribute('aria-hidden', 'true');
@@ -1835,7 +1838,7 @@ function primeMarks() {
       box.append(d);
     },
   );
-  document.body.append(box);
+  into.append(box);
   setTimeout(() => box.remove(), 1500);
 }
 function mark(d, pos, cls, text, edge) {
