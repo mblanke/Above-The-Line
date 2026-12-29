@@ -10,7 +10,7 @@ const TYPE = { '.js': 'text/javascript', '.json': 'application/json', '.css': 't
   const args = process.env.GPU ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], errs = [], ends = {};
   let bad = 0;
   const say = (n, ok, x = '') => { if (!ok) bad++; console.log(ok ? 'OK' : 'FAIL', n, x); };
-  const both = await Promise.all([0, 1].map(() => chromium.launch({ channel: process.env.BROWSER || undefined, args }))); // each its own, or one holds up the other
+  const both = await Promise.all([0, 1].map(() => chromium.launch({ channel: process.env.BROWSER || undefined, executablePath: process.env.CHROME || undefined, args }))); // each its own, or one holds up the other
   // A page as the Windows app gives it, but with the line of this process
   async function player(b, name, opt) {
     const [width, height] = (process.env.SIZE || '960x600').split('x').map(Number), p = await (await b.newContext({ viewport: { width, height } })).newPage();
