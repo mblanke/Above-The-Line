@@ -3928,10 +3928,18 @@ $('ctlback').onclick = () => {
   show('brief');
   $('fly').focus();
 };
-const raidsAhead = () => {
-  if (window.atl && !still.poor) requestAnimationFrame(() => setTimeout(() => mode === 'menu' && giants.ready(() => sky.warmLater())));
+// The big bombers' programs hold up a click for 4 s on the 4090, so they too are made only when nobody has touched anything for a while and a raid is still on show
+let raiding = false;
+const raidsAhead = async () => {
+  if (still.poor || raiding) return;
+  raiding = true;
+  const near = () => !document.querySelector('[data-page=raids]').hidden || !$('tale').hidden;
+  await new Promise(r => setTimeout(r, 100));
+  while (near() && !quiet()) await new Promise(r => setTimeout(r, 500));
+  raiding = false;
+  if (near() && window.atl) giants.ready(() => sky.warmLater());
 };
-for (const b of document.querySelectorAll('[data-sheet=raids],[data-also~=raids]')) b.addEventListener('click', raidsAhead);
+for (const b of document.querySelectorAll('[data-sheet=raids]')) b.addEventListener('click', raidsAhead);
 document.querySelector('[data-open=controls]').onclick = () => {
   show('ctlcard');
   $('ctlback').focus();
