@@ -59,9 +59,9 @@ After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leav
 - **French heights** read 0.75 m higher than the Belgian ones where the two surveys overlap (median of 4,051 places), so the tool takes that off them.
 - **It is today's ground.** Motorways, trunk roads, landfills, quarries and reservoirs are replaced by the ground round them. Within 250 m of a motorway, 150 m of a trunk road, and in works, shops, building sites and golf courses, any bank or cutting narrower than 200 m that stands out by a metre goes too (`Data/terrain/flanders-modern.json`; widths by eye). Sea walls are cut to a slope of 6 in 100. Railways, harbours, lakes and other banks made since are still in it, and something older than 1917 may be lost beside a big road.
 - **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
-- **Too slow low over Ypres, so it is not switched on** (28 December 2026, RTX 4090, 5120 x 1440, Full, 60 s at 80 m): 95 % of pictures within 17.0 and 17.8 ms, against 15.7 to 17.2 without it; the aim is 16.7. The beach passes (14.6 to 14.9) and the Salient costs nothing extra. All of the difference is ground tiles: 8.9 million triangles against 5.6.
+- **Fast enough since pull request 103** (29 December 2026, RTX 4090, 5120 x 1440, Full, 60 s at 130 m over Ypres): 1.5 % of pictures late, longest 28 ms, against 1.1 % and 29 ms without it. Before that it was too slow (28 December, 80 m: 95 % within 17.0 and 17.8 ms, against 15.7 to 17.2). It needs `game/thin.js` and `game/settle.js`, so don't put it beside an older version.
 - Tried and taken out again: every second metre away from the trenches. It drew 1.3 million fewer triangles, gave no measurable gain (17.3 to 18.3 ms) and softened the rampart at Ypres.
-- Seen with it: a dark blue strip where the sea meets the beach, and shaded dune sides at Nieuport-Bains that look like water. Neither is mended.
+- A dark blue strip where the sea meets the beach, and shaded dunes that look like water, were seen with it and mended in `game/flanders/water.js`. Checked on made-up steep dunes only, not yet on the measured ground. How much warm light the sand throws into the shade is by eye.
 - Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
 
 ## Not there yet
