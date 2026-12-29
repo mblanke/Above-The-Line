@@ -1212,7 +1212,7 @@ function steer(dt) {
     stick = [0, 0];
     return;
   }
-  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [])),
+  const target = aimed(me, foe, run.b.balloons.concat(run.b.kites || [], run.still || [])),
     byKeys = opt.control === 'keys' || (hand === 'keys' && opt.control === 'mouse'),
     [hx, hy, hz] = keyStick.step(kx, ky, me, target, dt, byKeys && me.assist && !me.dead ? (run.lesson ? 1 : aim(opt)) : 0);
   if (byKeys || kx) x = hx;

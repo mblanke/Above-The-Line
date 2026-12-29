@@ -124,6 +124,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/warfront.test.mjs`, `test/front.json` | Tests the front line; views of it for `test/views.cjs` |
 | `test/weather.test.mjs`, `test/weather.json` | Tests the weather; views of it for `test/views.cjs` |
 | `test/dogfight.mjs` | How a dogfight goes for a person on the keys and on a stick: hits, waits, warnings. No graphics |
+| `test/balance.mjs`, `test/balance-single.mjs` | Which missions are too hard or too easy: every one flown by a careful and by a clumsy test pilot. See `docs/difficulty.md`. No graphics, some minutes |
 | `test/sim.test.mjs` | Matches JSBSim within 2 %, wing failure, gunsight, enemy skill ladder |
 | `test/tactics.test.mjs`, `test/pilots.mjs` | Tests what pilots see and choose; `npm run test:pilots` flies 100 even fights against the older, simpler pilot (3 minutes) |
 | `test/later.test.mjs` | S.E.5a and Fokker D.VII against published figures, the S.E.5a's two guns, fair fights |
