@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hash } from './country.js';
 import { buildCockpit } from './cockpits.js';
 import { flyer } from './people.js';
+import { Afar, plain } from './afar.js';
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -98,6 +99,8 @@ export function dress(proto, spec) {
     .filter(q => q.userData.axis)
     .map(q => ({ q, axis: new THREE.Vector3(...q.userData.axis), now: 0, kind: q.name[0] }));
   const guns = arm(body);
+  const small = (proto.userData.afar ??= plain(body, men) || false), // false: tried, and it cannot be made
+    afar = small && new Afar(small, g, body, props, guns);
   let pit;
   // Where a man on the grass stands to climb in, metres behind the pilot's eye: close behind him, or clear of a wing that is in the way there.
   // In a pusher the seat is in front of the wings, and so is he
@@ -171,7 +174,9 @@ export function dress(proto, spec) {
     g.add(ring, r2, bead);
     if (near === 1) g.add(post(e.z - 1.15, ring.position.y - 0.055), post(e.z - 1.8, bead.position.y));
   };
-  out.update = (ac, dt, full, far = 0) => {
+  // dot: how many metres of it lie in one dot of the screen
+  out.afar = afar;
+  out.update = (ac, dt, full, far = 0, dot = 0) => {
     for (const q of guns) q.update(ac, dt, full, far);
     const turn = Math.min((ac.rpm / 60) * 6.283 * dt, 2.1),
       fast = ac.rpm > 350;
@@ -202,6 +207,8 @@ export function dress(proto, spec) {
       f.q.quaternion.setFromAxisAngle(f.axis, f.now);
     }
     if (full) pit?.update(ac, dt);
+    const w = out.wound;
+    if (afar) afar.step(full ? 0 : dot, ac.broken || ac.crashed || ac.man || (w && (w.crash || w.hidden.length || w.burn > 0)));
   };
   return out;
 }
@@ -316,6 +323,7 @@ function arm(body) {
     const me = {
       info,
       rig,
+      flash,
       kick: 0,
       lit: 0,
       spun: 0,

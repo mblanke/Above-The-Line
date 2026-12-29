@@ -60,6 +60,7 @@ Tests: `test/level.test.mjs`; `node test/level-flow.cjs out` clicks through the 
 - **Many rear guns shoot wider.** Where more than two machines in a mission have a gunner, each adds 20 % to the spread of all of them (`wild`). Five or six at once is what killed the clumsy one most. Not on Hard and Brutal.
 - **Late scouts come to you**: from their own side, but from no more than 1.1 km away. Before, you were home before they arrived.
 - **Firing at the ground**: 20 rounds within 150 m, on Hard and Brutal 30 within 110 m as before. The help with aiming now knows the smoke, as it knows a balloon (`still`).
+- **One gun** (Nieuport, SPAD and the like): in one pass there is time for half the rounds. Up to Normal 12 of them hold a target on the ground instead of 20, and a balloon catches fire twice as easily per hit (`single`). 16 flights each at Verdun, clumsy pilot: "fort" 38 to 75 % won, "casale" 25 to 56 %. Part of the second is the test pilot himself: he used to circle a balloon for ever, and now flies off after half a minute and comes back. An estimate for play, not history.
 - **Machines without a forward gun** turned for home in the first second, because that gun was empty. That left three missions without an enemy.
 - Single missions were moved closer to the enemy or given weaker pilots where they stood out. Numbers of aircraft that are documented were not touched.
 

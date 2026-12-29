@@ -30,14 +30,24 @@ export function stand(kind, { a, b = null, others = [], sun, psi = 0, wind = nul
     out.normalize();
     const lit = new THREE.Vector3(sun.x, 0, sun.z).normalize();
     out.addScaledVector(lit, 0.45).normalize();
-    const from = a.clone().addScaledVector(out, 13).add(new THREE.Vector3(0, 2.8, 0));
+    const from = a
+      .clone()
+      .addScaledVector(out, 13)
+      .add(new THREE.Vector3(0, 2.8, 0));
     return { from, to: a.clone().lerp(mid, Math.min(0.4, 7 / Math.max(R, 1))), fov: 46 };
   }
   if (kind === 'wreck') {
     // well back and on the side the wind comes from, or there is nothing in the picture but smoke
     const d = new THREE.Vector3(sun.x, 0, sun.z).normalize();
     if (wind?.lengthSq() > 1) d.multiplyScalar(0.5).addScaledVector(wind.clone().setY(0).normalize(), -1).normalize();
-    return { from: a.clone().addScaledVector(d, 27).add(new THREE.Vector3(0, 7, 0)), to: a.clone().add(new THREE.Vector3(0, 1.5, 0)), fov: 40 };
+    return {
+      from: a
+        .clone()
+        .addScaledVector(d, 27)
+        .add(new THREE.Vector3(0, 7, 0)),
+      to: a.clone().add(new THREE.Vector3(0, 1.5, 0)),
+      fov: 40,
+    };
   }
   // one machine alone: three quarters from ahead or from behind, on the side of the light
   const best = [2.45, -2.45, 0.75, -0.75]
@@ -48,34 +58,88 @@ export function stand(kind, { a, b = null, others = [], sun, psi = 0, wind = nul
     })
     .sort((p, q) => q.s - p.s)[0].d;
   const R = kind === 'balloon' ? 75 : 12.5;
-  return { from: a.clone().addScaledVector(best, R).add(new THREE.Vector3(0, kind === 'balloon' ? -6 : 2.2, 0)), to: a.clone(), fov: kind === 'balloon' ? 42 : 40 };
+  return {
+    from: a
+      .clone()
+      .addScaledVector(best, R)
+      .add(new THREE.Vector3(0, kind === 'balloon' ? -6 : 2.2, 0)),
+    to: a.clone(),
+    fov: kind === 'balloon' ? 42 : 40,
+  };
 }
 
-// The middle of the canvas as a print. wide: its shape, or null for the whole of it
-export function print(canvas, wide = 3 / 2) {
-  const { width: w, height: h } = canvas,
-    k = wide || w / h,
+// Which part of the canvas becomes the print, and how large that is
+export function crop({ width: w, height: h }, wide = 3 / 2) {
+  const k = wide || w / h,
     cw = Math.min(w, h * k),
     ch = cw / k,
+    pw = Math.round(Math.min(wide ? WIDE : 1920, Math.max(cw, 900)));
+  return { x: (w - cw) / 2, y: (h - ch) / 2, cw, ch, pw, ph: Math.round(pw / k) };
+}
+// The middle of the canvas as a print. wide: its shape, or null for the whole of it
+export function print(canvas, wide = 3 / 2) {
+  const { x, y, cw, ch, pw, ph } = crop(canvas, wide),
     out = document.createElement('canvas');
-  out.width = Math.round(Math.min(wide ? WIDE : 1920, Math.max(cw, 900)));
-  out.height = Math.round(out.width / k);
+  out.width = pw;
+  out.height = ph;
   const g = out.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(canvas, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, out.width, out.height);
+  g.drawImage(canvas, x, y, cw, ch, 0, 0, pw, ph);
   return out;
 }
-export const bottle = c => new Promise((ok, no) => c.toBlob(b => (b ? ok({ blob: b, w: c.width, h: c.height }) : no(new Error('No picture'))), 'image/jpeg', 0.88));
+export const bottle = c =>
+  new Promise((ok, no) => c.toBlob(b => (b ? ok({ blob: b, w: c.width, h: c.height }) : no(new Error('No picture'))), 'image/jpeg', 0.88));
+
+let hand = null; // the worker that makes the prints; false where there is none
+const jobs = new Map();
+function helper() {
+  if (hand !== null) return hand;
+  try {
+    if (!window.OffscreenCanvas) throw new Error('not here');
+    hand = new Worker(new URL('./print-worker.js', import.meta.url), { type: 'module' });
+    hand.onmessage = ({ data: { id, blob, bad } }) => {
+      const j = jobs.get(id);
+      jobs.delete(id);
+      bad ? j?.no(new Error(bad)) : j?.ok(blob);
+    };
+    hand.onerror = () => {
+      hand = false;
+      for (const j of jobs.values()) j.no(new Error('No worker'));
+      jobs.clear();
+    };
+  } catch {
+    hand = false;
+  }
+  return hand;
+}
+let count = 0;
+// The same as bottle(print(canvas)), but the page is not held up. To be called right after the picture was drawn.
+// take: fetches a part of it back from the graphics card (sky.take)
+export async function snap(canvas, wide, take) {
+  if (!take || !helper()) return bottle(print(canvas, wide));
+  const c = crop(canvas, wide),
+    cw = Math.floor(c.cw),
+    ch = Math.floor(c.ch),
+    { pw: w, ph: h } = c,
+    dots = await take(Math.round(c.x), Math.round(canvas.height - c.y - c.ch), cw, ch),
+    blob = await new Promise((ok, no) => {
+      if (!hand) return no(new Error('No worker'));
+      const id = ++count;
+      jobs.set(id, { ok, no });
+      hand.postMessage({ id, dots, cw, ch, w, h }, [dots.buffer]);
+    });
+  return { blob, w, h };
+}
 
 export class Darkroom {
   // g: what the game lends: begin(tape) puts the film on, alive() says whether we still have the stage, lay(film, shot), back(film, t) winds it, run(film, s) plays it,
-  //    aim(film, shot) places the camera, ground() waits for the land, draw() returns the canvas, end() gives the stage back; done(shot, picture)
+  //    aim(film, shot) places the camera, ground() waits for the land, draw() returns the canvas, dry() waits until the graphics card has finished what it was given, take() fetches part of the picture back from it, end() gives the stage back; done(shot, picture)
   constructor(g) {
     this.g = g;
     this.queue = [];
     this.busy = null;
     this.renders = 12; // the clouds are drawn a little at a time and need several pictures to come clear
-    this.stats = { made: 0, longest: 0, drawing: 0 }; // the longest the page was held up, in ms: by the work, and by one picture
+    this.stats = { made: 0, longest: 0, first: 0, drawing: 0, print: 0 }; // the longest the page was held up, in ms: by the work, by the first picture of a place, by one of those after it, and by the last, which is printed
   }
   // shots: [{ t, kind, ... }]
   add(tape, shots, more = {}) {
@@ -118,7 +182,7 @@ export class Darkroom {
           if (!c) return;
           job.shots.shift();
           this.stats.made++;
-          await g.done(job, shot, await bottle(c));
+          await g.done(job, shot, c);
         }
         this.queue.shift();
       } finally {
@@ -145,11 +209,12 @@ export class Darkroom {
   }
   async drawn(shot) {
     for (let i = 1; i < this.renders; i++) {
-      this.timed(() => this.g.draw(i === 1), 'drawing');
+      this.timed(() => this.g.draw(i === 1), i === 1 ? 'first' : 'drawing');
       await breath();
+      await this.g.dry?.(); // or the pictures pile up on the graphics card, and the page has to wait for all of them at once
       if (!this.g.alive()) return null;
     }
-    return this.timed(() => print(this.g.draw(this.renders === 1), shot.kind === 'mine' ? null : 3 / 2), 'drawing');
+    return this.timed(() => snap(this.g.draw(this.renders === 1), shot.kind === 'mine' ? null : 3 / 2, this.g.take), 'print');
   }
   timed(f, what = 'longest') {
     const t = performance.now(),

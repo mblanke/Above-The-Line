@@ -24,7 +24,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/duel.js` | What a dogfight tells you: the ring to aim at, your hits, how he is, who is behind you. See `docs/dogfights.md` |
 | `game/named.js` | Your pilot's name, and how the game says it: rank and family name, or just "you" |
 | `game/logbook.js`, `logbook-page.js`, `logbook.css` | The pilot's logbook: what is entered after a flight, which moments are worth a photograph and what is written under them; the open book on screen. See `docs/logbook.md` |
-| `game/darkroom.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; keeps them on the player's computer (IndexedDB) and saves one as a file |
+| `game/darkroom.js`, `print-worker.js`, `album.js` | Develops the photographs from the recorder's tape, behind the report; packs them beside the page; keeps them on the player's computer (IndexedDB) and saves one as a file |
 | `test/logbook.test.mjs`, `logbook.cjs` | Checks the entries, moments and captions; flies, presses the key, reads the book and saves a picture in a browser (`DAY=4 node test/logbook.cjs out jasta`) |
 | `game/planning.js`, `game/planmap.js` | Planning your own flight once you command: the rules, and the map you draw it on |
 | `game/ranks.js` | The ladder of ranks in every campaign, what each step takes, and where you stand. No graphics |
@@ -39,6 +39,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/artois.js`, `game/when.js` | The front line near Arras at seven dates, and which day belongs to which |
 | `game/cockpits.js` | The cockpit of each aircraft: which instruments, from which source, and how they are built and moved |
 | `game/models.js` | Fits the kit aircraft for flight: guns, moving surfaces, light |
+| `game/afar.js` | An aircraft seen from far off, drawn as three pieces instead of forty or more |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |
@@ -85,6 +86,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `test/twoseat.cjs` | Photographs them. `test/crewpilot.mjs` is the stand-in crew of `twoseat.test.mjs` |
 | `test/raids.cjs` | Photographs the raids. `test/nightpilot.mjs` is the stand-in pilot of `raids.test.mjs` |
 | `test/damage.cjs` | Photographs each kind of damage, and checks that the recorder shows the same (`film`) |
+| `test/melee.cjs` | How evenly the pictures come in a fight of 12 against 12, and whether a late one is the game's or the graphics card's fault |
 | `test/rate.cjs` | Measures frame rate, writes `docs/performance.md` |
 | `test/fx.cjs` | Photographs each effect |
 | `test/cockpits.cjs` | Photographs every cockpit, ahead and looking down |

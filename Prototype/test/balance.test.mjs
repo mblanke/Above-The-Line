@@ -77,7 +77,8 @@ test('the smoke you are sent to fire into can be aimed at like a balloon, and ta
   me.pos = [g.pos[0] - 500, g.pos[1], g.pos[2] - 60];
   me.v = [45, 0, 5];
   assert.equal(mark(me, null, m.still)?.pos, g.pos);
-  assert.equal(m.need, 20);
+  assert.equal(m.need, 12); // a Nieuport has one gun: half the rounds in each pass (until 29 December 2026 it was 20 for everybody, and a beginner needed a quarter of an hour)
+  assert.equal(make('circus', 'udet').need, 20);
   assert.equal(make('sixty', 'roeux', 1.45).need, 30);
   g.seen = true;
   assert.equal(m.still.length, 0);

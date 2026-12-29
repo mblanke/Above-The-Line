@@ -1254,7 +1254,7 @@ export class Guns {
         if (b.life <= 0) break;
       }
       for (const q of balloons)
-        if (b.life > 0 && q.side !== b.by.side && q.hit(b.p, this.rand, b.by.wide)) {
+        if (b.life > 0 && q.side !== b.by.side && q.hit(b.p, this.rand, (b.by.wide || 1) * (b.by.single ? 2 : 1))) {
           b.life = 0;
           b.by.hitsMade++;
           if (q.burning && !q.by) q.by = b.by;
