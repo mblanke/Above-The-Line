@@ -44,7 +44,7 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 
 Four more flights take place over the sea, with ships and seaplanes: see `docs/coast.md`.
 
-A stand-in pilot flew each one 8 times (Guynemer 12) while they were balanced. Wins: Richthofen 4, Black Flight 6, Gothas 5, Bisseghem 6, Guynemer 4, Voss 8. That says they can be won and lost, not how hard they are for a person. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
+On Normal, 8 flights each (29 December 2026), won by a careful test pilot and by a clumsy one on the keys: Richthofen 7 and 5, Black Flight 5 and 4, Gothas 4 and 3, Bisseghem 8 (the clumsy one cannot hold a Camel level enough to bomb), Guynemer 8 and 8, Voss 7 and 8. For play, and ours: the Black Flight must beat three of the nine and is no longer won by the clock; only the two nearest Gothas fire at you; the F.E.s in their ring shoot wider than one alone. Table: `node test/balance-single.mjs 8`. Rerun: `N=8 ATL_FRONT=flanders node --test test/flanders.test.mjs` in `Prototype`, and with `ATL_FRONT=flanders/voss17` for the September line.
 
 Frame rate: `$env:FRONT='flanders'; node test/rate.cjs 2560 1440` in `Prototype`. Late graphics programs: `test/shaders.cjs` with the same setting.
 

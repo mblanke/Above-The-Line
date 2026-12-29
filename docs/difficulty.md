@@ -51,3 +51,29 @@ Tests: `test/level.test.mjs`; `node test/level-flow.cjs out` clicks through the 
 - **Quick fights.** Of his quick fights (18 for each size and level), 44 to 83 % were not over after 15 minutes, except one against one on Easy (11 %). Beaten enemies had flown home, up to 25 km away, and the game kept waiting for them. Now a man who flies home is let go (`game/leave.js`), and Enter ends a fight, built ones too, when you are out of rounds, your engine is failing, they have had enough, or nothing is settled after four minutes. Nobody is made to stop.
 - **The flying school.** `node test/clumsy-pupil.mjs` flies the nine lessons with the same sort of hands. Before: stall and "leading a target" 0 of 8, landing 4 of 8 (always a crash on the German side), the others 6 to 8 of 8; "fly level" was asked just as strictly however long he had tried. Now the instructor asks for less the longer you are in one step: strict for 20 seconds, down to a third after a minute. Close to the grass with the engine idling, the hands get a little help to ease her down, outside the school too. All nine lessons: 8 of 8.
 - **The way home.** A fight drifts with the men in it, up to 7 km behind the other side's lines, and the flight back could take minutes with nobody near. Once the work is done and no enemy is within 1.8 km, Enter (or a tap on the order) ends the mission at home. Not with a fire, a spin or a wing gone.
+
+## Even missions
+29 December 2026. Every mission is flown by two test pilots: a careful one (the stand-in, skill .7) and the clumsy one on the keys. All of these rules are for play and ours; none is history.
+
+- **The enemy lets you go.** From a minute after the order to go home his fighters turn back one by one, the farthest first (`letGo()`, `campaign.js`). Most late losses were men chased for minutes after the work was done. Not on Hard and Brutal.
+- **A two-seater shot up badly goes home**, and that counts as stopped (`turnBack()`): the losses of all its parts add up to .9 of one part.
+- **Many rear guns shoot wider.** Where more than two machines in a mission have a gunner, each adds 20 % to the spread of all of them (`wild`). Five or six at once is what killed the clumsy one most. Not on Hard and Brutal.
+- **Late scouts come to you**: from their own side, but from no more than 1.1 km away. Before, you were home before they arrived.
+- **Firing at the ground**: 20 rounds within 150 m, on Hard and Brutal 30 within 110 m as before. The help with aiming now knows the smoke, as it knows a balloon (`still`).
+- **Machines without a forward gun** turned for home in the first second, because that gun was empty. That left three missions without an enemy.
+- Single missions were moved closer to the enemy or given weaker pilots where they stood out. Numbers of aircraft that are documented were not touched.
+
+`node test/balance.mjs [flights] [level]` makes the table for the campaigns (about eight minutes with 8 flights on 4 cores), `node test/balance-single.mjs` the one for the flights that stand alone, `test/balance.test.mjs` checks the rules in seconds.
+
+Normal, 8 flights of each of the 125 campaign missions by each pilot, same seeds and same test pilots, main 9d86e0a against this version (the changes of `dogfights.md` included):
+
+| | Before | Now |
+|---|---|---|
+| Careful pilot: job done | 91 % | 96 % |
+| Careful pilot: shot down or crashed | 6 % | 2 % |
+| Clumsy pilot: job done | 79 % | 91 % |
+| Clumsy pilot: shot down or crashed | 12 % | 8 % |
+| Missions the careful pilot wins less than half the time | 2 | 0 |
+| Missions the clumsy pilot wins less than half the time | 19 | 0 |
+
+With 8 flights one mission's figure can be off by 15 to 20 points; the totals are sound to about 1 or 2. Patrols count as won when you come home after the fight, so most stand near 100 %. Hard and Brutal were not measured again. **Nobody has flown these missions by hand yet.**
