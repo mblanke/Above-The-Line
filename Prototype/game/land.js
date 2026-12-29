@@ -32,6 +32,7 @@ import {
   stretch,
   waste,
   dryland,
+  beach,
   seaward,
 } from './country.js';
 import { HASH } from './region.js';
@@ -639,7 +640,7 @@ export function* buildLand(scene, low, stream) {
           const f = k => beside(norths(k), o + (noise(k / 225, o) - 0.5) * 26),
             [a, x] = f(q * 9),
             [b, y] = f(q * 9 + 9);
-          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a) || !dryland(a, x, 5)) continue;
+          if (Math.abs(x - e) > H || hash(q, o) < 0.22 * torn(a) || !dryland(a, x, 5) || !dryland(b, y, 5) || beach(a, x)) continue;
           bays.push([(a + b) / 2, (x + y) / 2, Math.atan2(b - a, y - x), 9.4]);
         }
       yield* inst(trees, kit.wire.clone(), im.clone(), bays, (o, [a, b, t, L]) => {

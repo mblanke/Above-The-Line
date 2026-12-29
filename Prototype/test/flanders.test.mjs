@@ -220,3 +220,25 @@ test('the Yser meets the sea where the ground’s program is told, and runs over
     assert.ok(near < 12, `${d} m inland the program puts the river ${near.toFixed(0)} m beside its bed`);
   }
 });
+
+test('the moat of Ypres holds water, and nothing stands in it, on the open beach or in the mouth of the Yser', async () => {
+  const [n, e] = town('Ypres');
+  assert.ok(c.FL.PONDS.length >= 8);
+  for (const q of c.FL.PONDS) assert.ok(Math.hypot((q.n0 + q.n1) / 2 - n, (q.e0 + q.e1) / 2 - e) < 1200);
+  for (const q of c.FL.PONDS) {
+    let wet = 0;
+    for (let a = q.n0; a < q.n1; a += 5) for (let b = q.e0; b < q.e1; b += 5) if (c.ponded(a, b) && !c.dryland(a, b)) wet += 25;
+    assert.ok(wet > 800, `only ${wet} square metres of water`);
+  }
+  const { willows } = await import('../game/verge.js'),
+    out = c.RIVERS.find(r => r.name === 'Yser mouth').p.at(-2);
+  assert.ok(c.mouth(...out) && !c.dryland(...out));
+  let r = 1;
+  for (const [a, b] of willows(false, () => (r = (r * 16807) % 2147483647) / 2147483647))
+    assert.ok(c.seaward(a, b) < -150 && !c.mouth(a, b), 'scrub in the water');
+  for (let i = Math.floor((out[0] - 1500) / c.PIT); i < (out[0] + 100) / c.PIT; i++)
+    for (let j = Math.floor((out[1] - 600) / c.PIT); j < (out[1] + 1000) / c.PIT; j++) {
+      const p = c.pit(i, j);
+      assert.ok(!p || !c.mouth(p.n, p.e, 10), 'a shell hole cuts the bank');
+    }
+});

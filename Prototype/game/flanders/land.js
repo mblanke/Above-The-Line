@@ -4,6 +4,7 @@ import { FLOODS as FLOOD } from './front.js';
 import { unpack } from '../packed.js';
 export { PLACES } from './places.js';
 import { RIVERS as SURVEYED } from './lines.js';
+import { MOAT } from './moat.js';
 export { ROADS, RAILS } from './lines.js';
 export * from './front.js';
 
@@ -20,16 +21,9 @@ export const heights = () => unpack(GROUND, SIZE / CELL + 1);
 // Beyond the map it goes on past Gravelines and Calais on one side and Zeebrugge and Cadzand on the other, from their positions
 const [FROM, STEP, NORTH] = COAST,
   KE = 111320 * Math.cos((ORIGIN[0] * Math.PI) / 180),
-  FAR = [
-    [50.87, 1.58],
-    [50.967, 1.85],
-    [51.005, 2.1],
-    null,
-    [51.335, 3.19],
-    [51.372, 3.38],
-    [51.4, 3.52],
-    [51.42, 3.85],
-  ].map(p => p && [(p[1] - ORIGIN[1]) * KE, (p[0] - ORIGIN[0]) * 111230]),
+  FAR = [[50.87, 1.58], [50.967, 1.85], [51.005, 2.1], null, [51.335, 3.19], [51.372, 3.38], [51.4, 3.52], [51.42, 3.85]].map(
+    p => p && [(p[1] - ORIGIN[1]) * KE, (p[0] - ORIGIN[0]) * 111230],
+  ),
   SHORE = [...FAR.slice(0, 3), [FROM, NORTH[0]], [FROM + STEP * (NORTH.length - 1), NORTH.at(-1)], ...FAR.slice(4)];
 export function shore(e) {
   const u = (e - FROM) / STEP;
@@ -52,6 +46,14 @@ export const RIVERS = SURVEYED.flatMap(r => {
     { ...r, p: r.p.slice(0, i + 1) },
     { ...r, name: 'Yser mouth', w: 80, p: [...r.p.slice(i), [n + 170, e - 60], [n + 420, e - 130]] },
   ];
+});
+
+// The moat of Ypres held water (Australian War Memorial P00437.020, about 1917: swans on it below the ramparts). [north, east] points of each shore, and the box they lie in
+export const PONDS = MOAT.map(rings => {
+  const r = rings.map(p => Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]])),
+    n = r[0].map(q => q[0]),
+    e = r[0].map(q => q[1]);
+  return { rings: r, n0: Math.min(...n), n1: Math.max(...n), e0: Math.min(...e), e1: Math.max(...e) };
 });
 
 // ---------- the floods ----------

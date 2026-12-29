@@ -25,6 +25,7 @@ Built by `Tools/terrain/flanders.py`: `fetch` (about 450 MB, under a minute on a
 | Shape of the floods, islands, dykes, the marsh south of Dixmude | By eye | generated | UNSOURCED |
 | Ypres, Dixmude and Nieuport in ruins | How badly each is hit is set by eye | generated | UNSOURCED |
 | Heaps of brick, stumps of wall and brick dust between those ruins, in 22 places hit at least half | Invented, by dice that depend on the place (`flanders/rubble.js`). Streets are kept open | generated | UNSOURCED |
+| Water in the moat of Ypres | Swans on the water beside the ramparts, about 1917 (the museum puts a question mark to the year). Its outline is today's, from OpenStreetMap; whether every arm held water then is not known | reconstructed | Australian War Memorial P00437.020 |
 | Cloth Hall and Saint Martin's as ruins | The Hall was about 125 m long, with a belfry of 70 m, and was a ruin by November 1916. Places and directions are those of the rebuilt ones. How much stood is by eye | reconstructed, *lead* | Wikipedia, Ypres Cloth Hall |
 | Shell holes: 1.4 times as many as at Arras in July, 2.6 times in September | Guesses | generated | UNSOURCED |
 | Rear lines (Wilhelm, Flandern I and II), woods | Roughly placed by hand | generated | UNSOURCED |
@@ -61,7 +62,7 @@ After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leav
 - **Wallonia** has neither survey. There the ground follows the light version, shifted to meet the survey at the edge.
 - **Fast enough since pull request 103** (29 December 2026, RTX 4090, 5120 x 1440, Full, 60 s at 130 m over Ypres): 1.5 % of pictures late, longest 28 ms, against 1.1 % and 29 ms without it. Before that it was too slow (28 December, 80 m: 95 % within 17.0 and 17.8 ms, against 15.7 to 17.2). It needs `game/thin.js` and `game/settle.js`, so don't put it beside an older version.
 - Tried and taken out again: every second metre away from the trenches. It drew 1.3 million fewer triangles, gave no measurable gain (17.3 to 18.3 ms) and softened the rampart at Ypres.
-- A dark blue strip where the sea meets the beach, and shaded dunes that look like water, were seen with it and mended in `game/flanders/water.js`. Checked on made-up steep dunes only, not yet on the measured ground. How much warm light the sand throws into the shade is by eye.
+- A dark blue strip where the sea meets the beach, and shaded dunes that look like water, were seen with it and mended in `game/flanders/water.js`. Checked on made-up steep dunes, and on the measured ground on 29 December. How much warm light the sand throws into the shade is by eye.
 - Half-metre ground at the trenches is worked out from the metre survey as the game runs; nothing finer was measured.
 
 ## Not there yet
@@ -72,4 +73,4 @@ After a build, `node Tools/terrain/steep.mjs <.../ground-flanders> --write` leav
 ## Credits that must stay in the game
 - Finer ground: Bron: Digitaal Vlaanderen (DHMV II); IGN, Licence Ouverte 2.0.
 - Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-- Map: © OpenStreetMap contributors, ODbL 1.0; Overture Maps Foundation. `places.js`, `lines.js` and `houses.json` are derived databases under the ODbL.
+- Map: © OpenStreetMap contributors, ODbL 1.0; Overture Maps Foundation. `places.js`, `lines.js`, `moat.js` and `houses.json` are derived databases under the ODbL.

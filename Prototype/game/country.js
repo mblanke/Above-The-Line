@@ -54,10 +54,17 @@ const FLOODS = FL ? FL.flooding(place) : [];
 export const seaward = (n, e) => FL ? n - FL.shore(e) : -1e9;                                    // metres out from the shore; below 0 on land
 export const flooded = (n, e) => FL ? FL.depth(FLOODS, noise, n, e) : -1e9;                       // metres inside the water; below 0 it is dry
 export const drowned = (n, e) => FL ? seaward(n, e) > 0 || flooded(n, e) > 0 : false;
-// The ponds of the Somme valley: does this point lie in one? Rings after the first are islands
+// How far a point lies from a line on the map, in metres
+const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / (x * x + y * y))), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < best) best = d; } return best; };
+export const away = seg;
+// The ponds of the Somme valley and the moat of Ypres: does this point lie in one? Rings after the first are islands
 const PONDS = FL?.PONDS || [];
 export const ponded = (n, e) => PONDS.some(q => { if (n < q.n0 || n > q.n1 || e < q.e0 || e > q.e1) return false; let odd = false; for (const p of q.rings) for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if (a > n !== c > n && e < (d - b) * (n - a) / (c - a) + b) odd = !odd; } return odd; });
-export const dryland = (n, e, r = 0) => !FL || seaward(n, e) < -r && flooded(n, e) < -Math.min(r, 80) && !ponded(n, e);
+export const dryland = (n, e, r = 0) => !FL || seaward(n, e) < -r && flooded(n, e) < -Math.min(r, 80) && !ponded(n, e) && !mouth(n, e, r);
+// Within r metres of the Yser where it runs out over the beach, 80 m wide?
+export const mouth = (n, e, r = 0) => { const v = RIVERS[MOUTH]; return !!v && seaward(n, e) > -3500 && away(n, e, v.p) < v.w / 2 + r; };
+// Open sand, where neither a trench nor the men in it stay
+export const beach = (n, e) => !!FL && seaward(n, e) > -120;
 
 // ---------- lines on the map ----------
 const path = (...p) => p.map(q => typeof q === 'string' ? town(q) : place(...q));
@@ -68,6 +75,7 @@ export const RIVERS = FL ? FL.RIVERS.map(r => ({ ...r, real: true })) : [
   { name: 'Cojeul', w: 8, p: path([50.216, 2.8], [50.219, 2.838], [50.236, 2.866], [50.2505, 2.885], [50.2485, 2.93], [50.262, 2.985], [50.272, 3.02]) },
   { name: 'Sensée', w: 10, p: path([50.187, 2.855], [50.2, 2.88], [50.2147, 2.905], [50.2325, 2.914], [50.2475, 2.942], [50.262, 2.985], [50.275, 3.04], [50.274, 3.1], [50.267, 3.16]) },
 ];
+const MOUTH = RIVERS.findIndex(r => r.name === 'Yser mouth');
 export const ROADS = FL ? FL.ROADS : [
   path('Arras', [50.31, 2.7855], [50.354, 2.7965], 'Vimy', [50.409, 2.829], 'Lens', [50.49, 2.812], [50.53, 2.8]), path('Arras', 'Saint-Laurent-Blangy', 'Gavrelle', 'Fresnes-lès-Montauban', [50.343, 2.99], 'Brebières', 'Lambres-lez-Douai', 'Douai'),
   path('Arras', 'Tilloy-lès-Mofflaines', 'Guémappe', 'Vis-en-Artois', 'Dury', 'Marquion', [50.172, 3.19]), path('Arras', 'Beaurains', 'Mercatel', 'Boyelles', 'Ervillers', 'Bapaume'), path('Arras', 'Sainte-Catherine', [50.3375, 2.747], 'Souchez', 'Aix-Noulette', [50.5, 2.64]),
@@ -104,13 +112,11 @@ export const works = (o, n0, n1) => { if (BEND) return bends(o, n0, n1); const p
 export const saps = (n0, n1) => BEND ? [Math.floor(stretch(n0 - 1100) / 230), stretch(n1 + 1100) / 230] : [Math.floor((n0 - 700) / 230), (n1 + 700) / 230];          // which communication trenches may cross this stretch
 export const sap = c => { const out = [], side = c & 1 ? -1 : 1; if (BEND) { let s = c * 230 + hash(c, 3) * 150; for (let o = 95; o < 1140; o += 45) { out.push(beside(norths(s), side * o)); s += (hash(c * 7.3, o + 45) - .5) * 64; } return out; } let n = c * 230 + hash(c, 3) * 150, o = 95; out.push([n, front(n) + side * o]); while (o < 1100) { o += 45; n += (hash(c * 7.3, o) - .5) * 64; out.push([n, front(n) + side * o]); } return out; };  // communication trenches
 export const PIT = 15, pit = (i, j) => {                                                 // the shell hole in one 15 m square, if there is one
-  const n = (i + hash(i + 5, j)) * PIT, x = (j + hash(i, j + 5)) * PIT, was = Math.abs(x - scar(n)) < Math.abs(x - front(n)), m = Math.min(1.1, was ? scarred(n) : torn(n)), d = belt(n, x), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0) + (OLD ? .34 * waste(n, x) : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? FL.PUDDLES ?? .72 : .3) };
+  const n = (i + hash(i + 5, j)) * PIT, x = (j + hash(i, j + 5)) * PIT, was = Math.abs(x - scar(n)) < Math.abs(x - front(n)), m = Math.min(1.1, was ? scarred(n) : torn(n)), d = belt(n, x), odds = .9 * m * Math.exp(-((d / (330 + 520 * m)) ** 2)) + .02 * (d < 2200 ? m : 0) + (OLD ? .34 * waste(n, x) : 0), luck = hash(i, j) / (FL ? FL.POUNDED : 1); if (luck > odds * 1.55 || mouth(n, x, 14)) return null; const /* guns fired at something, so holes lie in clusters */ thick = noise(i / 7 + 31, j / 7) * .65 + noise(i / 2.6, j / 2.6 + 17) * .35; if (luck > odds * Math.max(.12, Math.min(1.55, (thick - .3) * 4))) return null; const u = hash(j + 9, i); return { n, e: (j + hash(i, j + 5)) * PIT, r: 1.3 + 5.2 * u * u * u + 1.2 * u, wet: hash(i + 3, j + 3) < (FL ? FL.PUDDLES ?? .72 : .3) };
 };
 export const rear = TRENCHES.map(t => { const p = []; for (let i = 1; i < t.p.length; i++) { const [a, b] = [t.p[i - 1], t.p[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.ceil(L / 32); for (let s = 0; s < m; s++) { const q = s / m, z = s % 2 ? 6 : -6, w = (noise((a[0] + (b[0] - a[0]) * q) / 500, 8) - .5) * 160; p.push([a[0] + (b[0] - a[0]) * q + z, a[1] + (b[1] - a[1]) * q + z + w]); } } return { wide: t.name === 'Hindenburg Line', lines: (t.name === 'Hindenburg Line' ? [0, 170] : [0, 110]).map(o => p.map(([n, e]) => [n, e + o])) }; });
 
 // ---------- height ----------
-const seg = (n, e, p) => { let best = 1e9; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / (x * x + y * y))), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < best) best = d; } return best; };
-export const away = seg;
 // The same, but only as far as `most`: stretches of 12 pieces that lie farther off are not looked at. Laying out the ground asks this 800,000 times
 const boxes = new Map(); export const within = (n, e, p, most) => {
   let list = boxes.get(p), best = 1e9; if (!list) { list = []; for (let i = 0; i < p.length - 1; i += 12) { const q = p.slice(i, i + 13), a = q.map(v => v[0]), b = q.map(v => v[1]); list.push([Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b), q]); } boxes.set(p, list); }
