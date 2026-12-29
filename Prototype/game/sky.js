@@ -532,6 +532,32 @@ export class Sky {
     this.fence = null;
     return true;
   }
+  // Resolves when the graphics card has finished everything it has been given so far
+  async done() {
+    const gl = this.renderer.getContext(),
+      f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0),
+      t = performance.now();
+    if (!f) return;
+    gl.flush();
+    while (performance.now() - t < 4000 && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await breath();
+    gl.deleteSync(f);
+  }
+  // Part of the picture that was just drawn on the screen, rows from the bottom up. It is copied by the graphics card itself, and fetched once it is ready: asked for directly, the page would stand still until the card had drawn everything
+  async take(x, y, w, h) {
+    const gl = this.renderer.getContext(),
+      out = new Uint8Array(w * h * 4),
+      b = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, out.length, gl.STREAM_READ);
+    gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    await this.done();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.deleteBuffer(b);
+    return out;
+  }
   // three leaves out the programs that draw things into the shadow map. They depend on the side that is drawn, on a picture and on how the thing is put together, so one of each kind is asked for, set up the way three does it when it draws
   // part: the things to do it for; scene: where they will stand
   shades(part, cam, scene = part) {

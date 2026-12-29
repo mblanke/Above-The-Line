@@ -32,7 +32,11 @@ export class Clumsy {
 // The enemy he would go after: the nearest he can make out, and one before him sooner than one behind
 // A balloon he has been sent to burn hangs still
 const gas = q => ({ q, pos: q.pos, v: [0, 0, 0], phi: 0, nz: 1, get out() { return q.out; } });
-export const pick = m => { const q = !m.home && m.b.balloons.find(q => !q.out && dist(q.pos, m.me.pos) < 1100), f = fighter(m); return q && !(f && dist(f.pos, m.me.pos) < 350) ? gas(q) : f; };
+// Going round and round it he would never get his nose on it. After half a minute of that he sees it, flies straight on, and comes back from further off
+export const pick = m => {
+  const me = m.me, q = !m.home && m.b.balloons.find(q => !q.out && dist(q.pos, me.pos) < 1100), f = fighter(m); if (!q || f && dist(f.pos, me.pos) < 350) return f; const R = dist(q.pos, me.pos), c = me.rounding ||= { t: 0, away: false };
+  if (R > 400 || me.fired0 !== me.rounds) { c.t = m.b.t; me.fired0 = me.rounds; } if (!c.away && m.b.t - c.t > 30) c.away = true; if (c.away && R > 750) c.away = false; return c.away ? null : gas(q);
+};
 // The smoke he has to fire into: he points the nose at it from a kilometre away, and flies on for a while after each pass
 const smoking = q => Object.assign(gas(q), { smoke: true });
 export const smoke = m => {
@@ -40,7 +44,7 @@ export const smoke = m => {
   if (g.off ? R > 1300 : R < 170 || up < 120) g.off = !g.off; return g.off ? null : R < 1900 ? smoking({ pos: [g.at[0], g.at[1], -ground(g.at[0], g.at[1])], out: false }) : null;
 };
 // Where he flies when nobody is about: straight on after a pass, low, and else to the marker
-export const course = m => { const g = m.goals?.find(g => !g.seen), me = m.me; if (m.def.job !== 'strafe' || !g || m.home) return m.target; const h = -(ground(g.at[0], g.at[1]) + 400); return g.off ? [me.pos[0] + me.v[0] * 40, me.pos[1] + me.v[1] * 40, h] : [g.at[0], g.at[1], h]; };
+export const course = m => { if (m.me.rounding?.away && !m.home) { const { pos: p, v } = m.me; return [p[0] + v[0] * 40, p[1] + v[1] * 40, p[2]]; } const g = m.goals?.find(g => !g.seen), me = m.me; if (m.def.job !== 'strafe' || !g || m.home) return m.target; const h = -(ground(g.at[0], g.at[1]) + 400); return g.off ? [me.pos[0] + me.v[0] * 40, me.pos[1] + me.v[1] * 40, h] : [g.at[0], g.at[1], h]; };
 const fighter = m => m.foesLeft.filter(f => dist(f.pos, m.me.pos) < (m.home ? 400 : 1100)).sort((a, b) => dist(a.pos, m.me.pos) - dist(b.pos, m.me.pos))[0];
 export function fly(war, def, id, seed, opt) {
   const o = LEVELS[id], m = new Mission(def, rng(seed), {}, false, ease(o), war), me = m.me; me.assist = true; apply(m, o); me.assist = true;

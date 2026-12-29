@@ -430,6 +430,8 @@ export class Mission {
       heading: hd,
       weak: def.weak ? 0.78 + rand() * 0.12 : 0,
     });
+    // one gun, up to Normal: what stands or hangs still falls to half the rounds, or a beginner is at it for a quarter of an hour
+    this.me.single = ease <= 1 && this.me.t.gun?.n === 1 && !this.me.t.top;
     if (captain) {
       this.lead = this.me;
       B.brains.forEach((b, i) => {
@@ -755,9 +757,9 @@ export class Mission {
       this.finish(); // well inside our side: they won't follow
     else if (T > 900) this.finish();
   }
-  // How many rounds hold them, more on Hard and Brutal
+  // How many rounds hold them, more on Hard and Brutal. With one gun there is time for half as many in each pass
   get need() {
-    return HITS[+(this.ease > 1)];
+    return this.me.single ? 12 : HITS[+(this.ease > 1)];
   }
   // What hangs or lies still and may be aimed at: the hands get the same help with the smoke as with a balloon (keys.js)
   get still() {

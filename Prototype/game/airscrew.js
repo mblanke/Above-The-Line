@@ -9,7 +9,7 @@ const half = r => { if (r <= PLAN[0][0]) return PLAN[0][1]; for (let i = 1; i < 
 export const cover = (r, n = 2) => r <= 0 ? 1 : Math.min(1, n * 2 * half(r) / (2 * Math.PI * r));
 
 export function airscrew(q) {
-  const n = q.blades || 2, m = new THREE.MeshLambertMaterial({ color: q.color || '#7a4a22', side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  const n = q.blades || 2, m = new THREE.MeshLambertMaterial({ color: q.color || '#7a4a22', side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
     // the picture's alpha means something see-through in front (sky.js), so the disc leaves its own cover there
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const own = { blades: { value: n }, even: { value: 0 }, come: { value: 1 }, plan: { value: Array.from({ length: 9 }, (_, i) => half(i / 8 || .001)) } };

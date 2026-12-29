@@ -86,7 +86,8 @@ import { Smooth } from './smooth.js';
 import { PLATES, caption, enter, highest, moments } from './logbook.js';
 import { album } from './album.js';
 import { logbook } from './logbook-page.js';
-import { Darkroom, bottle, print, stand as standing } from './darkroom.js';
+import { Afar } from './afar.js';
+import { Darkroom, snap, stand as standing } from './darkroom.js';
 import { settled as down } from './jump.js';
 import { Canopies } from './canopy.js';
 import * as end from './leave.js';
@@ -181,6 +182,14 @@ renderer.debug.checkShaderErrors = !!navigator.webdriver; // asking after errors
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
+{
+  const real = scene.updateMatrixWorld;
+  scene.updateMatrixWorld = function (force) {
+    Afar.drawing = true;
+    real.call(this, force);
+    Afar.drawing = false;
+  };
+}
 const cam = new THREE.PerspectiveCamera(62, 1, 0.12, 60000),
   sunDir = new THREE.Vector3(0.72, 0.46, 0.52).normalize(),
   camPos = new THREE.Vector3(),
@@ -287,6 +296,7 @@ function scrape() {
     const id = /shop[a-z0-9]+$/.exec(k)?.[0];
     if (!id || !locker.has(id) || (pool[k] || []).some(m => m.used) || k === me?.type + me?.livery) continue;
     for (const m of pool[k] || []) scene.remove(m.group);
+    if (protos[k].userData.afar) protos[k].userData.afar.drop();
     protos[k].userData.scrape?.();
     delete pool[k];
     delete protos[k];
@@ -297,6 +307,7 @@ function body(a) {
   let m = list.find(x => !x.used);
   if (!m) {
     m = dress(proto(a.type, a.livery), specs[a.type]);
+    if (m.afar) sky.renderer.initTexture(m.afar.map); // else the graphics card gets it in the middle of the fight
     list.push(m);
     scene.add(m.group);
   }
@@ -770,6 +781,12 @@ function start(kind, make) {
     );
     g.add(line);
     g.line = line;
+    g.small = []; // basket, rigging and crew: too small to see from two kilometres off, and there are balloons all along the front
+    c.traverse(o => {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius < 2.5) g.small.push(o);
+    });
     g.q = q;
     scene.add(g);
     gas.push(g);
@@ -1588,7 +1605,9 @@ function effects(dt, lean = false) {
     const q = g.q;
     g.position.copy(P3(q.pos));
     g.visible = q.burning < (q.free ? 22 : 9);
-    g.line.visible = !q.free && cam.position.distanceTo(g.position) < 1600;
+    const far = cam.position.distanceTo(g.position);
+    g.line.visible = !q.free && far < 1600;
+    for (const o of g.small) o.visible = far < 2000;
     if (q.free) g.rotation.y = -q.psi;
     g.line.scale.y = 1;
     if (!q.burning) g.children[0].scale.setScalar(1);
@@ -1660,7 +1679,8 @@ function place(a, dt, full) {
     g.rotateZ(0.09 * k + Math.sin(a.afloat * 0.55) * 0.025);
     g.position.y -= 0.7 + 0.9 * k;
   }
-  a.look3d.update(a, dt, full, cam.position.distanceTo(g.position));
+  const far = cam.position.distanceTo(g.position);
+  a.look3d.update(a, dt, full, far, (far * 2 * Math.tan((cam.fov * Math.PI) / 360)) / renderer.domElement.height);
   wounds.update(a, dt);
   a.flash = Math.max(0, (a.flash || 0) - dt);
 }
@@ -2383,9 +2403,8 @@ function printed() {
   exposing = false;
   const flight = back === 'debrief' ? war?.logbook?.at(-1)?.id || '' : '',
     t = run.b.t,
-    c = print(renderer.domElement, null),
     words = caption({ kind: 'mine', t, view: 1 }, tape);
-  bottle(c)
+  snap(renderer.domElement, null, (...at) => sky.take(...at))
     .then(p => album.put({ ...p, book: flight ? camp().id : '', flight, t, words, own: true, kind: 'mine' }))
     .then(p => {
       say('In the logbook', 1.6);
@@ -2471,7 +2490,10 @@ const dark = new Darkroom({
     for (let i = 0; i < 300 && !land.refit(stream.stats.made, 7); i++) await breath();
     land.near(at[0], at[1], stream.stats.made, at[2] - ground(at[0], at[1]), 40);
     await sky.warmLater(); // no program is built while the page is being read
+    await sky.pictures(() => !dark.g.alive()); // and no paint is sent to the graphics card all at once
   },
+  dry: () => sky.done(),
+  take: (...at) => sky.take(...at),
   draw(first) {
     const w = renderer.domElement;
     if (view === 1 && me === run.me && cam.position.distanceTo(me.look3d.group.position) < 4) me.look3d.group.visible = false;
