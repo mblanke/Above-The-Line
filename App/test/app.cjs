@@ -26,6 +26,8 @@ const out = path.resolve(process.argv[2] || 'out/test'), exe = process.argv[3]; 
   const before = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll })); await page.evaluate(() => { S.axes[0] = .6; T.axes[0] = .2; S.buttons[0].pressed = true; }); await until(page, () => atl.me.stick.roll > .3 && atl.me.trigger && Math.abs(atl.me.throttle - .397) < .02);      // the engine glides to where the lever is
   const after = await page.evaluate(() => ({ thr: atl.me.throttle, roll: atl.me.stick.roll, trigger: atl.me.trigger }));
   console.log('stick', before, after); assert.ok(before.thr > .95 && Math.abs(before.roll) < .05); assert.ok(after.roll > .15 && after.trigger); assert.ok(Math.abs(after.thr - .397) < .02); await shot(page, 'flight.png');
+  // One press of button B changes the camera. The parachute can't be tried here: this flight begins on the ground. It is in Prototype/test/buttons.test.mjs
+  await page.evaluate(() => { S.buttons[0].pressed = false; S.buttons[2].pressed = true; }); await until(page, () => /^(Cockpit|Chase|Fly-by)$/.test(document.getElementById('say').textContent)); console.log('button B: camera'); await page.evaluate(() => { S.buttons[2].pressed = false; });
   // Out of a flight: P, then Exit game. The first press only asks
   await page.keyboard.press('KeyP'); await until(page, () => !!document.getElementById('exitpause')?.offsetParent); await page.evaluate(() => { const b = document.getElementById('exitpause'); b.focus(); b.click(); }); assert.match(await page.evaluate(() => document.getElementById('exitpause').textContent), /lose this flight/); await shot(page, 'exit.png');
   // Settings survive a restart, and a ground folder is found

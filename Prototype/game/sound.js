@@ -46,6 +46,10 @@ export const sound = {
   snap() { this.play('smash', 1.1); this.play('creak', .8, { rate: .7 }); }, 
   // A round into your own aircraft, by where it went in: the linen of a wing hardly more than a slap, a rib or a longeron cracks, the engine rings. The first of a burst is the loudest, so a burst tells you once
   hit(zone, side = Math.random() - .5) { const t = this.ctx?.currentTime ?? 0, again = t - (this.was.hit ?? -9) < .25; this.was.hit = t; const [pick, vol, rate] = { wing: [[0, 3], .9, .9], tail: [[0, 1, 3, 4], .85, .8], crew: [[1, 4], 1.4, 1], tank: [[2, 5], 1.2, .62], engine: [[2, 5], 1.5, 1] }[zone] || [null, .9, 1]; this.play('strike', vol * (again ? .55 : 1), { side, pick, rate }); },
+  // Your own round has gone home: a dry crack close to the ear, louder than it would be, because you have to know
+  home(body) { this.play('strike', body ? .5 : .32, { rate: body ? 1.5 : 1.9 }); },
+  // Somebody is behind you: two quick cracks of his guns from his side
+  alarm(side) { for (const w of [0, .09]) this.play('crack', .5, { side, wait: w }); },
    bump() { this.play('strike', .5, { rate: .45 }); this.play('creak', .3); }, cock() { this.play('cock', .5, { side: .2 }); },
   // others: [{ ac, d, side, pull }] nearest first; pull is how fast it is closing, metres a second.
   // more: { own: { d, side, pull } when you watch your own aircraft from a fixed point; lines: metres to the front; heavy: how hard it is being shelled, 0 to 1; sea: metres to the edge of the sea, below 0 out over it; foot: { dark, birds, wind } when you walk the airfield, dark being 1 inside the mess; low: metres above the ground; bullets, right: for rounds passing close }

@@ -98,6 +98,9 @@ function planned() {
   }
   return plan;
 }
+const OPEN = -.3, ease01 = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
+// How far a mouth is open while its owner speaks: a syllable four or five times a second, no two alike, and a breath after every few words
+export function syllables(t, i = 0) { const h = k => { const x = Math.sin(k * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); }, u = t * 4.6 + .6 * Math.sin(t * 1.7 + i), n = Math.floor(u), rest = h(Math.floor(t / 1.7) + 500) * 1.2 + .35, v = t % 1.7; return Math.sin(Math.PI * (u - n)) ** 1.5 * (h(n) < .16 ? .1 : .3 + .45 * h(n + 60)) * ease01((1.7 - v - rest * .35) / .12) * ease01(v / .1); }
 export class Figure {
   constructor(kit = 'british_officer', { face = 'aldous', lod = 0, tall = 1, shadow = true, extra = [], seed = 0 } = {}) {
     const P = planned(), B = P.B, g = this.group = new THREE.Group(); g.scale.setScalar(tall); this.kit = kit; this.theirs = kit.startsWith('german'); this.plan = P;
@@ -106,7 +109,7 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
     const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
     this.coat = add(store[`${kit}_${lod}.bin`], cloth(seed % LOTS.length)); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
-    this.seed = seed; this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
+    this.seed = seed; this.feel({ blink: 0, raise: 0 }); this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
   // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point
   wear(at) { const g = this.coat.geometry, P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let k = 0, m = 1e9; for (let i = 0; i < P.length / 3; i++) { const d = (P[i * 3] - at.x) ** 2 + (P[i * 3 + 1] - at.y) ** 2 + (P[i * 3 + 2] - at.z) ** 2; if (d < m) { m = d; k = i; } } const o = new THREE.Group(); this.group.add(o); this.worn.push({ o, at: at.clone(), i: [0, 1, 2, 3].map(q => I[k * 4 + q]), w: [0, 1, 2, 3].map(q => W[k * 4 + q] / 255) }); return o; }
@@ -118,13 +121,17 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   // Works out where the bones are now
   solve(upto) { const { B } = this.plan; for (let i = 0; i < B.names.length; i++) { const p = B.parent[i], n = B.names[i], w = this.W[i]; if (p < 0) { w.identity(); this.pos[i].copy(B.J[i]).add(this.move); } else { w.copy(this.W[p]); this.pos[i].copy(B.J[i]).sub(B.J[p]).applyQuaternion(this.W[p]).add(this.pos[p]); } if (this.turns[n]) w.copy(this.turns[n]); else if (this.fingers?.[n]) w.multiply(this.fingers[n]); if (n === upto) break; } return this; }
   // How he feels: blink, smile, raise (his brows), frown, speak, from 0 to 1; left and up: where his eyes look, 1 is 20 degrees
-  feel(q) { const m = this.face?.morphTargetInfluences; if (m) for (const k in q) m[MOVES.indexOf(k)] = q[k]; return this; }
-  // What nobody can help doing: blinking and small steps of the eyes. yaw, up: degrees between his nose and what he looks at. busy: how much his eyes wander
-  live(t, { yaw = 0, up = 0, busy = 1, ...mood } = {}) {
+  // The faces were made with narrowed eyes: OPEN is how far a lid has to rise above that for a man at his ease. Their brows sat low as well
+  feel(q) { const m = this.face?.morphTargetInfluences; if (m) for (const k in q) m[MOVES.indexOf(k)] = k === 'blink' ? OPEN + (1 - OPEN) * q[k] : k === 'up' ? Math.max(-.5, q[k]) : k === 'raise' ? .3 + 1.3 * q[k] : q[k]; return this; }
+  // What nobody can help doing: blinking, small steps of the eyes, a brow that lifts, lips that press together. yaw, up: degrees between his nose and what he looks at. busy: how much his eyes wander. talk: 0 to 1, he is saying something
+  live(t, { yaw = 0, up = 0, busy = 1, talk = 0, smile = 0, raise = 0, frown = 0, speak = 0, ...mood } = {}) {
     if (!this.face) return this; const r = (k, n) => { const x = Math.sin((this.seed + 1) * 12.9898 + k * 78.233 + n * 37.719) * 43758.5453; return x - Math.floor(x); };
     const every = 2.6 + 2 * r(0, 0), c = Math.floor(t / every), s = t - c * every - (.2 + r(c, 1) * (every - 1.2)), lid = u => u < 0 || u > .27 ? 0 : u < .08 ? u / .08 : u < .12 ? 1 : 1 - (u - .12) / .15, shut = Math.max(lid(s), r(c, 2) < .18 ? lid(s - .34) : 0);
     const step = .7 + .9 * r(0, 3), at = n => [(r(n, 4) - .5) * (r(n, 5) < .15 ? 16 : 5) * busy, (r(n, 6) - .55) * (r(n, 5) < .15 ? 7 : 3) * busy], j = Math.floor(t / step), q = cl((t - j * step) / .045), a = at(j - 1), b = at(j), eye = i => a[i] + (b[i] - a[i]) * q;
-    return this.feel({ blink: shut, left: cl((yaw + eye(0)) / 20, -1.3, 1.3), up: cl((up + eye(1)) / 20, -1, .8), ...mood });
+    // once every few seconds something passes over his face: brows up, brows together, lips pressed, half a smile. Which of them, and how much, is his own
+    const long = 3.4 + 2.6 * r(0, 7), n = Math.floor(t / long + r(0, 8)), u = (t / long + r(0, 8) - n) * long - r(n, 9) * (long - 2.2), over = ease01(u / .35) * (1 - ease01((u - .7 - r(n, 10)) / .6)) * (.35 + .65 * r(n, 11)) * Math.min(1, busy * 1.5), what = Math.floor((r(n, 12) * .6 + r(0, 13) * .4) * 4);
+    const word = talk > 0 ? talk * syllables(t, this.seed) : 0, stress = talk > 0 ? talk * Math.max(0, Math.sin(t * 1.9 + this.seed) * Math.sin(t * .83 + 2)) : 0;
+    return this.feel({ blink: shut, left: cl((yaw + eye(0)) / 20, -1.3, 1.3), up: cl((up + eye(1)) / 20, -1, .8), smile: smile + (what === 3 ? .3 : .05) * over * (1 - smile), raise: raise + (what === 0 ? .7 : 0) * over + .6 * stress, frown: frown + (what === 1 ? .4 : 0) * over, speak: speak + word - (what === 2 ? .22 : 0) * over * (talk > 0 ? 0 : 1), ...mood });
   }
   // Breathing in lifts the shoulders a little; k from -1 to 1. Before the arms are placed
   breathe(k) { this.solve('clavicle.R'); const b = this.W[this.id('spine01')]; for (const o of [0, 1]) this.turn('clavicle' + SIDE[o], b.clone().multiply(spin(Z, (o ? 1 : -1) * (.35 + .75 * k)))); return this; }

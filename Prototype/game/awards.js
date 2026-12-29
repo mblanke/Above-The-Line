@@ -35,20 +35,23 @@ const DEG = Math.PI / 180, hash = (i, k) => { const x = Math.sin(i * 12.9898 + k
 // A slow, never quite repeating drift from -1 to 1
 const sway = (t, i, k) => Math.sin(t * (.31 + .17 * hash(i, k)) + 6.3 * hash(i, k + 1)) * .6 + Math.sin(t * (.73 + .3 * hash(i, k + 2)) + 6.3 * hash(i, k + 3)) * .4;
 // How one man of the line stands at t. The officers and every fourth man are at attention: heels together, thumbs on the seams. The others stand easy, each in his own way
-export function bearing(f, i, pilot, n, t = 0) {
+// glad: 0 to 1, something good has just happened in front of him
+export function bearing(f, i, pilot, n, t = 0, glad = 0) {
   const r = k => hash(i, k), stiff = pilot || i % 4 === 1, slack = stiff ? .3 : 1, side = r(1) < .5 ? -1 : 1, J = f.plan.B.J, foot = o => J[f.id('foot' + (o ? '.L' : '.R'))].clone(), way = stiff ? 0 : Math.floor(r(10) * 4.999), hip = way >= 3 || way === 0 && r(3) < .5;
-  f.rest(); const shift = sway(t * .5, i, 20), lean = stiff ? shift * .004 : hip ? side * (.030 + .010 * shift) : side * .008 + shift * .014, wide = stiff ? -.052 : hip ? .008 + r(2) * .02 : .02 + r(2) * .05; f.move.set(lean, -(stiff ? .004 : .006 + wide * wide * .5), 0);
-  for (const o of [0, 1]) { const s = o ? 1 : -1, free = hip && s !== side, to = foot(o); to.x += s * wide; if (free) { to.z += .05 + .05 * r(4); to.x += s * .035; } else if (!stiff) to.z += s * (r(4) - .5) * .05; f.leg(o, to, { toe: (stiff ? 18 : 8 + r(5 + o) * 14) + (free ? 9 : 0), knee: V(s * (stiff ? .3 : free ? .32 : .16), 0, 1) }); }
+  // A man at ease does not stay on one leg: every ten seconds or so he puts his weight on the other, heel up, a small step, down again. load: 1 all on the left leg, -1 on the right
+  const spell = 8 + 7 * r(18), go = t / spell + r(19), turn = Math.floor(go), late = (go - turn) * spell / 1.3, other = turn % 2 ? -1 : 1, load = !hip ? 0 : stiff ? side : side * other * (2 * ease(late) - 1), stepping = hip && !stiff && late < 1 ? Math.sin(Math.PI * late) : 0;
+  f.rest(); const shift = sway(t * .5, i, 20), lean = stiff ? shift * .005 : hip ? load * .036 + .010 * shift : side * .008 + shift * .02, wide = stiff ? -.052 : hip ? .008 + r(2) * .02 : .02 + r(2) * .05; f.move.set(lean, -(stiff ? .004 : .006 + wide * wide * .5) - .004 * stepping, stiff ? 0 : sway(t * .4, i, 24) * .008);
+  for (const o of [0, 1]) { const s = o ? 1 : -1, free = hip ? cl(-s * load, 0, 1) : 0, to = foot(o); to.x += s * (wide + .035 * free); to.z += free * (.05 + .05 * r(4)); if (!stiff && !hip) to.z += s * (r(4) - .5) * .05; to.y += .012 * stepping * free; f.leg(o, to, { toe: (stiff ? 18 : 8 + r(5 + o) * 14) + free * 9, knee: V(s * (stiff ? .3 : .16 + .16 * free), 0, 1), heel: stepping * 9 * (s * side * other < 0 ? 1 : 0) }); }
   const breath = Math.sin(t * (1.35 + .35 * r(6)) + 6 * r(7));
-  f.lean((stiff ? -1.8 : hip ? .6 : -.6) + (r(7) - .5) * 4 * slack + breath * .3, -lean * 62 + shift * .3, (r(9) - .5) * 9 * slack); f.breathe(breath * .8);
+  f.lean((stiff ? -1.8 : hip ? .6 : -.6) + (r(7) - .5) * 4 * slack + breath * .3, -lean * 62 + shift * .3, (r(9) - .5) * 9 * slack + sway(t * .6, i, 28) * 3 * slack); f.breathe(breath * .8);
   if (way === 1 || way === 2) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * .035, .95 + (o ? .02 : 0), -.172), { pole: V(o ? 1 : -1, -.25, -.45), fingers: V((o ? -1 : 1) * .8, -.55, -.12), palm: V(0, .1, -1), grip: 'clasp' });
   else if (way === 3) for (const o of [0, 1]) f.arm(o, V((o ? 1 : -1) * (.055 + .015 * o), .905 + (o ? .012 : 0), .19), { pole: V(o ? 1 : -1, -.7, -.35), fingers: V((o ? -1 : 1) * .75, -.65, .12), palm: V(0, -.15, -1), grip: 'clasp' });
   else if (way === 4) f.arm(side > 0 ? 1 : 0, V((side > 0 ? 1 : -1) * .175, 1.055, .125), { pole: V(side, -.45, -.6), fingers: V(-side * .72, -.55, .35), palm: V(-side * .3, -.25, -1), grip: 'hold' });
   else if (stiff) f.hands = ['easy', 'easy'];
   // most watch what goes on in front of them; now and then one looks at his neighbour, the aircraft or the sky, and his eyes go there before his head does
   const to = Math.atan2(3.7 - n * .92, 3.9) / DEG, every = 5 + 5 * r(11), c = Math.floor(t / every + r(12)), u = (t / every + r(12) - c) * every, bored = k => hash(i * 7 + k, 31) < (stiff ? .12 : .3) ? [(hash(i + k, 32) - .5) * 70, (hash(i + k, 33) - .35) * 14] : [to, -1.5], a = bored(c - 1), b = bored(c), q = ease(u / .8), e = ease(u / .12), at = j => a[j] + (b[j] - a[j]) * e, neck = stiff ? .3 : .62;
-  const yaw = (a[0] + (b[0] - a[0]) * q) * neck + sway(t, i, 40) * 1.6, up = (a[1] + (b[1] - a[1]) * q) * .6 + (r(13) - .6) * 5 + sway(t, i, 44) * 1.1; f.look(yaw, up, (r(14) - .5) * 7 * slack + sway(t, i, 48) * .8);
-  f.live(t + 9 * r(15), { yaw: cl(at(0) - yaw, -16, 16), up: cl(at(1) - up, -9, 9), smile: r(16) < .3 ? .22 + .1 * sway(t, i, 52) : 0, raise: Math.max(0, sway(t, i, 56) - .72), frown: r(17) < .35 ? .25 : 0 });
+  const yaw = (a[0] + (b[0] - a[0]) * q) * neck + sway(t, i, 40) * 1.6, up = (a[1] + (b[1] - a[1]) * q) * .6 + (r(13) - .6) * 5 + sway(t, i, 44) * 1.1; const word = !stiff && r(23) < .4 ? cl(glad * 2 - .9, 0, 1) : 0, aside = word * (r(24) < .5 ? -1 : 1) * 24, yes = glad * (r(25) < .5 ? 1 : 0) * 5 * Math.max(0, Math.sin(t * 6.5 + 6 * r(26))) * (Math.sin(t * 1.3 + 6 * r(27)) > .2 ? 1 : 0); f.look(yaw + aside, up - yes, (r(14) - .5) * 7 * slack + sway(t, i, 48) * .8);
+  f.live(t + 9 * r(15), { yaw: cl(at(0) - yaw, -16, 16), up: cl(at(1) - up, -9, 9), smile: cl((r(16) < .3 ? .22 + .1 * sway(t, i, 52) : 0) + glad * (.25 + .6 * r(20)) * (r(21) < .8 ? 1 : .2), 0, 1), raise: Math.max(0, sway(t, i, 56) - .72) + glad * .3 * r(22), frown: r(17) < .35 ? .25 * (1 - glad) : 0, talk: word });
 }
 
 export class Ceremony {
@@ -85,24 +88,26 @@ export class Ceremony {
   skipTo(t) { this.t = Math.max(this.t, t); }
   // Before the curtain: shows views 1 to 3 in turn, then goes back to the start
   rehearse(n) { if (n < 8) this.t = [0, 0, 6.6, 6.6, 12, 12, 20, 20][n]; else { this.t = 0; this.shot = -1; } }
+  // How pleased the line is: it starts with the handshake or once the medal hangs, reaches each man a little later than the last, and is gone by the salute
+  gladness(i, s, n) { const from = (this.role ? 1.5 : 4.3) + 1.1 * hash(n, 70), at = i === 1 ? s : i === 3 ? s + 7 : 0; return ease((at - from) / .7) * (i === 3 ? 1 - ease((s - .4) / .6) + ease((s - 3.8) / .8) : 1); }
   pose(t) {
     const [i, s] = this.cut(t), { co, me } = this, near = i === 1; if (i !== this.shot) { this.shot = i; this.stand(co, i === 0 ? 1.55 : i === 1 ? .74 : i === 2 ? 3.4 : 1.35, i === 2 ? 2.6 : 0, Math.PI); this.w.sky.fresh = 1; }
     const breath = Math.sin(t * 1.55), his1 = Math.sin(t * 1.3 + 1), after = i > 1 || i === 1 && !this.role && s > 4.1;
     // you, heels together, chest out; he a little easier, his weight on one leg
     for (const [f, ease_, b] of [[me, 0, breath], [co, 1, his1]]) { f.rest(); const J = f.plan.B.J, w = sway(t * .6, ease_ + 60, 1); f.move.set(ease_ * .014 + w * .004, -.0045 - ease_ * .002, 0); for (const o of [0, 1]) { const p = J[f.id('foot' + (o ? '.L' : '.R'))].clone(), k = o ? 1 : -1; p.x += k * (ease_ ? -.018 : -.052); if (ease_ && !o) p.z += .045; f.leg(o, p, { toe: ease_ ? 10 : 18, knee: V(k * .28, 0, 1) }); } f.lean((ease_ ? -.8 : -1.7) + b * .35, -w * .35 - ease_ * .5); f.breathe(b); f.look(sway(t, ease_ + 60, 8) * .9, b * .3 + sway(t, ease_ + 60, 12) * .7, sway(t, ease_ + 60, 16) * .7); }
     if (this.thing) { this.thing.visible = i > 0 || i < 0; this.thing.position.copy(this.place); } if (this.box) this.box.visible = false;
-    for (const q of this.line) if (i !== 2 || this.role) { bearing(...q, t); q[0].apply(); }
+    for (const q of this.line) if (i !== 2 || this.role) { bearing(...q, t, this.gladness(i, s, q[1])); q[0].apply(); }
     let mine = { busy: .6, raise: .1 }, face = { busy: .8 };
     me.group.updateMatrixWorld(true); co.group.updateMatrixWorld(true); const his = v => co.group.worldToLocal(v);
     if (near && this.role) {                                                // the handshake
       const k = ease(s / 1.1) * (1 - ease((s - 4.1) / .9)), m = this.p(.37, 0, 1.06); for (const f of [co, me]) { f.lean(3 * k).look(0, -2 * k); f.handshake(m, s, 3.7, f === co); }
-      face = { busy: .5, smile: .55 * k, speak: s > 1.2 && s < 3.4 ? .28 * Math.abs(Math.sin(s * 6.1) * Math.sin(s * 2.3 + 1)) : 0 }; mine = { busy: .5, smile: .3 * ease((s - 1.4) / .8), raise: .15 };
+      face = { busy: .5, smile: .55 * k, talk: s > 1.2 && s < 3.9 ? .9 : 0 }; co.look(sway(t, 9, 3) * 1.5, -2 * k - 3 * Math.max(0, Math.sin((s - 1.4) * 5.5)) * (s > 1.4 && s < 2.6 ? 1 : 0)); me.look(0, -2 * k - 5 * ease((s - 2.7) / .3) * (1 - ease((s - 3) / .4))); mine = { busy: .5, smile: .5 * ease((s - 1.4) / .8), raise: .15 };
     } else if (near) {                                                      // he brings it up, sets it in place and takes his hands away
       const star = /^star/.test(this.award.id), throat = this.award.id === 'merit', first = this.award.id === 'iron1', go = ease((s - 0) / 1.35), off = ease((s - 4) / .75), work = Math.sin(s * 3.1) * .004 * go * (1 - off), up = star ? .016 : throat ? -.004 : first ? .012 : .034;
       // the far way: held low in front of him, then carried to its place
       const goal = his(this.thing.parent.localToWorld(this.hang.clone().add(V(0, up, .006)))), from = V(-.02, 1.13, .34), held = from.clone().lerp(goal, go); held.y += Math.sin(go * Math.PI) * .03; held.x += work; const down = -13 * (1 - off), nod = off >= 1 ? -5 * ease((s - 5.1) / .25) * (1 - ease((s - 5.4) / .35)) : 0; co.lean(2 + 5 * go * (1 - off), 0, -3 * go * (1 - off)).breathe(his1).look((star ? -9 : -5) * go * (1 - off), down + nod);
       // you look past him, down at it for a moment while he works, and then at him
-      const peep = ease((s - 1.7) / .25) * (1 - ease((s - 2.9) / .3)); me.look((star ? 6 : 0) + 3 * peep, breath * .3 - 5 * peep); mine = { busy: .5, yaw: 5 * peep, up: -13 * peep, smile: .38 * ease((s - 4.4) / .7), raise: .15 }; face = { busy: 1 - off * .4, yaw: -3 * (1 - off), up: -9 * (1 - off), frown: .3 * go * (1 - off), smile: .5 * off, speak: s > 4.5 ? .3 * Math.abs(Math.sin(s * 6.3) * Math.sin(s * 2.1)) : 0 };
+      const peep = ease((s - 1.7) / .25) * (1 - ease((s - 2.9) / .3)); me.look((star ? 6 : 0) + 3 * peep, breath * .3 - 5 * peep); mine = { busy: .5, yaw: 5 * peep, up: -13 * peep, smile: .38 * ease((s - 4.4) / .7), raise: .15 }; face = { busy: 1 - off * .4, yaw: -3 * (1 - off), up: -9 * (1 - off), frown: .3 * go * (1 - off), smile: .5 * off, talk: ease((s - 4.2) / .2) * .9 };
       // in his other hand he has the case it came in
       const R1 = { fingers: V(-.62, .02, .78), palm: V(.1, 1, .12) }, w1 = V(.2, 1.045 + his1 * .002, .2); co.arm(1, w1, { ...R1, pole: V(.7, -1, -.35), grip: 'easy' }); if (this.box) { this.box.visible = true; this.box.position.copy(co.now(co.plan.B.J[co.id('finger3-1.L')].clone(), 'wrist.L')).add(V(-.022, .021, .018)); }
       const R = star ? { fingers: V(.12, -.38, .92), palm: V(.62, -.72, -.3) } : { fingers: V(.2, .06, .97), palm: V(.72, -.66, -.12) };

@@ -7,7 +7,7 @@ import { WHEN as THEN } from '../somme/when.js';
 
 const $ = id => document.getElementById(id);
 // These need the ground round Arras
-const ARRAS = ['school', 'famous', 'raids', 'jobs'];
+const ARRAS = ['school', 'famous', 'raids', 'jobs', 'friend'];
 
 // el: makes an element. tell: shows the card of a flight. go: starts it. free: a flight with no enemy. leave: covers the screen with these words while the page loads again. ahead: makes ready what it can of that front, with its line of july or september
 export function flandersMenu({ el, tell, go, free, leave, ahead }) {

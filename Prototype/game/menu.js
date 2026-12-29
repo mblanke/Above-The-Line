@@ -17,14 +17,15 @@ export function setupMenu({ opt, touch, save, name, say }) {
 
   // the keyboard is drawn on the Controls page, on the pause screen and on the card the briefing opens
   listen(); const others = [...document.querySelectorAll('.kbdhere')];
-  const board = () => { $('keys').replaceChildren(...strip(opt.control)); const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [list(c)]), ...(c === 'touch' ? [] : [make()])); };
+  const whole = c => { const l = list(c, true); if (c === 'stick') l.classList.add('pads'); return l; };
+  const board = () => { $('keys').replaceChildren(...strip(opt.control)); const c = opt.control, keys = c === 'keys', make = () => keys || !touch ? keyboard() : list(c); $('board').replaceChildren(...(keys ? [keyboard()] : [list(c)])); const l = keys ? list() : null; if (l) l.classList.add('three'); $('keylist').replaceChildren(...(l ? [l] : [])); $('trykeys').hidden = !keys; for (const o of others) o.replaceChildren(...(keys ? [] : [whole(c)]), ...(c === 'touch' ? [] : [make()])); };
   const words = () => {
     const one = id => document.querySelector(`#${id} input[value="${CSS.escape(String(opt[id]))}"]+span`)?.textContent || '', who = name(); document.body.dataset.side = { jasta: 'C', circus: 'C', fa62: 'C', longC: 'C', lafayette: 'F' }[opt.side] || 'A';
     say($('say-pilot'), opt.side === 'jasta' || opt.side === 'circus' ? `${who}, ${one('mark').toLowerCase()} ${opt.side === 'jasta' ? 'nose' : 'tail'}` : who); say($('say-fight'), `${one('mine')}, ${one('size')}`); say($('say-free'), one('mine')); say($('say-control'), one('control')); say($('say-level'), levelName(opt)); say($('say-detail'), `Sound, ${one('detail').toLowerCase()} detail`);
   };
   board(); for (const id of ['side', 'mark', 'mine', 'size', 'skill', 'control', 'detail', 'who']) $(id).addEventListener('change', () => { words(); if (id === 'control') board(); });
   if (!opt.seenKeys && !touch && innerWidth > 900) open('controls', false);                       // the first time, the keys are already on the table
-  grain(); return { open, shut, words };
+  grain(); return { open, shut, words, board };
 }
 // The tooth of the paper, made once: a small tile of faint fibres
 function grain() {

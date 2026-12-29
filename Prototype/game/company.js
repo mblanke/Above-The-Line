@@ -168,16 +168,12 @@ class Man {
       breath: sin(this.t * (m.clip === 'walk' ? 2.2 : 1.35)),
       arms: s.arms.map(q => (q.at && q.on > 0.02 ? [...q.at, { ...q.hand, k: min(1, q.on * 1.02) }] : null)),
     });
-    const words = talking
-      ? max(0, sin(this.t * 13.7) * 0.5 + sin(this.t * 8.3) * 0.4 + 0.12) * min(1, (this.said + (this.long || 3) - this.t) * 3)
-      : 0;
     f.live(this.t, {
       yaw: h > 0.3 ? max(-20, min(20, rel - yaw)) : 0,
       up: h > 0.3 ? max(-10, min(10, up + s.lean * DEG - nod)) : 0,
       busy: h > 0.3 ? 0.5 : 1,
       smile: talking ? 0.35 : h * 0.16,
-      speak: max(0, words),
-      raise: talking ? 0.2 + 0.2 * sin(this.t * 1.9) : 0,
+      talk: talking ? min(1, (this.said + (this.long || 3) - this.t) * 3) : 0,
     });
 
     const y = ground(m.by ? m.by[1] : m.e, m.by ? -m.by[0] : -m.n) + (m.lift || 0) - 0.012;
