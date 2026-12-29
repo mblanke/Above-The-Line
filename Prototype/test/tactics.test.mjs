@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Aircraft, Pilot, rng, dist } from '../game/sim.js'; import { ACES, HABITS, Fighter, SUN, match } from '../game/tactics.js'; import { Weather } from '../game/weather.js'; import { Battle, front } from '../game/battle.js'; import { MISSIONS } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { FAMOUS } from '../game/famous.js';
+import { Aircraft, Pilot, rng, dist } from '../game/sim.js'; import { ACES, HABITS, Fighter, SUN, match } from '../game/tactics.js'; import { Weather } from '../game/weather.js'; import { Battle, front } from '../game/battle.js'; import { MISSIONS } from '../game/campaign.js'; import { JASTA } from '../game/jasta.js'; import { FAMOUS } from '../game/famous.js'; import '../game/pioneers.js';
 const DT = 1 / 60, N = +(process.env.N || 12), HI = -1500;
 // Four against four. `clever` says which sides use the new pilots; the others fly as they did before tactics.js, with the same eyesight, so that only the flying is compared
 export function fight(seed, [ta, tb], clever, skill = .7, secs = 240) {
@@ -36,4 +36,9 @@ test('nobody is dazzled by a sun that has set, or that is behind an unbroken lay
   const glare = (def, alt) => { const b = new Battle(rng(1)); b.weather = new Weather(def); return b.glare({ alt }); };
   for (const h in SUN) assert.deepEqual(glare({ hour: h }, 1500), SUN[h]); for (const h of ['dawn', 'dusk', 'night']) assert.equal(glare({ hour: h }, 1500), null);
   assert.equal(glare({ hour: 'noon', weather: 'overcast' }, 600), null); assert.deepEqual(glare({ hour: 'noon', weather: 'overcast' }, 4000), SUN.noon);
+});
+// An Eindecker is no faster than the B.E.2c it follows. It used to sit 290 m behind for five minutes, the sight on him, and never fire
+test('a pilot who cannot get close to a two-seater shoots from where he is', () => {
+  const b = new Battle(rng(7)); b.flak = () => {}; b.open = true; const t = b.add({ type: 'be2c', side: 'A', job: 'work', skill: .5, at: [0, 0, 1500], kmh: 125, route: [[20000, 0, 1500]] }), f = b.add({ type: 'fokker_e1', side: 'C', skill: .55, at: [-500, 0, 1500], kmh: 140, sees: 5000 });
+  let first = 0; while (b.t < 90 && !first) { b.step(1 / 60); if (b.take().some(e => e.kind === 'shot' && e.by === f)) first = b.t; } assert.ok(first, `no shot in 90 s, ${Math.round(dist(f.pos, t.pos))} m behind`);
 });

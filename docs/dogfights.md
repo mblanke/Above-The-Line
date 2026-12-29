@@ -33,3 +33,6 @@ The mark stays on one enemy until another has clearly been the better one for a 
 Missions: the clumsy player on the keys (`test/clumsy.mjs`, 90 flights a level) brings down 1.1 a mission instead of .6 on Easy and .6 instead of .3 on Normal, and wins as many missions as before (Normal 88 % against 86). The careful stand-in on Normal: 90 % won before and after, 1.03 brought down instead of .75.
 
 Not flown by a person yet, neither on the keys nor on the X56, and the new sounds have not been heard by anybody.
+
+## Behind a two-seater
+A fighter comes at a two-seater from below and pulls up to shoot once he is within 155 m. A machine that climbs badly never got that near, and sat 200 to 300 m behind without firing: over twelve fights of five minutes, up to 279 s on average for an Eindecker behind a B.E.2c and 220 s for an Albatros W.4 behind a Short. After twelve seconds he now shoots from where he is, from up to 110 m further off (`lurk` in `Pilot.think`, `sim.js`). The same two pairs now wait 27 and 87 s. The missions come out as before (250 flights on Normal, 92 % won against 90).
