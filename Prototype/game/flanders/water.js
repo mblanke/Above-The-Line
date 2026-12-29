@@ -71,14 +71,15 @@ export function words(F) {
         ground = mix(ground, side, cut * belt * (1. - mix(1., bare, sharp))); }
       float beach = smoothstep(105., 82., dry); ground = mix(ground, sand * (1. + (m4 - .5) * .12), beach);
       ground = mix(ground, vec3(.27, .225, .155), smoothstep(46., 22., d + (m2 - .5) * 20.) * .85); lean *= 1. - beach * .9;        // where the tide has been
-      float mouth = abs(coast.y - coast.z * d) + (m3 - .5) * 9.; wet = max(wet * (1. - beach), smoothstep(42., 37., mouth) * step(d, 130.));          // no water stands on the sand, neither the painted edge of the sea nor shell holes; only the Yser runs out over it
+      float mouth = abs(coast.y - coast.z * d) + (m3 - .5) * 9.; wet = max(wet * (1. - beach * smoothstep(44., 60., mouth)), smoothstep(42., 37., mouth) * step(d, 130.));          // no water stands on the sand, neither the painted edge of the sea nor shell holes; only the Yser runs out over it
     }
     float swash = sin(tide * .42 + ns(at / 90.) * 9.) * 3.5; sea = smoothstep(-1.5, 1.5, out0 + swash * smoothstep(40., 0., abs(out0)) + (m3 - .5) * 5.); wet = max(wet * step(sea, .5), sea);
     if (sea > 0. && px < 26.) {
       // three or four lines of breakers over the sandbanks, then white horses farther out
-      float near0 = smoothstep(330., 200., out0), bend = ns(at / 140.) * 34. + ns(at / 37.) * 9., line = fract((out0 + bend) / 74. + tide * .035), crest = smoothstep(.0, .05, line) * smoothstep(.24, .04, line), broken = smoothstep(.36, .62, ns(vec2(at.x / 31. + floor((out0 + bend) / 74. + tide * .035) * 17., out0 / 60.)) * .7 + m4 * .3);
+      float near0 = smoothstep(330., 200., out0), bend = ns(at / 140.) * 34. + ns(at / 37.) * 9., line = fract((out0 + bend) / 74. + tide * .035), crest = smoothstep(.0, .09, line) * smoothstep(.26, .07, line), broken = smoothstep(.36, .62, ns(vec2(at.x / 31. + floor((out0 + bend) / 74. + tide * .035) * 17., out0 / 60.)) * .7 + m4 * .3);
       foam = near0 * crest * broken * .7 + smoothstep(9., 1., out0) * .6 * (.5 + m4 * .5);
       vec2 w = at / vec2(9., 5.) + vec2(tide * .16, -tide * .05); foam = max(foam, smoothstep(.87, .95, ns(w) * .62 + ns(at / 61. + tide * .02) * .38) * .5 * smoothstep(5., 1.5, px) * smoothstep(120., 400., out0));
+      if (px < 3.) { vec2 l = at + vec2(tide * .5, tide * -.3); float lace = ns(l / 5.7) * .4 + ns(l / 1.9 + 7.) * .35 + ns(l / .7) * .25; foam *= mix(1., smoothstep(.3, .62, lace + foam * .15), smoothstep(3., .7, px)); }          // from close by foam is torn and full of holes, not one white slab
       foam *= smoothstep(26., 9., px);
     }
   }`;

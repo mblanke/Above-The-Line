@@ -3,7 +3,7 @@
 // Also says where the hedges and pollard willows go; trees.js draws those. Which plant stands where is invented.
 import * as THREE from 'three';
 import { block, wobble, F } from './crops.js';
-import { RIVERS, belt, waste, torn, hash, noise, dryland } from './country.js';
+import { RIVERS, belt, waste, torn, hash, noise, dryland, seaward, mouth } from './country.js';
 import { weathered } from './wet.js';
 
 const CELL = 40;            // metres; one cell is planted at a time
@@ -41,7 +41,7 @@ export function* hedges(towns, reach, low, r) {
 }
 // Pollard willows along the rivers, with scrub between them
 export function willows(low, r) {
-  const out = []; for (const v of RIVERS) { const W = Math.max(v.w, 9) / 2; for (let i = 1; i < v.bank.length; i++) for (const side of [-1, 1]) for (const [a, b] of along(v.bank[i - 1], v.bank[i], low ? 40 : 11, side * (W + 4.5))) { if (noise(a / 170 + side * 9, b / 170) < .42) continue; const u = r(), x = (r() - .5) * 5, y = (r() - .5) * 5; if (u < .5) out.push([a + x, b + y, 5 + r() * 2.5, r(), 4]); else if (u < .72) out.push([a + x, b + y, 1.4 + r() * 1.8, r(), 5]); } }
+  const out = []; for (const v of RIVERS) { const W = Math.max(v.w, 9) / 2; for (let i = 1; i < v.bank.length; i++) for (const side of [-1, 1]) for (const [a, b] of along(v.bank[i - 1], v.bank[i], low ? 40 : 11, side * (W + 4.5))) { if (noise(a / 170 + side * 9, b / 170) < .42) continue; const u = r(), x = (r() - .5) * 5, y = (r() - .5) * 5; if (seaward(a, b) > -170 || mouth(a + x, b + y, 1)) continue; if (u < .5) out.push([a + x, b + y, 5 + r() * 2.5, r(), 4]); else if (u < .72) out.push([a + x, b + y, 1.4 + r() * 1.8, r(), 5]); } }
   return out;
 }
 
@@ -81,7 +81,8 @@ export class Verge {
   *sow(i, j, cells) {
     let s = (Math.floor(hash(i, j) * 1e9) | 1), k = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647, add = q => { const c = cellOf(q[0], q[1]); (cells.get(c) || cells.set(c, []).get(c)).push(q); }, put = (n, e, kind, h, w, c, f) => { const [x, y] = wobble(n, e); add([n - x, e - y, kind, h, w, c[0] * f, c[1] * f, c[2] * f]); };
     const { A, B, C, D, turn, strips } = block(i, j), [a, b, c, d] = turn ? [A, B, C, D] : [B, C, D, A], straw = [142, 132, 100], green = [92, 102, 60];
-    for (const [p, q, W] of this.water(i, j)) for (const side of [-1, 1]) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; for (const [n, e, m] of along(p, q, .55, side * W)) {
+    for (const [p, q, W] of this.water(i, j)) for (const side of [-1, 1]) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; for (const [n, e, m] of along(p, q, .55, side * W)) { if (seaward(n, e) > -170) continue;          // no reeds on the beach, nor out in the sea
+    
       if (!(++k & 31)) yield; if (Math.floor(n / F) !== j || Math.floor(e / F) !== i) continue; const thick = noise(n / 37 + side * 5, e / 37); if (thick < .3) continue;
       const u = hash(n * 7.1, e * 3.3), w = hash(e * 5.7, n * 1.9), o = side * (w * w * 3.4 * thick - .5), f = .85 + hash(m, i) * .3; add([n + (q[1] - p[1]) / L * o, e - (q[0] - p[0]) / L * o, u < .72 ? REEDS : u < .9 ? TUSSOCK : NETTLES, u < .72 ? .9 + w * .9 * thick : .5, 1 + w * .7, ...(u < .72 ? [158, 146, 112] : [98, 106, 66]).map(v => v * f), 1]);
     } }

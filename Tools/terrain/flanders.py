@@ -579,5 +579,25 @@ def build():
     return 0
 
 
+def moat():
+    """The water below the ramparts of Ypres, as it is today."""
+    import duckdb
+    import numpy as np
+    import shapely
+
+    n, e = place(50.851, 2.886)
+    rows = duckdb.connect().execute(f"select geometry from '{DATA}/water.parquet' where class = 'moat'").fetchall()
+    g = shapely.transform(shapely.from_wkb([bytes(r[0]) for r in rows]), lambda c: np.column_stack([(c[:, 0] - ORIGIN[1]) * KE, (c[:, 1] - ORIGIN[0]) * KN]))
+    out = []
+    for p in g[shapely.distance(g, shapely.Point(e, n)) < 1200]:
+        p = p.simplify(1)
+        rings = [p.exterior, *[r for r in p.interiors if shapely.Polygon(r).area > 100]]
+        out.append([[round(v) for e, n in list(r.coords)[:-1] for v in (n, e)] for r in rings])
+    note = "// Written by Tools/terrain/flanders.py from Overture Maps (OpenStreetMap contributors, ODbL 1.0). Don't edit by hand.\n// The moat of Ypres as it is today, in metres: [ring, islands...], each ring north, east, north, east...\n"
+    (OUT / "moat.js").write_text(f"{note}export const MOAT = {json.dumps(out, separators=(',', ':'))};\n", encoding="utf-8")
+    print(f"  moat.js: {len(out)} waters")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"fetch": fetch, "build": build}[sys.argv[1]]())
+    sys.exit({"fetch": fetch, "build": build, "moat": moat}[sys.argv[1]]())

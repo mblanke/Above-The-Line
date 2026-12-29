@@ -1,6 +1,6 @@
 // Makes one tile of ground: 257 x 257 heights in centimetres above -100 m. Starts from measured heights if they are on
 // disk, otherwise from the modelled country, then digs the trenches and shell holes into it. No graphics, so it runs in a worker.
-import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded } from './country.js';
+import { grid, CELL, SIZE, noise, front, scar, belt, torn, WORKS, works, sap, rear, place, saps, gap, lean, PIT, pit, RIVERS, FIELDS, FL, seaward, flooded, beach } from './country.js';
 import { thin } from './thin.js';
 export const FULL = 257, sizeOf = k => 128 * 2 ** k;
 const M = SIZE / CELL + 1, cub = (a, b, c, d, t) => b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -66,6 +66,8 @@ function dig(z, k, S, c, north, west, mark) {
   const cut = new Float32Array(FULL * FULL).fill(99), run = p => { for (let q = 1; q < p.length; q++) { const [a, b] = [p[q - 1], p[q]], n0 = Math.min(a[0], b[0]) - lip, n1 = Math.max(a[0], b[0]) + lip, e0 = Math.min(a[1], b[1]) - lip, e1 = Math.max(a[1], b[1]) + lip; if (n1 < north - S || n0 > north || e1 < west || e0 > west + S) continue; const x = b[0] - a[0], y = b[1] - a[1], L = x * x + y * y || 1; box(n0, n1, e0, e1, (o, n, e) => { const t = Math.max(0, Math.min(1, ((n - a[0]) * x + (e - a[1]) * y) / L)), d = Math.hypot(n - a[0] - x * t, e - a[1] - y * t); if (d < cut[o]) cut[o] = d; }); } };
   if (near) { for (const o of WORKS) run(works(o, north - S, north)); const [q0, q1] = saps(north - S, north); for (let q = q0; q <= q1; q++) run(sap(q)); }
   for (const t of rear) for (const l of t.lines) run(l);
+  // on the open beach no trench lasts: it peters out where the sand begins
+  if (FL && !FL.DRY && seaward(north, west + S / 2) > -400 - S) for (let y = 0, o = 0; y < FULL; y++) for (let x = 0; x < FULL; x++, o++) if (cut[o] < lip && beach(north - y * c, west + x * c)) cut[o] = 99;
   for (let o = 0; o < z.length; o++) { const d = cut[o]; if (d < W) { z[o] -= depth * Math.min(1, (W - d) / (W * .3)); mark[o] = -80; } else if (d < lip) { const q = Math.sin((d - W) / (lip - W) * Math.PI); z[o] += .55 * q; mark[o] = Math.max(mark[o] < -100 ? 0 : mark[o], 50 + 77 * q); } }
 }
 
