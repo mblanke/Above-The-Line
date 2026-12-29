@@ -168,7 +168,7 @@ const band = draw => (slug, nose, at) => {
   });
 };
 const marked = draw => ({ marking: 'roundel_fr', badge: band(draw) });
-export const LIVERIES = { n23: marked(), n23_lenoir: marked(skull), n23_casale: marked(g => word(g, 'LE CORSE', 0.13)) };
+export const LIVERIES = { n23: marked(), n23_lenoir: marked(skull), n23_casale: marked(g => word(g, 'LE CORSE', 0.1)) };
 const OWN = { Lenoir: 'n23_lenoir', Casale: 'n23_casale', Nungesser: 'french' };
 
 const men = [...new Set([...PARTS.flatMap(p => p.men), ...MISSIONS.flatMap(m => m.flight)])];

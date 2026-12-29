@@ -83,3 +83,7 @@ In `Prototype`: `node --test test/verdun.test.mjs` runs itself for all five line
 - The frame rate on a real graphics card. The closed forests add up to about half a million triangles.
 - Trench maps; the narrow-gauge railway and the lorries of the road from Bar-le-Duc; the Nieuport 16 and its rockets; a two-seat Nieuport.
 - The Lafayette's four Verdun missions are still flown over Arras. They could move here.
+
+## Newspapers
+
+Eleven of the twenty missions are followed by a paper. Eight items from the Malaya Tribune (Singapore, Reuter's London cables) were added to `game/earlynews.js` for this campaign: 29 February, 27 June, 15 and 16 August, 25 October, 16 and 17 December 1916. They were read through a summary of the library's machine reading, not from the page. No item was found for the other days, so those have no paper: the search for late September and late November failed because the library did not answer.

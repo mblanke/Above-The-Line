@@ -5,12 +5,13 @@ import { AIR } from './sky.js';
 // Shared by every surface on the ground: how much snow lies on it, and how wet it is, 0 to 1
 export const LAND = { snowy: { value: 0 }, soaked: { value: 0 } };
 export const PANEL = { light: 1 };                                                       // how strongly the dials in the cockpit shine by themselves
+// m.userData.snow: how much of the surface it can cover, .93 unless said otherwise (bare twigs hold little).
 // Lets snow lie on, and rain darken, a plain material: roofs, walls, sheds. The fields have their own version in soil.js
 export function weathered(m) {
   if (m.userData.weathered) return m; m.userData.weathered = true; const before = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) {
     before.call(this, s, r); Object.assign(s.uniforms, LAND); s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float snowy, soaked;\nvoid main() {').replace('#include <lights_physical_fragment>', `
-      { float up = (vec4(normal, 0.) * viewMatrix).y, s = snowy * smoothstep(.35, .75, up); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .42 * soaked), vec3(.74, .78, .84), s * .93); roughnessFactor = mix(roughnessFactor, roughnessFactor * (up > .3 ? .5 : .8), soaked); }
+      { float up = (vec4(normal, 0.) * viewMatrix).y, s = snowy * smoothstep(.35, .75, up); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .42 * soaked), vec3(.74, .78, .84), s * ${(m.userData.snow ?? .93).toFixed(2)}); roughnessFactor = mix(roughnessFactor, roughnessFactor * (up > .3 ? .5 : .8), soaked); }
       #include <lights_physical_fragment>`);
   }; m.customProgramCacheKey = function () { return key.call(this) + 'weathered'; }; return m;
 }
