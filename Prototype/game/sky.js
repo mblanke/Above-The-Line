@@ -416,21 +416,24 @@ export class Sky {
     const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()),
       q = this.G.scale * this.scale;
     if (s.x === this.w && s.y === this.h && q === this.q) return;
+    // when only the clouds change in sharpness, which happens in mid-flight, the big buffers stay: at 5120 x 1440 they are some 250 MB
+    const all = s.x !== this.w || s.y !== this.h;
     this.w = s.x;
     this.h = s.y;
     picture.tall.value = s.y;
     this.q = q;
-    for (const t of [this.A, this.B, this.K, ...(this.old || []), ...(this.chain || [])]) {
+    for (const t of [this.K, ...(this.old || []), ...(all ? [this.A, this.B, ...(this.chain || [])] : [])]) {
       t?.depthTexture?.dispose();
       t?.dispose();
     }
-    const o = { type: THREE.HalfFloatType, depthBuffer: false },
-      A = (this.A = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: this.G.samples }));
-    A.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
-    this.B = new THREE.WebGLRenderTarget(s.x, s.y, o);
+    const o = { type: THREE.HalfFloatType, depthBuffer: false };
     this.K = new THREE.WebGLRenderTarget(Math.max(1, (s.x * q) | 0), Math.max(1, (s.y * q) | 0), o);
     this.old = [0, 1].map(() => this.K.clone());
     this.fresh = 1;
+    if (!all) return;
+    this.A = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: this.G.samples });
+    this.A.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
+    this.B = new THREE.WebGLRenderTarget(s.x, s.y, o);
     this.chain = [0, 1, 2, 3, 4, 5].map(i => new THREE.WebGLRenderTarget(Math.max(2, s.x >> (i + 1)), Math.max(2, s.y >> (i + 1)), o));
     this.wide = [0, 1, 2, 3, 4].map(() => null);
   }
