@@ -284,6 +284,9 @@ export class Sky {
     tall.shadow.bias = -0.00002;
     scene.add(tall, tall.target);
     this.casters = () => [];
+    // Things under way. The long shadows are drawn only now and then, so theirs would stay behind on the ground
+    this.movers = () => [];
+    this.gone = new Set();
     this.open = 1;
     this.grade('2');
     this.weather({});
@@ -452,6 +455,24 @@ export class Sky {
       t.updateMatrixWorld();
       t.target.updateMatrixWorld();
       t.shadow.needsUpdate = draw = true;
+      this.gone.clear();
+      for (const g of this.movers())
+        g.traverse(o => {
+          if (!o.isMesh) return;
+          this.gone.add(o);
+          if (o.passing) return;
+          o.passing = true;
+          let was = null;
+          o.onBeforeShadow = (r, q, c, eye, geo) => {
+            if (eye !== t.shadow.camera || !this.gone.has(o)) return;
+            was = { ...geo.drawRange };
+            geo.setDrawRange(0, 0);
+          };
+          o.onAfterShadow = (r, q, c, eye, geo) => {
+            if (was) geo.setDrawRange(was.start, was.count);
+            was = null;
+          };
+        });
     }
     for (const g of this.tallFrom || [])
       g?.traverse(o => {

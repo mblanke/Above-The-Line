@@ -1527,6 +1527,8 @@ function shadeAll() {
       .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.psi));
     m.scale.set(p.t.b * (0.35 + 0.65 * Math.abs(Math.cos(p.phi))), 1, p.t.b * 0.8);
     m.material.opacity = 0.62 * Math.max(0, 1 - up / 700) * (1 - sky.wx.r);
+    // the sun's lamp draws your own aircraft's true shadow up to 60 m away: on smooth water two of them would show
+    if (p === me && p.t.floats) m.material.opacity *= clamp((L - 35) / 20, 0, 1);
   });
 }
 // lean: for time that is worked out before a film's picture opens; the traffic on the roads can wait until it is seen
@@ -4653,6 +4655,10 @@ menLight.env = dress.light;
 sky.grade(still.poor ? '4' : opt.detail);
 size();
 const primed = still.poor ? null : sky.prime().catch(e => console.warn('Not ready ahead of time', e)); // the graphics programs are built beside the work below
+sky.movers = () => [
+  ...(run?.b?.planes || []).filter(p => p.look3d && (p.t.floats || p.speed > 1)).map(p => p.look3d.group),
+  ...(navy?.on || []).map(s => s.g),
+];
 sky.casters = () => (fields ? fields.casters(land.tall()) : []);
 stream = await openGround(GROUND, +(new URLSearchParams(location.search).get('ground') || (still.poor ? 4 : opt.detail)));
 land = await unhurried(buildLand(scene, touch, stream));

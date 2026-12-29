@@ -107,7 +107,7 @@ const TILT = /* glsl */`#include <normal_fragment_maps>
 #if NUM_DIR_LIGHTS > 0
   { vec3 s = directionalLights[0].direction; float high = dot(s, (viewMatrix * vec4(0., 1., 0., 0.)).xyz); normal = normalize(normal + s * leafy * (1. - wet) * .5 * smoothstep(.5, .12, high)); }          // blades stand up: a low sun shines on their sides, though it only grazes the ground
 #endif`;
-return { HEAD, COLOUR, TILT, SIZE, gleam: SEA ? '(1.5 - .75 * sea)' : '1.5' };
+return { HEAD, COLOUR, TILT, SIZE, gleam: SEA ? '(1.5 - .75 * sea)' : '1.5', shade: SEA ? '\n' + water.SHADE : '' };
 }
 export const HERE = words({ SIZE, FIELDS, FL });
 // The ground of Flanders as it will be once that front is loaded. line: july or september
@@ -131,7 +131,7 @@ export function buildSoil() {
     dress(m, shared, own, W = HERE) {
       m.onBeforeCompile = s => { Object.assign(s.uniforms, shared, own, LAND);
         s.vertexShader = 'attribute float mark; varying float vMark, vUp, vLow;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n if (dot(objectNormal, objectNormal) < 1e-6) objectNormal = vec3(0., 1., 0.);').replace('#include <uv_vertex>', `#include <uv_vertex>\n vec4 onMap = modelMatrix * vec4(position, 1.); vUp = normal.y / max(length(normal), 1e-4); vLow = position.y; vMark = mark; vMapUv = vec2(onMap.x, -onMap.z) / ${W.SIZE.toFixed(1)} + .5;`);
-        s.fragmentShader = s.fragmentShader.replace('void main() {', W.HEAD + '\nvoid main() {').replace('#include <map_fragment>', W.COLOUR).replace('#include <normal_fragment_maps>', W.TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * ' + W.gleam + '; }'); };
+        s.fragmentShader = s.fragmentShader.replace('void main() {', W.HEAD + '\nvoid main() {').replace('#include <map_fragment>', W.COLOUR).replace('#include <normal_fragment_maps>', W.TILT).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, .62, soaked), .3, wet);').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + W.shade + '\n reflectedLight.directSpecular = mix(reflectedLight.directSpecular, min(reflectedLight.directSpecular, vec3(.22, .21, .19)), wet);\n if (wet > .01) { vec3 n = normalize((vec4(normal, 0.) * viewMatrix).xyz), v = normalize(vRay), b = reflect(v, n); b.y = abs(b.y); reflectedLight.indirectSpecular += skyAt(b, fogColor) * (.03 + .97 * pow(1. - max(dot(-v, n), 0.), 4.)) * wet * ' + W.gleam + '; }'); };
       m.customProgramCacheKey = () => W === HERE ? 'ground' : 'ground abroad'; return m;
     },
   };

@@ -54,6 +54,18 @@ export function words(F) {
   }`;
   // After the ground's own colour: the North Sea is green-brown inshore and grey-green outside
   const SEA = /* glsl */ `if (sea > 0.) { float shoal = smoothstep(1700., 60., out0 + (m1 - .5) * 500.); vec3 deep = mix(vec3(.036, .058, .056), vec3(.05, .068, .056), ns(at / 2300.)); deep = mix(deep, vec3(.125, .125, .085), shoal * .75); deep *= .88 + .24 * ns(at / vec2(700., 240.)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(deep, vec3(.72, .74, .72), foam), sea); }`;
+  // A shadow on the open sea is faint: most of what the eye gets from water never lay in the shade. So the water keeps part of its sunlight, sheen included. Without it the shade is a bright blue
+  const SHADE = /* glsl */ `
+    #if NUM_DIR_LIGHTS > 0
+      if (sea > .01) {
+        vec3 full = vec3(0.), sheen = vec3(0.), beam;
+        beam = directionalLights[0].color * max(dot(normal, directionalLights[0].direction), 0.); full += beam; sheen += beam * BRDF_GGX(directionalLights[0].direction, geometryViewDir, normal, material);
+        #if NUM_DIR_LIGHTS > 1
+          beam = directionalLights[1].color * max(dot(normal, directionalLights[1].direction), 0.); full += beam; sheen += beam * BRDF_GGX(directionalLights[1].direction, geometryViewDir, normal, material);
+        #endif
+        full *= RECIPROCAL_PI * material.diffuseColor; reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, max(reflectedLight.directDiffuse, full * .62), sea); reflectedLight.directSpecular = mix(reflectedLight.directSpecular, max(reflectedLight.directSpecular, sheen * .62), sea);
+      }
+    #endif`;
   // Waves of five lengths. Each fades out as it gets smaller than a dot of the picture, or the far sea would glitter
   const WAVES = /* glsl */ `if (sea > .001) { vec2 g = vec2(0.); float L = 2.6, A = .05, spd = 1.1; mat2 R = mat2(.8, .6, -.6, .8); vec2 u = at; for (int i = 0; i < 5; i++) { float see = smoothstep(L * .55, L * .16, px); if (see > 0.) { vec2 p = u / L + vec2(tide * spd / L * 1.3, tide * spd / L * .5); float a = ns(p), b = ns(p + vec2(.35, 0.)), c = ns(p + vec2(0., .35)); g += (vec2(b - a, c - a) / .35) * A * see; } u = R * u + 17.; L *= 2.9; A *= .72; spd *= 1.6; } g *= smoothstep(-4., 60., out0) * .75 + .25; normal = normalize(mix(normal, (viewMatrix * vec4(-g.x, 1., g.y, 0.)).xyz, sea)); }`;
   // The plots of the shelled towns, known by the brick red the painter gave them (rubble.js): loose bricks, lumps of plaster, dust between them. what: the painted colour, px: metres to a point of the screen
@@ -66,5 +78,5 @@ export function words(F) {
         float kind = hs(c + 23.); vec3 own = kind < .62 ? vec3(.27, .14, .095) : kind < .86 ? vec3(.43, .385, .31) : vec3(.085, .07, .06); own *= .75 + id * .5;
         heap = mix(heap, heap * .45, dark * seen * .8); heap = mix(heap, own, in1 * seen); lean += (vec2(id, hs(c + 5.)) - .5) * .7 * in1 * seen * rub; }
       what = mix(what, heap, rub); } }`;
-  return { BRICK, CHURNED, WEEDS, HEAD, SHORE, SEA, WAVES };
+  return { BRICK, CHURNED, WEEDS, HEAD, SHORE, SEA, SHADE, WAVES };
 }
