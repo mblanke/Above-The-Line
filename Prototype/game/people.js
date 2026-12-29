@@ -76,8 +76,8 @@ const basis = (a, b) => { const x = a.clone().normalize(), z = b.clone().addScal
 const bend = (a0, b0, a1, b1) => basis(a1, b1).multiply(basis(a0, b0).invert()), spin = (axis, deg) => Q().setFromAxisAngle(axis, deg * DEG);
 // How each finger closes: degrees at its three joints, index to little finger; thumb: where its tip goes, as a place on the index finger (0 the root, 3 the tip)
 const GRIPS = { easy: { f: [[16, 24, 14], [20, 28, 16], [24, 31, 18], [28, 34, 20]], close: .95, thumb: [.75, .02, .6] }, flat: { f: [[1, 2, 2], [1, 2, 2], [1, 2, 2], [2, 3, 2]], close: 1, lap: 7, thumb: [.6, .012, 1] }, pinch: { f: [[42, 48, 22], [50, 52, 26], [54, 56, 30], [58, 58, 32]], thumb: [2.95, .009, 1] }, hold: { f: [[52, 58, 30], [56, 62, 34], [58, 64, 36], [60, 66, 36]], thumb: [2.2, .017, .9] },
-  // The two of a handshake: the hand held out, and closed round the other man's. The second was found by trying many: palms and fingers touch and nothing goes more than 2 mm into the other hand. fan: how far each finger is moved aside; turn: the thumb, in degrees
-  offer: { f: [[4, 8, 6], [5, 9, 7], [6, 10, 8], [7, 11, 9]], close: .9, turn: [14, -12, 14, 2, 12] }, clasp: { f: [[8.9, 21.1, 17.8], [19.1, 35.5, 19.5], [20.6, 35.8, 25.8], [24.1, 33.9, 26]], close: .9, fan: [5, .7, -2.6, -3], turn: [21.4, -8.6, 16.7, 7.9, 40] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
+  // The two of a handshake: the hand held out, and closed round the other man's. The second was found by trying many: palms and fingers touch and the soft of a hand gives by up to 5 mm. fan: how far each finger is moved aside; turn: the thumb, in degrees
+  offer: { f: [[4, 8, 6], [5, 9, 7], [6, 10, 8], [7, 11, 9]], close: .9, turn: [14, -12, 14, 2, 12] }, clasp: { f: [[10.6, 20, 42.1], [16.6, 51.7, 15], [19.3, 52.3, 16.1], [18.7, 36.5, 29.6]], close: .9, fan: [6, -3, -4, -5.7], turn: [50, 0.6, 19.1, 4.4, -4.3] }, fist: { f: [[70, 84, 50], [74, 86, 52], [76, 88, 52], [78, 88, 52]], thumb: [2, .016, 1] } };
 let plan;                                                                   // what can be worked out once for all men: lengths, hinges and grips
 function planned() {
   if (plan) return plan; const B = store.bones, J = n => B.J[B.id[n]], E = n => B.E[B.id[n]]; plan = { B, hand: [], grip: [{}, {}], leg: [] };
@@ -164,16 +164,17 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
     for (const r of this.worn) { const q = Q().set(0, 0, 0, 0), a = V(), first = this.W[r.i[0]]; r.i.forEach((i, k) => { const w = this.W[i], h = r.w[k] * (w.dot(first) < 0 ? -1 : 1); if (!r.w[k]) return; q.set(q.x + w.x * h, q.y + w.y * h, q.z + w.z * h, q.w + w.w * h); a.addScaledVector(v.copy(r.at).sub(B.J[i]).applyQuaternion(w).add(this.pos[i]), r.w[k]); }); q.normalize(); r.o.quaternion.copy(q); r.o.position.copy(a).sub(v.copy(r.at).applyQuaternion(q)); } return this;
   }
   // Shakes hands with a man .74 m in front of him who does the same. m: the place halfway between them in the world, 1.06 m above the ground; s: seconds since the first of them moved; end: when they let go; first: he is the one who holds out his hand.
-  // The hands come together open and a little apart, meet, and only then close. The times were tried against each other too: under 5 mm of one hand in the other at any moment. Returns how far his arm is out, 0 to 1
+  // The hands come together open and a little apart, meet, and only then close. The times were tried against each other too: never more of one hand in the other than while they hold. Returns how far his arm is out, 0 to 1
   handshake(m, s, end = 3.6, first = false) {
-    const go = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, k = go(first ? s / 1.05 : (s - .22) / .9) * (1 - go((s - end - .42) / .95)), met = go((s - .8) / .5) * (1 - go((s - end - .1) / .4)), shut = go((s - .76) / .56) * (1 - go((s - end) / .5)), side = go((s - .97) / .3) * (1 - go((s - end - .34) / .315)); if (k <= 0) return 0;
-    const u = s - 1.4, up = u > 0 ? .021 * Math.sin(u * 11) * go(u / .2) * (1 - go((u - .7) / 1.1)) : 0, turn = v => v.applyAxisAngle(Y, 20 * DEG), at = turn(V(-.0166 - .026 * (1 - side), 0, -.092 - .06 * (1 - met))), d = 31 * DEG, w = -7.9 * DEG, r = -6.2 * DEG;
-    const c = this.group.worldToLocal(m.clone()).add(at); c.y += .0133 + up; this.arm(0, c, { fingers: turn(V(Math.sin(w), -Math.sin(d), Math.cos(d) * Math.cos(w)).normalize()), palm: turn(V(Math.cos(r), Math.sin(r), -Math.sin(w))), pole: V(-.45, -1, -.5), grip: shut > 0 ? 'clasp' : 'offer', k }); if (shut > 0) { this.open[0] = 'offer'; this.close[0] = shut; } return k;
+    const go = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, k = go(first ? s / 1.05 : (s - .22) / .9) * (1 - go((s - end - .42) / .95)), met = go((s - .945) / .62) * (1 - go((s - end - .05) / .3)), shut = go((s - .8) / .6) * (1 - go((s - end) / .3)), side = go((s - 1.136) / .427) * (1 - go((s - end - .422) / .216)); if (k <= 0) return 0;
+    const u = s - 1.5, up = u > 0 ? .021 * Math.sin(u * 11) * go(u / .2) * (1 - go((u - .7) / 1.1)) : 0, turn = v => v.applyAxisAngle(Y, 20 * DEG), at = turn(V(-.0051 - .022 * (1 - side), 0, -.0847 - .06 * (1 - met))), d = 24 * DEG, w = -14.3 * DEG, r = 6.3 * DEG;
+    const c = this.group.worldToLocal(m.clone()).add(at); c.y += .0164 + up; this.arm(0, c, { fingers: turn(V(Math.sin(w), -Math.sin(d), Math.cos(d) * Math.cos(w)).normalize()), palm: turn(V(Math.cos(r), Math.sin(r), -Math.sin(w))), pole: V(-.45, -1, -.5), grip: shut > 0 ? 'clasp' : 'offer', k }); if (shut > 0) { this.open[0] = 'offer'; this.close[0] = shut; } return k;
   }
   // The military salute. The British one: palm to the front, the finger at the cap. The German: palm down
-  salute(k) {
+  // fore: the elbow a little to the front, for a man who is seen from behind: straight out to the side it looks like a sleeve with no hand
+  salute(k, fore = false) {
     if (k <= 0) return this; const head = this.id('head'); this.solve(); const g = this.theirs, tip = V(...(g ? [-.088, 1.672, .128] : [-.094, 1.678, .112])).sub(this.plan.B.J[head]).applyQuaternion(this.W[head]).add(this.pos[head]), f = g ? V(.74, .57, .36).normalize() : V(.8, .56, .2).normalize(), palm = g ? V(.35, -.72, .42) : V(.08, -.3, 1), R = f.clone().multiplyScalar(.186);
-    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: g ? V(-1, -.05, -.15) : V(-1, -.12, -.3), grip: 'flat', lift: 5, k });
+    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.8, -.25, .75) : g ? V(-1, -.05, -.15) : V(-1, -.12, -.3), grip: 'flat', lift: 5, k });
   }
 }
 

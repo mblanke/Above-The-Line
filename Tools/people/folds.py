@@ -71,7 +71,7 @@ def coat(g: dict, joint: callable, seed: int = 1) -> dict:
         inside = 0.5 + 0.5 * np.cos(turn + 0.5)
         far = drift(p, 0.06, seed + 2 + k)
         h += mine * 0.0062 * bell(along + 0.004, 0.052) * (0.25 + 0.75 * inside) * pleat(along / 0.027 + 0.55 * np.cos(turn) + 0.35 * far)
-        h += mine * 0.0046 * bell(along - low + 0.075, 0.048) * pleat(along / 0.024 - 0.5 * np.sin(turn) + 0.4 * far)
+        h += mine * 0.0046 * bell(along - low + 0.145, 0.034) * pleat(along / 0.024 - 0.5 * np.sin(turn) + 0.4 * far)
         h += mine * 0.0034 * bell(along + up * 0.55, 0.075) * pleat(turn / 2.1 + along / 0.11 + 0.5 * far)
         # from the armpit across the chest and the back
         pit = a + np.array([-k * 0.022, -0.075, 0])

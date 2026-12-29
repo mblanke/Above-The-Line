@@ -9,7 +9,7 @@ import { GALONS, LOW, brevet, decorate } from './french.js';
 
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), V = (...q) => new THREE.Vector3(...q), FACING = -.82;
 // Where each award is worn: [x, y] on the chest, metres
-export const BADGE = { C: [.1, 1.158], A: [.125, 1.343] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [.031, 1.352], iron1: [.1, 1.238], house: [.09, 1.345] };
+export const BADGE = { C: [.1, 1.158], A: [.125, 1.343] }, WORN = { mc: [.104, 1.297], dso: [.104, 1.297], mc2: [.104, 1.297], dso2: [.104, 1.297], iron2: [-.0175, 1.334], iron1: [.1, 1.238], house: [.09, 1.345] };
 // The men, their clothes and their faces. Fetched before the scene is built; the second time they are already there
 const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', co: 'bern', men: ['fenn', 'emil', 'gus', 'carl', 'hob', 'dirk', 'aldous', 'bern'], extra: GALONS };
 // What officers wore in a campaign, where it is not the coat of 1917: the wrapped-over jacket of 1916, the blouse with hidden buttons in 1918. docs/insignia.md
@@ -65,7 +65,7 @@ export class Ceremony {
     if (french) this.worn = { view: 'stripes' }; if (theirs) { this.worn = wear(me, rung.badge || 'leutnant'); if (has('iron1') || id === 'house' || id === 'merit') pin(me, 'iron1', ...WORN.iron1, { long: .02 }); if (id === 'merit') { this.thing = atThroat(me); this.spot = this.thing.cross; this.low = -.031; } }
     else if (french) { this.thing = this.spot = decorate(me, id, before); this.low = LOW[id]; }
     else { this.worn = wear(me, rung.badge || 'captain'); if (/^star/.test(id)) { const s = this.worn.strap[0]; this.thing = s.at(-1); this.spot = s[Math.floor(s.length / 2)]; } if (id.startsWith('dso') && has('mc')) pin(me, has('mc2') ? 'mc2' : 'mc', .121, 1.296, { lift: .002 }); }
-    if (WORN[id]) { const [x, y] = WORN[id]; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .02 : 0), y, { lift: .002, long: id === 'iron1' ? .02 : id === 'house' ? .055 : .046 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
+    if (WORN[id]) { const [x, y0] = WORN[id], y = id === 'iron2' && me.kit === 'german_mechanic' ? 1.315 : y0; this.thing = this.spot = pin(me, id, x - (id.startsWith('dso') && has('mc') ? .02 : 0), y, { lift: .002, long: id === 'iron1' ? .02 : id === 'house' ? .055 : .046 }); this.low = { mc: -.012, dso: -.012, mc2: -.004, dso2: -.004, iron2: -.014, house: -.016, iron1: 0 }[id]; }
     if (this.thing) { this.place = this.thing.position.clone(); this.hang = this.spot && id === 'merit' ? this.spot.position.clone() : this.place.clone(); }
     // the man who gives it
     const co = this.co = new Figure(C.kit, { face: C.co, tall: theirs ? .975 : 1, seed: 2, ...galon(french ? 'captain' : '') }); badge(co); if (theirs) { wear(co, 'hauptmann'); if (!coats) atThroat(co); pin(co, 'iron1', ...WORN.iron1, { long: .02 }); } else if (!french) wear(co, rung.level > 2 ? 'colonel' : 'major');
@@ -97,24 +97,24 @@ export class Ceremony {
     for (const [f, ease_, b] of [[me, 0, breath], [co, 1, his1]]) { f.rest(); const J = f.plan.B.J, w = sway(t * .6, ease_ + 60, 1); f.move.set(ease_ * .014 + w * .004, -.0045 - ease_ * .002, 0); for (const o of [0, 1]) { const p = J[f.id('foot' + (o ? '.L' : '.R'))].clone(), k = o ? 1 : -1; p.x += k * (ease_ ? -.018 : -.052); if (ease_ && !o) p.z += .045; f.leg(o, p, { toe: ease_ ? 10 : 18, knee: V(k * .28, 0, 1) }); } f.lean((ease_ ? -.8 : -1.7) + b * .35, -w * .35 - ease_ * .5); f.breathe(b); f.look(sway(t, ease_ + 60, 8) * .9, b * .3 + sway(t, ease_ + 60, 12) * .7, sway(t, ease_ + 60, 16) * .7); }
     if (this.thing) { this.thing.visible = i > 0 || i < 0; this.thing.position.copy(this.place); } if (this.box) this.box.visible = false;
     for (const q of this.line) if (i !== 2 || this.role) { bearing(...q, t, this.gladness(i, s, q[1])); q[0].apply(); }
-    let mine = { busy: .6, raise: .1 }, face = { busy: .8 };
+    let mine = { busy: .25, raise: .3, smile: .15, frown: -.6 }, face = { busy: .8 };
     me.group.updateMatrixWorld(true); co.group.updateMatrixWorld(true); const his = v => co.group.worldToLocal(v);
     if (near && this.role) {                                                // the handshake
       const k = ease(s / 1.1) * (1 - ease((s - 4.1) / .9)), m = this.p(.37, 0, 1.06); for (const f of [co, me]) { f.lean(3 * k).look(0, -2 * k); f.handshake(m, s, 3.7, f === co); }
-      face = { busy: .5, smile: .55 * k, talk: s > 1.2 && s < 3.9 ? .9 : 0 }; co.look(sway(t, 9, 3) * 1.5, -2 * k - 3 * Math.max(0, Math.sin((s - 1.4) * 5.5)) * (s > 1.4 && s < 2.6 ? 1 : 0)); me.look(0, -2 * k - 5 * ease((s - 2.7) / .3) * (1 - ease((s - 3) / .4))); mine = { busy: .5, smile: .5 * ease((s - 1.4) / .8), raise: .15 };
+      face = { busy: .5, smile: .55 * k, talk: s > 1.2 && s < 3.9 ? .9 : 0 }; co.look(sway(t, 9, 3) * 1.5, -2 * k - 3 * Math.max(0, Math.sin((s - 1.4) * 5.5)) * (s > 1.4 && s < 2.6 ? 1 : 0)); me.look(0, -2 * k - 5 * ease((s - 2.7) / .3) * (1 - ease((s - 3) / .4))); mine = { busy: .25, smile: .12 + .42 * ease((s - 1.4) / .8), raise: .3, frown: -.7 };
     } else if (near) {                                                      // he brings it up, sets it in place and takes his hands away
       const star = /^star/.test(this.award.id), throat = this.award.id === 'merit', first = this.award.id === 'iron1', go = ease((s - 0) / 1.35), off = ease((s - 4) / .75), work = Math.sin(s * 3.1) * .004 * go * (1 - off), up = star ? .016 : throat ? -.004 : first ? .012 : .034;
       // the far way: held low in front of him, then carried to its place
       const goal = his(this.thing.parent.localToWorld(this.hang.clone().add(V(0, up, .006)))), from = V(-.02, 1.13, .34), held = from.clone().lerp(goal, go); held.y += Math.sin(go * Math.PI) * .03; held.x += work; const down = -13 * (1 - off), nod = off >= 1 ? -5 * ease((s - 5.1) / .25) * (1 - ease((s - 5.4) / .35)) : 0; co.lean(2 + 5 * go * (1 - off), 0, -3 * go * (1 - off)).breathe(his1).look((star ? -9 : -5) * go * (1 - off), down + nod);
       // you look past him, down at it for a moment while he works, and then at him
-      const peep = ease((s - 1.7) / .25) * (1 - ease((s - 2.9) / .3)); me.look((star ? 6 : 0) + 3 * peep, breath * .3 - 5 * peep); mine = { busy: .5, yaw: 5 * peep, up: -13 * peep, smile: .38 * ease((s - 4.4) / .7), raise: .15 }; face = { busy: 1 - off * .4, yaw: -3 * (1 - off), up: -9 * (1 - off), frown: .3 * go * (1 - off), smile: .5 * off, talk: ease((s - 4.2) / .2) * .9 };
+      const peep = ease((s - 1.7) / .25) * (1 - ease((s - 2.9) / .3)); me.look((star ? 6 : 0) + 3 * peep, 2.5 + breath * .3 - 5 * peep); mine = { busy: .2, yaw: 5 * peep, up: -13 * peep, smile: .2 + .45 * ease((s - 4.2) / .7), raise: .3, frown: -.7 }; face = { busy: 1 - off * .4, yaw: -3 * (1 - off), up: -9 * (1 - off), frown: .3 * go * (1 - off), smile: .5 * off, talk: ease((s - 4.2) / .2) * .9 };
       // in his other hand he has the case it came in
       const R1 = { fingers: V(-.62, .02, .78), palm: V(.1, 1, .12) }, w1 = V(.2, 1.045 + his1 * .002, .2); co.arm(1, w1, { ...R1, pole: V(.7, -1, -.35), grip: 'easy' }); if (this.box) { this.box.visible = true; this.box.position.copy(co.now(co.plan.B.J[co.id('finger3-1.L')].clone(), 'wrist.L')).add(V(-.022, .021, .018)); }
       const R = star ? { fingers: V(.12, -.38, .92), palm: V(.62, -.72, -.3) } : { fingers: V(.2, .06, .97), palm: V(.72, -.66, -.12) };
       co.arm(0, held.clone().add(V(0, 0, -.004)).lerp(V(-.26, 1.02, .22), off), { ...R, grip: 'pinch', hold: true, k: ease((s + .5) / .4) * (1 - ease((s - 4.35) / .7)), pole: V(-.7, -1, -.1), lift: star ? 4 : 0 });
       if (go < 1) { const d = this.thing.parent.worldToLocal(co.group.localToWorld(held.clone())).sub(this.thing.parent.worldToLocal(co.group.localToWorld(goal.clone()))); this.thing.position.copy(this.place).add(d); }
     } else if (after) { mine.smile = .3; face.smile = .25; }
-    if (i === 0) { const k = ease((s - 1) / .7) * (1 - ease((s - 3.6) / .7)); co.salute(k); me.salute(ease((s - .6) / .7) * (1 - ease((s - 4) / .7))); } if (i === 3 || i === 4 && !this.role) { const q = i === 4 ? 9 : s; me.salute(ease((q - .5) / .7) * (1 - ease((q - 3.6) / .7))); co.salute(ease((q - .9) / .7) * (1 - ease((q - 3.2) / .7))); }
+    if (i === 0) { const k = ease((s - 1) / .7) * (1 - ease((s - 3.6) / .7)); co.salute(k, true); me.salute(ease((s - .6) / .7) * (1 - ease((s - 4) / .7))); } if (i === 3 || i === 4 && !this.role) { const q = i === 4 ? 9 : s; me.salute(ease((q - .5) / .7) * (1 - ease((q - 3.6) / .7))); co.salute(ease((q - .9) / .7) * (1 - ease((q - 3.2) / .7)), true); }
     me.live(t, mine).apply(); co.live(t, face).apply();
   }
   // Moves the scene on and aims the camera

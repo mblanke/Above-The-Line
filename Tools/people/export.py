@@ -44,7 +44,7 @@ GERMAN = {
     "black": ("#141416", 0.5, 0, 0),
     "red": ("#8c2020", 0.5, 0, 0),
     "silver": ("#bdbcb6", 0.36, 1, 0),
-    "peak": ("#101012", 0.2, 0, 0),
+    "peak": ("#1f1710", 0.55, 0, 0),
     "sole": ("#17120d", 0.8, 0, 0),
 }
 BRITISH = {
@@ -304,6 +304,7 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
         if q["m"] == "legs":  # wide breeches let the light into their folds
             o = 0.4 + 0.6 * o
         if q["m"] == "skin":
+            o = 0.35 + 0.65 * o  # a wrist comes out of its cuff when the arm is stretched
             c, look = q["c"], np.tile([0.62, 0, 0.2], (len(p), 1))
         else:
             hexa, r, me, we = paint.get(q["m"], ("#808080", 0.8, 0, 0))
@@ -323,7 +324,7 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
             k = np.clip(1 - p[:, 1:2] / 0.09, 0, 1) * 0.3
             c = c * (1 - k) + rgb("#55462a") * k
             look[:, 0] += k[:, 0] * 0.9
-        keep = ~shut[t].all(1) | q.get("whole", False)  # the clothes themselves stay whole: more of them shows when a limb is raised
+        keep = ~shut[t].all(1) | q.get("whole", False) | (q["m"] == "skin") | (q.get("hat", False) and q["m"] in ("piping", "cap"))  # the clothes themselves stay whole: more of them shows when a limb is raised
         full.append({"m": q["m"], "p": p, "t": t[keep], "n": n, "c": c, "l": np.concatenate([look, o[:, None]], 1), "w": q["w"], "hat": q.get("hat", False)})
     # the plain head for men far away
     fp, ft = face["p"], tris(face["f"])
@@ -450,10 +451,19 @@ KIND = {"face": (0.52, 0.0), "eyes": (0.06, 0.5), "hair": (0.55, 1.0), "brow": (
 STEPS = ("blink", "smile", "raise", "frown", "speak", "left", "up")
 
 
+def soothe(a: np.ndarray) -> np.ndarray:
+    """Takes most of the cloudiness out of the skin: patches from half a centimetre to three centimetres wide, which look like dirt in low light. What stands out more than that is a feature and stays."""
+    a = a.astype(np.float32)
+    band = np.stack([gaussian_filter(a[..., k], 9) - gaussian_filter(a[..., k], 70) for k in range(3)], -1)
+    grey = np.abs(band).mean(-1, keepdims=True)
+    return np.clip(a - band * 0.7 * np.exp(-((grey / 16) ** 2)), 0, 255).astype(np.uint8)
+
+
 def face(root: Path, work: Path, out: Path, name: str) -> None:
     d = pickle.loads((work / f"head_{name}.pkl").read_bytes())
     tex = np.load(work / f"tex/face_{name}.npz")
     sheet = tex["colour"].copy()
+    sheet[:, : skin.WIDE] = soothe(sheet[:, : skin.WIDE])
     x, y, w, hh = skin.STRIP["eyes"]
     sheet[y : y + hh, x : x + w] = tex["eye"]
     x, y, w, hh = skin.STRIP["strand"]  # hairs have their colour in their corners

@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 import sew as S
 
-BLUE = {"coat": ("#7d8ea1", 0.95, 0, 1), "legs": ("#76879b", 0.95, 0, 1), "cap": ("#7d8ea1", 0.95, 0, 1), "patch": ("#3d4a63", 0.93, 0, 0.8), "boot": ("#3a2113", 0.38, 0, 0), "belt": ("#57321a", 0.4, 0, 0), "button": ("#8f8a76", 0.42, 1, 0), "brass": ("#a98545", 0.34, 1, 0), "gold": ("#c39a48", 0.42, 0.85, 0), "silver": ("#c4c3bd", 0.4, 0.85, 0), "red": ("#9c2320", 0.7, 0, 0.6), "wool": ("#27304a", 0.95, 0, 0.8), "peak": ("#121110", 0.2, 0, 0), "puttee": ("#76879b", 0.96, 0, 1), "sole": ("#17120d", 0.8, 0, 0)}
+BLUE = {"coat": ("#7d8ea1", 0.95, 0, 1), "legs": ("#76879b", 0.95, 0, 1), "cap": ("#7d8ea1", 0.95, 0, 1), "patch": ("#3d4a63", 0.93, 0, 0.8), "boot": ("#3a2113", 0.38, 0, 0), "belt": ("#57321a", 0.4, 0, 0), "button": ("#8f8a76", 0.42, 1, 0), "brass": ("#a98545", 0.34, 1, 0), "gold": ("#c39a48", 0.42, 0.85, 0), "silver": ("#c4c3bd", 0.4, 0.85, 0), "red": ("#9c2320", 0.7, 0, 0.6), "wool": ("#27304a", 0.95, 0, 0.8), "peak": ("#1f1710", 0.55, 0, 0), "puttee": ("#76879b", 0.96, 0, 1), "sole": ("#17120d", 0.8, 0, 0)}
 PAINT = {"french_officer": BLUE, "french_mechanic": {**BLUE, "coat": ("#66768a", 0.95, 0, 1), "legs": ("#5f6e82", 0.95, 0, 1), "puttee": ("#5f6e82", 0.96, 0, 1), "belt": ("#33200f", 0.5, 0, 0)}}
 # stuff, how many stripes, how wide each is, and how far it climbs from one side of the arm to the other (metres)
 GALONS = {"caporal": ("wool", 2, 0.0085, 0.03), "sergent": ("gold", 1, 0.0095, 0.03), "adjudant": ("silver", 1, 0.0058, 0.0), "adjudantchef": ("gold", 1, 0.0058, 0.0), "officer": ("gold", 1, 0.0058, 0.0), "captain": ("gold", 3, 0.0058, 0.0)}

@@ -15,6 +15,14 @@ After a mission that earns one, the game cuts to your own airfield at evening: y
 - `people.js`: `await load(kits, faces, lods)`, then `new Figure(kit, { face, lod, tall, shadow, seed })` (seed: who he is, for his blinking and the shade of his cloth). Pose it with `rest`, `lean`, `look`, `arm`, `leg`, `turn` and `salute`, then `apply()`. `live(t, { yaw, up, busy, ...mood })` lets him blink and look about, with a mood of `smile`, `raise`, `frown` and `speak` from 0 to 1 (`feel` sets one directly), and `breathe(k)` lifts his shoulders; call both each frame. `bearing` in `awards.js` stands a man in line in his own way. `wear(at)` gives a group that rides on the cloth. `frozen(figure)` bakes a pose into a plain mesh for crowds. `flyer(theirs, gunner)` gives the man in a cockpit, near and far.
 - The scene is prepared, and each camera view drawn once, while the screen is still black (`rehearse`). Before that it waits until the fine ground has loaded, at most 6 seconds: the coarse ground lies up to 20 cm too high and would hide the men's feet.
 
+The ceremony close-ups (29 December 2026), remade after a look at them on the 4090:
+
+- The handshake is one measured grip (`GRIPS.clasp` and `handshake()` in `people.js`): web to web, thumbs crossed, fingers round the edge of the other hand. The hands still overlap by about 5 mm where they press together, on average.
+- `cuffs()` in `sew.py` ends the cuff at the wrist, and `Work.narrow()` in `dress.py` tapers the sleeve inside it, so the cuff closes round the arm.
+- `ribbon()` and `buttonhole()` in `medals.js`: the Iron Cross, Second Class hangs from a stitched hole beside the button. The size of the hole and the width of the ribbon in it are UNSOURCED.
+- `salute(k, true)` brings the elbow forward, for a man seen from behind. `soothe()` in `export.py` takes the clouds out of the skin pictures.
+- German coats close left over right, with the red piping on that edge. This is from general knowledge: UNSOURCED.
+
 ## What is sourced
 - Pour le Mérite: blue Maltese cross, gold edge and eagles, crowned F, "Pour le Mérite" over three arms, black ribbon with silver stripes, worn at the neck; about 16 victories early in 1917 (Wikipedia; Australian War Memorial C146668; Warfare History Network, which also gives 12 January 1917 for Richthofen's).
 - Hohenzollern House Order, Knight's Cross with Swords: white enamel lined in black, wreath of laurel and oak, "VOM FELS ZUM MEER", on the black ribbon with white stripes (Australian War Memorial C93980; Wikipedia).

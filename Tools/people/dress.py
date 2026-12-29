@@ -75,6 +75,7 @@ class Work:
         joint = lambda n: self.m.joint(REST, n)
         t = self.g["tunic"] = folds.coat(nape(self.g["tunic"]), joint)
         self.g["breeches"], self.g["boots"] = (folds.breeches(self.g["breeches"], joint), folds.boots(self.g["boots"], joint))
+        self.narrow()
         self.p, self.f = t["p"], [list(q) for q in t["f"]]
         arm = t["sleeve"] > 0.45
         self.chest = S.Cloth(self.p, [q for q in self.f if not arm[q].any()])
@@ -90,7 +91,28 @@ class Work:
         w[:, pull] *= 1 - near[:, None]
         w[:, names.index("spine01")] += gone
         self.soft = smooth(w, self.f, 130)
+        # a sleeve belongs to the forearm: pulled along by the hand, its end would gape on one side as soon as the wrist bends
+        for s in (".L", ".R"):
+            hand = np.array([n.startswith(("wrist", "finger", "meta")) and n.endswith(s) for n in names])
+            self.soft[:, names.index("lowerarm02" + s)] += 0.8 * self.soft[:, hand].sum(1)
+            self.soft[:, hand] *= 0.2
         self.parts: list[dict] = []
+
+    def narrow(self) -> None:
+        """The sleeve closes in towards the wrist and ends there, inside its cuff. As it was hung it ran on over the back of the hand."""
+        t = self.g["tunic"]
+        p, gone = t["p"].astype(float).copy(), np.zeros(len(t["p"]), bool)
+        for s, k in ((".L", 1), (".R", -1)):
+            at, d = self.wrist(s)
+            mine = (t["sleeve"] > 0.6) & (p[:, 0] * k > 0)
+            q = p - at
+            far = -(q @ d)  # beyond the wrist
+            u = np.clip((far + 0.085) / 0.08, 0, 1)
+            out = q + far[:, None] * d
+            p = np.where(mine[:, None], p - out * (0.17 * u * u * (3 - 2 * u))[:, None], p)
+            gone |= mine & (far > -0.022)
+        t["p"] = p
+        self.shown = [list(q) for q in t["f"] if not gone[list(q)].any()]  # the rest stays for what is laid on it: the cuff is cut along the whole sleeve
 
     def wrist(self, s: str) -> tuple[np.ndarray, np.ndarray]:
         a, b = self.m.joint(REST, "wrist" + s), self.m.joint(REST, "lowerarm01" + s)
@@ -136,7 +158,7 @@ class Work:
         self.tuck()
         for n, mat in (("tunic", coat), ("breeches", legs), ("boots", boot)):
             g = self.g[n]
-            self.add({**S.piece(mat, g["p"], [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
+            self.add({**S.piece(mat, g["p"], self.shown if n == "tunic" else [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
         self.add([{**q, "on": "seam"} for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat)])
         g = self.g["boots"]
@@ -192,7 +214,7 @@ def german_officer(w: Work) -> None:
 
     w.add(S.sheet(c, "coat", front, 0.0036, 8, 90, stiff=4))
     q = w.parts[-1]["p"].reshape(-1, 98, 3)
-    w.add(S.tube("piping", q[-4, 4:-4] + [0, 0, 0.0004], 0.00125, 6))
+    w.add(S.tube("piping", q[3, 4:-4] + [0, 0, 0.0004], 0.00125, 6))  # a man's coat closes left over right
     for y in np.linspace(1.425, 1.09, 6).tolist() + [1.0, 0.925]:
         w.add(S.stud(c, "button", -0.004, y, 0.0098, 0.0046))
     for s in (-1, 1):
@@ -570,12 +592,13 @@ def cap_german(w: Work) -> None:
         f = np.cos(a)
         k = np.sin(min(1.0, t * 2.2) * np.pi / 2)
         if t < 0.42:
-            r = 1.0 + 0.235 * k + ruffle(a, 0.012) * k
+            r = 1.0 + 0.235 * k + ruffle(a, 0.004) * k
             y = 0.036 + 0.034 * (t / 0.42) ** 1.25 + 0.012 * f * k
         else:
             u = (t - 0.42) / 0.58
-            r = (1.235 + ruffle(a, 0.012)) * max(0.0, np.cos(u * np.pi / 2)) ** 0.62
-            y = 0.070 + 0.012 * f + 0.013 * np.sin(u * np.pi / 2) ** 0.8 - 0.012 * f * u + 0.004 * np.sin(3 * a + 1) * u * (1 - u) * 4
+            k = max(0.0, np.cos(u * np.pi / 2)) ** 0.62
+            r = (1.235 + ruffle(a, 0.004)) * k
+            y = 0.070 + 0.012 * f * k + 0.007 * (1 - k * k)  # stretched over a ring of wire: flat, a little higher in the middle
         return r, y
 
     w.add(rim("piping", 0.0, 0.038), crown("cap", top), peak("peak", 0.046, 0.026))
@@ -594,12 +617,13 @@ def cap_british(w: Work) -> None:
         k = np.sin(min(1.0, t * 2.2) * np.pi / 2)
         sag = -0.012 * max(0, -f) - 0.006 * abs(s)
         if t < 0.42:
-            r = 1.0 + 0.215 * k + ruffle(a, 0.022) * k
+            r = 1.0 + 0.215 * k + ruffle(a, 0.013) * k
             y = 0.038 + 0.032 * (t / 0.42) ** 1.2 + (0.013 * f + sag) * k
         else:
             u = (t - 0.42) / 0.58
-            r = (1.215 + ruffle(a, 0.022)) * max(0.0, np.cos(u * np.pi / 2)) ** 0.62
-            y = 0.070 + (0.013 * f + sag) * (1 - u) + 0.01 * np.sin(u * np.pi / 2) + ruffle(a * 1.0 + 1, 0.006) * u * (1 - u) * 4
+            k = max(0.0, np.cos(u * np.pi / 2)) ** 0.62
+            r = (1.215 + ruffle(a, 0.013)) * k
+            y = 0.070 + (0.013 * f + sag) * k + 0.008 * (1 - k * k) + ruffle(a + 1, 0.003) * u * (1 - u) * 4
         return r, y
 
     w.add(rim("cap", 0.0, 0.04), crown("cap", top), peak("cap", 0.047, 0.027))
@@ -625,9 +649,9 @@ def cap_monteur(w: Work) -> None:
         f = np.cos(a)
         k = np.sin(min(1.0, t * 2.4) * np.pi / 2)
         if t < 0.42:
-            return 1.0 + 0.085 * k + ruffle(a, 0.02) * k, 0.034 + 0.026 * (t / 0.42) + 0.006 * f * k
+            return 1.0 + 0.085 * k + ruffle(a, 0.007) * k, 0.034 + 0.026 * (t / 0.42) + 0.006 * f * k
         u = (t - 0.42) / 0.58
-        return (1.085 + ruffle(a, 0.02)) * max(0.0, np.cos(u * np.pi / 2)) ** 0.6, 0.060 + 0.006 * f * (1 - u) + 0.006 * np.sin(u * np.pi) + ruffle(a + 2, 0.007) * u * (1 - u) * 4
+        return (1.085 + ruffle(a, 0.007)) * max(0.0, np.cos(u * np.pi / 2)) ** 0.6, 0.060 + 0.006 * f * (1 - u) + 0.006 * np.sin(u * np.pi) + ruffle(a + 2, 0.0014) * u * (1 - u) * 4
 
     w.add(rim("piping", 0.0, 0.036), crown("cap", top))
     a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
