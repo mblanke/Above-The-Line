@@ -127,7 +127,8 @@ export class Ceremony {
     if (i === 0) { from = this.p(9.2 - 1.5 * ease(k), -3.9 + 1.5 * k, .95 + .35 * k); to = this.p(-.6, .3, 1.42); fov = 31; blur = .25; sharp = from.distanceTo(this.p(.5, 0, 1.3)); }
     else if (i === 1) { if (this.role) { const wide = cam.aspect > 1.2; from = this.p(.3, -2.35 + k * .2, 1.4); to = this.p(wide ? -.16 : .37, 0, wide ? 1.3 : 1.36); fov = 33; } else { from = this.p(1.48 - .1 * k, -.8 + .08 * k, 1.7); to = this.p(.2, .04, 1.49); fov = 34; } blur = .55; sharp = from.distanceTo(this.p(.12, 0, 1.35)); box = 2.4; c = this.p(.3, 0, 1); }
     else if (i === 2) !this.role ? close(k) : this.look ? patch(ease(k)) : planes(ease(k));
-    else if (i === 3) { from = this.p(4.2 - .3 * k, -3.05 + .3 * k, .92 + .1 * k); to = cam.aspect > 1.2 ? this.p(-.4, .7, 1.36) : this.p(.5, 0, 1.3); fov = 36; blur = .4; sharp = from.distanceTo(this.p(.2, 0, 1.4)); box = 7; }
+    else if (i === 3) { from = this.p(5.7 - .3 * k, -2.65 + .1 * k, 1.38 + .06 * k);   // far enough round, and high enough, to see the officer's hand at his cap and not behind his neck
+      to = cam.aspect > 1.2 ? this.p(-.4, .7, 1.36) : this.p(.5, 0, 1.3); fov = 30; blur = .4; sharp = from.distanceTo(this.p(.2, 0, 1.4)); box = 7; }
     else this.role ? planes(1 + Math.sin(s * .16) * .12) : close(.5 - .5 * Math.cos(s * .22));
     // the ground must never cover the lens
     from.y = Math.max(from.y, this.w.ground(-from.z, from.x) + .35); if (cam.aspect < 1.2) fov *= 1.45; cam.position.copy(from); cam.up.set(0, 1, 0); cam.lookAt(to); if (cam.fov !== fov || cam.near !== .04) { cam.fov = fov; cam.near = .04; cam.updateProjectionMatrix(); }
