@@ -48,7 +48,7 @@ for (const [war, id, side] of [['sixty', 'star1', 'A'], ['jasta', 'iron2', 'C'],
     const S = new Ceremony(w, { at: [0, 0], award: { id }, rung, theirs, french, id: war, before: [], mine: { type: 'x' }, lead: '' }), bad = new Map();
     S.group.traverse(o => o.isSkinnedMesh && assert.ok(o.boundingSphere, 'three.js would measure this man corner by corner before the first picture'));
     const seen = (f, v) => { const p = f.group.localToWorld(v.clone()), far = p.distanceTo(cam.position), q = p.project(cam), px = 1 / Math.tan((cam.fov * Math.PI) / 360) / far; return { x: q.x * cam.aspect, y: q.y, far, px }; };
-    for (let t = 0; t < 23.4; t += 0.1) {
+    for (let t = 0; t < 23.4; t += 0.05) {
       if (![0, 3].includes(S.cut(t)[0])) continue;
       S.t = t;
       S.step(0);
@@ -56,18 +56,18 @@ for (const [war, id, side] of [['sixty', 'star1', 'A'], ['jasta', 'iron2', 'C'],
       cam.updateMatrixWorld(true);
       for (const f of [S.me, S.co]) {
         const at = n => f.pos[f.id(n)];
-        if (at('lowerarm01.R').y < 1.25) continue; // not raised
+        if (at('wrist.R').y < 1.1) continue; // not raised
         const E = seen(f, at('lowerarm01.R')), ends = [seen(f, at('upperarm01.R')), seen(f, at('wrist.R'))];
         S.men.forEach((m, i) => {
           const face = seen(m, m.pos[m.id('head')].clone().add(new THREE.Vector3(0, 0.07, 0.05)));
           if (face.far < E.far || Math.abs(face.x) > cam.aspect) return;
           // the whole arm, from the shoulder over the elbow to the wrist
           for (const e of ends) for (const k of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
-            const d = Math.hypot(E.x + (e.x - E.x) * k - face.x, E.y + (e.y - E.y) * k - face.y) - 0.06 * E.px - 0.05 * face.px;
+            const d = Math.hypot(E.x + (e.x - E.x) * k - face.x, E.y + (e.y - E.y) * k - face.y) - 0.075 * E.px - 0.075 * face.px; // half a sleeve and half a face
             if (d < 0) { const key = `${f === S.me ? 'pilot' : 'officer'} over man ${i}`, o = bad.get(key) || { from: t, to: t, deep: 0 }; o.to = t; o.deep = Math.min(o.deep, d / face.px); bad.set(key, o); }
           }
         });
       }
     }
-    assert.deepEqual([...bad].map(([k, o]) => `${k} ${o.from.toFixed(1)} to ${o.to.toFixed(1)} s, ${Math.round(-o.deep * 1000)} mm`), []);
+    assert.deepEqual([...bad].map(([k, o]) => `${k} ${o.from.toFixed(2)} to ${o.to.toFixed(2)} s, ${Math.round(-o.deep * 1000)} mm`), []);
   });

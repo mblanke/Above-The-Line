@@ -80,14 +80,14 @@ export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => P
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
 // A diagonal weave, 1.1 mm from ridge to ridge, broken up by the crossing threads
 const TWILL = 'float tw(vec2 p) { float a = p.x * .8 + p.y; return sin(a * 5700.) * .62 + sin((p.y - p.x * .35) * 9800.) * sin(p.x * 9800.) * .38; }';
-// Wool bunches in the crook of a bent arm: a few folds round the sleeve, deep on the inside, gone at the tip of the elbow. How far each elbow is bent the vertex program reads off the bones
+// Wool bunches in the crook of a bent arm: a few folds round the sleeve, deep on the inside, gone at the tip of the elbow and in the very bend, where the two halves of the sleeve press together and a drawn fold would tear. How far each elbow is bent the vertex program reads off the bones
 function crook() {
   const B = store.bones, f = x => x.toFixed(5), v = q => `vec3(${f(q.x)}, ${f(q.y)}, ${f(q.z)})`, [a, b] = [B.J[B.id['lowerarm01.L']].clone().sub(B.J[B.id['upperarm01.L']]).normalize(), B.J[B.id['wrist.L']].clone().sub(B.J[B.id['lowerarm01.L']]).normalize()], n = V().crossVectors(a, b).normalize(), way = a.clone().add(b).normalize(), inner = V().crossVectors(n, way).normalize(), flip = q => V(-q.x, q.y, q.z), at = B.J[B.id['lowerarm01.L']];
   const id = n => `(position.x > 0. ? ${B.id[n + '.L']}. : ${B.id[n + '.R']}.)`;
   return { head: 'varying float bent;', vertex: `bent = 0.;
 #ifdef USE_SKINNING
 if (abs(position.x) > .15 && distance(vec3(abs(position.x), position.yz), ${v(at)}) < .2) { float o = position.x > 0. ? 1. : -1.; vec3 m = vec3(o, 1., 1.); vec3 a = mat3(getBoneMatrix(${id('upperarm02')})) * (${v(a)} * m), b = mat3(getBoneMatrix(${id('lowerarm01')})) * (${v(b)} * m); bent = smoothstep(.4, 1.9, acos(clamp(dot(normalize(a), normalize(b)), -1., 1.))); }
-#endif`, pixel: `if (bent > .01) { vec3 d = vec3(abs(q.x), q.yz) - ${v(at)}; float s = dot(d, ${v(way)}), i = dot(d, ${v(inner)}), w = n3(q * 34.) - .5, in1 = smoothstep(-.06, .025, i + w * .03), round1 = exp(-pow(s / .065, 2.)), fold = pow(.5 + .5 * sin(abs(s) * 235. + w * 5. + i * 26.), 1.6);
+#endif`, pixel: `if (bent > .01) { vec3 d = vec3(abs(q.x), q.yz) - ${v(at)}; float s = dot(d, ${v(way)}), i = dot(d, ${v(inner)}), w = n3(q * 34.) - .5, in1 = smoothstep(-.06, .025, i + w * .03), round1 = exp(-pow(s / .065, 2.)) * mix(1., smoothstep(.018, .05, abs(s)), smoothstep(-.005, .03, i)), fold = pow(.5 + .5 * sin(abs(s) * 235. + w * 5. + i * 26.), 1.6);
 hh += cloth * bent * in1 * round1 * fold * .0062; diffuseColor.rgb *= 1. - cloth * bent * in1 * round1 * (1. - fold) * .38; }` };
 }
 function dress(m, head) {
