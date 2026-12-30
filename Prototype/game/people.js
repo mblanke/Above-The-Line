@@ -24,7 +24,7 @@ function* unpack(b, B) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); } g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
   // what a face can do: for each move the corners it shifts, and how far
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }
-  g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
+  g.boundingSphere = ROOM; g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
 }
 // Cloth drawn half by the upper arm and half by the forearm falls in towards the joint when the arm is folded: a sleeve like a cut pipe. So there is one bone more, that turns half as far as the elbow,
 // and the cloth goes from the upper arm to that one and from there to the forearm. Its name begins with lowerarm, for all who ask by name which cloth is an arm's
@@ -56,12 +56,12 @@ function* pits(P, I, W, B) {
     out.sort((a, b) => b[1] - a[1]).forEach((e, k) => { I[v * 4 + k] = e[0]; W[v * 4 + k] = e[1]; });
   }
 }
-// The breast of a coat stays where it is when the arm goes up, and with it the pocket: only its outer edge follows the sleeve
+// The breast of a coat stays where it is when the arm goes up, and with it the pocket: from its outer edge round to the side of the chest the cloth follows the sleeve more and more. A shorter change than that folds it
 function* chest(P, I, W, B) {
   const arm = SIDE.map(s => new Set(['upperarm01', 'upperarm02', 'lowerarm00', 'pit'].map(n => B.id[n + s]))), body = B.id.spine01, step = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   for (let v = 0; v < P.length / 3; v++) {
-    if (v % 24576 === 24575) yield; const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x > .175 || y < 1.05 || y > 1.4 || z < .03) continue;
-    const less = (1 - step(.125, .175, x)) * step(.03, .07, z) * step(1.05, 1.12, y) * (1 - step(1.32, 1.4, y)), mine = arm[P[v * 3] > 0 ? 1 : 0]; let free = 0, to = -1, low = v * 4; for (let k = v * 4; k < v * 4 + 4; k++) { if (mine.has(I[k])) { const q = Math.round(W[k] * less); W[k] -= q; free += q; } if (I[k] === body && W[k]) to = k; if (W[k] < W[low]) low = k; }
+    if (v % 24576 === 24575) yield; const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x > .23 || y < 1.05 || y > 1.4 || z < -.03) continue;
+    const less = (1 - step(.09, .155, x - z * .4)) * step(-.03, .02, z) * step(1.05, 1.12, y) * (1 - step(1.32, 1.4, y)), mine = arm[P[v * 3] > 0 ? 1 : 0]; let free = 0, to = -1, low = v * 4; for (let k = v * 4; k < v * 4 + 4; k++) { if (mine.has(I[k])) { const q = Math.round(W[k] * less); W[k] -= q; free += q; } if (I[k] === body && W[k]) to = k; if (W[k] < W[low]) low = k; }
     if (!free) continue; if (to < 0) { to = low; if (W[to]) { free += W[to]; W[to] = 0; } I[to] = body; } W[to] += free;
   }
 }
@@ -115,6 +115,8 @@ export const cloth = (lot = 0) => lit(mats['cloth' + lot] ||= dress(new THREE.Me
 const skin = f => lit(mats[f] ||= dress(new THREE.MeshStandardMaterial({ vertexColors: true, map: store[`face_${f}.webp`], bumpMap: store[`relief_${f}.webp`], bumpScale: .0016, side: THREE.DoubleSide }), true));
 
 // ---------- a man ----------
+// The room a man takes up however he stands, arms and all. Left to itself three.js moves every corner of him to find it out, before the first picture he is in: a quarter of a second for a ceremony
+export const ROOM = new THREE.Sphere(new THREE.Vector3(0, .95, .1), 1.5);
 const SIDE = ['.R', '.L'], X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const basis = (a, b) => { const x = a.clone().normalize(), z = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z)); };   // x along a, z as near b as it can be
 const bend = (a0, b0, a1, b1) => basis(a1, b1).multiply(basis(a0, b0).invert()), spin = (axis, deg) => Q().setFromAxisAngle(axis, deg * DEG);
@@ -158,7 +160,7 @@ export class Figure {
 this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.copy(B.J[i]); b.updateMatrixWorld(true); return b; });
     // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
-    const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
+    const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.boundingSphere = ROOM; o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
     this.coat = add(store[`${kit}_${lod}.bin`], cloth(seed % LOTS.length)); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
     this.seed = seed; this.feel({ blink: 0, raise: 0 }); this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }

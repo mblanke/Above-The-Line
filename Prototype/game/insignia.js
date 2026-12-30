@@ -2,7 +2,7 @@
 // Cloth badges are drawn on a canvas and laid on the sleeve triangle by triangle, on the same bones as the sleeve, so they bend with the arm.
 // What each badge is based on, and what is only general knowledge, is in docs/insignia.md
 import * as THREE from 'three';
-import { front, top, light } from './people.js';
+import { front, top, light, ROOM } from './people.js';
 import { MAKE, TOOLS } from './medals.js';
 
 const { crown, crownPts, canvas, put, slabOf } = TOOLS;
@@ -156,6 +156,7 @@ function sew(fig, side, key, w, h, draw, where) {
   o.bind(fig.skeleton, new THREE.Matrix4());
   o.receiveShadow = true;
   o.frustumCulled = false;
+  o.boundingSphere = ROOM;
   fig.group.add(o);
   // where its middle is and which way it faces, for a camera
   const P = g.attributes.position,

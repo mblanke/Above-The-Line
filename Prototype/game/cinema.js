@@ -328,11 +328,11 @@ export class Stage {
 export const Act = {
   // At ease, each in his own way: every man's number gives him another way to stand
   stand: (f, t) => {
-    bearing(f, f.seed * 4 + 2, false, 4, t);
+    bearing(f, f.seed * 4 + 2, false, 0, t);
     f.apply();
   },
   attention: (f, t) => {
-    bearing(f, 1, true, 4, t);
+    bearing(f, 1, true, 0, t);
     f.apply();
   },
   // Walks from where he is; whoever moves him adds to f.gone, the metres he has come
@@ -346,14 +346,14 @@ export const Act = {
   },
   // Heels together, head bowed
   mourn: (f, t) => {
-    bearing(f, 1, true, 4, t);
+    bearing(f, 1, true, 0, t);
     f.look(Math.sin(t * 0.4) * 2, -24 - 4 * Math.sin(t * 0.23));
     f.live(t, { busy: 0.2 });
     f.apply();
   },
   // The right hand to the cap. k: a function that says how far, 0 to 1
   salute: k => (f, t) => {
-    bearing(f, 1, true, 4, t);
+    bearing(f, 1, true, 0, t);
     f.salute(k());
     f.live(t, { busy: 0.3 });
     f.apply();
@@ -404,7 +404,7 @@ export function shake(a, b, s, t) {
     f.act = () => {};
     f.group.position.set(f.e, f.floor, -f.n);
     f.group.rotation.y = PI - f.psi;
-    bearing(f, 1, true, 4, t + f.seed);
+    bearing(f, 1, true, 0, t + f.seed);
     f.group.updateMatrixWorld(true);
   }
   const m = V((a.e + b.e) / 2, a.floor + 1.06, -(a.n + b.n) / 2),
