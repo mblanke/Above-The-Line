@@ -48,7 +48,7 @@ import { Ceremony, ready, wardrobe, COAT } from './awards.js';
 import { Cinema } from './cinema.js';
 import { partOf } from './command.js';
 import { mix } from './paint.js';
-import { load as loadMen, light as menLight, FLYERS, faces } from './people.js';
+import { load as loadMen, light as menLight, FLYERS, faces, closeup } from './people.js';
 import { career } from './office.js';
 import { LONG_A, LONG_C } from './longwar.js';
 import { warPage } from './warpage.js';
@@ -3562,7 +3562,10 @@ const cinema = new Cinema({
         traffic.update(dt, cam, stream.stats.made);
       });
   },
-  load: ({ kits, faces: who, lods = [1], extra }) => loadMen(kits, who, lods, extra).then(present),
+  load: ({ kits, faces: who, lods = [1], extra }) =>
+    loadMen(kits, who, lods, extra)
+      .then(() => lods.includes(0) && closeup(...kits))
+      .then(present),
   async ready({ at }, S) {
     if (sound.ctx) sound.ready(S.planes);
     await Promise.all([

@@ -1,7 +1,7 @@
 // The award scene: evening on your own airfield, your aircraft behind you, the men drawn up, and the medal seen from as near as your own hand.
 // The airfields, the aircraft and the medals are real. The parade itself is staged for the game.
 import * as THREE from 'three';
-import { Figure, load, light, mapping } from './people.js';
+import { Figure, load, light, mapping, closeup } from './people.js';
 import { LIFT } from './soil.js';
 import { MAKE, pin, atThroat, wings } from './medals.js';
 import { wear, extra, TRESSE, sight } from './insignia.js';
@@ -16,7 +16,7 @@ const FRENCH = { kit: 'french_officer', crew: 'french_mechanic', me: 'aldous', c
 export const COAT = { sq24: 'british_early', circus: 'german_bluse' };
 export const cast = (theirs, french, id) => french ? FRENCH : ({ kit: COAT[id] || (theirs ? 'german_officer' : 'british_officer'), crew: theirs ? 'german_mechanic' : 'british_mechanic', me: theirs ? 'emil' : 'aldous', co: theirs ? 'carl' : 'bern', men: theirs ? ['hob', 'aldous', 'fenn', 'dirk', 'gus', 'emil', 'carl', 'bern'] : ['carl', 'emil', 'fenn', 'hob', 'gus', 'aldous', 'dirk', 'bern'], extra: theirs ? TRESSE : [] });
 // nco: you are not yet an officer, and wear the plainer tunic of the men
-export const ready = (theirs, french = false, nco = false, id = '') => { const c = cast(theirs, french, id); return Promise.all([load(nco || !french ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]); };
+export const ready = (theirs, french = false, nco = false, id = '') => { const c = cast(theirs, french, id); return Promise.all([load(nco || !french ? [c.kit, c.crew] : [c.kit], [c.me, c.co], [0], c.extra), load([c.kit, c.crew], c.men, [1])]).then(() => closeup(...(nco || !french ? [c.kit, c.crew] : [c.kit]))); };
 
 // Metal and enamel mirror the sky of the field; cloth only a little
 const shine = (g, env) => g.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const m = o.material; if (m.envMap !== env) { m.envMap = env; m.envMapIntensity = m.metalness > .5 ? 1.25 : m.clearcoat > .9 ? 1.1 : .6; m.needsUpdate = true; } });
