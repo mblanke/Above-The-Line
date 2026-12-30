@@ -38,3 +38,17 @@ for (const kit of ['german_officer', 'british_officer'])
     // and arms down, the cloth faces as it was made to
     const rest = new Figure(kit, { face: 'aldous' }); rest.apply(); assert.ok(wrong(rest) < 0.02, `at rest ${wrong(rest)}`);
   });
+
+// The bend of a sleeve belongs at the joint. Further down the arm it bends like a hose
+test('a sleeve bends at the elbow', async () => {
+  await load(['british_officer'], ['aldous'], [0]);
+  const f = new Figure('british_officer', { face: 'aldous' }), g = f.coat.geometry, B = f.plan.B, H = f.plan.hand[0], joint = B.J[B.id['lowerarm01.R']], way = H.a.clone().normalize().add(H.b.clone().normalize()).normalize(), d = new THREE.Vector3(), near = [], far = [];
+  for (let v = 0; v < g.attributes.position.count; v++) {
+    d.fromBufferAttribute(g.attributes.position, v).sub(joint); const s = d.dot(way); if (d.length() > 0.16) continue;
+    let half = 0, arm = 0; for (let k = 0; k < 4; k++) { const n = B.names[g.attributes.skinIndex.getComponent(v, k)], w = g.attributes.skinWeight.getComponent(v, k); if (n === 'lowerarm00.R') half += w; if (/^(upper|lower)arm0.\.R$/.test(n)) arm += w; }
+    if (arm < 0.9) continue; // the side of the coat lies near too
+    if (Math.abs(s) < 0.005) near.push(half); else if (Math.abs(s) > 0.075) far.push(half);
+  }
+  assert.ok(near.length > 4 && Math.min(...near) > 0.7, `${near.length} points at the joint, ${Math.min(...near)}`);
+  assert.ok(Math.max(...far) < 0.05, `beyond it ${Math.max(...far)}`);
+});

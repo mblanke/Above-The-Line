@@ -3563,9 +3563,7 @@ const cinema = new Cinema({
       });
   },
   load: ({ kits, faces: who, lods = [1], extra }) =>
-    loadMen(kits, who, lods, extra)
-      .then(() => lods.includes(0) && closeup(...kits))
-      .then(present),
+    Promise.all([loadMen(kits, who, lods, extra), lods.includes(0) && closeup(...kits)]).then(present),
   async ready({ at }, S) {
     if (sound.ctx) sound.ready(S.planes);
     await Promise.all([

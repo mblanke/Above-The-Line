@@ -21,7 +21,7 @@ function* unpack(b, B) {
   const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
   for (let i = 0; i < p.length; i++) { P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); if (rest(i)) yield; } yield;
   const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { C[i] = LIGHT[c[i]]; if (rest(i)) yield; } yield;
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B); if (!h.uv) yield* pits(P, I, W, B); g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); } g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
   // what a face can do: for each move the corners it shifts, and how far
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }
   g.boundingSphere = new THREE.Sphere(V(0, .95, .1), 1.5); g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
@@ -29,16 +29,22 @@ function* unpack(b, B) {
 // Cloth drawn half by the upper arm and half by the forearm falls in towards the joint when the arm is folded: a sleeve like a cut pipe. So there is one bone more, that turns half as far as the elbow,
 // and the cloth goes from the upper arm to that one and from there to the forearm. Its name begins with lowerarm, for all who ask by name which cloth is an arm's
 const HALF = 'lowerarm00';
-function* elbows(I, W, B) {
-  const up = SIDE.map(s => ['upperarm01', 'upperarm02'].map(n => B.id[n + s])), low = SIDE.map(s => ['lowerarm01', 'lowerarm02'].map(n => B.id[n + s]));
-  for (let v = 0; v < I.length; v += 4) for (const o of [0, 1]) {
-    if (v % 24576 === 0 && !o) yield; let a = 0, b = 0; for (let k = v; k < v + 4; k++) { if (up[o].includes(I[k])) a += W[k]; if (low[o].includes(I[k])) b += W[k]; } if (!a || !b) continue;
-    // the smaller share goes to the new bone whole, with as much again from the larger
-    const less = a < b ? up[o] : low[o], much = a < b ? low[o] : up[o]; let left = Math.min(a, b); const q = [[B.id[HALF + SIDE[o]], 2 * left]];
-    const rest = []; for (let k = v; k < v + 4; k++) if (W[k] && !less.includes(I[k])) rest.push([I[k], W[k]]); for (const e of rest.filter(e => much.includes(e[0])).sort((x, y) => (Math.abs(much.indexOf(x[0]) - (a < b ? 0 : 1))) - Math.abs(much.indexOf(y[0]) - (a < b ? 0 : 1)))) { const t = Math.min(left, e[1]); e[1] -= t; left -= t; }
-    q.push(...rest.filter(e => e[1])); q.sort((x, y) => y[1] - x[1]); for (let k = 0; k < 4; k++) { I[v + k] = q[k]?.[0] ?? 0; W[v + k] = q[k]?.[1] ?? 0; }
+// How much of the cloth goes with the forearm follows from where it lies, counted from the joint. The model's own shares change over 5 cm too far down the forearm, and evenly: that bends like a hose. Here the
+// change is short on the inside of the arm, so that both halves of the sleeve stay full until they meet in a fold, and longer round the outside
+function* elbows(I, W, B, P) {
+  const E = SIDE.map(s => { const j = n => B.J[B.id[n + s]], a = j('lowerarm01').clone().sub(j('upperarm01')).normalize(), b = j('wrist').clone().sub(j('lowerarm01')).normalize(), n = V().crossVectors(a, b).normalize(), along = a.add(b).normalize(); return { at: j('lowerarm01'), along, inner: V().crossVectors(n, along).normalize(), half: B.id[HALF + s], up: ['upperarm02', 'upperarm01'].map(n => B.id[n + s]), low: ['lowerarm01', 'lowerarm02'].map(n => B.id[n + s]) }; }), d = V();
+  for (let v = 0; v < I.length; v += 4) {
+    if (v % 24576 === 0) yield; const e = E[P[v / 4 * 3] > 0 ? 1 : 0]; if (d.fromArray(P, v / 4 * 3).sub(e.at).lengthSq() > .0324) continue;
+    const u = [0, 0], l = [0, 0], rest = []; for (let k = v; k < v + 4; k++) { const i = I[k], w = W[k]; if (!w) continue; const x = e.up.indexOf(i), y = e.low.indexOf(i); if (x >= 0) u[x] += w; else if (y >= 0) l[y] += w; else rest.push([i, w]); }
+    const a = u[0] + u[1], b = l[0] + l[1], all = a + b; if (!all) continue;
+    const wide = WIDE[0] + (WIDE[1] - WIDE[0]) * cl(.5 - d.dot(e.inner) / .09, 0, 1), x = cl(.5 + d.dot(e.along) / (2 * wide), 0, 1), t = x * x * (3 - 2 * x), half = 2 * Math.min(t, 1 - t);
+    // what is not the forearm's is the upper arm's, and in between the bone halfway takes over from both
+    const q = [[e.half, half], ...e.up.map((i, k) => [i, Math.max(0, 1 - 2 * t) * (a ? u[k] / a : 1 - k)]), ...e.low.map((i, k) => [i, Math.max(0, 2 * t - 1) * (b ? l[k] / b : 1 - k)])].map(([i, w]) => [i, w * all]).concat(rest).filter(c => c[1] > .5).sort((x, y) => y[1] - x[1]).slice(0, 4);
+    const sum = q.reduce((n, c) => n + c[1], 0); let left = 255; for (let k = 3; k >= 0; k--) { const w = k ? Math.round((q[k]?.[1] ?? 0) / sum * 255) : left; I[v + k] = q[k]?.[0] ?? 0; W[v + k] = w; left -= w; }
   }
 }
+// How far to either side of the joint the change reaches, inside and outside the arm
+const WIDE = [.035, .07];
 // Where the sleeve meets the side, low under the shoulder, cloth that is shared out between chest and arm spans from the belt to the elbow like a bat's wing as soon as the arm is raised. A coat rides up there
 // instead. So the armpit has a bone of its own, which hollow() draws up towards the shoulder. PIT: where it is on a man at rest, on his left, and how far it reaches
 const PIT = [.158, 1.215, .012], REACH = .075;
@@ -48,6 +54,15 @@ function* pits(P, I, W, B) {
     // the weakest of the four makes room
     const q = [0, 1, 2, 3].map(k => [I[v * 4 + k], W[v * 4 + k]]).sort((a, b) => b[1] - a[1]).slice(0, 3), sum = q[0][1] + q[1][1] + q[2][1], out = q.map(e => [e[0], Math.floor(e[1] / sum * (255 - w))]); out[0][1] += 255 - w - out[0][1] - out[1][1] - out[2][1]; out.push([B.id['pit' + SIDE[P[v * 3] > 0 ? 1 : 0]], w]);
     out.sort((a, b) => b[1] - a[1]).forEach((e, k) => { I[v * 4 + k] = e[0]; W[v * 4 + k] = e[1]; });
+  }
+}
+// The breast of a coat stays where it is when the arm goes up, and with it the pocket: only its outer edge follows the sleeve
+function* chest(P, I, W, B) {
+  const arm = SIDE.map(s => new Set(['upperarm01', 'upperarm02', 'lowerarm00', 'pit'].map(n => B.id[n + s]))), body = B.id.spine01, step = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  for (let v = 0; v < P.length / 3; v++) {
+    if (v % 24576 === 24575) yield; const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x > .175 || y < 1.05 || y > 1.4 || z < .03) continue;
+    const less = (1 - step(.125, .175, x)) * step(.03, .07, z) * step(1.05, 1.12, y) * (1 - step(1.32, 1.4, y)), mine = arm[P[v * 3] > 0 ? 1 : 0]; let free = 0, to = -1, low = v * 4; for (let k = v * 4; k < v * 4 + 4; k++) { if (mine.has(I[k])) { const q = Math.round(W[k] * less); W[k] -= q; free += q; } if (I[k] === body && W[k]) to = k; if (W[k] < W[low]) low = k; }
+    if (!free) continue; if (to < 0) { to = low; if (W[to]) { free += W[to]; W[to] = 0; } I[to] = body; } W[to] += free;
   }
 }
 // Unpacked beside the game, not at the moment the graphics card asks for it: eight faces took most of a second
@@ -223,8 +238,18 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   }
 }
 
-// For men seen close by with an arm raised: works out beforehand what drape.js needs. After load, and before they are drawn
-export const closeup = (...kits) => kits.reduce((p, k) => p.then(async () => { const g = store[k + '_0.bin']; if (g.attributes.pull1) return; const [a, b] = await ease(cutting(g), 25); g.setAttribute('pull1', new THREE.BufferAttribute(a, 4, true)); g.setAttribute('pull2', new THREE.BufferAttribute(b, 4, true)); }), Promise.resolve());
+// For men seen close by with an arm raised: works out beforehand what drape.js needs. Alongside load, and done before they are drawn
+// Reckoned by a worker, so that no picture waits for it; where none is allowed, here and in pieces
+let tailor = null, orders = {};
+const reckon = g => new Promise(done => {
+  const here = () => ease(cutting(sewn(g)), 25).then(done); if (!globalThis.Worker || tailor === false) return here();
+  try {
+    if (!tailor) { tailor = new Worker(new URL('./drape-worker.js', import.meta.url), { type: 'module' }); tailor.onmessage = ({ data: d }) => { orders[d.id]?.done(d.pulls); delete orders[d.id]; }; tailor.onerror = () => { tailor.terminate(); tailor = false; const left = Object.values(orders); orders = {}; for (const o of left) o.here(); }; }
+    const id = g.uuid; orders[id] = { done, here }; tailor.postMessage({ id, cloth: sewn(g) });
+  } catch { tailor = false; here(); }
+});
+const sewn = g => ({ P: g.attributes.position.array, N: g.attributes.normal.array, I: g.index.array, B: g.attributes.skinIndex.array, W: g.attributes.skinWeight.array });
+export const closeup = (...kits) => Promise.all(kits.map(k => going['pulls_' + k] ||= read(k + '_0.bin').then(async g => { const [a, b] = await reckon(g); g.setAttribute('pull1', new THREE.BufferAttribute(a, 4, true)); g.setAttribute('pull2', new THREE.BufferAttribute(b, 4, true)); })));
 
 // ---------- where things sit on a coat ----------
 // The front of the coat as a map of depths, and its top as a map of heights, 1.5 mm to a cell

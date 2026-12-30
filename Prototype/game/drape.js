@@ -30,15 +30,9 @@ export const PULLED = `
 #endif
 `;
 
-// Works out pull1 and pull2 for a coat, in pieces (pieces.js): it has some 48,000 corners
-export function* plan(geo) {
-  if (geo.pulls) return geo.pulls;
-  const P = geo.attributes.position.array,
-    N = geo.attributes.normal.array,
-    I = geo.index.array,
-    B = geo.attributes.skinIndex.array,
-    W = geo.attributes.skinWeight.array,
-    n = P.length / 3,
+// Works out pull1 and pull2 for a coat (its places, facings, triangles, bones and their pulls), in pieces (pieces.js): it has some 48,000 corners
+export function* plan({ P, N, I, B, W }) {
+  const n = P.length / 3,
     REST = 16383;
   // Corners that lie in one place and face alike are one: the cloth runs on there
   const at = new Map(),
@@ -137,5 +131,5 @@ export function* plan(geo) {
     }
     if (v % REST === REST - 1) yield;
   }
-  return (geo.pulls = [one, two]);
+  return [one, two];
 }

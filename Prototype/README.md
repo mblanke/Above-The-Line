@@ -43,6 +43,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
 | `game/drape.js` | Lights the cloth under a raised arm by the way it lies |
+| `game/drape-worker.js` | Works out in the background what drape.js needs |
 | `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |
 | `game/opening.js`, `scenes.js` | The opening film, and the scenes at arrival, between the parts of a campaign and at its end. What is sourced and invented: `docs/film.md` |
 | `game/awards.js`, `medals.js` | The medal and promotion scenes, and the medals |
