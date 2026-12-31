@@ -292,15 +292,19 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     limb = [k for k, b in enumerate(man.rig.names) if b.startswith(("upperarm", "lowerarm", "wrist", "metacarpal", "finger"))]
     arm = [q["w"][:, limb].sum(1) > 0.5 for q in parts]
     apart = [tree_of([P[i] for i in big], [T[i][arm[i][T[i]].any(1) == side] for i in big]) for side in (False, True)]
+    # Nor does what is sewn on: belt, cuffs and pockets left ragged smudges round them, as wide as the threads of the coat lie apart
+    bare = [i for i in big if parts[i].get("whole")]
+    plain_tree = tree_of([P[i] for i in bare] + [face["p"]], [T[i] for i in bare] + [tris(face["f"])])
+    plain_apart = [tree_of([P[i] for i in bare], [T[i][arm[i][T[i]].any(1) == side] for i in bare]) for side in (False, True)]
     full = []
     for q, p, t, a in zip(parts, P, T, arm):
         n = normals(p, t)
-        o, shut = shade(p, n, tree)
+        o, shut = shade(p, n, plain_tree if q.get("whole") else tree)
         own = np.zeros(len(p))
         for side in (False, True):
             k = a == side
             if k.any():
-                own[k], hid = shade(p[k], n[k], apart[side])
+                own[k], hid = shade(p[k], n[k], (plain_apart if q.get("whole") else apart)[side])
                 shut[k] &= hid
         o = 0.2 * o + 0.8 * own
         if q["m"] == "legs":  # wide breeches let the light into their folds

@@ -19,6 +19,7 @@ class Cloth:
     """A surface that can be asked where a line meets it."""
 
     def __init__(self, p: np.ndarray, f: list):
+        self.p, self.f = p, f
         self.t = BVHTree.FromPolygons([tuple(q) for q in p], [tuple(q) for q in f])
 
     def hit(self, o: np.ndarray, d: np.ndarray, far: float = 1.0) -> tuple[np.ndarray, np.ndarray] | None:
@@ -206,9 +207,9 @@ def ring_at(on: Cloth, rx: float, rz: float, zc: float, n: int) -> np.ndarray:
     return out
 
 
-def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0.05, point: float = 0.022, gap: float = 0.05, neck: tuple = (0.067, 0.071, 0.016), top: tuple = (0.0605, 0.064, 0.014), high: tuple = (1.486, 1.522, 1.528), spread: float = 0.012, rest: float = 1.0, clear: float = 0.0085) -> list[dict]:
+def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0.05, point: float = 0.022, gap: float = 0.05, neck: tuple = (0.067, 0.071, 0.016), top: tuple = (0.0605, 0.064, 0.014), high: tuple = (1.486, 1.522, 1.528), spread: float = 0.012, rest: float = 1.0, clear: float = 0.0085, stand: float = 0.055) -> list[dict]:
     """A collar that stands and turns over, hooked at the throat. gap: half the opening at the front, radians.
-    top: half width, half depth and place of the fold; high: how high it is in front, at the sides and behind. rest: how much of it, from the front, lies on the cloth; clear: how far above it, to pass over shoulder straps."""
+    top: half width, half depth and place of the fold; high: how high it is in front, at the sides and behind. rest: how much of it, from the front, lies on the cloth; clear: how far above it, to pass over shoulder straps. stand: how far its inside goes down at most; less than fall, or it looks out below."""
     n = 72
     seam = ring_at(on, neck[0] + 0.012, neck[1] + 0.012, neck[2], 180)
     prof_n = 13
@@ -225,7 +226,7 @@ def folded_collar(on: Cloth, material: str, trim: str | None, *, fall: float = 0
         tip = np.exp(-((near / 0.045) ** 2))
         back = max(0.0, -np.cos(a))
         crest = np.array([np.sin(a) * top[0], high[1] + (high[0] - high[1]) * front**1.3 + (high[2] - high[1]) * back, np.cos(a) * top[1] + top[2]])
-        base[1] = max(base[1], crest[1] - 0.055)  # a hollow in the back must not pull the stand down through the coat
+        base[1] = max(base[1], crest[1] - stand)  # a hollow in the back must not pull the stand down through the coat
         pts = [base + (crest - base) * t + out * 0.004 * np.sin(np.pi * t) for t in np.linspace(0, 1, 6)]
         crown = pts[-1]
         fl = fall * (1 - 0.1 * front) + point * tip
@@ -294,8 +295,9 @@ def cuffs(arm: Cloth, material: str, rig_at, *, up: float = 0.095, down: float =
     return out
 
 
-def seam(p: np.ndarray, f: list, w: np.ndarray, level: float, material: str, r: float = 0.0011, sink: float = 0.0004) -> list[dict]:
+def seam(on: Cloth, w: np.ndarray, level: float, material: str, r: float = 0.0011, sink: float = 0.0004) -> list[dict]:
     """The line where the sleeve is set in: where w passes `level`."""
+    p, f = on.p, on.f
     nxt: dict[tuple, list[tuple]] = {}
     at: dict[tuple, np.ndarray] = {}
     for q in f:
@@ -321,7 +323,8 @@ def seam(p: np.ndarray, f: list, w: np.ndarray, level: float, material: str, r: 
             q = next((z for z in nxt.get(q, []) if z not in seen), None)
         if len(line) > 24:
             line = np.array(line)
-            for _ in range(6):
+            for _ in range(60):  # sewn in one sweep, not from thread to thread
                 line = (np.roll(line, 1, 0) + line * 2 + np.roll(line, -1, 0)) / 4
+            line = np.array([on.near(q)[0] for q in line])
             out.append(tube(material, line, r, 6, True))
     return out

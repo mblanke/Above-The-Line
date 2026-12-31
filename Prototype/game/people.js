@@ -57,7 +57,7 @@ const SHOULDER = [.176, 1.418, .012];
 const PIT = [.158, 1.215, .012], REACH = .075;
 function* pits(P, I, W, B) {
   for (let v = 0; v < P.length / 3; v++) {
-    if (v % 24576 === 24575) yield; const x = Math.abs(P[v * 3]), d = ((x - PIT[0]) ** 2 + ((P[v * 3 + 1] - PIT[1]) / 1.25) ** 2 + ((P[v * 3 + 2] - PIT[2]) / 1.5) ** 2) / REACH ** 2; if (d > 3.5) continue; const w = Math.round(255 * .92 * Math.exp(-d)); if (w < 3) continue;
+    if (v % 24576 === 24575) yield; const x = Math.abs(P[v * 3]), d = ((x - PIT[0]) ** 2 + ((P[v * 3 + 1] - PIT[1]) / 1.25) ** 2 + ((P[v * 3 + 2] - PIT[2]) / 1.5) ** 2) / REACH ** 2; if (d > 3.5) continue; const low = cl((P[v * 3 + 1] - 1.085) / .06, 0, 1), w = Math.round(255 * .92 * Math.exp(-d) * low * low * (3 - 2 * low)); /* not the belt, that stays where it is */ if (w < 3) continue;
     // the weakest of the four makes room
     const q = [0, 1, 2, 3].map(k => [I[v * 4 + k], W[v * 4 + k]]).sort((a, b) => b[1] - a[1]).slice(0, 3), sum = q[0][1] + q[1][1] + q[2][1], out = q.map(e => [e[0], Math.floor(e[1] / sum * (255 - w))]); out[0][1] += 255 - w - out[0][1] - out[1][1] - out[2][1]; out.push([B.id['pit' + SIDE[P[v * 3] > 0 ? 1 : 0]], w]);
     out.sort((a, b) => b[1] - a[1]).forEach((e, k) => { I[v * 4 + k] = e[0]; W[v * 4 + k] = e[1]; });

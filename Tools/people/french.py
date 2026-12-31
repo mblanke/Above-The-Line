@@ -23,7 +23,7 @@ def coat(w, legs: str) -> None:
     w.add(S.folded_collar(c, "coat", None, fall=0.044, point=0.014, gap=0.012))
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
+        y = 0.777 + 0.673 * (v * 0.5 + 0.5)
         return [-0.03 + 0.054 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "coat", front, 0.0036, 8, 80, stiff=4))

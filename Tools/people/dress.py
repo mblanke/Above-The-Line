@@ -13,6 +13,7 @@ import french as F
 import german as G
 import numpy as np
 import sew as S
+import tailor
 from garments import NECK
 from men import REST, Man
 from mh import Human, turn
@@ -86,7 +87,13 @@ class Work:
         names = self.m.rig.names
         pull = np.array([n.startswith(("shoulder", "upperarm")) for n in names])
         near = np.clip((0.165 - np.abs(self.p[:, 0])) / 0.05, 0, 1) * (t["sleeve"] < 0.5)
+        # nor does the side of the coat hang on the arm beside it, or on the hand: from the ribs down it is the trunk's
+        limb = np.array([n.startswith(("shoulder", "upperarm", "lowerarm", "wrist", "finger", "meta")) for n in names])
         w = t["w"].copy()
+        low = tailor.step(1.19, 1.11, self.p[:, 1]) * (t["sleeve"] < 0.5)
+        gone = (w[:, limb] * low[:, None]).sum(1)
+        w[:, limb] *= 1 - low[:, None]
+        w[:, names.index("spine03" if "spine03" in names else "spine01")] += gone
         gone = (w[:, pull] * near[:, None]).sum(1)
         w[:, pull] *= 1 - near[:, None]
         w[:, names.index("spine01")] += gone
@@ -104,7 +111,25 @@ class Work:
             hand = np.array([n.startswith(("wrist", "finger", "meta")) and n.endswith(s) for n in names])
             self.soft[:, names.index("lowerarm02" + s)] += 0.8 * self.soft[:, hand].sum(1)
             self.soft[:, hand] *= 0.2
+        # The skirt goes with both legs, in front and behind with each by half: no jump in the middle, where the buttons are. And it hangs on four bones only, all that the game keeps for a corner:
+        # from more than four it would drop now one, now another, and the front would jump sideways where it does
+        trunk = (t["sleeve"] < 0.42) & (self.p[:, 1] < 1.2)
+        give = lambda n, to: self._hand(trunk, np.array([q.startswith(n) for q in names]), names.index(to))
+        give("pelvis", "spine05")
+        legs = np.array([n.startswith(("upperleg", "lowerleg")) for n in names])
+        both, side = self.soft[:, legs].sum(1), tailor.step(-0.16, 0.16, self.p[:, 0])
+        self.soft[np.ix_(trunk, legs)] = 0
+        for n, k in (("upperleg01.L", side), ("upperleg01.R", 1 - side)):
+            self.soft[trunk, names.index(n)] = (both * k)[trunk]
+        low = trunk & (self.p[:, 1] < tailor.BELT - 0.05)
+        self._hand(low, np.array([n in ("spine01", "spine02", "spine03") for n in names]), names.index("spine04"))
         self.parts: list[dict] = []
+
+    def _hand(self, where: np.ndarray, bones: np.ndarray, to: int) -> None:
+        """Gives one bone what others pull."""
+        gone = self.soft[:, bones].sum(1) * where
+        self.soft[np.ix_(where, bones)] = 0
+        self.soft[:, to] += gone
 
     def narrow(self) -> None:
         """The sleeve closes in towards the wrist and ends there, inside its cuff. As it was hung it ran on over the back of the hand."""
@@ -168,13 +193,16 @@ class Work:
             g = self.g[n]
             self.add({**S.piece(mat, g["p"], self.shown if n == "tunic" else [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
-        for q in S.seam(self.p, self.f, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
+        for q in S.seam(self.all, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
             low = q["p"][:, 1].min() + 0.115
             ring = q["p"].reshape(-1, 7, 3)  # it runs out thin: a seam that stops short looks like a tear
             mid = ring.mean(1, keepdims=True)
             thin = np.clip((mid[..., 1:2] - low) / 0.07, 0, 1)
             q["p"] = (mid + (ring - mid) * thin).reshape(-1, 3)
             self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
+        a = np.linspace(-np.pi, np.pi, 120, endpoint=False)  # the hem is turned in: it has a thickness, and a shadow of its own
+        ring = [self.chest.hit(np.array([np.sin(b) * 0.4, tailor.HEM + 0.004, np.cos(b) * 0.4]), np.array([-np.sin(b), 0, -np.cos(b)])) for b in a]
+        self.add(S.tube(coat, np.array([h[0] - [0, 0.003, 0] for h in ring if h]), 0.0021, 6, True))
         g = self.g["boots"]
         self.add({**S.piece("sole", g["sp"], [list(q) for q in g["sf"]]), "w": g["sw"]})
 
@@ -221,7 +249,7 @@ def german_officer(w: Work) -> None:
     w.base("coat", "legs", "boot")
     c = w.chest
     w.add(S.folded_collar(c, "coat", "piping", fall=0.046, point=0.016, gap=0.012))
-    top, foot, x0 = 1.452, 0.785, -0.03
+    top, foot, x0 = 1.452, 0.777, -0.03
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
         y = foot + (top - foot) * (v * 0.5 + 0.5)
@@ -328,7 +356,7 @@ def british_officer(w: Work) -> None:
     w.add(collar)
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + (low + 0.012 - 0.785) * (v * 0.5 + 0.5)
+        y = 0.777 + (low + 0.012 - 0.777) * (v * 0.5 + 0.5)
         return [-0.03 + 0.055 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "coat", front, 0.0038, 8, 60, stiff=4))
@@ -383,26 +411,33 @@ def yoke() -> dict:
 
 def turned_collar(w: Work) -> list[dict]:
     """The collar of an open coat: round the neck, meeting the lapels below the throat."""
-    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, **OPEN)
+    q = S.folded_collar(w.chest, "coat", None, fall=0.05, point=0.012, gap=0.62, stand=0.04, **OPEN)
     return q
 
 
 def cross_strap(w: Work) -> dict:
-    """Sam Browne: over the right shoulder to the left hip and back up."""
-    n = np.array([0.905, 0.425, 0.0])  # across the strap
+    """Sam Browne: over the right shoulder, down to the belt at the left hip, front and back. It ends there."""
+    n = np.array([0.845, 0.535, 0.0])  # across the strap
     d1, d2 = np.array([0, 0, 1.0]), np.cross([0, 0, 1.0], n)
 
-    mid = np.array([-0.015, 1.25, 0.01])
+    mid = np.array([0.02, 1.255, 0.01])
 
     def where(u: float, v: float) -> tuple[np.ndarray, np.ndarray]:
         a = u * np.pi
         r = np.cos(a) * d1 + np.sin(a) * d2
         return mid + r * 0.5 + n * v * 0.0125, -r
 
-    return S.sheet(w.all, "belt", where, 0.0195, 140, 3, True, stiff=14)
+    q = S.sheet(w.all, "belt", where, 0.0195, 140, 3, True, stiff=14)
+    p = q["p"]
+    out = (p - [0, 0, tailor.MID]) * [1, 0, 1]
+    deep = 0.0125 * tailor.step(BELT + 0.07, BELT + 0.03, p[:, 1])  # its ends go in behind the belt
+    for i in np.flatnonzero(deep > 0):  # but not into the coat
+        deep[i] = min(deep[i], max(0, np.linalg.norm(p[i] - w.chest.near(p[i])[0]) - 0.002))
+    q["p"] = p - out / np.linalg.norm(out, axis=1, keepdims=True) * deep[:, None]
+    return {**q, "f": [f for f in q["f"] if p[list(f), 1].min() > BELT + 0.012]}
 
 
-def crossed(w: Work, edge: list, foot: float = 0.785) -> None:
+def crossed(w: Work, edge: list, foot: float = 0.777) -> None:
     """The front of a jacket that wraps over to the man's right, its buttons hidden. edge: (height, how far across) from the throat down."""
     y, x = np.array(edge)[::-1].T
 
@@ -469,7 +504,7 @@ def german_bluse(w: Work) -> None:
     w.add(S.folded_collar(c, "green", None, fall=0.046, point=0.01, gap=0.012))
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
+        y = 0.777 + 0.673 * (v * 0.5 + 0.5)
         return [-0.034 + 0.058 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "coat", front, 0.0042, 10, 90, stiff=4))
@@ -519,7 +554,7 @@ def german_mechanic(w: Work) -> None:
     w.add(S.folded_collar(c, "coat", None, fall=0.048, point=0.02, gap=0.012))
 
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
-        y = 0.785 + 0.665 * (v * 0.5 + 0.5)
+        y = 0.777 + 0.673 * (v * 0.5 + 0.5)
         return [-0.03 + 0.054 * (u * 0.5 + 0.5), y, 0.4], [0, 0, -1]
 
     w.add(S.sheet(c, "coat", front, 0.0036, 8, 80, stiff=4))
