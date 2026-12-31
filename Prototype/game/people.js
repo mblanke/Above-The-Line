@@ -22,7 +22,7 @@ function* unpack(b, B, coat) {
   const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
   for (let c = 0; c < 3; c++) { const from = box[c], by = (box[c + 3] - from) / 65535; for (let i = c; i < p.length; i += 3) P[i] = from + p[i] * by; } yield;
   const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) C[i] = LIGHT[c[i]]; yield;
-  const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); }
+  const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); if (coat) yield* armhole(P, I, W, get('normal'), get('index')); }
   let q = { P, N: get('normal'), C, L: get('look'), I, W, index: get('index') };
   // cloth near an elbow lies as the sleeve does that was bent for it (sleeve.js), and is made fine enough to (coat: 1 for the near one, 2 for the coarser)
   if (coat) { q.T = yield* sleeve.tube(B, P, q.index); yield; for (let k = 0; k < 3; k++) { const E = sleeve.mark(B, q.P, q.I, q.W, q.T); yield; q = yield* sleeve.finer({ P: [q.P, 3], N: [q.N, 3], C: [q.C, 3], L: [q.L, 4], T: [q.T, 1], I: [q.I, 4], W: [q.W, 4] }, q.index, Uint8Array.from(q.T, (_, i) => E[i * 4 + 2] > 0), coat > 1 ? .014 : .01); } g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(B, q.P, q.I, q.W, q.T), 4)); yield; }
@@ -81,6 +81,33 @@ const bones = () => once('bones', async () => { const d = await (await fetch(at(
 // extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance
 const cut = () => once('sleeve', async () => { const r = await fetch(at('sleeve.bin')); if (!r.ok) throw new Error(`sleeve.bin: ${r.status}`); sleeve.read(await r.arrayBuffer()); return true; });
 export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), cut(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
+
+// Where the sleeve is set in, a deep crease runs down the front and the back of a hanging arm, and the pull changes from chest to arm within a centimetre of it. Raise the arm, and the cloth on one side is drawn out
+// while the other keeps its crumple, a dark square. So round the armhole each corner takes a share of the pull of those beside it, again and again, until it changes evenly along the cloth. ROUND: how often
+const ROUND = 16;
+function* armhole(P, I, W, N, index) {
+  const n = P.length / 3, at = new Int32Array(n).fill(-1), same = new Map(), first = [], much = [], step = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  for (let v = 0; v < n; v++) {
+    const x = Math.abs(P[v * 3]), y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x < .115 || x > .24 || y < 1.18 || y > 1.38) continue; const m = step(.115, .145, x) * (1 - step(.2, .24, x)) * step(1.18, 1.25, y) * (1 - step(1.31, 1.38, y)); if (!m) continue;
+    const key = Math.round(P[v * 3] * 5000) * 1e9 + Math.round(y * 5000) * 3e4 + Math.round(z * 5000); let k = same.get(key); if (k === undefined) { same.set(key, k = first.length); first.push(v); much.push(m); } at[v] = k;
+  }
+  yield; const c = first.length, edges = new Map(), id = new Map(); for (let t = 0; t < index.length; t += 3) { const q = [at[index[t]], at[index[t + 1]], at[index[t + 2]]]; if (q[0] < 0 && q[1] < 0 && q[2] < 0) continue; for (let e = 0; e < 3; e++) { const a = q[e], b = q[(e + 1) % 3]; if (a >= 0 && b >= 0 && a !== b) { const k = a < b ? a * c + b : b * c + a; edges.set(k, (edges.get(k) || 0) + 1); } } }
+  yield; const beside = first.map(() => []), rim = new Set(), cells = new Map(), cell = (v, o) => [0, 1, 2].map(k => Math.round(P[v * 3 + k] / .004) + o[k]).join(); for (const [k, many] of edges) { const a = Math.floor(k / c), b = k % c; beside[a].push(b); beside[b].push(a); if (many === 1) rim.add(a).add(b); }
+  // a seam has two rims that only lie side by side: tie each corner to the nearest one across, or the seam would open
+  for (const i of rim) { const k = cell(first[i], [0, 0, 0]); cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]); } const tie = [];
+  for (const i of rim) { let best = .004, to = -1; const v = first[i] * 3; for (let o = 0; o < 27; o++) for (const j of cells.get(cell(first[i], [o % 3 - 1, Math.floor(o / 3) % 3 - 1, Math.floor(o / 9) - 1])) || []) { if (j === i || beside[i].includes(j)) continue; const w = first[j] * 3, d = Math.hypot(P[v] - P[w], P[v + 1] - P[w + 1], P[v + 2] - P[w + 2]); if (d < best && N[v] * N[w] + N[v + 1] * N[w + 1] + N[v + 2] * N[w + 2] > 0) { best = d; to = j; } } if (to >= 0) tie.push([i, to]); }
+  for (const v of first) for (let k = v * 4; k < v * 4 + 4; k++) if (W[k] && !id.has(I[k])) id.set(I[k], id.size);
+  yield; const M = id.size, names = [...id.keys()], from = new Int32Array(c + 1), list = new Int32Array(edges.size * 2); beside.forEach((q, i) => { list.set(q, from[i]); from[i + 1] = from[i] + q.length; });
+  let now = new Float32Array(c * M), next = now.slice(); first.forEach((v, i) => { for (let k = v * 4; k < v * 4 + 4; k++) if (W[k]) now[i * M + id.get(I[k])] += W[k]; }); const sum = new Float32Array(M);
+  for (let r = 0; r < ROUND; r++) {
+    for (let i = 0; i < c; i++) { const a = from[i], e = from[i + 1], w = e > a ? much[i] * .6 : 0, h = w / (e - a || 1); sum.fill(0); for (let j = a; j < e; j++) for (let b = 0, o = list[j] * M; b < M; b++) sum[b] += now[o + b]; for (let b = 0, o = i * M; b < M; b++) next[o + b] = now[o + b] * (1 - w) + sum[b] * h; }
+    for (const [i, j] of tie) for (let b = 0; b < M; b++) next[i * M + b] = next[j * M + b] = (next[i * M + b] + next[j * M + b]) / 2;
+    [now, next] = [next, now]; if (r % 8 === 7) yield;
+  }
+  // the four that pull hardest
+  const four = first.map((_, i) => { const q = names.map((b, k) => [b, now[i * M + k]]).sort((x, y) => y[1] - x[1]).slice(0, 4), sum = q.reduce((s, e) => s + e[1], 0); let left = 255; for (let k = q.length - 1; k > 0; k--) left -= q[k][1] = Math.round(q[k][1] / sum * 255); q[0][1] = left; return q; });
+  for (let v = 0; v < n; v++) if (at[v] >= 0) for (let k = 0; k < 4; k++) { const e = four[at[v]][k]; I[v * 4 + k] = e ? e[0] : 0; W[v * 4 + k] = e ? e[1] : 0; }
+}
 
 // ---------- cloth, leather, metal, skin and hair: one material for a whole uniform, one for a head ----------
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
