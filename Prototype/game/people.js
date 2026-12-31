@@ -20,13 +20,12 @@ const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok)
 // In pieces, because a man is 48,000 corners
 function* unpack(b, B, coat) {
   const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
-  for (let i = 0; i < p.length; i++) { P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); if (rest(i)) yield; } yield;
-  const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { C[i] = LIGHT[c[i]]; if (rest(i)) yield; } yield;
+  for (let c = 0; c < 3; c++) { const from = box[c], by = (box[c + 3] - from) / 65535; for (let i = c; i < p.length; i += 3) P[i] = from + p[i] * by; } yield;
+  const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) C[i] = LIGHT[c[i]]; yield;
   const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); }
   let q = { P, N: get('normal'), C, L: get('look'), I, W, index: get('index') };
-  // cloth near an elbow lies as the sleeve does that was bent for it (sleeve.js), and is made fine enough to: once for the near coat, twice for the coarser one (coat: how often)
-  for (let k = 0; k < coat; k++) { const on = sleeve.mark(B, q.P, q.I, q.W), E = Uint8Array.from({ length: on.length / 4 }, (_, i) => on[i * 4 + 2] > 0); yield; q = yield* sleeve.finer({ P: [q.P, 3], N: [q.N, 3], C: [q.C, 3], L: [q.L, 4], I: [q.I, 4], W: [q.W, 4] }, q.index, E); }
-  if (coat) { g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(B, q.P, q.I, q.W), 4)); yield; }
+  // cloth near an elbow lies as the sleeve does that was bent for it (sleeve.js), and is made fine enough to (coat: 1 for the near one, 2 for the coarser)
+  if (coat) { q.T = yield* sleeve.tube(B, P, q.index); yield; for (let k = 0; k < 3; k++) { const E = sleeve.mark(B, q.P, q.I, q.W, q.T); yield; q = yield* sleeve.finer({ P: [q.P, 3], N: [q.N, 3], C: [q.C, 3], L: [q.L, 4], T: [q.T, 1], I: [q.I, 4], W: [q.W, 4] }, q.index, Uint8Array.from(q.T, (_, i) => E[i * 4 + 2] > 0), coat > 1 ? .014 : .01); } g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(B, q.P, q.I, q.W, q.T), 4)); yield; }
   g.setAttribute('position', new THREE.BufferAttribute(q.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.N, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(q.C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(q.L, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(q.I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(q.W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(q.index, 1));
   // what a face can do: for each move the corners it shifts, and how far
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }

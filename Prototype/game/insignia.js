@@ -133,7 +133,7 @@ function laid(fig, side, { w, h, along, low = false, turn = 0, round = false, li
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   // near the elbow the badge lies on the bent sleeve, like the cloth under it
-  g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(fig.plan.B, P, si, sw, 1, lift + 0.0008), 4));
+  g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(fig.plan.B, P, si, sw, null, 1, lift + 0.0008), 4));
   g.setIndex(I);
   g.computeVertexNormals();
   return g;

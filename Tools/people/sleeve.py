@@ -18,7 +18,7 @@ from scipy.spatial import cKDTree
 NS, NP = 97, 96  # threads round the arm, one every 3.75 mm along it; threads along it
 BACK, FORE = -0.20, 0.16  # how far the piece reaches up and down from the joint
 SHIFT = 0.010  # the middle of the sleeve lies this far on the inside of the bone
-SIZE = 0.2  # the largest number the file can hold
+SIZE = 0.2  # places are kept in this measure
 ANGLES = np.arange(0, 151, 10.0)
 S = np.linspace(BACK, FORE, NS)
 PHI = np.arange(NP) / NP * 2 * np.pi  # 0 on the inside of the arm, half a turn on the elbow
@@ -74,6 +74,10 @@ def arm(p: np.ndarray, ang: float) -> np.ndarray:
         cone(p, -i * 0.016 - d * 0.004, -i * 0.014 + d * 0.10, 0.024, 0.025),  # the bone of the elbow, at the head of the forearm
         cone(p, side * 0.016 - 0.004 * i, side * -0.016 - 0.004 * i, 0.027, 0.027),  # and the knobs to either side of it
     ]
+    if g > 0:  # the flesh that is pressed out to either side of the crook, or the cloth would sink into a hole there
+        m = (d - up) / np.linalg.norm(d - up)
+        for z in (-1, 1):
+            parts.append(cone(p, m * 0.036 + side * 0.018 * z, m * 0.072 + side * 0.020 * z, 0.016 * g, 0.020 * g))
     k = 0.012
     out = parts[0]
     for q in parts[1:]:
@@ -229,9 +233,8 @@ def pack(shapes: np.ndarray, path: Path) -> None:
         q[..., 0] -= S[:, None] * 1.0
         place.append(np.concatenate([q / SIZE, light[..., None]], -1))
         face.append(turned(nor, back))
-    a = np.round(np.clip(np.array(place), -1, 1) * 32767).astype("<i2")
-    b = np.round(np.array(face) * 127).astype("i1")
-    b = np.concatenate([b, np.zeros((*b.shape[:-1], 1), "i1")], -1)
+    a, b = np.array(place, "<f2"), np.array(face, "<f2")  # half floats, which go to the graphics card as they are
+    b = np.concatenate([b, np.zeros((*b.shape[:-1], 1), "<f2")], -1)
     path.write_bytes(np.array([NP, NS, len(ANGLES), 0], "<u4").tobytes() + a.tobytes() + b.tobytes())
     print(path, path.stat().st_size, "bytes; furthest", float(np.abs(np.array(place)[..., :3]).max()) * SIZE)
 

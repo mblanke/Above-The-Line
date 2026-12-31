@@ -11,16 +11,14 @@ const V = (...q) => new THREE.Vector3(...q),
   };
 // As in sleeve.py: how far the piece reaches from the joint, how far its middle lies on the inside of the bone, and how the cloth turns with the elbow
 const BACK = -0.2, FORE = 0.16, SHIFT = 0.01, SOFT = 0.05, SIZE = 0.2, STEP = 10;
-// Where the bones hand over, on the upper arm and on the forearm (above the cuff)
-const UP = [-0.165, -0.1], DOWN = [0.105, 0.15];
+// Where the bones hand over: on the upper arm, on the inside of it (where the coat joins the sleeve, 10 to 12 cm above the elbow) and on the forearm (above the cuff)
+const UP = [-0.165, -0.1], PIT = [-0.1, 0], DOWN = [0.105, 0.15];
 const tables = { at: { value: null }, to: { value: null }, n: { value: new THREE.Vector3(96, 97, 15) } };
 
 export function read(buffer) {
-  const [nx, ny, nz] = new Uint32Array(buffer, 0, 4), count = nx * ny * nz * 4, half = THREE.DataUtils.toHalfFloat,
-    make = (from, k) => {
-      const d = new Uint16Array(count);
-      for (let i = 0; i < count; i++) d[i] = half(from[i] / k);
-      const t = new THREE.Data3DTexture(d, nx, ny, nz);
+  const [nx, ny, nz] = new Uint32Array(buffer, 0, 4), count = nx * ny * nz * 4,
+    make = from => {
+      const t = new THREE.Data3DTexture(new Uint16Array(buffer, from, count), nx, ny, nz);
       t.format = THREE.RGBAFormat;
       t.type = THREE.HalfFloatType;
       t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -28,8 +26,8 @@ export function read(buffer) {
       t.needsUpdate = true;
       return t;
     };
-  tables.at.value = make(new Int16Array(buffer, 16, count), 32767);
-  tables.to.value = make(new Int8Array(buffer, 16 + count * 2, count), 127);
+  tables.at.value = make(16);
+  tables.to.value = make(16 + count * 2);
   tables.n.value.set(nx, ny, nz);
 }
 
@@ -55,26 +53,62 @@ function place(B, x, y, z) {
   const u = d.dot(inn) - SHIFT, v = d.dot(A.n);
   return [s, Math.atan2(v, u) / (2 * Math.PI), Math.hypot(u, v)];
 }
-const share = s => smooth(UP[0], UP[1], s) * (1 - smooth(DOWN[0], DOWN[1], s));
+// Below the armpit all of the sleeve follows. Above it only what hangs on the arm alone; held: how much of a corner that is
+const share = (s, on, held) => Math.max(on ? smooth(PIT[0], PIT[1], s) : 0, smooth(UP[0], UP[1], s) * smooth(0.7, 0.98, held)) * (1 - smooth(DOWN[0], DOWN[1], s));
 
-// For each corner: its place on the sleeve, how much it follows it (0: the bones have it), and how far it lies above the cloth
-export function mark(B, P, I, W, full = 255, lift = 0) {
-  const n = P.length / 3, out = new Float32Array(n * 4), A = arm(B), mine = new Set(B.names.flatMap((q, i) => (/^(upperarm|lowerarm)/.test(q) ? [i] : [])));
+// Which corners belong to a sleeve. The side of the coat hangs so close to the arm, and shares its bones so far down, that neither tells them apart. But below the armpit a sleeve is a tube of its own: whatever
+// can be reached from the elbow without going up to the armpit is sleeve. Corners that lie in one place are one, or a seam would stop the walk
+export function* tube(B, P, index) {
+  const n = P.length / 3, A = arm(B), on = new Uint8Array(n), at = new Int32Array(n).fill(-1), same = new Map(), seed = [[9, -1], [9, -1]];
+  let many = 0;
   for (let v = 0; v < n; v++) {
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
-    if ((Math.abs(x) - A.at.x) ** 2 + (y - A.at.y) ** 2 + (z - A.at.z) ** 2 > 0.04) continue;
-    let sum = 0;
-    for (let k = v * 4; k < v * 4 + 4; k++) if (mine.has(I[k])) sum += W[k] / full;
-    const [s, turn, r] = place(B, x, y, z), w = r < 0.1 ? share(s) * smooth(0.7, 0.98, sum) : 0;
+    if ((Math.abs(x) - A.at.x) ** 2 + (y - A.at.y) ** 2 + (z - A.at.z) ** 2 > 0.034) continue;
+    const [s, , r] = place(B, x, y, z);
+    if (s < PIT[0] || s > DOWN[1]) continue;
+    const key = Math.round(x * 5000) * 1e9 + Math.round(y * 5000) * 3e4 + Math.round(z * 5000);
+    let m = same.get(key);
+    if (m === undefined) same.set(key, (m = many++));
+    at[v] = m;
+    const k = x > 0 ? 0 : 1;
+    if (Math.abs(s) < 0.015 && r < seed[k][0]) seed[k] = [r, m];
+  }
+  yield;
+  // corners that share a triangle are of one piece
+  const up = Int32Array.from({ length: many }, (_, i) => i), top = i => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
+  for (let t = 0; t < index.length; t += 3) {
+    const a = at[index[t]], b = at[index[t + 1]], c = at[index[t + 2]];
+    if (a >= 0 && b >= 0) up[top(a)] = top(b);
+    if (b >= 0 && c >= 0) up[top(b)] = top(c);
+    if (a >= 0 && c >= 0) up[top(a)] = top(c);
+  }
+  const mine = seed.filter(q => q[1] >= 0).map(q => top(q[1]));
+  for (let v = 0; v < n; v++) if (at[v] >= 0 && mine.includes(top(at[v]))) on[v] = 1;
+  return on;
+}
+// For each corner: its place on the sleeve, how much it follows the bent one (0: the bones have it), and how far it lies above the cloth. on: which corners belong to a sleeve for certain; without it all do
+export function mark(B, P, I, W, on, full = 255, lift = 0) {
+  const n = P.length / 3, out = new Float32Array(n * 4), A = arm(B), mine = B.names.map(q => /^(upperarm|lowerarm)/.test(q));
+  for (let v = 0; v < n; v++) {
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    if ((Math.abs(x) - A.at.x) ** 2 + (y - A.at.y) ** 2 + (z - A.at.z) ** 2 > 0.034) continue;
+    let held = 0;
+    for (let k = v * 4; k < v * 4 + 4; k++) if (mine[I[k]]) held += W[k] / full;
+    const sure = !on || on[v];
+    if (!sure && held < 0.7) continue;
+    const [s, turn, r] = place(B, x, y, z), w = r < 0.1 ? share(s, sure, held) : 0;
     if (w > 0) out.set([s, turn, w, lift], v * 4);
   }
   return out;
 }
 
-// The coats' threads lie 12 mm apart, too coarse for a fold. Every triangle on the sleeve becomes four. a: the lists of numbers a coat is made of, with how many belong to each corner
-export function* finer(a, index, on) {
-  const n = on.length, mid = new Map(), from = [], out = [], half = (i, j) => {
-    if (!on[i] || !on[j]) return -1;
+// The coats' threads lie 12 to 40 mm apart, too coarse for a fold. Every edge on the sleeve longer than `most` metres is halved. a: the lists of numbers a coat is made of, with how many belong to each corner
+export function* finer(a, index, on, most) {
+  const n = on.length, P = a.P[0], mid = new Map(), from = [], extra = [], cut = [], half = (i, j) => {
+    if (!on[i] || !on[j] || Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]) < most) return -1;
     const k = i < j ? i * 1e6 + j : j * 1e6 + i;
     let m = mid.get(k);
     if (m === undefined) {
@@ -83,15 +117,36 @@ export function* finer(a, index, on) {
     }
     return m;
   };
-  for (let t = 0; t < index.length; t += 3) {
-    if (t % 24576 === 24573) yield;
-    const [i, j, k] = [index[t], index[t + 1], index[t + 2]], p = half(i, j), q = half(j, k), r = half(k, i);
-    if (p >= 0 && q >= 0 && r >= 0) out.push(i, p, r, p, j, q, r, q, k, p, q, r);
-    else if (p >= 0) out.push(i, p, k, p, j, k);
-    else if (q >= 0) out.push(i, j, q, i, q, k);
-    else if (r >= 0) out.push(i, j, r, r, j, k);
-    else out.push(i, j, k);
-  }
+  for (let t = 0; t < index.length; t += 3) if (on[index[t]] + on[index[t + 1]] + on[index[t + 2]] > 1) cut.push(t);
+  // Each of these gives its place to the first of its parts; the others go to the end
+  const first = new Uint32Array(cut.length * 3);
+  cut.forEach((t, o) => {
+    const i = index[t], j = index[t + 1], k = index[t + 2], p = half(i, j), q = half(j, k), r = half(k, i);
+    let f;
+    if (p >= 0 && q >= 0 && r >= 0) {
+      f = [i, p, r];
+      extra.push(p, j, q, r, q, k, p, q, r);
+    } else if (p >= 0 && q >= 0) {
+      f = [p, j, q];
+      extra.push(i, p, q, i, q, k);
+    } else if (q >= 0 && r >= 0) {
+      f = [r, q, k];
+      extra.push(i, j, q, i, q, r);
+    } else if (p >= 0 && r >= 0) {
+      f = [i, p, r];
+      extra.push(p, j, k, p, k, r);
+    } else if (p >= 0) {
+      f = [i, p, k];
+      extra.push(p, j, k);
+    } else if (q >= 0) {
+      f = [i, j, q];
+      extra.push(i, q, k);
+    } else if (r >= 0) {
+      f = [i, j, r];
+      extra.push(r, j, k);
+    } else f = [i, j, k];
+    first.set(f, o * 3);
+  });
   yield;
   const more = from.length / 2, grown = {};
   for (const [name, [list, size]] of Object.entries(a)) {
@@ -115,7 +170,11 @@ export function* finer(a, index, on) {
       left -= w;
     }
   }
-  return { ...grown, index: n + more > 65535 ? new Uint32Array(out) : new Uint16Array(out) };
+  const out = new (n + more > 65535 ? Uint32Array : Uint16Array)(index.length + extra.length);
+  out.set(index);
+  out.set(extra, index.length);
+  cut.forEach((t, o) => out.set(first.subarray(o * 3, o * 3 + 3), t));
+  return { ...grown, index: out };
 }
 
 // ---------- for the graphics card ----------
