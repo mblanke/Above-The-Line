@@ -161,7 +161,7 @@ class Work:
         for i in np.flatnonzero(p[:, 1] > 0.735):
             c, m = self.chest.near(p[i])
             m = m if m @ (c - [np.clip(c[0], -0.07, 0.07), c[1], 0]) > 0 else -m
-            deep = room * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
+            deep = room * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1) + 0.016 * tailor.step(0.785, 0.85, p[i, 1])  # well inside where nobody sees it: the seat of a leaning man came through his coat
             over = (p[i] - c) @ m + deep
             if 0 < over < 0.06:
                 p[i] -= m * over * np.clip((p[i, 1] - 0.735) / 0.03, 0, 1)
