@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { ease, turn, whole } from './pieces.js';
 import { HEAD, PULLED, plan as cutting } from './drape.js';
+import * as sleeve from './sleeve.js';
 
 export const KITS = ['german_officer', 'british_officer', 'british_mechanic', 'german_mechanic'], FLYERS = ['british_flyer', 'german_flyer'], FACES = ['aldous', 'bern', 'carl', 'dirk', 'emil', 'fenn', 'gus', 'hob'], MOVES = ['blink', 'smile', 'raise', 'frown', 'speak', 'left', 'up'];
 const V = (...q) => new THREE.Vector3(...q), Q = () => new THREE.Quaternion(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180, at = f => new URL('./people/' + f, import.meta.url), store = {}, going = {};
@@ -15,13 +16,18 @@ const once = (k, f) => going[k] ||= f().then(v => store[k] = v).catch(e => { del
 // screen colour to light, for each of the 256 steps
 const LIGHT = Uint16Array.from({ length: 256 }, (_, i) => { const v = i / 255; return (v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) * 65535; });
 const KIND = { uint8: Uint8Array, uint16: Uint16Array, uint32: Uint32Array, int16: Int16Array, float32: Float32Array };
-const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const [b, B] = await Promise.all([r.arrayBuffer(), bones()]); await turn(); return ease(unpack(b, B), 25); });
+const read = f => once(f, async () => { const r = await fetch(at(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); const [b, B] = await Promise.all([r.arrayBuffer(), bones()]); await turn(); return ease(unpack(b, B, +(f.match(/_(?:officer|mechanic|early|bluse)_([01])\.bin$/)?.[1] ?? -1) + 1), 25); });
 // In pieces, because a man is 48,000 corners
-function* unpack(b, B) {
+function* unpack(b, B, coat) {
   const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), get = k => { const [t, , o, c] = h[k]; return new KIND[t](b, 4 + n + o, c); }, g = new THREE.BufferGeometry(), box = get('box'), p = get('position'), P = new Float32Array(p.length), rest = i => i % 24576 === 24575;
   for (let i = 0; i < p.length; i++) { P[i] = box[i % 3] + p[i] / 65535 * (box[i % 3 + 3] - box[i % 3]); if (rest(i)) yield; } yield;
   const c = get('color'), C = new Uint16Array(c.length); for (let i = 0; i < c.length; i++) { C[i] = LIGHT[c[i]]; if (rest(i)) yield; } yield;
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(get('normal'), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(get('look'), 4, true)); const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); } g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(get('index'), 1));
+  const I = get('skinIndex'), W = get('skinWeight'); yield* elbows(I, W, B, P); if (!h.uv) { yield* pits(P, I, W, B); yield* chest(P, I, W, B); }
+  let q = { P, N: get('normal'), C, L: get('look'), I, W, index: get('index') };
+  // cloth near an elbow lies as the sleeve does that was bent for it (sleeve.js), and is made fine enough to: once for the near coat, twice for the coarser one (coat: how often)
+  for (let k = 0; k < coat; k++) { const on = sleeve.mark(B, q.P, q.I, q.W), E = Uint8Array.from({ length: on.length / 4 }, (_, i) => on[i * 4 + 2] > 0); yield; q = yield* sleeve.finer({ P: [q.P, 3], N: [q.N, 3], C: [q.C, 3], L: [q.L, 4], I: [q.I, 4], W: [q.W, 4] }, q.index, E); }
+  if (coat) { g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(B, q.P, q.I, q.W), 4)); yield; }
+  g.setAttribute('position', new THREE.BufferAttribute(q.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q.N, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(q.C, 3, true)); g.setAttribute('look', new THREE.BufferAttribute(q.L, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(q.I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(q.W, 4, true)); if (h.uv) g.setAttribute('uv', new THREE.BufferAttribute(get('uv'), 2, true)); g.setIndex(new THREE.BufferAttribute(q.index, 1));
   // what a face can do: for each move the corners it shifts, and how far
   if (h.at_blink) { g.morphTargetsRelative = true; g.morphAttributes.position = []; for (const k of MOVES) { yield; const D = new Float32Array(p.length), at = get('at_' + k), by = get('by_' + k); at.forEach((v, i) => { for (const c of [0, 1, 2]) D[v * 3 + c] = by[i * 3 + c] * 2e-6; }); g.morphAttributes.position.push(new THREE.BufferAttribute(D, 3)); } }
   g.boundingSphere = ROOM; g.boundingBox = new THREE.Box3(V(-1, -.1, -1), V(1, 2.1, 1)); return g;
@@ -74,27 +80,18 @@ export const faces = () => Object.values(store).filter(t => t?.isTexture);
 const bones = () => once('bones', async () => { const d = await (await fetch(at('bones.json'))).json(); for (const s of SIDE) { const e = d.names.indexOf('lowerarm01' + s); d.names.push(HALF + s); d.parent.push(d.names.indexOf('upperarm02' + s)); d.at.push(d.at[e]); d.end.push(d.end[e]); } for (const s of SIDE) { const p = [s === '.L' ? PIT[0] : -PIT[0], PIT[1], PIT[2]]; d.names.push('pit' + s); d.parent.push(d.names.indexOf('spine01')); d.at.push(p); d.end.push(p); } for (const s of SIDE) { const u = d.names.indexOf('upperarm01' + s), x = s === '.L' ? 1 : -1; d.at[u] = d.end[d.names.indexOf('shoulder01' + s)] = [x * SHOULDER[0], SHOULDER[1], SHOULDER[2]]; } d.id = Object.fromEntries(d.names.map((n, i) => [n, i])); d.J = d.at.map(q => V(...q)); d.E = d.end.map(q => V(...q)); return d; });
 // Fetches what these men need. lods: 0 for close by, 1 for a few metres away, 2 for a field full of men (body and face in one piece)
 // extra: small meshes worn over a uniform on the same bones, such as galon_sergent, the same at every distance
-export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
+const cut = () => once('sleeve', async () => { const r = await fetch(at('sleeve.bin')); if (!r.ok) throw new Error(`sleeve.bin: ${r.status}`); sleeve.read(await r.arrayBuffer()); return true; });
+export const load = (kits = KITS, faces = FACES, lods = [0, 1], extra = []) => Promise.all([bones(), cut(), ...extra.map(k => read(k + '.bin')), ...kits.flatMap(k => lods.map(l => read(`${k}_${l}.bin`))), ...faces.flatMap(f => lods.some(l => l < 2) ? [picture(`face_${f}.webp`), picture(`relief_${f}.webp`, false), ...lods.filter(l => l < 2).map(l => read(`head_${f}_${l}.bin`))] : [])]);
 
 // ---------- cloth, leather, metal, skin and hair: one material for a whole uniform, one for a head ----------
 const NOISE = 'float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1)), f.x), f.y), f.z); }';
 // A diagonal weave, 1.1 mm from ridge to ridge, broken up by the crossing threads
 const TWILL = 'float tw(vec2 p) { float a = p.x * .8 + p.y; return sin(a * 5700.) * .62 + sin((p.y - p.x * .35) * 9800.) * sin(p.x * 9800.) * .38; }';
-// Wool bunches in the crook of a bent arm: a few folds round the sleeve, deep on the inside, gone at the tip of the elbow and in the very bend, where the two halves of the sleeve press together and a drawn fold would tear. How far each elbow is bent the vertex program reads off the bones
-function crook() {
-  const B = store.bones, f = x => x.toFixed(5), v = q => `vec3(${f(q.x)}, ${f(q.y)}, ${f(q.z)})`, [a, b] = [B.J[B.id['lowerarm01.L']].clone().sub(B.J[B.id['upperarm01.L']]).normalize(), B.J[B.id['wrist.L']].clone().sub(B.J[B.id['lowerarm01.L']]).normalize()], n = V().crossVectors(a, b).normalize(), way = a.clone().add(b).normalize(), inner = V().crossVectors(n, way).normalize(), flip = q => V(-q.x, q.y, q.z), at = B.J[B.id['lowerarm01.L']];
-  const id = n => `(position.x > 0. ? ${B.id[n + '.L']}. : ${B.id[n + '.R']}.)`;
-  return { head: 'varying float bent;', vertex: `bent = 0.;
-#ifdef USE_SKINNING
-if (abs(position.x) > .15 && distance(vec3(abs(position.x), position.yz), ${v(at)}) < .2) { float o = position.x > 0. ? 1. : -1.; vec3 m = vec3(o, 1., 1.); vec3 a = mat3(getBoneMatrix(${id('upperarm02')})) * (${v(a)} * m), b = mat3(getBoneMatrix(${id('lowerarm01')})) * (${v(b)} * m); bent = smoothstep(.4, 1.9, acos(clamp(dot(normalize(a), normalize(b)), -1., 1.))); }
-#endif`, pixel: `if (bent > .01) { vec3 d = vec3(abs(q.x), q.yz) - ${v(at)}; float s = dot(d, ${v(way)}), i = dot(d, ${v(inner)}), w = n3(q * 34.) - .5, in1 = smoothstep(-.06, .025, i + w * .03), round1 = exp(-pow(s / .065, 2.)) * mix(1., smoothstep(.018, .05, abs(s)), smoothstep(-.005, .03, i)), fold = pow(.5 + .5 * sin(abs(s) * 235. + w * 5. + i * 26.), 1.6);
-hh += cloth * bent * in1 * round1 * fold * .0062; diffuseColor.rgb *= 1. - cloth * bent * in1 * round1 * (1. - fold) * .38; }` };
-}
 function dress(m, head) {
   m.onBeforeCompile = s => {
-    const C = head ? null : crook(); if (!head) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <skinnormal_vertex>', PULLED);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 look; varying vec4 vl; varying vec3 q, qn;' + (C ? '\n' + C.head : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nq = position; qn = normal; vl = clamp(look, 0., 1.);' + (C ? '\n' + C.vertex : ''));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vl; varying vec3 q, qn; ${C ? C.head : ''} float hh = 0., flesh = 0., hair = 0., nap = 0.;\n${NOISE}\n${TWILL}`)
+    if (!head) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <skinnormal_vertex>', PULLED + (store.bones ? sleeve.FACE : '')); if (store.bones) { sleeve.bind(s); s.vertexShader = sleeve.declare(s.vertexShader, store.bones).replace('#include <skinning_vertex>', '#include <skinning_vertex>' + sleeve.PLACE); } }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 look; varying vec4 vl; varying vec3 q, qn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nq = position; qn = normal; vl = clamp(look, 0., 1.);' + (head || !store.bones ? '' : '\n#ifdef USE_SKINNING\nif (elbow.z > 0.) vl.w = mix(vl.w, sleeveOpen * mix(.75, 1., vl.w), elbow.z);\n#endif'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vl; varying vec3 q, qn; float hh = 0., flesh = 0., hair = 0., nap = 0.;\n${NOISE}\n${TWILL}`)
       // light goes a little way into skin and comes out red; cloth scatters it over the edge of the shadow
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
 void RE_Direct_Man(const in IncidentLight l, const in vec3 gp, const in vec3 gn, const in vec3 gv, const in vec3 gc, const in PhysicalMaterial material, inout ReflectedLight r) {
@@ -107,8 +104,7 @@ flesh = 1. - smoothstep(.1, .4, vl.z); hair = smoothstep(.6, .9, vl.z); float wi
 flesh = step(.1, vl.z) * step(vl.z, .3); float cloth = smoothstep(.3, .45, vl.z), leather = (1. - step(.1, vl.z)) * (1. - vl.y); nap = cloth; vec3 qw = pow(abs(normalize(qn)), vec3(8.)); qw /= qw.x + qw.y + qw.z; float wide = max(length(dFdx(q)), length(dFdy(q))), seen = 1. - smoothstep(.00012, .00042, wide), near = 1. - smoothstep(.0004, .0025, wide);
 float wv = seen > 0. ? tw(q.zy) * qw.x + tw(q.xz) * qw.y + tw(q.xy) * qw.z : 0., fz = n3(q * 420.) - .5, m1 = n3(q * 23.) - .5, m2 = n3(q * 7. + 3.) - .5;
 diffuseColor.rgb *= 1. + cloth * (m1 * .1 + m2 * .1 + fz * .17 * near + wv * seen * .16 * vl.z) + leather * (m1 * .3 + m2 * .25);
-hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near * (n3(q * 900.) * .00006 + n3(q * vec3(160., 60., 160.)) * .00025) + flesh * near * (n3(q * 1300.) * .00005 + n3(q * 480.) * .00012);
-${C.pixel}`))
+hh = cloth * (wv * seen * .00003 * vl.z + fz * near * .00011) + leather * near * (n3(q * 900.) * .00006 + n3(q * vec3(160., 60., 160.)) * .00025) + flesh * near * (n3(q * 1300.) * .00005 + n3(q * 480.) * .00012);`))
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vl.x + (n3(q * ${head ? '260.' : '60.'}) - .5) * ${head ? '.16 * flesh' : '.22 * (1. - smoothstep(.3, .45, vl.z))'}, .05, 1.);`).replace('#include <metalnessmap_fragment>', `roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .62), smoothstep(.0006, .003, length(fwidth(q)))); float metalnessFactor = ${head ? '0.' : 'vl.y'};`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
  // Cloth that is drawn out between two bones, as in the armpit of a raised arm, faces another way than its corners were told. Where the two disagree, what is really there counts, or it would be lit from behind
@@ -176,7 +172,7 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
     // The bones are handed over in the man's own measures. Worked out in the world's, 20 km from its middle, the cloth would jump by a millimetre and tear
     const S = this.skeleton = new THREE.Skeleton(this.bones); S.update = () => {}; S.computeBoneTexture();
     const add = (geo, m) => { const o = new THREE.SkinnedMesh(geo, m); o.boundingSphere = ROOM; o.bindMode = THREE.DetachedBindMode; o.bind(S, new THREE.Matrix4()); o.castShadow = o.receiveShadow = shadow; o.frustumCulled = false; g.add(o); return o; };
-    this.coat = add(store[`${kit}_${lod}.bin`], cloth(seed % LOTS.length)); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
+    this.coat = add(store[`${kit}_${lod}.bin`], cloth(seed % LOTS.length)); if (this.coat.geometry.attributes.elbow) this.coat.customDepthMaterial = mats.shade ||= sleeve.shade(B); for (const k of extra) add(store[k + '.bin'], cloth()); if (lod < 2 && !kit.endsWith('flyer')) this.face = add(store[`head_${face}_${lod}.bin`], skin(face));
     this.seed = seed; this.feel({ blink: 0, raise: 0 }); this.worn = []; this.move = V(); this.turns = {}; this.W = this.bones.map(Q); this.pos = B.J.map(v => v.clone()); this.rest(); this.apply();
   }
   // Something worn: place it in the group this returns, in the measures of the man at rest. It then moves with the cloth at that point
@@ -252,8 +248,8 @@ this.bones = B.names.map((n, i) => { const b = new THREE.Bone(); b.name = n; b.p
   // The military salute. The British one: palm to the front, the finger at the cap. The German: palm down
   // fore: the elbow a little to the front, for a man who is seen from behind: straight out to the side it looks like a sleeve with no hand
   salute(k, fore = false) {
-    if (k <= 0) return this; const head = this.id('head'); this.solve(); const g = this.theirs, tip = V(...(g ? [-.1, 1.658, .108] : [-.1, 1.668, .104])).sub(this.plan.B.J[head]).applyQuaternion(this.W[head]).add(this.pos[head]), f = g ? V(.8, .48, .36).normalize() : V(.8, .56, .2).normalize(), palm = g ? V(.35, -.72, .42) : V(.08, -.3, 1), R = f.clone().multiplyScalar(.186);
-    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.45, .3) : g ? V(-1, -.5, -.1) : V(-1, -.4, -.2), grip: 'flat', lift: 9, k, fold: true });
+    if (k <= 0) return this; const head = this.id('head'); this.solve(); const g = this.theirs, tip = V(...(g ? [-.1, 1.658, .108] : [-.1, 1.668, .104])).sub(this.plan.B.J[head]).applyQuaternion(this.W[head]).add(this.pos[head]), f = g ? V(.85, .42, -.02).normalize() : V(.84, .47, -.06).normalize(), palm = g ? V(.35, -.72, .42) : V(.08, -.3, 1), R = f.clone().multiplyScalar(.186);
+    return this.arm(0, tip.sub(R), { fingers: f, palm, pole: fore ? V(-.95, -.45, .3) : g ? V(-1, -.5, -.1) : V(-1, -.4, -.2), grip: 'flat', lift: 2, k, fold: true });
   }
 }
 

@@ -42,6 +42,7 @@ reference for the Unreal port. `game/sim.js` has no graphics, so its behaviour c
 | `game/afar.js` | An aircraft seen from far off, drawn as two pieces instead of forty or more |
 | `game/airscrew.js` | The blur of a turning propeller, from the width of its blades |
 | `game/people.js`, `people/` | The men: officers, mechanics and airmen, with eight faces that blink, look about and smile. Made by `Tools/people`, see `docs/awards.md` |
+| `game/sleeve.js` | Lays the cloth round a bent elbow as a real sleeve lies |
 | `game/drape.js` | Lights the cloth under a raised arm by the way it lies |
 | `game/drape-worker.js` | Works out in the background what drape.js needs |
 | `game/cinema.js`, `flight-paths.js` | Films played live by the game: sets, shots, men, cameras, captions; and the smooth paths the aircraft follow in them |

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { front, top, light, ROOM } from './people.js';
 import { MAKE, TOOLS } from './medals.js';
+import * as sleeve from './sleeve.js';
 
 const { crown, crownPts, canvas, put, slabOf } = TOOLS;
 const V = (...q) => new THREE.Vector3(...q),
@@ -131,18 +132,20 @@ function laid(fig, side, { w, h, along, low = false, turn = 0, round = false, li
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  // near the elbow the badge lies on the bent sleeve, like the cloth under it
+  g.setAttribute('elbow', new THREE.BufferAttribute(sleeve.mark(fig.plan.B, P, si, sw, 1, lift + 0.0008), 4));
   g.setIndex(I);
   g.computeVertexNormals();
   return g;
 }
-const sewn = (key, w, h, draw) => {
+const sewn = (B, key, w, h, draw) => {
   const m = (cache['m' + key] ||= (() => {
     const map = canvas(Math.round(w * PX), Math.round(h * PX), g => {
       g.scale(PX, PX);
       draw(g);
     });
     map.anisotropy = 8;
-    return new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: 0.92, alphaTest: 0.45, side: THREE.DoubleSide });
+    return sleeve.sewn(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.2, roughness: 0.92, alphaTest: 0.45, side: THREE.DoubleSide }), B);
   })());
   if (m.envMap !== light.env) Object.assign(m, { envMap: light.env, envMapIntensity: 0.6, needsUpdate: true });
   return m;
@@ -151,7 +154,7 @@ function sew(fig, side, key, w, h, draw, where) {
   const k = [fig.kit, fig.coat.geometry.uuid, side, key].join(),
     g = (cache[k] ||= laid(fig, side, { w: w / 1000, h: h / 1000, ...where }));
   if (!g) return null;
-  const o = new THREE.SkinnedMesh(g, sewn(key, w, h, draw));
+  const o = new THREE.SkinnedMesh(g, sewn(fig.plan.B, key, w, h, draw));
   o.bindMode = THREE.DetachedBindMode;
   o.bind(fig.skeleton, new THREE.Matrix4());
   o.receiveShadow = true;
