@@ -71,3 +71,8 @@ for (const [war, id, side] of [['sixty', 'star1', 'A'], ['jasta', 'iron2', 'C'],
     }
     assert.deepEqual([...bad].map(([k, o]) => `${k} ${o.from.toFixed(2)} to ${o.to.toFixed(2)} s, ${Math.round(-o.deep * 1000)} mm`), []);
   });
+// export.py leaves the airmen with plain heads; flyer_head.py has to follow, and was once forgotten
+test('the airmen near the camera have their fine heads', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const kit of ['british_flyer', 'german_flyer']) { const b = readFileSync(new URL(`../game/people/${kit}_1.bin`, import.meta.url)), h = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); assert.ok(h.index[3] / 3 > 50000, `${kit}: ${h.index[3] / 3} triangles`); }
+});
