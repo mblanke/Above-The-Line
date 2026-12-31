@@ -389,7 +389,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     names = man.rig.names
     d = pickle.loads((work / "british_mechanic.pkl").read_bytes())
     coat, dark = (("#2b221b", 0.5) if theirs else ("#4d311e", 0.5), "#1d1713" if theirs else "#3a2417")
-    parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat") and not q.get("back")]  # his coat ends at the chest: the long seam would hang out below
+    parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat")]
     head = np.eye(len(names))[names.index("head")]
     neck = np.eye(len(names))[names.index("neck01")]
     f = h.faces

@@ -197,11 +197,9 @@ class Work:
             low = q["p"][:, 1].min() + 0.15  # nor far down the back: under a raised arm the line looked like a patch
             ring = q["p"].reshape(-1, 7, 3)  # it runs out thin: a seam that stops short looks like a tear
             mid = ring.mean(1, keepdims=True)
-            thin = np.clip((mid[..., 1:2] - low) / 0.06, 0, 1)
+            thin = np.clip((mid[..., 1:2] - low) / 0.06, 0, 1) * tailor.step(-0.03, 0.005, mid[..., 2:3])  # in front only: behind, a raised shoulder pushes it up into a step
             q["p"] = (mid + (ring - mid) * thin).reshape(-1, 3)
-            self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
-        back = S.lay(self.chest, [[0, y, -0.4] for y in np.linspace(1.47, tailor.HEM + 0.004, 70)], -0.0002, (0, 0, 1))  # the seam down the middle of the back
-        self.add({**S.tube(coat, back, 0.0010, 6), "back": True})
+            self.add({**q, "f": [k for k in q["f"] if thin.reshape(-1)[[c // 7 for c in k]].max() > 0], "on": "seam"})
         a = np.linspace(-np.pi, np.pi, 120, endpoint=False)  # the hem is turned in: it has a thickness, and a shadow of its own
         ring = [self.chest.hit(np.array([np.sin(b) * 0.4, tailor.HEM + 0.004, np.cos(b) * 0.4]), np.array([-np.sin(b), 0, -np.cos(b)])) for b in a]
         self.add(S.tube(coat, np.array([h[0] - [0, 0.003, 0] for h in ring if h]), 0.0021, 6, True))
