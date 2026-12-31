@@ -194,12 +194,14 @@ class Work:
             self.add({**S.piece(mat, g["p"], self.shown if n == "tunic" else [list(q) for q in g["f"]]), "whole": True, "w": self.soft if n == "tunic" else smooth(g["w"], g["f"], 48 if n == "breeches" else 12)})
         t = self.g["tunic"]
         for q in S.seam(self.all, t["sleeve"], 0.42, coat):  # not under the arm: there it would hang torn as soon as the arm is raised
-            low = q["p"][:, 1].min() + 0.115
+            low = q["p"][:, 1].min() + 0.15  # nor far down the back: under a raised arm the line looked like a patch
             ring = q["p"].reshape(-1, 7, 3)  # it runs out thin: a seam that stops short looks like a tear
             mid = ring.mean(1, keepdims=True)
-            thin = np.clip((mid[..., 1:2] - low) / 0.07, 0, 1)
+            thin = np.clip((mid[..., 1:2] - low) / 0.06, 0, 1)
             q["p"] = (mid + (ring - mid) * thin).reshape(-1, 3)
             self.add({**q, "f": [k for k in q["f"] if q["p"][list(k), 1].min() > low], "on": "seam"})
+        back = S.lay(self.chest, [[0, y, -0.4] for y in np.linspace(1.47, tailor.HEM + 0.004, 70)], -0.0002, (0, 0, 1))  # the seam down the middle of the back
+        self.add({**S.tube(coat, back, 0.0010, 6), "back": True})
         a = np.linspace(-np.pi, np.pi, 120, endpoint=False)  # the hem is turned in: it has a thickness, and a shadow of its own
         ring = [self.chest.hit(np.array([np.sin(b) * 0.4, tailor.HEM + 0.004, np.cos(b) * 0.4]), np.array([-np.sin(b), 0, -np.cos(b)])) for b in a]
         self.add(S.tube(coat, np.array([h[0] - [0, 0.003, 0] for h in ring if h]), 0.0021, 6, True))
@@ -444,11 +446,12 @@ def crossed(w: Work, edge: list, foot: float = 0.777) -> None:
     def front(u: float, v: float) -> tuple[list[float], list[float]]:
         h = foot + (y[-1] - foot) * (v * 0.5 + 0.5)
         far = np.interp(h, y, x)
-        return [far + (0.02 - far) * (u * 0.5 + 0.5), h, 0.4], [0, 0, -1]
+        return [far + (0.07 - far) * (u * 0.5 + 0.5), h, 0.4], [0, 0, -1]
 
     q = S.sheet(w.chest, "coat", front, 0.0062, 26, 90, stiff=4)
-    k = np.clip((q["p"][:, 0] + 0.045) / 0.05, 0, 1)  # the near side runs into the coat without a step
-    q["p"] = q["p"] - np.outer(0.0082 * k * k * (3 - 2 * k), [0, 0, 1])
+    k = tailor.step(-0.035, 0.065, q["p"][:, 0])  # the near side runs into the coat without a step, and takes the light as the coat does
+    q["p"] = q["p"] - np.outer(0.0082 * k, [0, 0, 1])
+    q["melt"] = tailor.step(-0.045, 0.02, q["p"][:, 0])
     w.add(q)
 
 

@@ -297,14 +297,22 @@ def uniform(root: Path, work: Path, out: Path, name: str) -> None:
     plain_tree = tree_of([P[i] for i in bare] + [face["p"]], [T[i] for i in bare] + [tris(face["f"])])
     plain_apart = [tree_of([P[i] for i in bare], [T[i][arm[i][T[i]].any(1) == side] for i in bare]) for side in (False, True)]
     full = []
+    under = next(i for i, q in enumerate(parts) if q["m"] == "coat" and q.get("whole"))
+    under_n, under_at = normals(P[under], T[under]), cKDTree(P[under])
     for q, p, t, a in zip(parts, P, T, arm):
-        n = normals(p, t)
-        o, shut = shade(p, n, plain_tree if q.get("whole") else tree)
+        n, at = normals(p, t), p
+        if "melt" in q:  # cloth that runs into the coat below it: lit and shaded as the coat is, so that nobody sees where the two meet
+            k, near = q["melt"][:, None], under_at.query(p, k=4)[1]
+            n = n * (1 - k) + under_n[near].mean(1) * k
+            at = p * (1 - k) + P[under][near].mean(1) * k
+            n /= np.linalg.norm(n, axis=1, keepdims=True)
+        cloth = q.get("whole") or q["m"] in ("coat", "green")  # a flap on its pocket smudged that as well
+        o, shut = shade(at, n, plain_tree if cloth else tree)
         own = np.zeros(len(p))
         for side in (False, True):
             k = a == side
             if k.any():
-                own[k], hid = shade(p[k], n[k], (plain_apart if q.get("whole") else apart)[side])
+                own[k], hid = shade(at[k], n[k], (plain_apart if cloth else apart)[side])
                 shut[k] &= hid
         o = 0.2 * o + 0.8 * own
         if q["m"] == "legs":  # wide breeches let the light into their folds
@@ -381,7 +389,7 @@ def flyer(root: Path, work: Path, out: Path, theirs: bool) -> None:
     names = man.rig.names
     d = pickle.loads((work / "british_mechanic.pkl").read_bytes())
     coat, dark = (("#2b221b", 0.5) if theirs else ("#4d311e", 0.5), "#1d1713" if theirs else "#3a2417")
-    parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat")]
+    parts = [{**q, "m": "coat"} for q in d["parts"] if q["m"] == "coat" and not q.get("hat") and not q.get("back")]  # his coat ends at the chest: the long seam would hang out below
     head = np.eye(len(names))[names.index("head")]
     neck = np.eye(len(names))[names.index("neck01")]
     f = h.faces

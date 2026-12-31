@@ -123,6 +123,9 @@ def breeches(g: dict, normal: callable) -> dict:
         c = PchipInterpolator(at, np.array(mids))(y)
         d = q[:, [0, 2]] - c
         want = value(PchipInterpolator(at, np.array(rows))(y), np.arctan2(d[:, 0], d[:, 1]))
+        turn = np.arctan2(d[:, 0] * k, d[:, 1])  # a quarter turn on the outside of the thigh: there riding breeches stand out
+        want += 0.021 * np.exp(-(((y - 0.675) / 0.062) ** 2)) * np.clip(np.sin(turn + 0.25), 0, 1) ** 2
+        want *= 1 - 0.19 * np.exp(-(((y - 0.525) / 0.07) ** 2))  # and close at the knee, where the simulated cloth had slid down into a bag
         t = mine * (1 - step(0.735, 0.785, q[:, 1]))
         q[:, [0, 2]] = q[:, [0, 2]] + d * ((want / np.hypot(*d.T) - 1) * t)[:, None]
     return {**g, "p": q, "f": f}
